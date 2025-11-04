@@ -4,25 +4,21 @@
     <parent>
         <groupId>com.ruanzh</groupId>
         <artifactId>ruan</artifactId>
-        <version>1.0</version>
+        <version>${revision}</version>
     </parent>
 
     <artifactId>ruan-modules</artifactId>
-    <packaging>jar</packaging>
-
-    <name>ruan-modules</name>
-    <url>http://maven.apache.org</url>
-
-    <properties>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
 
     <dependencies>
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
-            <version>3.8.1</version>
-            <scope>test</scope>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-commons</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.mybatis-flex</groupId>
+            <artifactId>mybatis-flex-codegen</artifactId>
+            <version>1.11.3</version>
         </dependency>
     </dependencies>
 </project>

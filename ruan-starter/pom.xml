@@ -4,23 +4,25 @@
     <parent>
         <groupId>com.ruanzh</groupId>
         <artifactId>ruan</artifactId>
-        <version>1.0</version>
+        <version>${revision}</version>
     </parent>
 
     <name>ruan-starter</name>
     <artifactId>ruan-starter</artifactId>
     <packaging>jar</packaging>
 
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-commons</artifactId>
-            <version>1.0</version>
         </dependency>
         <dependency>
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-modules</artifactId>
-            <version>1.0</version>
         </dependency>
     </dependencies>
 </project>

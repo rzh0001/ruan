@@ -4,12 +4,13 @@
     <parent>
         <groupId>com.ruanzh</groupId>
         <artifactId>ruan</artifactId>
-        <version>1.0</version>
+        <version>${revision}</version>
     </parent>
 
     <name>ruan-commons</name>
     <artifactId>ruan-commons</artifactId>
     <packaging>jar</packaging>
+
 
     <dependencies>
         <dependency>

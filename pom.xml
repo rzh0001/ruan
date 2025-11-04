@@ -10,7 +10,7 @@
 
   <groupId>com.ruanzh</groupId>
   <artifactId>ruan</artifactId>
-  <version>1.0</version>
+  <version>${revision}</version>
   <packaging>pom</packaging>
     <modules>
         <module>ruan-commons</module>
@@ -23,6 +23,7 @@
       <maven.compiler.source>25</maven.compiler.source>
       <maven.compiler.target>25</maven.compiler.target>
       <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <revision>1.0</revision>
   </properties>
 
     <dependencies>
@@ -93,6 +94,22 @@
                 <version>1.11.3</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>com.ruanzh</groupId>
+                <artifactId>ruan-commons</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.ruanzh</groupId>
+                <artifactId>ruan-modules</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.ruanzh</groupId>
+                <artifactId>ruan-starter</artifactId>
+                <version>${revision}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

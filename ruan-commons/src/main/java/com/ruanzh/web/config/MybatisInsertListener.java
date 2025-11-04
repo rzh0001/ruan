@@ -2,7 +2,7 @@ package com.ruanzh.web.config;
 
 import com.mybatisflex.annotation.InsertListener;
 import com.ruanzh.base.BaseEntity;
-import com.ruanzh.common.util.UserContextUtil;
+import com.ruanzh.util.UserContextUtil;
 
 public class MybatisInsertListener implements InsertListener {
     @Override

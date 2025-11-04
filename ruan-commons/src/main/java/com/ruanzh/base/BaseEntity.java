@@ -11,23 +11,23 @@ public class BaseEntity {
      * 创建时间
      */
     @Column(onInsertValue = "now()")
-    private LocalDateTime createdTime;
+    private LocalDateTime created;
 
     /**
      * 创建人
      */
-    private Integer createdBy;
+    private Long createdBy;
 
     /**
      * 更新时间
      */
     @Column(onUpdateValue = "now()")
-    private LocalDateTime updatedTime;
+    private LocalDateTime modified;
 
     /**
      * 更新人
      */
-    private Integer updatedBy;
+    private Long modifiedBy;
 
     /**
      * 乐观锁

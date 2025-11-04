@@ -1,4 +1,4 @@
-package com.ruanzh.common.util;
+package com.ruanzh.util;
 
 public class UserContextUtil {
     public static UserContextUtil INSTANCE = new UserContextUtil();
@@ -6,8 +6,8 @@ public class UserContextUtil {
     private UserContextUtil() {
     }
 
-    public int getLoginUserId() {
-        return 1;
+    public Long getLoginUserId() {
+        return 1L;
     }
 
 }

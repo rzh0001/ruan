@@ -1,7 +1,16 @@
 server:
   port: 8080
+  address: 0.0.0.0
+  shutdown: graceful
+  # 启用HTTP响应压缩
+  compression:
+    enabled: true
   servlet:
     context-path: /api
+    encoding:
+      enabled: true
+      charset: UTF-8 # 必须设置 UTF-8，避免 WebFlux 流式返回（AI 场景）会乱码问题
+      force: true
   tomcat:
     max-connections: 8192 # 最大连接数
     threads:
@@ -13,6 +22,8 @@ server:
 spring:
   application:
     name: ruan
+  profiles:
+    active: dev
 
   servlet:
     multipart:
@@ -21,19 +32,6 @@ spring:
       file-size-threshold: 2KB
       location: /tmp
       resolve-lazily: false
-
-  datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/quant?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: root
-    password: Rzh.1234
-    hikari:
-      maximum-pool-size: 50
-      minimum-idle: 10
-      connection-timeout: 30000
-      idle-timeout: 600000
-      max-lifetime: 1800000
-      leak-detection-threshold: 60000
 
   jackson:
     time-zone: GMT+8
@@ -45,22 +43,3 @@ spring:
     type: caffeine
     caffeine:
       spec: maximumSize=10000,expireAfterWrite=600s
-
-  mail:
-    host: smtp.163.com
-    port: 465
-    username: ruanchenxi1024@163.com
-    password: ZUf2X397RBJzYpsi
-    protocol: smtp
-    properties:
-      mail:
-        smtp:
-          auth: true
-          ssl:
-            enable: true
-          socketFactory:
-            class: javax.net.ssl.SSLSocketFactory
-          fallback: false
-          starttls:
-            enable: true
-            required: true

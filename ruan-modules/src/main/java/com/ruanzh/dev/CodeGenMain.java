@@ -6,6 +6,8 @@ import com.mybatisflex.codegen.config.PackageConfig;
 import com.mybatisflex.codegen.config.StrategyConfig;
 import com.mybatisflex.codegen.generator.GeneratorFactory;
 import com.ruanzh.base.BaseEntity;
+import com.ruanzh.dev.generator.CreateDtoGenerator;
+import com.ruanzh.dev.generator.UpdateDtoGenerator;
 import com.zaxxer.hikari.HikariDataSource;
 
 /**
@@ -17,18 +19,23 @@ import com.zaxxer.hikari.HikariDataSource;
  * 3. 运行 main 方法
  * 4. 生成的代码将出现在 src/main/java 目录下
  */
-public class CodeGenerator {
+public class CodeGenMain {
 
     static void main(String[] args) {
+
+        String targetModulePath = "ruan-modules";
+
+
         // 配置数据源
         HikariDataSource dataSource = new HikariDataSource();
-        dataSource.setJdbcUrl("jdbc:mysql://127.0.0.1:3306/quant?characterEncoding=utf-8&useInformationSchema=true&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true");
+        dataSource.setJdbcUrl("jdbc:mysql://127.0.0.1:3306/ruan?characterEncoding=utf-8&useInformationSchema=true&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true");
         dataSource.setUsername("root");
         dataSource.setPassword("Rzh.1234");
 
 
         // 创建全局配置
         GlobalConfig globalConfig = new GlobalConfig();
+
 
         globalConfig.getJavadocConfig()
                 .setAuthor("ruanzh")// 开发者
@@ -37,17 +44,20 @@ public class CodeGenerator {
 
         // 设置包名
         PackageConfig packageConfig = globalConfig.getPackageConfig();
+
+        packageConfig.setSourceDir(targetModulePath.concat("/src/main/java"));
         packageConfig.setBasePackage("com.ruanzh.sys");
-        packageConfig.setEntityPackage("com.ruanzh.sys.entity");
-        packageConfig.setMapperPackage("com.ruanzh.sys.mapper");
-        packageConfig.setServicePackage("com.ruanzh.sys.service");
-        packageConfig.setServiceImplPackage("com.ruanzh.sys.service.impl");
-        packageConfig.setControllerPackage("com.ruanzh.sys.controller");
+//        packageConfig.setEntityPackage("com.ruanzh.sys.entity");
+//        packageConfig.setMapperPackage("com.ruanzh.sys.mapper");
+//        packageConfig.setServicePackage("com.ruanzh.sys.service");
+//        packageConfig.setServiceImplPackage("com.ruanzh.sys.service.impl");
+//        packageConfig.setControllerPackage("com.ruanzh.sys.controller");
 
 
         // 设置策略配置
         StrategyConfig strategyConfig = globalConfig.getStrategyConfig();
         strategyConfig.setTablePrefix("sys_") // 设置表前缀，生成时会自动去除
+
 
         ;
         // strategyConfig.setGenerateTable("tb_user", "tb_order"); // 指定生成的表，不设置则生成所有表
@@ -91,13 +101,14 @@ public class CodeGenerator {
                 .setOverwriteEnable(true)
         ;
 
-        GeneratorFactory.registerGenerator("dto", new DtoGenerator());
+        GeneratorFactory.registerGenerator("createDto", new CreateDtoGenerator());
+        GeneratorFactory.registerGenerator("updateDto", new UpdateDtoGenerator());
 
         // 创建代码生成器
         Generator generator = new Generator(dataSource, globalConfig);
 
         // 生成代码
-//        generator.generate();
+        generator.generate();
 
         System.out.println("代码生成完成！");
     }

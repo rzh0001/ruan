@@ -22,12 +22,12 @@ public class BaseEntity {
      * 更新时间
      */
     @Column(onUpdateValue = "now()")
-    private LocalDateTime modified;
+    private LocalDateTime updated;
 
     /**
      * 更新人
      */
-    private Long modifiedBy;
+    private Long updatedBy;
 
     /**
      * 乐观锁

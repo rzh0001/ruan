@@ -9,7 +9,7 @@ public class MybatisUpdateListener implements UpdateListener {
     public void onUpdate(Object o) {
 
         if (o instanceof BaseEntity entity) {
-            entity.setModifiedBy(UserContextUtil.INSTANCE.getLoginUserId());
+            entity.setUpdatedBy(UserContextUtil.INSTANCE.getLoginUserId());
         }
     }
 }

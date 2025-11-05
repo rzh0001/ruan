@@ -1,4 +1,4 @@
-package com.ruanzh.sys.mapper;
+package com.ruanzh.sys.dao;
 
 import org.apache.ibatis.annotations.Mapper;
 import com.mybatisflex.core.BaseMapper;

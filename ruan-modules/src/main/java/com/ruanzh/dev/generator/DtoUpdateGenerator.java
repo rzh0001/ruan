@@ -12,18 +12,24 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-public class UpdateDtoGenerator implements IGenerator {
+import static com.ruanzh.dev.DevContants.baseTypes;
 
-    private final String dtoTemplatePath = "/templates/code/updateDto.tpl";
+public class DtoUpdateGenerator implements IGenerator {
+
+    private String templatePath;
+
+    public DtoUpdateGenerator(String templatePath) {
+        this.templatePath = templatePath;
+    }
 
     @Override
     public String getTemplatePath() {
-        return dtoTemplatePath;
+        return templatePath;
     }
 
     @Override
     public void setTemplatePath(String templatePath) {
-        //
+        this.templatePath = templatePath;
     }
 
     @Override
@@ -44,17 +50,13 @@ public class UpdateDtoGenerator implements IGenerator {
         params.put("entityConfig", globalConfig.getEntityConfig());
         params.put("imports", buildImport(table));
 
-        globalConfig.getTemplateConfig().getTemplate().generate(params, dtoTemplatePath, filePath.toFile());
+        globalConfig.getTemplateConfig().getTemplate().generate(params, templatePath, filePath.toFile());
     }
 
     private Set<String> buildImport(Table table) {
-        Set<String> baseType = new HashSet<>();
-        baseType.add("java.lang.Integer");
-        baseType.add("java.lang.String");
-        baseType.add("java.lang.Long");
         Set<String> hashSet = new HashSet<>();
         table.getColumns().forEach(column -> {
-            if (!baseType.contains(column.getPropertyType())) {
+            if (!baseTypes.contains(column.getPropertyType())) {
                 hashSet.add(column.getPropertyType());
             }
         });

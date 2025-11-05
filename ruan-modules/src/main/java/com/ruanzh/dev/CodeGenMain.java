@@ -2,13 +2,14 @@ package com.ruanzh.dev;
 
 import com.mybatisflex.codegen.Generator;
 import com.mybatisflex.codegen.config.GlobalConfig;
-import com.mybatisflex.codegen.config.PackageConfig;
-import com.mybatisflex.codegen.config.StrategyConfig;
 import com.mybatisflex.codegen.generator.GeneratorFactory;
 import com.ruanzh.base.BaseEntity;
-import com.ruanzh.dev.generator.CreateDtoGenerator;
-import com.ruanzh.dev.generator.UpdateDtoGenerator;
+import com.ruanzh.dev.config.DtoConfig;
+import com.ruanzh.dev.generator.DtoCreateGenerator;
+import com.ruanzh.dev.generator.DtoUpdateGenerator;
 import com.zaxxer.hikari.HikariDataSource;
+
+import java.util.Map;
 
 /**
  * MyBatis-Flex 代码生成器
@@ -24,6 +25,9 @@ public class CodeGenMain {
     static void main(String[] args) {
 
         String targetModulePath = "ruan-modules";
+        String author = "ruanzh";
+        String version = "1.0";
+        String basePackage = "com.ruanzh.sys";
 
 
         // 配置数据源
@@ -33,59 +37,40 @@ public class CodeGenMain {
         dataSource.setPassword("Rzh.1234");
 
 
-        // 创建全局配置
         GlobalConfig globalConfig = new GlobalConfig();
-
-
         globalConfig.getJavadocConfig()
-                .setAuthor("ruanzh")// 开发者
-                .setSince("1.0")
+                .setAuthor(author)
+                .setSince(version)
+        ;
+        globalConfig.getPackageConfig()
+                .setSourceDir(targetModulePath.concat("/src/main/java"))
+                .setBasePackage(basePackage)
+                .setMapperPackage(basePackage.concat(".dao"))
         ;
 
-        // 设置包名
-        PackageConfig packageConfig = globalConfig.getPackageConfig();
-
-        packageConfig.setSourceDir(targetModulePath.concat("/src/main/java"));
-        packageConfig.setBasePackage("com.ruanzh.sys");
-//        packageConfig.setEntityPackage("com.ruanzh.sys.entity");
-//        packageConfig.setMapperPackage("com.ruanzh.sys.mapper");
-//        packageConfig.setServicePackage("com.ruanzh.sys.service");
-//        packageConfig.setServiceImplPackage("com.ruanzh.sys.service.impl");
-//        packageConfig.setControllerPackage("com.ruanzh.sys.controller");
-
-
-        // 设置策略配置
-        StrategyConfig strategyConfig = globalConfig.getStrategyConfig();
-        strategyConfig.setTablePrefix("sys_") // 设置表前缀，生成时会自动去除
-
-
+        // 生成范围
+        globalConfig.getStrategyConfig()
+                .setTablePrefix("sys_")
         ;
-        // strategyConfig.setGenerateTable("tb_user", "tb_order"); // 指定生成的表，不设置则生成所有表
 
-        // 设置表配置
-//        TableConfig tableConfig = globalConfig.getTableConfig();
-        // tableConfig.setEntitySuperClass("com.mybatisflex.core.model.Model"); // 实体类继承基类（如果需要的话）
-
+        // 原生成器使用自定义模板
         globalConfig.getTemplateConfig()
-                .setController("/templates/code/controller.tpl");
-        // 暂时没有修改需求
-//                .setEntity("/templates/code/entityOrBase.tpl")
-//                .setMapper("/templates/code/mapper.tpl")
-//                .setService("/templates/code/service.tpl")
-//                .setServiceImpl("/templates/code/serviceImpl.tpl");
+                .setController("/templates/code/controller.tpl")
+        ;
 
-        // 启用实体类生成，并使用 Lombok
         globalConfig.enableEntity()
                 .setWithLombok(true)
                 .setJdkVersion(25)
-                .setOverwriteEnable(true); // 覆盖已存在的文件
-        globalConfig.getEntityConfig().setSuperClass(BaseEntity.class);
-
-
+                .setOverwriteEnable(true)
+        ;
+        globalConfig.getEntityConfig()
+                .setSuperClass(BaseEntity.class)
+        ;
         // 启用 Mapper 生成
         globalConfig.enableMapper()
                 .setOverwriteEnable(false)
-                .setMapperAnnotation(true); // 添加@Mapper注解
+                .setMapperAnnotation(true) // 添加@Mapper注解
+        ;
 
         // 启用 Service 生成
         globalConfig.enableService()
@@ -96,19 +81,26 @@ public class CodeGenMain {
                 .setOverwriteEnable(false);
 
         // 启用 Controller 生成
-//        globalConfig.getControllerConfig()
         globalConfig.enableController()
                 .setOverwriteEnable(true)
         ;
 
-        GeneratorFactory.registerGenerator("createDto", new CreateDtoGenerator());
-        GeneratorFactory.registerGenerator("updateDto", new UpdateDtoGenerator());
+        // 使用自定义map
+        Map<String, Object> customConfig = globalConfig.getCustomConfig();
+        DtoConfig dtoConfig = new DtoConfig();
+        dtoConfig.setOverwriteEnable(false);
+        customConfig.put("enableDto", true);
+        customConfig.put("dtoConfig", dtoConfig);
+
+        // 注册自定义生成器
+        GeneratorFactory.registerGenerator(DevContants.CREATE_DTO, new DtoCreateGenerator("/templates/code/createDto.tpl"));
+        GeneratorFactory.registerGenerator(DevContants.UPDATE_DTO, new DtoUpdateGenerator("/templates/code/updateDto.tpl"));
 
         // 创建代码生成器
-        Generator generator = new Generator(dataSource, globalConfig);
+        Generator generator2 = new Generator(dataSource, globalConfig);
 
         // 生成代码
-        generator.generate();
+        generator2.generate();
 
         System.out.println("代码生成完成！");
     }

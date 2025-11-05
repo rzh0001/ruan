@@ -1,0 +1,12 @@
+package com.ruanzh.dev;
+
+import com.google.common.collect.ImmutableSet;
+
+public class DevContants {
+
+    public static final String CREATE_DTO = "createDto";
+    public static final String UPDATE_DTO = "updateDto";
+
+    public static ImmutableSet<String> baseTypes = ImmutableSet.of("java.lang.Integer", "java.lang.String", "java.lang.Long");
+
+}

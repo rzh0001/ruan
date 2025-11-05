@@ -12,22 +12,29 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-public class CreateDtoGenerator implements IGenerator {
+import static com.ruanzh.dev.DevContants.baseTypes;
 
-    private final String dtoTemplatePath = "/templates/code/createDto.tpl";
+public class DtoCreateGenerator implements IGenerator {
+
+    private String templatePath;
+
+    public DtoCreateGenerator(String templatePath) {
+        this.templatePath = templatePath;
+    }
 
     @Override
     public String getTemplatePath() {
-        return dtoTemplatePath;
+        return templatePath;
     }
 
     @Override
     public void setTemplatePath(String templatePath) {
-        //
+        this.templatePath = templatePath;
     }
 
     @Override
     public void generate(Table table, GlobalConfig globalConfig) {
+
         String className = table.buildEntityClassName().concat("CR");
         PackageConfig packageConfig = globalConfig.getPackageConfig();
         String packageName = packageConfig.getEntityPackage().concat(".dto");
@@ -43,17 +50,13 @@ public class CreateDtoGenerator implements IGenerator {
         params.put("entityConfig", globalConfig.getEntityConfig());
         params.put("imports", buildImport(table));
 
-        globalConfig.getTemplateConfig().getTemplate().generate(params, dtoTemplatePath, filePath.toFile());
+        globalConfig.getTemplateConfig().getTemplate().generate(params, templatePath, filePath.toFile());
     }
 
     private Set<String> buildImport(Table table) {
-        Set<String> baseType = new HashSet<>();
-        baseType.add("java.lang.Integer");
-        baseType.add("java.lang.String");
-        baseType.add("java.lang.Long");
         Set<String> hashSet = new HashSet<>();
         table.getColumns().forEach(column -> {
-            if (!column.isPrimaryKey() && !baseType.contains(column.getPropertyType())) {
+            if (!column.isPrimaryKey() && !baseTypes.contains(column.getPropertyType())) {
                 hashSet.add(column.getPropertyType());
             }
         });

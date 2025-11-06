@@ -24,9 +24,17 @@ public class DtoConfig implements Serializable {
     private String createDtoClassSuffix = "CR";
 
     /**
+     * controller 创建接口变量名
+     */
+    private String crVarName = "cr";
+    /**
      * updateDto 类的后缀。
      */
     private String updateDtoClassSuffix = "UR";
+    /**
+     * controller 更新接口变量名
+     */
+    private String urVarName = "ur";
 
     /**
      * 自定义 Dto 的父类。

@@ -1,13 +1,15 @@
 package com.ruanzh.sys.entity.dto;
 
 import java.time.LocalDateTime;
-
+import com.ruanzh.sys.entity.Account;
+import io.github.linpeilie.annotations.AutoMapper;
 /**
  * AccountUR 用户更新请求体
  *
  * @author ruanzh
  * @since 1.0
  */
+@AutoMapper(target = Account.class)
 public record AccountUR (
         /* 主键 */
         Long id,

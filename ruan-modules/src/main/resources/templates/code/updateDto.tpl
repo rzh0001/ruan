@@ -1,12 +1,14 @@
 #set(withLombok = entityConfig.isWithLombok())
 #set(withSwagger = entityConfig.isWithSwagger())
 #set(swaggerVersion = entityConfig.getSwaggerVersion())
+#set(entityClassName = table.buildEntityClassName())
 package #(package);
 
 #for(importClass : imports)
 import #(importClass);
 #end
-
+import #(packageConfig.getEntityPackage()).#(entityClassName);
+import io.github.linpeilie.annotations.AutoMapper;
 /**
  * #(classComment)
  *
@@ -17,6 +19,7 @@ import #(importClass);
  * @since #(javadocConfig.getSince())
 #end
  */
+@AutoMapper(target = #(entityClassName).class)
 public record #(className) (
 #for(column : table.columns)
         #set(isLast = for.last)

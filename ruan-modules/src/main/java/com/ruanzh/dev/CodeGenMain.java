@@ -89,6 +89,8 @@ public class CodeGenMain {
         Map<String, Object> customConfig = globalConfig.getCustomConfig();
         DtoConfig dtoConfig = new DtoConfig();
         dtoConfig.setOverwriteEnable(false);
+        dtoConfig.setSourceDir(globalConfig.getEntityPackage().concat(".dto"));
+        ;
         customConfig.put("enableDto", true);
         customConfig.put("dtoConfig", dtoConfig);
 

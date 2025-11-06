@@ -1,6 +1,9 @@
 package com.ruanzh.sys.entity.dto;
 
 import java.time.LocalDateTime;
+import com.ruanzh.sys.entity.Account;
+import io.github.linpeilie.annotations.AutoMapper;
+
 
 /**
  * AccountCR 用户创建请求体
@@ -8,6 +11,7 @@ import java.time.LocalDateTime;
  * @author ruanzh
  * @since 1.0
  */
+@AutoMapper(target = Account.class)
 public record AccountCR (
         /* 登录账号 */
         String loginName,

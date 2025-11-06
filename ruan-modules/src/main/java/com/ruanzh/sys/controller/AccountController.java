@@ -14,6 +14,12 @@ import com.ruanzh.sys.service.AccountService;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
+import com.ruanzh.sys.entity.dto.AccountCR;
+import com.ruanzh.sys.entity.dto.AccountCRToAccountMapper;
+import com.ruanzh.sys.entity.dto.AccountUR;
+import com.ruanzh.sys.entity.dto.AccountURToAccountMapper;
+
+
 /**
  * 用户表 控制层。
  *
@@ -27,15 +33,18 @@ public class AccountController {
 
     private final AccountService accountService;
 
+    private final AccountCRToAccountMapper crMapper;
+    private final AccountURToAccountMapper urMapper;
+
     /**
      * 保存用户表。
      *
-     * @param account 用户表
+     * @param cr 创建请求体
      * @return {@code true} 保存成功，{@code false} 保存失败
      */
     @PostMapping("add")
-    public boolean add(@RequestBody Account account) {
-        return accountService.save(account);
+    public boolean add(@RequestBody  AccountCR cr ) {
+        return accountService.save(crMapper.convert(cr));
     }
 
     /**
@@ -52,12 +61,13 @@ public class AccountController {
     /**
      * 根据主键更新用户表。
      *
-     * @param account 用户表
+     * @param ur 更新请求体
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
     @PutMapping("update")
-    public boolean update(@RequestBody Account account) {
-        return accountService.updateById(account);
+    public boolean update(@RequestBody  AccountUR ur ) {
+
+        return accountService.updateById(urMapper.convert(ur));
     }
 
     /**

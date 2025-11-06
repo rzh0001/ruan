@@ -41,13 +41,14 @@ public class DtoUpdateGenerator implements IGenerator {
 
         Path filePath = Paths.get(packageConfig.getSourceDir(), packageName.replace(".", "/"), className.concat(".java"));
 
-        Map<String, Object> params = new HashMap<>(6);
+        Map<String, Object> params = new HashMap<>(7);
         params.put("table", table);
         params.put("package", packageName);
         params.put("className", className);
         params.put("classComment", className.concat(" ").concat(table.getComment().replace("表", "")).concat("更新请求体"));
         params.put("javadocConfig", globalConfig.getJavadocConfig());
         params.put("entityConfig", globalConfig.getEntityConfig());
+        params.put("packageConfig", globalConfig.getPackageConfig());
         params.put("imports", buildImport(table));
 
         globalConfig.getTemplateConfig().getTemplate().generate(params, templatePath, filePath.toFile());

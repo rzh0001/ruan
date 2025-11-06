@@ -1,4 +1,4 @@
-package com.ruanzh.web.config;
+package com.ruanzh.orm;
 
 import com.mybatisflex.annotation.UpdateListener;
 import com.ruanzh.base.BaseEntity;

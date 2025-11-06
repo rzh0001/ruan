@@ -1,7 +1,6 @@
 #set(tableComment = table.getComment())
 #set(primaryKeyType = table.getPrimaryKey().getPropertySimpleType())
 #set(entityClassName = table.buildEntityClassName())
-#set(entityVarName = firstCharToLowerCase(entityClassName))
 #set(serviceVarName = firstCharToLowerCase(table.buildServiceClassName()))
 package #(packageConfig.controllerPackage);
 
@@ -36,6 +35,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 #end
 import java.util.List;
 
+#if(enableDto)
+import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getCreateDtoClassSuffix());
+import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getCreateDtoClassSuffix())To#(entityClassName)Mapper;
+import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix());
+import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix())To#(entityClassName)Mapper;
+#end
+
+
 /**
  * #(tableComment) 控制层。
  *
@@ -63,10 +70,19 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
 
     private final #(table.buildServiceClassName()) #(serviceVarName);
 
+    #if(enableDto)
+    private final #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix())To#(entityClassName)Mapper crMapper;
+    private final #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix())To#(entityClassName)Mapper urMapper;
+    #end
+
     /**
      * 保存#(tableComment)。
      *
+#if(enableDto)
+     * @param cr 创建请求体
+#else
      * @param #(entityVarName) #(tableComment)
+#end
      * @return {@code true} 保存成功，{@code false} 保存失败
      */
     @PostMapping("add")
@@ -76,8 +92,12 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(description="新增#(tableComment)")
     #end
-    public boolean add(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description="#(tableComment)")#end #(entityClassName) #(entityVarName)) {
+    public boolean add(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description="#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix()) cr #else #(entityClassName) #(entityVarName) #end) {
+#if(enableDto)
+        return #(serviceVarName).save(crMapper.convert(cr));
+#else
         return #(serviceVarName).save(#(entityVarName));
+#end
     }
 
     /**
@@ -100,7 +120,11 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     /**
      * 根据主键更新#(tableComment)。
      *
+#if(enableDto)
+     * @param ur 更新请求体
+#else
      * @param #(entityVarName) #(tableComment)
+#end
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
     @PutMapping("update")
@@ -110,8 +134,13 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(description="根据主键更新#(tableComment)")
     #end
-    public boolean update(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description="#(tableComment)主键") #end #(entityClassName) #(entityVarName)) {
+    public boolean update(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description="#(tableComment)主键") #end #if(enableDto) #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix()) ur #else #(entityClassName) #(entityVarName) #end) {
+
+#if(enableDto)
+        return #(serviceVarName).updateById(urMapper.convert(ur));
+#else
         return #(serviceVarName).updateById(#(entityVarName));
+#end
     }
 
     /**

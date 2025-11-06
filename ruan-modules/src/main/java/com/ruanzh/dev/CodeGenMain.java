@@ -1,6 +1,7 @@
 package com.ruanzh.dev;
 
 import com.mybatisflex.codegen.Generator;
+import com.mybatisflex.codegen.config.EntityConfig;
 import com.mybatisflex.codegen.config.GlobalConfig;
 import com.mybatisflex.codegen.generator.GeneratorFactory;
 import com.ruanzh.base.BaseEntity;
@@ -62,6 +63,8 @@ public class CodeGenMain {
                 .setWithLombok(true)
                 .setJdkVersion(25)
                 .setOverwriteEnable(true)
+                .setWithSwagger(true)
+                .setSwaggerVersion(EntityConfig.SwaggerVersion.DOC)
         ;
         globalConfig.getEntityConfig()
                 .setSuperClass(BaseEntity.class)

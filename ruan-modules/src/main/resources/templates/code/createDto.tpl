@@ -8,7 +8,13 @@ import #(importClass);
 #end
 import #(packageConfig.getEntityPackage()).#(entityClassName);
 import io.github.linpeilie.annotations.AutoMapper;
-
+#if(withSwagger && swaggerVersion.getName() == "FOX")
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+#end
+#if(withSwagger && swaggerVersion.getName() == "DOC")
+import io.swagger.v3.oas.annotations.media.Schema;
+#end
 
 /**
  * #(classComment)
@@ -29,6 +35,12 @@ public record #(className) (
         #set(comment = javadocConfig.formatColumnComment(column.comment))
         #if(hasText(comment))
         /* #(comment) */
+        #end
+        #if(withSwagger && swaggerVersion.getName() == "FOX")
+        @ApiModelProperty("#(column.comment)")
+        #end
+        #if(withSwagger && swaggerVersion.getName() == "DOC")
+        @Schema(description = "#(column.comment)")
         #end
         #if(isLast)
         #(column.propertySimpleType) #(column.property)

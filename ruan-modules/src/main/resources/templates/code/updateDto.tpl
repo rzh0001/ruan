@@ -16,6 +16,10 @@ import io.swagger.annotations.ApiModelProperty;
 #if(withSwagger && swaggerVersion.getName() == "DOC")
 import io.swagger.v3.oas.annotations.media.Schema;
 #end
+#if(enableValidate)
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+#end
 /**
  * #(classComment)
  *
@@ -33,6 +37,14 @@ public record #(className) (
         #set(comment = javadocConfig.formatColumnComment(column.comment))
         #if(hasText(comment))
         /* #(comment) */
+        #end
+        #if(enableValidate && column.nullable == 0)
+        #if(column.propertySimpleType == "String")
+        @NotBlank
+        #end
+        #if(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")
+        @NotNull
+        #end
         #end
         #if(withSwagger && swaggerVersion.getName() == "FOX")
         @ApiModelProperty("#(column.comment)")

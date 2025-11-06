@@ -96,6 +96,7 @@ public class CodeGenMain {
         ;
         customConfig.put("enableDto", true);
         customConfig.put("dtoConfig", dtoConfig);
+        customConfig.put("enableValidate", true);
 
         // 注册自定义生成器
         GeneratorFactory.registerGenerator(DevContants.CREATE_DTO, new DtoCreateGenerator("/templates/code/createDto.tpl"));

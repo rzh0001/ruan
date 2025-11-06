@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import com.ruanzh.sys.entity.Account;
 import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 /**
  * AccountUR 用户更新请求体
  *
@@ -13,15 +15,19 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @AutoMapper(target = Account.class)
 public record AccountUR (
         /* 主键 */
+        @NotNull
         @Schema(description = "主键")
         Long id,
         /* 登录账号 */
+        @NotBlank
         @Schema(description = "登录账号")
         String loginName,
         /* 密码 */
+        @NotBlank
         @Schema(description = "密码")
         String password,
         /* 账户类型 */
+        @NotNull
         @Schema(description = "账户类型")
         Integer accountType,
         /* 昵称 */
@@ -40,6 +46,7 @@ public record AccountUR (
         @Schema(description = "数据权限类型")
         Integer dataScope,
         /* 数据状态 */
+        @NotNull
         @Schema(description = "数据状态")
         Integer status,
         /* 备注 */

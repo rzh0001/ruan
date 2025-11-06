@@ -49,7 +49,9 @@ public class DtoUpdateGenerator implements IGenerator {
         params.put("javadocConfig", globalConfig.getJavadocConfig());
         params.put("entityConfig", globalConfig.getEntityConfig());
         params.put("packageConfig", globalConfig.getPackageConfig());
+        params.put("customConfig", globalConfig.getCustomConfig());
         params.put("imports", buildImport(table));
+        params.putAll(globalConfig.getCustomConfig());
 
         globalConfig.getTemplateConfig().getTemplate().generate(params, templatePath, filePath.toFile());
     }

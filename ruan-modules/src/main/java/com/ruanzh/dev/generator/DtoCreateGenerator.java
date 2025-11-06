@@ -50,6 +50,7 @@ public class DtoCreateGenerator implements IGenerator {
         params.put("entityConfig", globalConfig.getEntityConfig());
         params.put("packageConfig", globalConfig.getPackageConfig());
         params.put("imports", buildImport(table));
+        params.putAll(globalConfig.getCustomConfig());
 
         globalConfig.getTemplateConfig().getTemplate().generate(params, templatePath, filePath.toFile());
     }

@@ -5,21 +5,11 @@
 package #(packageConfig.controllerPackage);
 
 import com.mybatisflex.core.paginate.Page;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import #(packageConfig.entityPackage).#(entityClassName);
 import #(packageConfig.servicePackage).#(table.buildServiceClassName());
-#if(controllerConfig.restStyle)
-import org.springframework.web.bind.annotation.RestController;
-#else
-import org.springframework.stereotype.Controller;
-#end
+
 #if(controllerConfig.superClass != null)
 import #(controllerConfig.buildSuperClassImport());
 #end
@@ -41,7 +31,9 @@ import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getCreateDtoCla
 import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix());
 import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix())To#(entityClassName)Mapper;
 #end
-
+#if(enableValidate)
+import jakarta.validation.Valid;
+#end
 
 /**
  * #(tableComment) 控制层。
@@ -90,9 +82,9 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     @ApiOperation("保存#(tableComment)")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description="新增#(tableComment)")
+    @Operation(description = "新增#(tableComment)")
     #end
-    public boolean add(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description="#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix()) cr #else #(entityClassName) #(entityVarName) #end) {
+    public boolean add(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix()) cr #else #(entityClassName) #(entityVarName) #end) {
 #if(enableDto)
         return #(serviceVarName).save(crMapper.convert(cr));
 #else
@@ -111,9 +103,9 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     @ApiOperation("根据主键删除#(tableComment)")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description="根据主键删除#(tableComment)")
+    @Operation(description = "根据主键删除#(tableComment)")
     #end
-    public boolean remove(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description="#(tableComment)主键") #end #(primaryKeyType) id) {
+    public boolean remove(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)主键") #end #(primaryKeyType) id) {
         return #(serviceVarName).removeById(id);
     }
 
@@ -132,9 +124,9 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     @ApiOperation("根据主键更新#(tableComment)")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description="根据主键更新#(tableComment)")
+    @Operation(description = "根据主键更新#(tableComment)")
     #end
-    public boolean update(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description="#(tableComment)主键") #end #if(enableDto) #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix()) ur #else #(entityClassName) #(entityVarName) #end) {
+    public boolean update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)主键") #end #if(enableDto) #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix()) ur #else #(entityClassName) #(entityVarName) #end) {
 
 #if(enableDto)
         return #(serviceVarName).updateById(urMapper.convert(ur));
@@ -153,7 +145,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     @ApiOperation("查询所有#(tableComment)")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description="查询所有#(tableComment)")
+    @Operation(description = "查询所有#(tableComment)")
     #end
     public List<#(entityClassName)> list() {
         return #(serviceVarName).list();
@@ -170,9 +162,9 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     @ApiOperation("根据主键获取#(tableComment)")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description="根据主键获取#(tableComment)")
+    @Operation(description = "根据主键获取#(tableComment)")
     #end
-    public #(entityClassName) getInfo(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description="#(tableComment)主键") #end #(primaryKeyType) id) {
+    public #(entityClassName) getInfo(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)主键") #end #(primaryKeyType) id) {
         return #(serviceVarName).getById(id);
     }
 
@@ -187,9 +179,9 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     @ApiOperation("分页查询#(tableComment)")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description="分页查询#(tableComment)")
+    @Operation(description = "分页查询#(tableComment)")
     #end
-    public Page<#(entityClassName)> page(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("分页信息") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description="分页信息") #end Page<#(entityClassName)> page) {
+    public Page<#(entityClassName)> page(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("分页信息") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "分页信息") #end Page<#(entityClassName)> page) {
         return #(serviceVarName).page(page);
     }
 

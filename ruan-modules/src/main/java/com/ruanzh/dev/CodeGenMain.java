@@ -57,6 +57,7 @@ public class CodeGenMain {
         // 原生成器使用自定义模板
         globalConfig.getTemplateConfig()
                 .setController("/templates/code/controller.tpl")
+                .setEntity("/templates/code/entity.tpl")
         ;
 
         globalConfig.enableEntity()
@@ -93,7 +94,7 @@ public class CodeGenMain {
         DtoConfig dtoConfig = new DtoConfig();
         dtoConfig.setOverwriteEnable(false);
         dtoConfig.setSourceDir(globalConfig.getEntityPackage().concat(".dto"));
-        ;
+
         customConfig.put("enableDto", true);
         customConfig.put("dtoConfig", dtoConfig);
         customConfig.put("enableValidate", true);

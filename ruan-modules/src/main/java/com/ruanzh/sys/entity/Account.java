@@ -7,8 +7,6 @@ import com.ruanzh.base.BaseEntity;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-import java.io.Serial;
-
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -29,10 +27,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "用户表")
 @Table("sys_account")
-public class Account extends BaseEntity implements Serializable {
-
-    @Serial
-    private static final long serialVersionUID = 1L;
+public class Account  extends BaseEntity {
 
     /**
      * 主键

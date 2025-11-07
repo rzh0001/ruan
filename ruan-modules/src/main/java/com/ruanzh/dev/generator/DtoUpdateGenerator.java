@@ -4,6 +4,7 @@ import com.mybatisflex.codegen.config.GlobalConfig;
 import com.mybatisflex.codegen.config.PackageConfig;
 import com.mybatisflex.codegen.entity.Table;
 import com.mybatisflex.codegen.generator.IGenerator;
+import com.ruanzh.dev.config.DtoConfig;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -34,16 +35,19 @@ public class DtoUpdateGenerator implements IGenerator {
 
     @Override
     public void generate(Table table, GlobalConfig globalConfig) {
+        Map<String, Object> customConfig = globalConfig.getCustomConfig();
+        DtoConfig dtoConfig = (DtoConfig) customConfig.get("dtoConfig");
 
-        String className = table.buildEntityClassName().concat("UR");
+        String className = table.buildEntityClassName().concat(dtoConfig.getUpdateDtoClassSuffix());
         PackageConfig packageConfig = globalConfig.getPackageConfig();
-        String packageName = packageConfig.getEntityPackage().concat(".dto");
 
-        Path filePath = Paths.get(packageConfig.getSourceDir(), packageName.replace(".", "/"), className.concat(".java"));
+        Path filePath = Paths.get(packageConfig.getSourceDir(), dtoConfig.getSourceDir().replace(".", "/"), className.concat(".java"));
+        if (filePath.toFile().exists() && !dtoConfig.isOverwriteEnable()) {
+            return;
+        }
 
         Map<String, Object> params = new HashMap<>(7);
         params.put("table", table);
-        params.put("package", packageName);
         params.put("className", className);
         params.put("classComment", className.concat(" ").concat(table.getComment().replace("表", "")).concat("更新请求体"));
         params.put("javadocConfig", globalConfig.getJavadocConfig());
@@ -51,9 +55,10 @@ public class DtoUpdateGenerator implements IGenerator {
         params.put("packageConfig", globalConfig.getPackageConfig());
         params.put("customConfig", globalConfig.getCustomConfig());
         params.put("imports", buildImport(table));
-        params.putAll(globalConfig.getCustomConfig());
+        params.putAll(customConfig);
 
         globalConfig.getTemplateConfig().getTemplate().generate(params, templatePath, filePath.toFile());
+        System.out.println("dto ---> " + filePath);
     }
 
     private Set<String> buildImport(Table table) {

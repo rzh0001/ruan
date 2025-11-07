@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 /**
- * 用户表 实体类。
+ * 用户表 实体
  *
  * @author ruanzh
  * @since 1.0

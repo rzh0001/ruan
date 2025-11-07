@@ -1,19 +1,21 @@
 package com.ruanzh.sys.entity.dto;
 
-import java.time.LocalDateTime;
 import com.ruanzh.sys.entity.Account;
 import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDateTime;
+
 /**
  * AccountCR 用户创建请求体
  *
  * @author ruanzh
  * @since 1.0
  */
-@AutoMapper(target = Account.class)
-public record AccountCR (
+@AutoMapper(target = Account.class, reverseConvertGenerate = false)
+public record AccountCR(
         /* 登录账号 */
         @NotBlank
         @Schema(description = "登录账号")
@@ -54,4 +56,5 @@ public record AccountCR (
         /* 过期时间 */
         @Schema(description = "过期时间")
         LocalDateTime activationExpired
-){}
+) {
+}

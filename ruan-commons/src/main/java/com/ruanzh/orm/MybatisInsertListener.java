@@ -4,6 +4,12 @@ import com.mybatisflex.annotation.InsertListener;
 import com.ruanzh.base.BaseEntity;
 import com.ruanzh.util.UserContextUtil;
 
+/**
+ * MybatisFlex 插入赋值全局配置
+ *
+ * @author ruanzh
+ * @since 1.0
+ */
 public class MybatisInsertListener implements InsertListener {
     @Override
     public void onInsert(Object o) {

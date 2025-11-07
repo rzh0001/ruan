@@ -1,4 +1,4 @@
-package com.ruanzh.base;
+package com.ruanzh.domain;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;

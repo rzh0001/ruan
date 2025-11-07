@@ -30,7 +30,7 @@ import jakarta.validation.constraints.NotNull;
  * @since #(javadocConfig.getSince())
 #end
  */
-@AutoMapper(target = #(entityClassName).class)
+@AutoMapper(target = #(entityClassName).class, reverseConvertGenerate = false)
 public record #(className) (
 #for(column : table.columns)
         #set(isLast = for.last)

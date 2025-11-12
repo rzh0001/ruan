@@ -21,6 +21,14 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 public class GlobalResponseWrapper implements ResponseBodyAdvice<Object> {
     @Override
     public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
+        //  只对我自己的包下的生效, 避免对如OpenApi等框架造成影响
+        String packageName = returnType.getContainingClass().getPackage().getName();
+        if (!packageName.startsWith("com.ruanzh")) {
+            log.debug("类[{}]不在com.ruanzh包下，跳过包装", packageName);
+            return false;
+        }
+
+        // 2. 排除已经是 Result 类型的返回
         return !returnType.getParameterType().equals(Result.class);
     }
 

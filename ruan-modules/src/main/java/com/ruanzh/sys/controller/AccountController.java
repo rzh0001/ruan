@@ -23,9 +23,8 @@ import jakarta.validation.Valid;
  * @author ruanzh
  * @since 1.0
  */
-@RestController
+@RestController("/account")
 @Tag(name = "用户表接口")
-@RequestMapping("/account")
 @RequiredArgsConstructor
 public class AccountController {
 

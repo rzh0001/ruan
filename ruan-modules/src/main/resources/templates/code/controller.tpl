@@ -46,9 +46,9 @@ import jakarta.validation.Valid;
 #end
  */
 #if(controllerConfig.restStyle)
-@RestController("#(table.buildControllerRequestMappingPrefix())/#(firstCharToLowerCase(entityClassName))")
+@RestController
 #else
-@Controller("#(table.buildControllerRequestMappingPrefix())/#(firstCharToLowerCase(entityClassName))")
+@Controller
 #end
 #if(withSwagger && swaggerVersion.getName() == "FOX")
 @Api("#(tableComment)接口")
@@ -56,6 +56,7 @@ import jakarta.validation.Valid;
 #if(withSwagger && swaggerVersion.getName() == "DOC")
 @Tag(name = "#(tableComment)接口")
 #end
+@RequestMapping("#(table.buildControllerRequestMappingPrefix())/#(firstCharToLowerCase(entityClassName))")
 @RequiredArgsConstructor
 public class #(table.buildControllerClassName()) #if(controllerConfig.superClass)extends #(controllerConfig.buildSuperClassName()) #end {
 

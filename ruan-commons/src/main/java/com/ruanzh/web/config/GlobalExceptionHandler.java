@@ -1,5 +1,6 @@
 package com.ruanzh.web.config;
 
+import cn.dev33.satoken.exception.NotLoginException;
 import com.ruanzh.BusinessException;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.domain.Result;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.stream.Collectors;
 
@@ -26,6 +28,22 @@ import java.util.stream.Collectors;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+
+    @ExceptionHandler(NotLoginException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public Result<Object> notLoginException(NotLoginException e) {
+        return Result.error(ErrorCode.UNAUTHORIZED);
+    }
+
+    /**
+     * 处理无效资源访问
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Result<Object> handleNoResourceFoundException(NoResourceFoundException e) {
+        return Result.error(ErrorCode.NOT_FOUND);
+    }
 
     /**
      * 处理参数验证异常

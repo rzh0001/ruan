@@ -102,4 +102,8 @@ public class Result<T> {
                 .message(message)
                 .build();
     }
+
+    public static <T> Result<T> error(ErrorCode errorCode) {
+        return error(errorCode.getCode(), errorCode.getMessage());
+    }
 }

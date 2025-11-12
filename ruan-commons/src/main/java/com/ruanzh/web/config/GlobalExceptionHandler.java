@@ -2,7 +2,7 @@ package com.ruanzh.web.config;
 
 import com.ruanzh.BusinessException;
 import com.ruanzh.ErrorCode;
-import com.ruanzh.domain.Result;
+import com.ruanzh.web.domain.Result;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;

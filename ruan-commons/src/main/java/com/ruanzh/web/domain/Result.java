@@ -1,4 +1,4 @@
-package com.ruanzh.domain;
+package com.ruanzh.web.domain;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.ruanzh.ErrorCode;

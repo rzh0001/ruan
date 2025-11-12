@@ -1,6 +1,6 @@
 package com.ruanzh.web.config;
 
-import com.ruanzh.domain.Result;
+import com.ruanzh.web.domain.Result;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;

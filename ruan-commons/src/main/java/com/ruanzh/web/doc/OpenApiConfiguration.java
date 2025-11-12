@@ -1,4 +1,4 @@
-package com.ruanzh.doc;
+package com.ruanzh.web.doc;
 
 import io.swagger.v3.oas.models.ExternalDocumentation;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration;
  * @since 1.0
  */
 @Configuration
-public class SpringDocConfiguration {
+public class OpenApiConfiguration {
     @Bean
     public OpenAPI selfOpenAPI() {
         return new OpenAPI().info(new Info()

@@ -93,6 +93,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public Result<Object> handleBusinessException(BusinessException e, HttpServletRequest request) {
         log.warn("业务异常: {}", e.getMessage());
+        log.debug("业务异常: ", e);
         return Result.error(e.getCode(), e.getMessage());
     }
 

@@ -58,5 +58,16 @@ sa-token:
   # 是否输出操作日志
   is-log: true
 
-application:
+############## 本框架专用配置 ##############
+app:
+  host: http://127.0.0.1:8080
   excludes: /swagger-ui/**, /v3/api-docs/**, /webjars/**
+  email:
+    from: ${MAIL_FROM:noreply@ruanzh.com}
+    personal: RuanZH 团队
+
+
+logging:
+  level:
+    com.ruanzh: DEBUG
+    org.springframework.mail: DEBUG

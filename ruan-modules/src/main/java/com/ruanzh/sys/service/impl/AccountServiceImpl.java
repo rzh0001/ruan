@@ -46,4 +46,22 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
         Account account = accountMapper.selectOneByQuery(queryWrapper);
         return Optional.ofNullable(account);
     }
+
+    @Override
+    public Optional<Account> findByEmail(String email) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .from(ACCOUNT)
+                .where(ACCOUNT.EMAIL.eq(email));
+        Account account = accountMapper.selectOneByQuery(queryWrapper);
+        return Optional.ofNullable(account);
+    }
+
+    @Override
+    public Optional<Account> findByActivationToken(String token) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .from(ACCOUNT)
+                .where(ACCOUNT.ACTIVATION_TOKEN.eq(token));
+        Account account = accountMapper.selectOneByQuery(queryWrapper);
+        return Optional.ofNullable(account);
+    }
 }

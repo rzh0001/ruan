@@ -15,4 +15,7 @@ public interface AccountService extends IService<Account> {
 
     Optional<Account> findByLoginName(String loginName);
 
+    Optional<Account> findByEmail(String email);
+
+    Optional<Account> findByActivationToken(String token);
 }

@@ -84,7 +84,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(description = "新增#(tableComment)")
     #end
-    public boolean add(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix()) #(dtoConfig.crVarName) #else #(entityClassName) #(entityVarName) #end) {
+    public boolean add(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix()) #(dtoConfig.crVarName)#else #(entityClassName) #(entityVarName)#end) {
 #if(enableDto)
         return #(serviceVarName).save(#(dtoConfig.crVarName)Mapper.convert(#(dtoConfig.crVarName)));
 #else
@@ -126,7 +126,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(description = "根据主键更新#(tableComment)")
     #end
-    public boolean update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)主键") #end #if(enableDto) #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix()) #(dtoConfig.urVarName) #else #(entityClassName) #(entityVarName) #end) {
+    public boolean update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)主键") #end #if(enableDto) #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix()) #(dtoConfig.urVarName)#else #(entityClassName) #(entityVarName)#end) {
 
 #if(enableDto)
         return #(serviceVarName).updateById(#(dtoConfig.urVarName)Mapper.convert(#(dtoConfig.urVarName)));

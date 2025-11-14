@@ -108,4 +108,10 @@ public class Account  extends BaseEntity {
     @Schema(description = "过期时间")
     private LocalDateTime activationExpired;
 
+    /**
+     * 激活时间
+     */
+    @Schema(description = "激活时间")
+    private LocalDateTime activationDate;
+
 }

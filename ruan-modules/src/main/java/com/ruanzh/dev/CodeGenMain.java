@@ -52,6 +52,7 @@ public class CodeGenMain {
         // 生成范围
         globalConfig.getStrategyConfig()
                 .setTablePrefix("sys_")
+
         ;
 
         // 原生成器使用自定义模板
@@ -87,6 +88,7 @@ public class CodeGenMain {
         // 启用 Controller 生成
         globalConfig.enableController()
                 .setOverwriteEnable(true)
+                .setRequestMappingPrefix("/api")
         ;
 
         // 使用自定义map

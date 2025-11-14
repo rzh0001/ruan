@@ -1,20 +1,21 @@
 package com.ruanzh.sys.controller;
 
 import com.mybatisflex.core.paginate.Page;
+import org.springframework.web.bind.annotation.*;
+import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.service.AccountService;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import java.util.List;
+
 import com.ruanzh.sys.entity.dto.AccountCR;
 import com.ruanzh.sys.entity.dto.AccountCRToAccountMapper;
 import com.ruanzh.sys.entity.dto.AccountUR;
 import com.ruanzh.sys.entity.dto.AccountURToAccountMapper;
-import com.ruanzh.sys.service.AccountService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 用户表 控制层。
@@ -65,7 +66,7 @@ public class AccountController {
      */
     @PutMapping("update")
     @Operation(description = "根据主键更新用户表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "用户表主键") AccountUR ur) {
+    public boolean update(@Valid @RequestBody @Parameter(description = "用户表主键")  AccountUR ur) {
 
         return accountService.updateById(urMapper.convert(ur));
     }

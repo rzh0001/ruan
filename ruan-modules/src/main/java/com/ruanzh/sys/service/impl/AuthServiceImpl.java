@@ -81,6 +81,7 @@ public class AuthServiceImpl implements AuthService {
                 .set(Account::getStatus, 1)
                 .set(Account::getActivationToken, null)
                 .set(Account::getActivationExpired, null)
+                .set(Account::getActivationDate, LocalDateTime.now())
                 .where(Account::getId).eq(account.getId())
                 .update();
 

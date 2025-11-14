@@ -1,5 +1,6 @@
-package com.ruanzh;
+package com.ruanzh.web.exception;
 
+import com.ruanzh.ErrorCode;
 import lombok.Getter;
 
 /**

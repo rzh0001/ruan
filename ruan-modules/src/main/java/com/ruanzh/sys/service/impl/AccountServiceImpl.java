@@ -2,10 +2,10 @@ package com.ruanzh.sys.service.impl;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
-import com.ruanzh.BusinessException;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.entity.Account;
 import com.ruanzh.sys.service.AccountService;
+import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;

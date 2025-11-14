@@ -1,7 +1,6 @@
 package com.ruanzh.sys.service.impl;
 
 import com.mybatisflex.core.update.UpdateChain;
-import com.ruanzh.BusinessException;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.entity.Account;
 import com.ruanzh.sys.event.ActivateEvent;
@@ -9,6 +8,7 @@ import com.ruanzh.sys.event.RegisterEvent;
 import com.ruanzh.sys.service.AccountService;
 import com.ruanzh.sys.service.AuthService;
 import com.ruanzh.util.RandomUtil;
+import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;

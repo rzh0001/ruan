@@ -5,6 +5,7 @@ import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 
@@ -18,10 +19,12 @@ import java.time.LocalDateTime;
 public record AccountCR(
         /* 登录账号 */
         @NotBlank
+        @Size(max = 64)
         @Schema(description = "登录账号")
         String loginName,
         /* 密码 */
         @NotBlank
+        @Size(max = 128)
         @Schema(description = "密码")
         String password,
         /* 账户类型 */
@@ -29,15 +32,19 @@ public record AccountCR(
         @Schema(description = "账户类型")
         Integer accountType,
         /* 昵称 */
+        @Size(max = 128)
         @Schema(description = "昵称")
         String nickname,
         /* 手机电话 */
+        @Size(max = 32)
         @Schema(description = "手机电话")
         String mobile,
         /* 邮件 */
+        @Size(max = 64)
         @Schema(description = "邮件")
         String email,
         /* 账户头像 */
+        @Size(max = 256)
         @Schema(description = "账户头像")
         String avatar,
         /* 数据权限类型 */
@@ -48,13 +55,18 @@ public record AccountCR(
         @Schema(description = "数据状态")
         Integer status,
         /* 备注 */
+        @Size(max = 255)
         @Schema(description = "备注")
         String remark,
         /* 激活链接 */
+        @Size(max = 64)
         @Schema(description = "激活链接")
         String activationToken,
         /* 过期时间 */
         @Schema(description = "过期时间")
-        LocalDateTime activationExpired
+        LocalDateTime activationExpired,
+        /* 激活时间 */
+        @Schema(description = "激活时间")
+        LocalDateTime activationDate
 ) {
 }

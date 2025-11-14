@@ -13,6 +13,7 @@ import io.swagger.annotations.ApiModelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 #end
 #if(enableValidate)
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 #end
@@ -41,12 +42,17 @@ public record #(className)(
         #if(hasText(comment))
         /* #(comment) */
         #end
-        #if(enableValidate && column.nullable == 0)
+        #if(enableValidate)
         #if(column.propertySimpleType == "String")
+        #if(column.nullable == 0)
         @NotBlank
         #end
-        #if(column.propertySimpleType == "Integer")
+        @Size(max = #(column.rawLength))
+        #end
+        #if(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")
+        #if(column.nullable == 0)
         @NotNull
+        #end
         #end
         #end
         #if(withSwagger && swaggerVersion.getName() == "FOX")

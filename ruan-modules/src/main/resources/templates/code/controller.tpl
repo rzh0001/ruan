@@ -26,10 +26,9 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 #if(enableDto)
+import io.github.linpeilie.Converter;
 import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getCreateDtoClassSuffix());
-import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getCreateDtoClassSuffix())To#(entityClassName)Mapper;
 import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix());
-import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix())To#(entityClassName)Mapper;
 #end
 #if(enableValidate)
 import jakarta.validation.Valid;
@@ -63,8 +62,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     private final #(table.buildServiceClassName()) #(serviceVarName);
 
     #if(enableDto)
-    private final #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix())To#(entityClassName)Mapper #(dtoConfig.crVarName)Mapper;
-    private final #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix())To#(entityClassName)Mapper #(dtoConfig.urVarName)Mapper;
+    private final Converter converter;
     #end
 
     /**
@@ -86,7 +84,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #end
     public boolean add(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix()) #(dtoConfig.crVarName)#else #(entityClassName) #(entityVarName)#end) {
 #if(enableDto)
-        return #(serviceVarName).save(#(dtoConfig.crVarName)Mapper.convert(#(dtoConfig.crVarName)));
+        return #(serviceVarName).save(converter.convert(#(dtoConfig.crVarName), #(entityClassName).class));
 #else
         return #(serviceVarName).save(#(entityVarName));
 #end
@@ -126,10 +124,10 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(description = "根据主键更新#(tableComment)")
     #end
-    public boolean update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)主键") #end #if(enableDto) #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix()) #(dtoConfig.urVarName)#else #(entityClassName) #(entityVarName)#end) {
+    public boolean update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix()) #(dtoConfig.urVarName)#else #(entityClassName) #(entityVarName)#end) {
 
 #if(enableDto)
-        return #(serviceVarName).updateById(#(dtoConfig.urVarName)Mapper.convert(#(dtoConfig.urVarName)));
+        return #(serviceVarName).updateById(converter.convert(#(dtoConfig.urVarName), #(entityClassName).class));
 #else
         return #(serviceVarName).updateById(#(entityVarName));
 #end

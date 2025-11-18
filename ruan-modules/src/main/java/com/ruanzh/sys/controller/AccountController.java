@@ -63,7 +63,7 @@ public class AccountController {
      */
     @PutMapping("update")
     @Operation(description = "根据主键更新用户表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "用户表主键") AccountUR ur) {
+    public boolean update(@Valid @RequestBody @Parameter(description = "用户表") AccountUR ur) {
 
         return accountService.updateById(converter.convert(ur, Account.class));
     }

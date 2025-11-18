@@ -1,9 +1,11 @@
 package com.ruanzh.sys.controller;
 
 import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.dto.LoginRes;
+import com.ruanzh.sys.entity.dto.PasswordLoginReq;
 import com.ruanzh.sys.entity.dto.RegisterReq;
-import com.ruanzh.sys.entity.dto.RegisterReqToAccountMapper;
 import com.ruanzh.sys.service.AuthService;
+import io.github.linpeilie.Converter;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +24,7 @@ public class AuthController {
     private AuthService authService;
 
     @Resource
-    private RegisterReqToAccountMapper registerReqToAccountMapper;
+    private Converter converter;
 
 
     @GetMapping("/test")
@@ -32,7 +34,7 @@ public class AuthController {
 
     @PostMapping("/register")
     public boolean register(@Valid @RequestBody RegisterReq req) {
-        Account account = registerReqToAccountMapper.convert(req);
+        Account account = converter.convert(req, Account.class);
         return authService.register(account);
     }
 
@@ -42,7 +44,9 @@ public class AuthController {
         return "激活成功";
     }
 
-    public boolean login(String username, String password) {
-        return true;
+    @PostMapping("/login")
+    public LoginRes login(@Valid @RequestBody PasswordLoginReq req) {
+        Account account = converter.convert(req, Account.class);
+        return authService.login(account);
     }
 }

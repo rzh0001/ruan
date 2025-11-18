@@ -1,6 +1,7 @@
 package com.ruanzh.sys.service;
 
 import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.dto.LoginRes;
 
 /**
  * AuthService 授权服务
@@ -11,7 +12,7 @@ import com.ruanzh.sys.entity.Account;
 public interface AuthService {
     boolean register(Account Account);
 
-    void login();
+    LoginRes login(Account account);
 
     boolean activate(String token);
 }

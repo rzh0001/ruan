@@ -10,6 +10,7 @@ import com.ruanzh.util.RandomUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationListener;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -37,14 +38,13 @@ public class ActivateEventListener implements ApplicationListener<ActivateEvent>
     private RandomUtil randomUtil;
 
     @Override
-    public void onApplicationEvent(ActivateEvent event) {
+    public void onApplicationEvent(@NonNull ActivateEvent event) {
         log.debug("ActivateEventListener found event: {}", event);
         Account account = event.getAccount();
-        String password = randomUtil.randomString(8);
-
-        String pw_hash = SaSecureUtil.sha256(password.concat(account.getLoginName()));
-
         // 生成随机密码
+        String password = randomUtil.randomString(8);
+        String pw_hash = SaSecureUtil.sha256(password);
+
         UpdateChain.of(Account.class)
                 .from(ACCOUNT)
                 .set(Account::getPassword, pw_hash)

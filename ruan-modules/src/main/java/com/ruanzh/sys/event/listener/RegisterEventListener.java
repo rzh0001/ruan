@@ -8,6 +8,7 @@ import com.ruanzh.util.DateTimeFormatterUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationListener;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -29,7 +30,7 @@ public class RegisterEventListener implements ApplicationListener<RegisterEvent>
     private AppProperties appProperties;
 
     @Override
-    public void onApplicationEvent(RegisterEvent event) {
+    public void onApplicationEvent(@NonNull RegisterEvent event) {
         log.debug("RegisterEventListener found event: {}", event);
         Account account = event.getAccount();
         String url = appProperties.getHost().concat("/api/account/activate/").concat(account.getActivationToken());

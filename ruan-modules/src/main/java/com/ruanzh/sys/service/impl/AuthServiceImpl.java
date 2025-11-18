@@ -1,8 +1,12 @@
 package com.ruanzh.sys.service.impl;
 
+import cn.dev33.satoken.secure.SaSecureUtil;
+import cn.dev33.satoken.stp.SaTokenInfo;
+import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.event.ActivateEvent;
 import com.ruanzh.sys.event.RegisterEvent;
 import com.ruanzh.sys.service.AccountService;
@@ -46,7 +50,6 @@ public class AuthServiceImpl implements AuthService {
         if (byEmail.isPresent()) {
             throw new BusinessException("Email Used");
         }
-        account.setPassword(randomUtil.randomString(8));
         account.setStatus(STATUS_INACTIVATE);
         account.setAccountType(ACCOUNT_TYPE);
         account.setActivationToken(randomUtil.randomString(64));
@@ -60,8 +63,17 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public void login() {
+    public LoginRes login(Account account) {
+        String pass_hash = SaSecureUtil.sha256(account.getPassword());
 
+
+        Account byLoginName = accountService.findByLoginName(account.getLoginName())
+                .orElseThrow(() -> new BusinessException("用户名或密码错误"));
+
+        StpUtil.login(account.getLoginName());
+        SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
+
+        return new LoginRes(tokenInfo.getTokenName(), tokenInfo.getTokenValue());
     }
 
     @Override

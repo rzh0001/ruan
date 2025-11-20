@@ -19,6 +19,8 @@ import org.springframework.context.annotation.Configuration;
 public class AppProperties {
 
     private String host;
+    private String company;
+    private String support;
     private String[] excludes;
     private Email email = new Email();
 

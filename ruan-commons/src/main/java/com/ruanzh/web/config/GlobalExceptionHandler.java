@@ -50,10 +50,11 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e, HttpServletRequest request) {
+    public Result<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e,
+                                                       HttpServletRequest request) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                .collect(Collectors.joining("; "));
+                          .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                          .collect(Collectors.joining("; "));
 
         log.warn("参数验证失败: {}", message);
         return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
@@ -64,10 +65,11 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(BindException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result<Object> handleBindException(BindException e, HttpServletRequest request) {
+    public Result<Object> handleBindException(BindException e,
+                                              HttpServletRequest request) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                .map(FieldError::getDefaultMessage)
-                .collect(Collectors.joining("; "));
+                          .map(FieldError::getDefaultMessage)
+                          .collect(Collectors.joining("; "));
 
         log.warn("参数绑定失败: {}", message);
         return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
@@ -78,10 +80,11 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(ConstraintViolationException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result<Object> handleConstraintViolation(ConstraintViolationException e, HttpServletRequest request) {
+    public Result<Object> handleConstraintViolation(ConstraintViolationException e,
+                                                    HttpServletRequest request) {
         String message = e.getConstraintViolations().stream()
-                .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
-                .collect(Collectors.joining("; "));
+                          .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+                          .collect(Collectors.joining("; "));
 
         log.warn("约束违反: {}", message);
         return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
@@ -91,7 +94,8 @@ public class GlobalExceptionHandler {
      * 处理业务异常
      */
     @ExceptionHandler(BusinessException.class)
-    public Result<Object> handleBusinessException(BusinessException e, HttpServletRequest request) {
+    public Result<Object> handleBusinessException(BusinessException e,
+                                                  HttpServletRequest request) {
         log.warn("业务异常: {}", e.getMessage());
         log.debug("业务异常: ", e);
         return Result.error(e.getCode(), e.getMessage());
@@ -102,7 +106,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(NoHandlerFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Result<Object> handleNoHandlerFound(NoHandlerFoundException e, HttpServletRequest request) {
+    public Result<Object> handleNoHandlerFound(NoHandlerFoundException e,
+                                               HttpServletRequest request) {
         log.warn("接口不存在: {} {}", e.getHttpMethod(), e.getRequestURL());
         return Result.error(ErrorCode.NOT_FOUND.getCode(), "接口不存在");
     }
@@ -112,7 +117,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public Result<Object> handleGlobalException(Exception e, HttpServletRequest request) {
+    public Result<Object> handleGlobalException(Exception e,
+                                                HttpServletRequest request) {
         log.error("系统异常: ", e);
         return Result.error(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "系统繁忙，请稍后再试");
     }

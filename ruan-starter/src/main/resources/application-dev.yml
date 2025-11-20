@@ -79,6 +79,8 @@ sa-token:
 
 ############## 本框架专用配置 ##############
 app:
+  company: RUANZH
+  support: rzh0001@qq.com
   host: http://127.0.0.1:8080
   excludes: /swagger-ui/**, /v3/api-docs/**, /webjars/**
   email:

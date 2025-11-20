@@ -3,12 +3,15 @@ package com.ruanzh.dev;
 import com.mybatisflex.codegen.Generator;
 import com.mybatisflex.codegen.config.EntityConfig;
 import com.mybatisflex.codegen.config.GlobalConfig;
+import com.mybatisflex.codegen.entity.Column;
+import com.mybatisflex.codegen.entity.Table;
 import com.mybatisflex.codegen.generator.GeneratorFactory;
 import com.ruanzh.base.BaseEntity;
 import com.ruanzh.dev.config.DtoConfig;
 import com.ruanzh.dev.generator.DtoCreateGenerator;
 import com.ruanzh.dev.generator.DtoUpdateGenerator;
 import com.zaxxer.hikari.HikariDataSource;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
 
@@ -21,6 +24,7 @@ import java.util.Map;
  * 3. 运行 main 方法
  * 4. 生成的代码将出现在 src/main/java 目录下
  */
+@Slf4j
 public class CodeGenMain {
 
     static void main(String[] args) {
@@ -40,55 +44,55 @@ public class CodeGenMain {
 
         GlobalConfig globalConfig = new GlobalConfig();
         globalConfig.getJavadocConfig()
-                .setAuthor(author)
-                .setSince(version)
+                    .setAuthor(author)
+                    .setSince(version)
         ;
         globalConfig.getPackageConfig()
-                .setSourceDir(targetModulePath.concat("/src/main/java"))
-                .setBasePackage(basePackage)
-                .setMapperPackage(basePackage.concat(".dao"))
+                    .setSourceDir(targetModulePath.concat("/src/main/java"))
+                    .setBasePackage(basePackage)
+                    .setMapperPackage(basePackage.concat(".dao"))
         ;
 
         // 生成范围
         globalConfig.getStrategyConfig()
-                .setTablePrefix("sys_")
+                    .setTablePrefix("sys_")
 
         ;
 
         // 原生成器使用自定义模板
         globalConfig.getTemplateConfig()
-                .setController("/templates/code/controller.tpl")
-                .setEntity("/templates/code/entity.tpl")
+                    .setController("/templates/code/controller.tpl")
+                    .setEntity("/templates/code/entity.tpl")
         ;
 
         globalConfig.enableEntity()
-                .setWithLombok(true)
-                .setJdkVersion(25)
-                .setOverwriteEnable(true)
-                .setWithSwagger(true)
-                .setSwaggerVersion(EntityConfig.SwaggerVersion.DOC)
+                    .setWithLombok(true)
+                    .setJdkVersion(25)
+                    .setOverwriteEnable(true)
+                    .setWithSwagger(true)
+                    .setSwaggerVersion(EntityConfig.SwaggerVersion.DOC)
         ;
         globalConfig.getEntityConfig()
-                .setSuperClass(BaseEntity.class)
+                    .setSuperClass(BaseEntity.class)
         ;
         // 启用 Mapper 生成
         globalConfig.enableMapper()
-                .setOverwriteEnable(false)
-                .setMapperAnnotation(true) // 添加@Mapper注解
+                    .setOverwriteEnable(false)
+                    .setMapperAnnotation(true) // 添加@Mapper注解
         ;
 
         // 启用 Service 生成
         globalConfig.enableService()
-                .setOverwriteEnable(false);
+                    .setOverwriteEnable(false);
 
         // 启用 ServiceImpl 生成
         globalConfig.enableServiceImpl()
-                .setOverwriteEnable(false);
+                    .setOverwriteEnable(false);
 
         // 启用 Controller 生成
         globalConfig.enableController()
-                .setOverwriteEnable(true)
-                .setRequestMappingPrefix("/api")
+                    .setOverwriteEnable(true)
+                    .setRequestMappingPrefix("/api")
         ;
 
         // 使用自定义map
@@ -106,11 +110,30 @@ public class CodeGenMain {
         GeneratorFactory.registerGenerator(DevContants.UPDATE_DTO, new DtoUpdateGenerator("/templates/code/updateDto.tpl"));
 
         // 创建代码生成器
-        Generator generator2 = new Generator(dataSource, globalConfig);
+        Generator generator = new Generator(dataSource, globalConfig);
 
+        boolean allGood = true;
+        // 必要的检查
+        for (Table table : generator.getTables()) {
+            // 检查表名
+            if (table.getComment() == null) {
+                log.error("表 {} 没有注释", table.getName());
+                allGood = false;
+            }
+            // 检查字段名
+            for (Column column : table.getColumns()) {
+                if (column.getComment() == null) {
+                    log.error("表 {} - {} 字段没有注释", table.getName(), column.getName());
+                    allGood = false;
+                }
+            }
+        }
+
+        if (!allGood) {
+            log.error("请根据检查出的问题修改表结构");
+        }
         // 生成代码
-        generator2.generate();
-
-        System.out.println("代码生成完成！");
+        generator.generate();
+        log.info("代码生成完成！");
     }
 }

@@ -19,7 +19,7 @@ import java.util.Map;
 import static com.ruanzh.sys.entity.table.AccountTableDef.ACCOUNT;
 
 /**
- * ActivateEventListener 账户激活事件监听器
+ * 账户激活事件监听器
  *
  * @author ruanzh
  * @since 1.0
@@ -39,17 +39,17 @@ public class ActivateEventListener implements ApplicationListener<ActivateEvent>
 
     @Override
     public void onApplicationEvent(@NonNull ActivateEvent event) {
-        log.debug("ActivateEventListener found event: {}", event);
+        log.debug("Activate event: {}", event);
         Account account = event.getAccount();
         // 生成随机密码
         String password = randomUtil.randomString(8);
         String pw_hash = PasswordUtil.encryptPassword(password);
-
         UpdateChain.of(Account.class)
                    .from(ACCOUNT)
                    .set(Account::getPassword, pw_hash)
                    .where(Account::getId).eq(account.getId())
-                   .update();
+                   .update()
+        ;
 
         Map<String, Object> data = new HashMap<>();
         data.put("nickname", account.getNickname());

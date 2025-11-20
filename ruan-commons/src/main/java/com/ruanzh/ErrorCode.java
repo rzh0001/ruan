@@ -22,6 +22,7 @@ public enum ErrorCode {
     // 业务错误码
     USER_NOT_EXIST(1001, "用户不存在"),
     USER_EXISTS(1002, "用户已存在"),
+    USER_BLOCKED(1002, "用户已被禁用"),
     INVALID_PASSWORD(1003, "密码错误"),
     TOKEN_EXPIRED(1004, "Token已过期"),
     PERMISSION_DENIED(1005, "权限不足"),
@@ -34,7 +35,8 @@ public enum ErrorCode {
     private final Integer code;
     private final String message;
 
-    ErrorCode(Integer code, String message) {
+    ErrorCode(Integer code,
+              String message) {
         this.code = code;
         this.message = message;
     }

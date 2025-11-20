@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .content {
+            background: #f9f9f9;
+            padding: 30px;
+            border-radius: 0 0 10px 10px;
+        }
+
+        .button {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .button:hover {
+            background: #5a6fd8;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .reason-box {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .contact-info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .signature {
+            text-align: right;
+            margin-top: 30px;
+        }
+    </style>
+    <title>账号状态通知</title>
+</head>
+<body>
+<div class="header">
+    <h1>账号状态通知</h1>
+</div>
+
+<div class="content">
+    <h2>尊敬的 #(nickname)，</h2>
+
+    <p>我们很遗憾地通知您，您的账号 <strong>#(loginName)</strong> 因违反我们的服务条款已被暂时封禁。</p>
+
+    <div class="reason-box">
+        <h3>📝 封禁原因：</h3>
+        <p>#(ban_reason)</p>
+        <p><strong>封禁时间：</strong>#(ban_time)</p>
+        <p><strong>预计解封时间：</strong>#(unban_time)</p>
+    </div>
+
+    <p>如果您认为这是一个误会，或者希望申请提前解封，请点击下方按钮：</p>
+
+    <div style="text-align: center;">
+        <a href="#(unban_link)" class="button">
+            🔓 申请解除封禁
+        </a>
+    </div>
+
+    <p>或者复制以下链接到浏览器中打开：</p>
+    <p style="word-break: break-all; color: #667eea;">
+        <a href="#(unban_link)">#(unban_link)</a>
+    </p>
+
+    <div class="contact-info">
+        <h3>📞 需要帮助？</h3>
+        <p>如果您在申诉过程中遇到任何问题，请联系我们的客服团队：</p>
+        <p>📧 邮箱：#(support)</p>
+        <p>🕒 服务时间：周一至周五 9:00-18:00</p>
+    </div>
+
+    <p>请注意，此解封链接将在 <strong>#(expiry_time)</strong> 后失效。</p>
+
+    <p>感谢您的理解与配合。</p>
+
+    <div class="signature">
+        <p>此致<br>
+            <strong>#{company_name} 团队</strong></p>
+    </div>
+</div>
+
+<div class="footer">
+    <p>此为系统自动发送邮件，请勿回复</p>
+    <p>© #(currentYear) #(company_name). 保留所有权利</p>
+</div>
+</body>
+</html>

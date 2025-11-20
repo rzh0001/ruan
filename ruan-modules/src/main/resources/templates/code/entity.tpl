@@ -31,6 +31,7 @@ import lombok.AllArgsConstructor;
 #end
 import lombok.Builder;
 import lombok.Data;
+import lombok.experimental.Accessors;
 #if(entityConfig.isLombokNoArgsConstructorEnable())
 import lombok.NoArgsConstructor;
 #end

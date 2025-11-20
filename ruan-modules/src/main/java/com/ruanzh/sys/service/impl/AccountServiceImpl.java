@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
+import static com.ruanzh.sys.AccountConstant.STATUS_BLOCKED;
 import static com.ruanzh.sys.entity.table.AccountTableDef.ACCOUNT;
 
 /**
@@ -41,8 +42,9 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
     @Override
     public Optional<Account> findByLoginName(String loginName) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .from(ACCOUNT)
-                .where(ACCOUNT.LOGIN_NAME.eq(loginName));
+                                                .from(ACCOUNT)
+                                                .where(ACCOUNT.LOGIN_NAME.eq(loginName))
+                ;
         Account account = accountMapper.selectOneByQuery(queryWrapper);
         return Optional.ofNullable(account);
     }
@@ -50,8 +52,9 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
     @Override
     public Optional<Account> findByEmail(String email) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .from(ACCOUNT)
-                .where(ACCOUNT.EMAIL.eq(email));
+                                                .from(ACCOUNT)
+                                                .where(ACCOUNT.EMAIL.eq(email))
+                ;
         Account account = accountMapper.selectOneByQuery(queryWrapper);
         return Optional.ofNullable(account);
     }
@@ -59,9 +62,17 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
     @Override
     public Optional<Account> findByActivationToken(String token) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .from(ACCOUNT)
-                .where(ACCOUNT.ACTIVATION_TOKEN.eq(token));
+                                                .from(ACCOUNT)
+                                                .where(ACCOUNT.ACTIVATION_TOKEN.eq(token))
+                ;
         Account account = accountMapper.selectOneByQuery(queryWrapper);
         return Optional.ofNullable(account);
+    }
+
+    @Override
+    public void blockAccount(Long id) {
+        updateChain().set(ACCOUNT.STATUS, STATUS_BLOCKED)
+                     .where(ACCOUNT.ID.eq(id)).update()
+        ;
     }
 }

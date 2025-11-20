@@ -18,4 +18,6 @@ public interface AccountService extends IService<Account> {
     Optional<Account> findByEmail(String email);
 
     Optional<Account> findByActivationToken(String token);
+
+    void blockAccount(Long id);
 }

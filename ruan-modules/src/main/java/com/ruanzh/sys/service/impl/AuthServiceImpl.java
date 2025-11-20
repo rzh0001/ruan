@@ -3,16 +3,22 @@ package com.ruanzh.sys.service.impl;
 import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.core.update.UpdateChain;
+import com.ruanzh.ErrorCode;
+import com.ruanzh.sys.AccountConstant;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.entity.Account;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.event.ActivateEvent;
+import com.ruanzh.sys.event.LoginEvent;
+import com.ruanzh.sys.event.LoginFailedEvent;
 import com.ruanzh.sys.event.RegisterEvent;
 import com.ruanzh.sys.service.AccountService;
 import com.ruanzh.sys.service.AuthService;
+import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.util.RandomUtil;
 import com.ruanzh.web.exception.BusinessException;
+import com.ruanzh.web.exception.PasswordErrorEx;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -30,19 +36,11 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-    public static final int STATUS_LOCKED = -1;
-    public static final int STATUS_INACTIVATE = 0;
-    public static final int STATUS_ACTIVATE = 1;
-
-    public static final int ACCOUNT_TYPE_USER = 1;
-
-    // 激活链接有效时间: /天
-    public static final int EXPIRED_DAYS = 1;
-
     private final AccountService accountService;
     private final AccountMapper accountMapper;
     private final RandomUtil randomUtil;
     private final ApplicationEventPublisher eventPublisher;
+    private final IpUtil ipUtil;
 
     @Override
     public boolean register(Account account) {
@@ -54,10 +52,11 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("邮箱已被使用: {}", account.getEmail());
         });
 
-        account.setStatus(STATUS_INACTIVATE)
-               .setAccountType(ACCOUNT_TYPE_USER)
+        account.setStatus(AccountConstant.STATUS_INACTIVATE)
+               .setAccountType(AccountConstant.ACCOUNT_TYPE_USER)
                .setActivationToken(randomUtil.randomString(64))
-               .setActivationExpired(LocalDateTime.now().plusDays(EXPIRED_DAYS));
+               .setActivationExpired(LocalDateTime.now().plusDays(AccountConstant.EXPIRED_DAYS))
+        ;
         accountMapper.insert(account);
 
         // 发布事件
@@ -88,7 +87,8 @@ public class AuthServiceImpl implements AuthService {
                    .set(Account::getActivationExpired, null)
                    .set(Account::getActivationDate, LocalDateTime.now())
                    .where(Account::getId).eq(account.getId())
-                   .update();
+                   .update()
+        ;
 
         ActivateEvent event = new ActivateEvent(this, account);
         eventPublisher.publishEvent(event);
@@ -102,19 +102,27 @@ public class AuthServiceImpl implements AuthService {
         return doLogin(byEmail, pass_hash);
     }
 
-    private static LoginRes doLogin(Account account,
-                                    String pass_hash) {
+    private LoginRes doLogin(Account account,
+                             String pass_hash) {
+        String ip = ipUtil.getIp();
+
         // 先做账户校验
         if (account.getPassword().compareTo(pass_hash) != 0) {
-            throw new BusinessException("用户名或密码错误2: {}", account.getLoginName());
+            LoginFailedEvent event = new LoginFailedEvent(this, account, ip);
+            eventPublisher.publishEvent(event);
+            throw new PasswordErrorEx();
         }
 
-        if (account.getStatus() == STATUS_LOCKED) {
-            throw new BusinessException("用户已被禁用: {}", account.getLoginName());
+        if (account.getStatus() == AccountConstant.STATUS_BLOCKED) {
+            throw new BusinessException(ErrorCode.USER_BLOCKED);
         }
 
         StpUtil.login(account.getLoginName());
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
+
+        // 发送登录成功通知
+        LoginEvent event = new LoginEvent(this, account, ip);
+        eventPublisher.publishEvent(event);
 
         return new LoginRes(tokenInfo.getTokenName(), tokenInfo.getTokenValue());
     }

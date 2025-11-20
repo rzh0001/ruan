@@ -1,5 +1,6 @@
 package com.ruanzh.sys.event.listener;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.AppProperties;
 import com.ruanzh.message.email.EmailService;
 import com.ruanzh.sys.entity.Account;
@@ -19,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.ruanzh.sys.AccountConstant.ACCOUNT_BLOCKED_MINUTES;
 import static com.ruanzh.sys.AccountConstant.ACCOUNT_PASSWORD_ERROR;
 
 /**
@@ -67,14 +69,20 @@ public class LoginFailedEventListener implements ApplicationListener<LoginFailed
         log.debug("account: {} login failed count:{}", account.getId(), count);
         if (count == ACCOUNT_PASSWORD_ERROR) {
             // 次数超限, 封禁
-            accountService.blockAccount(account.getId());
+//            accountService.blockAccount(account.getId());
             log.info("account blocked:{}", account.getId());
+
+            // 先踢下线
+            StpUtil.kickout(10001);
+            // 再封禁账号
+            StpUtil.disable(10001, ACCOUNT_BLOCKED_MINUTES * 60);
+
             // 发送封禁邮件
             Map<String, Object> data = new HashMap<>();
             data.put("nickname", account.getNickname());
             data.put("loginName", account.getLoginName().isEmpty() ? account.getLoginName() : account.getEmail());
             data.put("ban_reason", "密码错误次数超限: ".concat(String.valueOf(ACCOUNT_PASSWORD_ERROR)));
-            data.put("ban_time", DateTimeFormatterUtil.formatDefault(LocalDateTime.now()));
+            data.put("ban_time", ACCOUNT_BLOCKED_MINUTES);
             data.put("unban_time", DateTimeFormatterUtil.formatDefault(LocalDateTime.now().plusMinutes(30)));
             data.put("unban_link", appProperties.getHost());
             data.put("support", appProperties.getSupport());

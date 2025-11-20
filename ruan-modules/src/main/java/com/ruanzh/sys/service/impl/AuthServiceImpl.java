@@ -104,6 +104,8 @@ public class AuthServiceImpl implements AuthService {
 
     private LoginRes doLogin(Account account,
                              String pass_hash) {
+        StpUtil.checkDisable(account.getLoginName()); // 检查封禁
+        
         String ip = ipUtil.getIp();
 
         // 先做账户校验

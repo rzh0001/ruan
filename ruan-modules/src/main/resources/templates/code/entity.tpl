@@ -57,6 +57,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 #else
 @Data
+@Accessors(chain = true)
 @Builder
 #if(entityConfig.isLombokNoArgsConstructorEnable())
 @NoArgsConstructor

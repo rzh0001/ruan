@@ -1,8 +1,9 @@
 package com.ruanzh.sys.controller;
 
 import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.dto.LoginByEmailReq;
+import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
-import com.ruanzh.sys.entity.dto.PasswordLoginReq;
 import com.ruanzh.sys.entity.dto.RegisterReq;
 import com.ruanzh.sys.service.AuthService;
 import io.github.linpeilie.Converter;
@@ -45,8 +46,14 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public LoginRes login(@Valid @RequestBody PasswordLoginReq req) {
+    public LoginRes login(@Valid @RequestBody LoginByPasswordReq req) {
         Account account = converter.convert(req, Account.class);
         return authService.login(account);
+    }
+
+    @PostMapping("/loginByEmail")
+    public LoginRes loginByEmail(@Valid @RequestBody LoginByEmailReq req) {
+        Account account = converter.convert(req, Account.class);
+        return authService.loginByEmail(account);
     }
 }

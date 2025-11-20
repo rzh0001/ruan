@@ -18,7 +18,8 @@ public class BusinessException extends RuntimeException {
         this.code = ErrorCode.INTERNAL_SERVER_ERROR.getCode();
     }
 
-    public BusinessException(Integer code, String message) {
+    public BusinessException(Integer code,
+                             String message) {
         super(message);
         this.code = code;
     }
@@ -28,9 +29,19 @@ public class BusinessException extends RuntimeException {
         this.code = errorCode.getCode();
     }
 
-    public BusinessException(ErrorCode errorCode, String message) {
+    public BusinessException(ErrorCode errorCode,
+                             String message) {
         super(message);
         this.code = errorCode.getCode();
+    }
+
+    /**
+     * 支持占位符的构造方法
+     */
+    public BusinessException(String format,
+                             Object... args) {
+        super(String.format(format, args));
+        this.code = ErrorCode.BAD_REQUEST.getCode();
     }
 
 }

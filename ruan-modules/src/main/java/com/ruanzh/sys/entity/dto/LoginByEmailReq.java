@@ -12,7 +12,7 @@ import jakarta.validation.constraints.NotBlank;
  * @since 1.0
  */
 @AutoMapper(target = Account.class, reverseConvertGenerate = false)
-public record EmailLoginReq(
+public record LoginByEmailReq(
         @Email
         String email,
 

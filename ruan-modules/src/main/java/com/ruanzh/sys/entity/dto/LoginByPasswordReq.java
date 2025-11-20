@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
  * @since 1.0
  */
 @AutoMapper(target = Account.class, reverseConvertGenerate = false)
-public record PasswordLoginReq(
+public record LoginByPasswordReq(
         @Size(min = 4, max = 40)
         String loginName,
 

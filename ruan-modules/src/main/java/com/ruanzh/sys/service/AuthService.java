@@ -15,4 +15,6 @@ public interface AuthService {
     LoginRes login(Account account);
 
     boolean activate(String token);
+
+    LoginRes loginByEmail(Account account);
 }

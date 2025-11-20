@@ -1,11 +1,11 @@
 package com.ruanzh.sys.event.listener;
 
-import cn.dev33.satoken.secure.SaSecureUtil;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.AppProperties;
 import com.ruanzh.message.email.EmailService;
 import com.ruanzh.sys.entity.Account;
 import com.ruanzh.sys.event.ActivateEvent;
+import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.util.RandomUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -43,13 +43,13 @@ public class ActivateEventListener implements ApplicationListener<ActivateEvent>
         Account account = event.getAccount();
         // 生成随机密码
         String password = randomUtil.randomString(8);
-        String pw_hash = SaSecureUtil.sha256(password);
+        String pw_hash = PasswordUtil.encryptPassword(password);
 
         UpdateChain.of(Account.class)
-                .from(ACCOUNT)
-                .set(Account::getPassword, pw_hash)
-                .where(Account::getId).eq(account.getId())
-                .update();
+                   .from(ACCOUNT)
+                   .set(Account::getPassword, pw_hash)
+                   .where(Account::getId).eq(account.getId())
+                   .update();
 
         Map<String, Object> data = new HashMap<>();
         data.put("nickname", account.getNickname());

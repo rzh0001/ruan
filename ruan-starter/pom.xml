@@ -24,5 +24,6 @@
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-modules</artifactId>
         </dependency>
+        
     </dependencies>
 </project>

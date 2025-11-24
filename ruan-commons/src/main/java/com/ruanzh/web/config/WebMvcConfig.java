@@ -3,7 +3,6 @@ package com.ruanzh.web.config;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.StringHttpMessageConverter;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.List;
@@ -24,7 +23,5 @@ public class WebMvcConfig implements WebMvcConfigurer {
         // 而导致ClassCastException: Result cannot be cast to String
         converters.removeIf(converter -> converter instanceof StringHttpMessageConverter);
 
-        // 优先使用JSON转换器
-        converters.addFirst(new MappingJackson2HttpMessageConverter());
     }
 }

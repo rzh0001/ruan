@@ -13,22 +13,31 @@ import java.util.Date;
  */
 public class DateTimeFormatterUtil {
 
-    // 预定义的常用格式化器
-    public static final DateTimeFormatter YYYY_MM_DD = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-    public static final DateTimeFormatter YYYY_MM_DD_HH_MM_SS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    public static final DateTimeFormatter YYYY_MM_DD_HH_MM = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-    public static final DateTimeFormatter YYYYMMDD = DateTimeFormatter.ofPattern("yyyyMMdd");
-    public static final DateTimeFormatter YYYYMMDDHHMMSS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-    public static final DateTimeFormatter HH_MM_SS = DateTimeFormatter.ofPattern("HH:mm:ss");
-    public static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
+    // ==================== 日期时间格式字符串常量 ====================
+    public static final String PATTERN_YYYY_MM_DD = "yyyy-MM-dd";
+    public static final String PATTERN_YYYY_MM_DD_HH_MM_SS = "yyyy-MM-dd HH:mm:ss";
+    public static final String PATTERN_YYYY_MM_DD_HH_MM = "yyyy-MM-dd HH:mm";
+    public static final String PATTERN_YYYYMMDD = "yyyyMMdd";
+    public static final String PATTERN_YYYYMMDDHHMMSS = "yyyyMMddHHmmss";
+    public static final String PATTERN_HH_MM_SS = "HH:mm:ss";
+    public static final String PATTERN_HH_MM = "HH:mm";
+    public static final String PATTERN_ISO_DATE_TIME = "yyyy-MM-dd'T'HH:mm:ss";
+    public static final String PATTERN_YYYY_MM_DD_CN = "yyyy年MM月dd日";
+    public static final String PATTERN_YYYY_MM_DD_HH_MM_SS_CN = "yyyy年MM月dd日 HH时mm分ss秒";
 
-    // 中文格式
-    public static final DateTimeFormatter CN_YYYY_MM_DD = DateTimeFormatter.ofPattern("yyyy年MM月dd日");
-    public static final DateTimeFormatter CN_YYYY_MM_DD_HH_MM_SS = DateTimeFormatter.ofPattern("yyyy年MM月dd日 HH时mm分ss秒");
+    // ==================== 预定义的常用格式化器 ====================
+    public static final DateTimeFormatter YYYY_MM_DD = DateTimeFormatter.ofPattern(PATTERN_YYYY_MM_DD);
+    public static final DateTimeFormatter YYYY_MM_DD_HH_MM_SS = DateTimeFormatter.ofPattern(PATTERN_YYYY_MM_DD_HH_MM_SS);
+    public static final DateTimeFormatter YYYY_MM_DD_HH_MM = DateTimeFormatter.ofPattern(PATTERN_YYYY_MM_DD_HH_MM);
+    public static final DateTimeFormatter YYYYMMDD = DateTimeFormatter.ofPattern(PATTERN_YYYYMMDD);
+    public static final DateTimeFormatter YYYYMMDDHHMMSS = DateTimeFormatter.ofPattern(PATTERN_YYYYMMDDHHMMSS);
+    public static final DateTimeFormatter HH_MM_SS = DateTimeFormatter.ofPattern(PATTERN_HH_MM_SS);
+    public static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern(PATTERN_HH_MM);
+    public static final DateTimeFormatter YYYY_MM_DD_CN = DateTimeFormatter.ofPattern(PATTERN_YYYY_MM_DD_CN);
+    public static final DateTimeFormatter YYYY_MM_DD_HH_MM_SS_CN = DateTimeFormatter.ofPattern(PATTERN_YYYY_MM_DD_HH_MM_SS_CN);
 
-    // ISO 格式
+    public static final DateTimeFormatter ISO_DATE_TIME = DateTimeFormatter.ofPattern(PATTERN_ISO_DATE_TIME);
     public static final DateTimeFormatter ISO_DATE = DateTimeFormatter.ISO_LOCAL_DATE;
-    public static final DateTimeFormatter ISO_DATE_TIME = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
     public static final DateTimeFormatter ISO_TIME = DateTimeFormatter.ISO_LOCAL_TIME;
 
     private DateTimeFormatterUtil() {
@@ -38,13 +47,31 @@ public class DateTimeFormatterUtil {
     // ==================== LocalDateTime 相关方法 ====================
 
     /**
+     * 获取默认格式
+     *
+     * @return DateTimeFormatter
+     */
+    public static DateTimeFormatter getDefaultDateTimeFormatter() {
+        return YYYY_MM_DD_HH_MM_SS;
+    }
+
+    public static DateTimeFormatter getDefaultDateFormatter() {
+        return YYYY_MM_DD;
+    }
+
+    public static DateTimeFormatter getDefaultTimeFormatter() {
+        return HH_MM_SS;
+    }
+
+    /**
      * 格式化 LocalDateTime 为字符串
      *
      * @param dateTime  LocalDateTime 对象
      * @param formatter 格式化器
      * @return 格式化后的字符串，如果为null返回null
      */
-    public static String format(LocalDateTime dateTime, DateTimeFormatter formatter) {
+    public static String format(LocalDateTime dateTime,
+                                DateTimeFormatter formatter) {
         return dateTime != null ? dateTime.format(formatter) : null;
     }
 
@@ -55,7 +82,7 @@ public class DateTimeFormatterUtil {
      * @return 格式化后的字符串
      */
     public static String formatDefault(LocalDateTime dateTime) {
-        return format(dateTime, YYYY_MM_DD_HH_MM_SS);
+        return format(dateTime, getDefaultDateTimeFormatter());
     }
 
     /**
@@ -66,7 +93,8 @@ public class DateTimeFormatterUtil {
      * @return LocalDateTime 对象
      * @throws DateTimeParseException 如果解析失败
      */
-    public static LocalDateTime parseToLocalDateTime(String dateTimeStr, DateTimeFormatter formatter) {
+    public static LocalDateTime parseToLocalDateTime(String dateTimeStr,
+                                                     DateTimeFormatter formatter) {
         return dateTimeStr != null ? LocalDateTime.parse(dateTimeStr, formatter) : null;
     }
 
@@ -77,7 +105,8 @@ public class DateTimeFormatterUtil {
      * @param formatter   格式化器
      * @return LocalDateTime 对象，解析失败返回null
      */
-    public static LocalDateTime safeParseToLocalDateTime(String dateTimeStr, DateTimeFormatter formatter) {
+    public static LocalDateTime safeParseToLocalDateTime(String dateTimeStr,
+                                                         DateTimeFormatter formatter) {
         try {
             return parseToLocalDateTime(dateTimeStr, formatter);
         } catch (DateTimeParseException e) {
@@ -94,7 +123,8 @@ public class DateTimeFormatterUtil {
      * @param formatter 格式化器
      * @return 格式化后的字符串
      */
-    public static String format(LocalDate date, DateTimeFormatter formatter) {
+    public static String format(LocalDate date,
+                                DateTimeFormatter formatter) {
         return date != null ? date.format(formatter) : null;
     }
 
@@ -116,7 +146,8 @@ public class DateTimeFormatterUtil {
      * @return LocalDate 对象
      * @throws DateTimeParseException 如果解析失败
      */
-    public static LocalDate parseToLocalDate(String dateStr, DateTimeFormatter formatter) {
+    public static LocalDate parseToLocalDate(String dateStr,
+                                             DateTimeFormatter formatter) {
         return dateStr != null ? LocalDate.parse(dateStr, formatter) : null;
     }
 
@@ -127,7 +158,8 @@ public class DateTimeFormatterUtil {
      * @param formatter 格式化器
      * @return LocalDate 对象，解析失败返回null
      */
-    public static LocalDate safeParseToLocalDate(String dateStr, DateTimeFormatter formatter) {
+    public static LocalDate safeParseToLocalDate(String dateStr,
+                                                 DateTimeFormatter formatter) {
         try {
             return parseToLocalDate(dateStr, formatter);
         } catch (DateTimeParseException e) {
@@ -144,7 +176,8 @@ public class DateTimeFormatterUtil {
      * @param formatter 格式化器
      * @return 格式化后的字符串
      */
-    public static String format(LocalTime time, DateTimeFormatter formatter) {
+    public static String format(LocalTime time,
+                                DateTimeFormatter formatter) {
         return time != null ? time.format(formatter) : null;
     }
 
@@ -166,7 +199,8 @@ public class DateTimeFormatterUtil {
      * @return LocalTime 对象
      * @throws DateTimeParseException 如果解析失败
      */
-    public static LocalTime parseToLocalTime(String timeStr, DateTimeFormatter formatter) {
+    public static LocalTime parseToLocalTime(String timeStr,
+                                             DateTimeFormatter formatter) {
         return timeStr != null ? LocalTime.parse(timeStr, formatter) : null;
     }
 
@@ -177,7 +211,8 @@ public class DateTimeFormatterUtil {
      * @param formatter 格式化器
      * @return LocalTime 对象，解析失败返回null
      */
-    public static LocalTime safeParseToLocalTime(String timeStr, DateTimeFormatter formatter) {
+    public static LocalTime safeParseToLocalTime(String timeStr,
+                                                 DateTimeFormatter formatter) {
         try {
             return parseToLocalTime(timeStr, formatter);
         } catch (DateTimeParseException e) {
@@ -307,7 +342,7 @@ public class DateTimeFormatterUtil {
      * @return 当前时间的格式化字符串 (yyyy-MM-dd HH:mm:ss)
      */
     public static String now() {
-        return now(YYYY_MM_DD_HH_MM_SS);
+        return now(getDefaultDateTimeFormatter());
     }
 
     /**

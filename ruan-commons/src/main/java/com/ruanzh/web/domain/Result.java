@@ -1,6 +1,5 @@
 package com.ruanzh.web.domain;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.ruanzh.ErrorCode;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -37,7 +36,6 @@ public class Result<T> {
     /**
      * 时间戳
      */
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     @Builder.Default
     private LocalDateTime timestamp = LocalDateTime.now();
 
@@ -46,9 +44,9 @@ public class Result<T> {
      */
     public static <T> Result<T> success() {
         return Result.<T>builder()
-                .code(ErrorCode.SUCCESS.getCode())
-                .message("操作成功")
-                .build();
+                     .code(ErrorCode.SUCCESS.getCode())
+                     .message("操作成功")
+                     .build();
     }
 
     /**
@@ -56,21 +54,22 @@ public class Result<T> {
      */
     public static <T> Result<T> success(T data) {
         return Result.<T>builder()
-                .code(ErrorCode.SUCCESS.getCode())
-                .message("操作成功")
-                .data(data)
-                .build();
+                     .code(ErrorCode.SUCCESS.getCode())
+                     .message("操作成功")
+                     .data(data)
+                     .build();
     }
 
     /**
      * 成功返回（自定义消息）
      */
-    public static <T> Result<T> success(String message, T data) {
+    public static <T> Result<T> success(String message,
+                                        T data) {
         return Result.<T>builder()
-                .code(ErrorCode.SUCCESS.getCode())
-                .message(message)
-                .data(data)
-                .build();
+                     .code(ErrorCode.SUCCESS.getCode())
+                     .message(message)
+                     .data(data)
+                     .build();
     }
 
     /**
@@ -78,9 +77,9 @@ public class Result<T> {
      */
     public static <T> Result<T> error() {
         return Result.<T>builder()
-                .code(ErrorCode.INTERNAL_SERVER_ERROR.getCode())
-                .message(ErrorCode.INTERNAL_SERVER_ERROR.getMessage())
-                .build();
+                     .code(ErrorCode.INTERNAL_SERVER_ERROR.getCode())
+                     .message(ErrorCode.INTERNAL_SERVER_ERROR.getMessage())
+                     .build();
     }
 
     /**
@@ -88,19 +87,20 @@ public class Result<T> {
      */
     public static <T> Result<T> error(String message) {
         return Result.<T>builder()
-                .code(ErrorCode.INTERNAL_SERVER_ERROR.getCode())
-                .message(message)
-                .build();
+                     .code(ErrorCode.INTERNAL_SERVER_ERROR.getCode())
+                     .message(message)
+                     .build();
     }
 
     /**
      * 失败返回（自定义状态码和消息）
      */
-    public static <T> Result<T> error(Integer code, String message) {
+    public static <T> Result<T> error(Integer code,
+                                      String message) {
         return Result.<T>builder()
-                .code(code)
-                .message(message)
-                .build();
+                     .code(code)
+                     .message(message)
+                     .build();
     }
 
     public static <T> Result<T> error(ErrorCode errorCode) {

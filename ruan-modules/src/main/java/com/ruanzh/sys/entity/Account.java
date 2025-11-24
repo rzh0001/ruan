@@ -1,19 +1,15 @@
 package com.ruanzh.sys.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
-import java.io.Serializable;
-import java.time.LocalDateTime;
-
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
+import lombok.*;
 import lombok.experimental.Accessors;
-import lombok.NoArgsConstructor;
-import lombok.EqualsAndHashCode;
+
+import java.time.LocalDateTime;
 
 /**
  * 用户表 实体
@@ -29,7 +25,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "用户表")
 @Table("sys_account")
-public class Account  extends BaseEntity {
+public class Account extends BaseEntity {
 
     /**
      * 主键
@@ -48,6 +44,7 @@ public class Account  extends BaseEntity {
      * 密码
      */
     @Schema(description = "密码")
+    @JsonIgnore
     private String password;
 
     /**
@@ -102,6 +99,7 @@ public class Account  extends BaseEntity {
      * 激活链接
      */
     @Schema(description = "激活链接")
+    @JsonIgnore
     private String activationToken;
 
     /**

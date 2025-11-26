@@ -29,7 +29,7 @@ public class CodeGenMain {
 
     static void main(String[] args) {
 
-        String targetModulePath = "ruan-modules";
+        String targetModulePath = "ruan-modules/ruan-module-system";
         String author = "ruanzh";
         String version = "1.0";
         String basePackage = "com.ruanzh.sys";

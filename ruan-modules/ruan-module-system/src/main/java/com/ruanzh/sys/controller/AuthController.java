@@ -27,12 +27,6 @@ public class AuthController {
     @Resource
     private Converter converter;
 
-
-    @GetMapping("/test")
-    public boolean isLogin() {
-        return true;
-    }
-
     @PostMapping("/register")
     public boolean register(@Valid @RequestBody RegisterReq req) {
         Account account = converter.convert(req, Account.class);

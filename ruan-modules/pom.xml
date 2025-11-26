@@ -8,17 +8,11 @@
     </parent>
 
     <artifactId>ruan-modules</artifactId>
+    <packaging>pom</packaging>
 
-    <dependencies>
-        <dependency>
-            <groupId>com.ruanzh</groupId>
-            <artifactId>ruan-commons</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>com.mybatis-flex</groupId>
-            <artifactId>mybatis-flex-codegen</artifactId>
-            <version>1.11.3</version>
-        </dependency>
-    </dependencies>
+    <modules>
+        <module>ruan-module-system</module>
+        <module>ruan-module-generator</module>
+        <module>ruan-module-message</module>
+    </modules>
 </project>

@@ -22,7 +22,15 @@
         </dependency>
         <dependency>
             <groupId>com.ruanzh</groupId>
-            <artifactId>ruan-modules</artifactId>
+            <artifactId>ruan-module-system</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-generator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-message</artifactId>
         </dependency>
         
     </dependencies>

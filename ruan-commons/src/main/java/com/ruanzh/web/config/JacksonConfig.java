@@ -48,8 +48,8 @@ public class JacksonConfig {
             javaTimeModule.addDeserializer(LocalTime.class, new LocalTimeDeserializer(getDefaultTimeFormatter()));
 
             builder.modules(javaTimeModule)
-                   .locale(Locale.CANADA)
-                   .timeZone(TimeZone.getTimeZone(ZoneId.systemDefault()))
+                   .locale(Locale.CHINA)
+                   .timeZone(TimeZone.getTimeZone(ZoneId.of("Asia/Shanghai")))
                    .simpleDateFormat(PATTERN_YYYY_MM_DD_HH_MM_SS)
                    .featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             ;

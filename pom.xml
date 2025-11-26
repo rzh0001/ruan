@@ -181,7 +181,17 @@
             </dependency>
             <dependency>
                 <groupId>com.ruanzh</groupId>
-                <artifactId>ruan-modules</artifactId>
+                <artifactId>ruan-module-system</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.ruanzh</groupId>
+                <artifactId>ruan-module-generator</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.ruanzh</groupId>
+                <artifactId>ruan-module-message</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>

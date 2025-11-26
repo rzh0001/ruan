@@ -1,4 +1,4 @@
-package com.ruanzh.sys.util;
+package com.ruanzh.util;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.common.LoginAccount;

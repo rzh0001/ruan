@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-import static com.ruanzh.dev.DevContants.baseTypes;
+import static com.ruanzh.dev.DevConstants.baseTypes;
 
 public class DtoCreateGenerator implements IGenerator {
 
@@ -34,7 +34,8 @@ public class DtoCreateGenerator implements IGenerator {
     }
 
     @Override
-    public void generate(Table table, GlobalConfig globalConfig) {
+    public void generate(Table table,
+                         GlobalConfig globalConfig) {
         Map<String, Object> customConfig = globalConfig.getCustomConfig();
         DtoConfig dtoConfig = (DtoConfig) customConfig.get("dtoConfig");
 

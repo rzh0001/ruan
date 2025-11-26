@@ -1,5 +1,6 @@
 package com.ruanzh.web.exception;
 
+import cn.hutool.core.util.StrUtil;
 import com.ruanzh.ErrorCode;
 import lombok.Getter;
 
@@ -40,7 +41,7 @@ public class BusinessException extends RuntimeException {
      */
     public BusinessException(String format,
                              Object... args) {
-        super(String.format(format, args));
+        super(StrUtil.format(format, args));
         this.code = ErrorCode.BAD_REQUEST.getCode();
     }
 

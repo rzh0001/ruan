@@ -106,8 +106,8 @@ public class CodeGenMain {
         customConfig.put("enableValidate", true);
 
         // 注册自定义生成器
-        GeneratorFactory.registerGenerator(DevContants.CREATE_DTO, new DtoCreateGenerator("/templates/code/createDto.tpl"));
-        GeneratorFactory.registerGenerator(DevContants.UPDATE_DTO, new DtoUpdateGenerator("/templates/code/updateDto.tpl"));
+        GeneratorFactory.registerGenerator(DevConstants.CREATE_DTO, new DtoCreateGenerator("/templates/code/createDto.tpl"));
+        GeneratorFactory.registerGenerator(DevConstants.UPDATE_DTO, new DtoUpdateGenerator("/templates/code/updateDto.tpl"));
 
         // 创建代码生成器
         Generator generator = new Generator(dataSource, globalConfig);

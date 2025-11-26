@@ -2,7 +2,8 @@ package com.ruanzh.orm;
 
 import com.mybatisflex.annotation.UpdateListener;
 import com.ruanzh.base.BaseEntity;
-import com.ruanzh.util.UserContextUtil;
+import com.ruanzh.common.LoginAccount;
+import com.ruanzh.util.SaTokenUtils;
 
 /**
  * MybatisFlex 更新赋值全局配置
@@ -15,7 +16,8 @@ public class MybatisUpdateListener implements UpdateListener {
     public void onUpdate(Object o) {
 
         if (o instanceof BaseEntity entity) {
-            entity.setUpdatedBy(UserContextUtil.INSTANCE.getLoginUserId());
+            LoginAccount loginAccount = SaTokenUtils.getLoginAccount();
+            entity.setUpdatedBy(loginAccount.getId());
         }
     }
 }

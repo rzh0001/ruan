@@ -2,7 +2,7 @@ package com.ruanzh.dev;
 
 import com.google.common.collect.ImmutableSet;
 
-public class DevContants {
+public class DevConstants {
 
     public static final String CREATE_DTO = "createDto";
     public static final String UPDATE_DTO = "updateDto";

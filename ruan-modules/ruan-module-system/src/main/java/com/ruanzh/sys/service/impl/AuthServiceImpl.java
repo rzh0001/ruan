@@ -4,6 +4,8 @@ import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.common.LoginAccount;
+import com.ruanzh.constant.Constants;
 import com.ruanzh.sys.AccountConstant;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.entity.Account;
@@ -20,6 +22,7 @@ import com.ruanzh.util.RandomUtil;
 import com.ruanzh.web.exception.BusinessException;
 import com.ruanzh.web.exception.PasswordErrorEx;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -105,7 +108,7 @@ public class AuthServiceImpl implements AuthService {
     private LoginRes doLogin(Account account,
                              String pass_hash) {
         StpUtil.checkDisable(account.getLoginName()); // 检查封禁
-        
+
         String ip = ipUtil.getIp();
 
         // 先做账户校验
@@ -120,6 +123,10 @@ public class AuthServiceImpl implements AuthService {
         }
 
         StpUtil.login(account.getLoginName());
+
+        LoginAccount loginAccount = new LoginAccount();
+        BeanUtils.copyProperties(account, loginAccount);
+        StpUtil.getSession().set(Constants.LOGIN_USER_KEY, loginAccount);
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
 
         // 发送登录成功通知

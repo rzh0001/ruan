@@ -1,0 +1,185 @@
+-- =============================================
+-- Binance 模块数据库初始化脚本
+-- 版本: 2.0
+-- 创建时间: 2025-11-27
+-- 说明: 遵循项目设计规范,所有表包含5个公共字段
+-- =============================================
+
+-- =============================================
+-- 1. Binance 账户表
+-- =============================================
+CREATE TABLE IF NOT EXISTS `binance_account` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `account_name` VARCHAR(50) NOT NULL COMMENT '账户名称',
+    `mobile` VARCHAR(20) DEFAULT NULL COMMENT '绑定手机号',
+    `email` VARCHAR(100) DEFAULT NULL COMMENT '绑定邮箱',
+    `api_key` VARCHAR(200) NOT NULL COMMENT 'Binance API Key',
+    `secret_key` VARCHAR(200) NOT NULL COMMENT 'Binance Secret Key(加密存储)',
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否启用',
+    `remark` VARCHAR(500) DEFAULT NULL COMMENT '备注',
+    `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `created_by` BIGINT DEFAULT NULL COMMENT '创建人ID',
+    `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `updated_by` BIGINT DEFAULT NULL COMMENT '更新人ID',
+    `version` BIGINT NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_api_key` (`api_key`),
+    KEY `idx_account_name` (`account_name`),
+    KEY `idx_is_active` (`is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Binance账户表';
+
+-- =============================================
+-- 2. 交易对信息表
+-- =============================================
+CREATE TABLE IF NOT EXISTS `binance_symbol` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `symbol` VARCHAR(20) NOT NULL COMMENT '交易对符号,如BTCUSDT',
+    `base_asset` VARCHAR(10) NOT NULL COMMENT '基础资产,如BTC',
+    `quote_asset` VARCHAR(10) NOT NULL COMMENT '计价资产,如USDT',
+    `status` VARCHAR(20) NOT NULL COMMENT '交易对状态(TRADING,BREAK等)',
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否启用监控',
+    `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `created_by` BIGINT DEFAULT NULL COMMENT '创建人ID',
+    `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `updated_by` BIGINT DEFAULT NULL COMMENT '更新人ID',
+    `version` BIGINT NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_symbol` (`symbol`),
+    KEY `idx_base_asset` (`base_asset`),
+    KEY `idx_quote_asset` (`quote_asset`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='交易对信息表';
+
+-- =============================================
+-- 3. K线数据表
+-- =============================================
+CREATE TABLE IF NOT EXISTS `binance_kline` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `symbol` VARCHAR(20) NOT NULL COMMENT '交易对符号',
+    `interval` VARCHAR(10) NOT NULL COMMENT 'K线周期(1m,5m,15m,1h,4h,1d等)',
+    `open_time` BIGINT NOT NULL COMMENT '开盘时间(毫秒时间戳)',
+    `open_price` DECIMAL(20,8) NOT NULL COMMENT '开盘价',
+    `high_price` DECIMAL(20,8) NOT NULL COMMENT '最高价',
+    `low_price` DECIMAL(20,8) NOT NULL COMMENT '最低价',
+    `close_price` DECIMAL(20,8) NOT NULL COMMENT '收盘价',
+    `volume` DECIMAL(20,8) NOT NULL COMMENT '成交量(基础资产)',
+    `close_time` BIGINT NOT NULL COMMENT '收盘时间(毫秒时间戳)',
+    `quote_volume` DECIMAL(20,8) NOT NULL COMMENT '成交额(计价资产)',
+    `trade_count` INT NOT NULL COMMENT '成交笔数',
+    `taker_buy_base_volume` DECIMAL(20,8) NOT NULL COMMENT '主动买入成交量(基础资产)',
+    `taker_buy_quote_volume` DECIMAL(20,8) NOT NULL COMMENT '主动买入成交额(计价资产)',
+    `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `created_by` BIGINT DEFAULT NULL COMMENT '创建人ID',
+    `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `updated_by` BIGINT DEFAULT NULL COMMENT '更新人ID',
+    `version` BIGINT NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_symbol_interval_time` (`symbol`, `interval`, `open_time`),
+    KEY `idx_symbol_interval` (`symbol`, `interval`),
+    KEY `idx_open_time` (`open_time`),
+    KEY `idx_close_time` (`close_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='K线数据表';
+
+-- =============================================
+-- 4. 订单表
+-- =============================================
+CREATE TABLE IF NOT EXISTS `binance_order` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `account_id` BIGINT NOT NULL COMMENT 'Binance账户ID',
+    `symbol` VARCHAR(20) NOT NULL COMMENT '交易对符号',
+    `order_id` BIGINT NOT NULL COMMENT 'Binance订单ID',
+    `client_order_id` VARCHAR(50) DEFAULT NULL COMMENT '客户端订单ID',
+    `price` DECIMAL(20,8) NOT NULL COMMENT '订单价格',
+    `orig_qty` DECIMAL(20,8) NOT NULL COMMENT '原始下单数量',
+    `executed_qty` DECIMAL(20,8) NOT NULL DEFAULT 0 COMMENT '已成交数量',
+    `cumulative_quote_qty` DECIMAL(20,8) NOT NULL DEFAULT 0 COMMENT '累计成交金额',
+    `status` VARCHAR(20) NOT NULL COMMENT '订单状态(NEW,PARTIALLY_FILLED,FILLED,CANCELED,EXPIRED等)',
+    `time_in_force` VARCHAR(10) NOT NULL COMMENT '有效方式(GTC,IOC,FOK)',
+    `type` VARCHAR(30) NOT NULL COMMENT '订单类型(LIMIT,MARKET,STOP_LOSS等)',
+    `side` VARCHAR(10) NOT NULL COMMENT '订单方向(BUY,SELL)',
+    `stop_price` DECIMAL(20,8) DEFAULT NULL COMMENT '止损价格',
+    `iceberg_qty` DECIMAL(20,8) DEFAULT NULL COMMENT '冰山订单数量',
+    `order_time` BIGINT NOT NULL COMMENT '订单创建时间(毫秒时间戳)',
+    `update_time` BIGINT NOT NULL COMMENT '订单更新时间(毫秒时间戳)',
+    `is_working` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '订单是否有效',
+    `orig_quote_order_qty` DECIMAL(20,8) DEFAULT NULL COMMENT '原始下单金额(市价单)',
+    `order_list_id` BIGINT DEFAULT NULL COMMENT 'OCO订单列表ID(-1表示非OCO)',
+    `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `created_by` BIGINT DEFAULT NULL COMMENT '创建人ID',
+    `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `updated_by` BIGINT DEFAULT NULL COMMENT '更新人ID',
+    `version` BIGINT NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_order_id` (`order_id`),
+    KEY `idx_account_id` (`account_id`),
+    KEY `idx_symbol` (`symbol`),
+    KEY `idx_client_order_id` (`client_order_id`),
+    KEY `idx_status` (`status`),
+    KEY `idx_order_time` (`order_time`),
+    KEY `idx_symbol_status` (`symbol`, `status`),
+    CONSTRAINT `fk_order_account` FOREIGN KEY (`account_id`) REFERENCES `binance_account` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单表';
+
+-- =============================================
+-- 5. 成交记录表
+-- =============================================
+CREATE TABLE IF NOT EXISTS `binance_trade` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `account_id` BIGINT NOT NULL COMMENT 'Binance账户ID',
+    `symbol` VARCHAR(20) NOT NULL COMMENT '交易对符号',
+    `trade_id` BIGINT NOT NULL COMMENT 'Binance成交ID',
+    `order_id` BIGINT NOT NULL COMMENT '订单ID',
+    `price` DECIMAL(20,8) NOT NULL COMMENT '成交价格',
+    `qty` DECIMAL(20,8) NOT NULL COMMENT '成交数量',
+    `quote_qty` DECIMAL(20,8) NOT NULL COMMENT '成交金额',
+    `commission` DECIMAL(20,8) NOT NULL COMMENT '手续费',
+    `commission_asset` VARCHAR(10) NOT NULL COMMENT '手续费资产',
+    `trade_time` BIGINT NOT NULL COMMENT '成交时间(毫秒时间戳)',
+    `is_buyer` TINYINT(1) NOT NULL COMMENT '是否为买方',
+    `is_maker` TINYINT(1) NOT NULL COMMENT '是否为挂单方',
+    `is_best_match` TINYINT(1) DEFAULT NULL COMMENT '是否为最优匹配',
+    `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `created_by` BIGINT DEFAULT NULL COMMENT '创建人ID',
+    `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `updated_by` BIGINT DEFAULT NULL COMMENT '更新人ID',
+    `version` BIGINT NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_trade_id` (`trade_id`),
+    KEY `idx_account_id` (`account_id`),
+    KEY `idx_order_id` (`order_id`),
+    KEY `idx_symbol` (`symbol`),
+    KEY `idx_trade_time` (`trade_time`),
+    CONSTRAINT `fk_trade_account` FOREIGN KEY (`account_id`) REFERENCES `binance_account` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='成交记录表';
+
+-- =============================================
+-- 6. 账户余额表
+-- =============================================
+CREATE TABLE IF NOT EXISTS `binance_account_balance` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `account_id` BIGINT NOT NULL COMMENT 'Binance账户ID',
+    `asset` VARCHAR(10) NOT NULL COMMENT '资产名称',
+    `free` DECIMAL(20,8) NOT NULL COMMENT '可用余额',
+    `locked` DECIMAL(20,8) NOT NULL COMMENT '冻结余额',
+    `snapshot_time` BIGINT NOT NULL COMMENT '快照时间(毫秒时间戳)',
+    `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `created_by` BIGINT DEFAULT NULL COMMENT '创建人ID',
+    `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `updated_by` BIGINT DEFAULT NULL COMMENT '更新人ID',
+    `version` BIGINT NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    PRIMARY KEY (`id`),
+    KEY `idx_account_id` (`account_id`),
+    KEY `idx_asset_time` (`asset`, `snapshot_time`),
+    KEY `idx_snapshot_time` (`snapshot_time`),
+    CONSTRAINT `fk_balance_account` FOREIGN KEY (`account_id`) REFERENCES `binance_account` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='账户余额表';
+
+-- =============================================
+-- 初始化示例数据(可选)
+-- =============================================
+
+-- 插入常用交易对
+INSERT INTO `binance_symbol` (`symbol`, `base_asset`, `quote_asset`, `status`, `is_active`) VALUES
+('BTCUSDT', 'BTC', 'USDT', 'TRADING', 1),
+('ETHUSDT', 'ETH', 'USDT', 'TRADING', 1),
+('BNBUSDT', 'BNB', 'USDT', 'TRADING', 1)
+ON DUPLICATE KEY UPDATE `updated` = CURRENT_TIMESTAMP;

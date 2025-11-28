@@ -25,7 +25,9 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
     // 注册 Sa-Token 的拦截器
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        SaInterceptor saInterceptor = new SaInterceptor(handle -> StpUtil.checkLogin());
+        SaInterceptor saInterceptor = new SaInterceptor(handle -> {
+            StpUtil.checkLogin();
+        });
         registry.addInterceptor(saInterceptor)
                 .order(100)
                 .addPathPatterns("/**")
@@ -36,9 +38,7 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns("/api/account/login")
                 .excludePathPatterns("/api/account/register")
                 .excludePathPatterns("/api/account/activate/**")
-                .excludePathPatterns(appProperties.getExcludesOrEmpty());
-
+                .excludePathPatterns(appProperties.getExcludesOrEmpty())
+        ;
     }
-
 }
-

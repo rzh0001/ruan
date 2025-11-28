@@ -86,6 +86,9 @@ app:
   email:
     from: ${MAIL_FROM:noreply@ruanzh.com}
     personal: RuanZH 团队
+#  binance:
+#    api-key: "123"
+#    secret-key: "123"
 
 ############## 开发调试日志 ##############
 logging:

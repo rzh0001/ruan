@@ -37,6 +37,7 @@
         <!--        <maven.test.skip>false</maven.test.skip>-->
 
         <sa-token.version>1.44.0</sa-token.version>
+        <hutool-core.version>5.8.41</hutool-core.version>
     </properties>
 
     <dependencies>
@@ -164,7 +165,12 @@
         <dependency>
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-core</artifactId>
-            <version>5.8.41</version>
+            <version>${hutool-core.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-json</artifactId>
+            <version>${hutool-core.version}</version>
         </dependency>
 
 

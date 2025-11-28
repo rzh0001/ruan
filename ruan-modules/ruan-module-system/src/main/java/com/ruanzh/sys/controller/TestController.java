@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/test")
 public class TestController {
 
-    @SaIgnore
+    //    @SaIgnore
     @GetMapping("string")
     public String string() {
         return "string";

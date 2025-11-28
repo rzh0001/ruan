@@ -4,7 +4,7 @@ import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
-import java.io.Serializable;
+
 import java.time.LocalDateTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -29,7 +29,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "用户表")
 @Table("sys_account")
-public class Account  extends BaseEntity {
+public class Account extends BaseEntity {
 
     /**
      * 主键

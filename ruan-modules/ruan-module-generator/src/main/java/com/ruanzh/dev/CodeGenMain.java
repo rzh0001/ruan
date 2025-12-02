@@ -51,6 +51,7 @@ public class CodeGenMain {
         List<Module> list = new ArrayList<>();
         list.add(new Module("ruan-module-system", "com.ruanzh.sys", "sys_", false));
         list.add(new Module("ruan-module-binance", "com.ruanzh.binance", "binance_", true));
+        list.add(new Module("ruan-module-job", "com.ruanzh.job", "job_", true));
 
         String author = "ruanzh";
         String version = "1.0";
@@ -91,50 +92,56 @@ public class CodeGenMain {
 
             GlobalConfig globalConfig = new GlobalConfig();
             globalConfig.getJavadocConfig()
-                    .setAuthor(author)
-                    .setSince(version);
+                        .setAuthor(author)
+                        .setSince(version)
+            ;
 
             globalConfig.getPackageConfig()
-                    .setSourceDir(module.getSourceDir())
-                    .setBasePackage(module.getBasePackage())
-                    .setMapperPackage(module.getBasePackage().concat(".dao"));
+                        .setSourceDir(module.getSourceDir())
+                        .setBasePackage(module.getBasePackage())
+                        .setMapperPackage(module.getBasePackage().concat(".dao"))
+            ;
 
             // 生成范围
             globalConfig.getStrategyConfig()
-                    .setGenerateTables(moduleTables.stream().map(Table::getName).collect(Collectors.toSet()));
+                        .setGenerateTables(moduleTables.stream().map(Table::getName).collect(Collectors.toSet()));
 
             // 原生成器使用自定义模板
             globalConfig.getTemplateConfig()
-                    .setController("/templates/code/controller.tpl")
-                    .setEntity("/templates/code/entity.tpl");
+                        .setController("/templates/code/controller.tpl")
+                        .setEntity("/templates/code/entity.tpl")
+            ;
 
             globalConfig.enableEntity()
-                    .setWithLombok(true)
-                    .setJdkVersion(25)
-                    .setOverwriteEnable(true)
-                    .setWithSwagger(true)
-                    .setSwaggerVersion(EntityConfig.SwaggerVersion.DOC);
+                        .setWithLombok(true)
+                        .setJdkVersion(25)
+                        .setOverwriteEnable(true)
+                        .setWithSwagger(true)
+                        .setSwaggerVersion(EntityConfig.SwaggerVersion.DOC)
+            ;
 
             globalConfig.getEntityConfig()
-                    .setSuperClass(BaseEntity.class);
+                        .setSuperClass(BaseEntity.class);
 
             // 启用 Mapper 生成
             globalConfig.enableMapper()
-                    .setOverwriteEnable(false)
-                    .setMapperAnnotation(true);
+                        .setOverwriteEnable(false)
+                        .setMapperAnnotation(true)
+            ;
 
             // 启用 Service 生成
             globalConfig.enableService()
-                    .setOverwriteEnable(false);
+                        .setOverwriteEnable(false);
 
             // 启用 ServiceImpl 生成
             globalConfig.enableServiceImpl()
-                    .setOverwriteEnable(false);
+                        .setOverwriteEnable(false);
 
             // 启用 Controller 生成
             globalConfig.enableController()
-                    .setOverwriteEnable(true)
-                    .setRequestMappingPrefix("/api");
+                        .setOverwriteEnable(true)
+                        .setRequestMappingPrefix("/api")
+            ;
 
             // 使用自定义map
             Map<String, Object> customConfig = globalConfig.getCustomConfig();
@@ -165,10 +172,10 @@ public class CodeGenMain {
         private boolean enabled;
 
         public Module(String parentModule,
-                String moduleName,
-                String basePackage,
-                String tablePrefix,
-                boolean enabled) {
+                      String moduleName,
+                      String basePackage,
+                      String tablePrefix,
+                      boolean enabled) {
             this.parentModule = parentModule;
             this.moduleName = moduleName;
             this.basePackage = basePackage;
@@ -177,9 +184,9 @@ public class CodeGenMain {
         }
 
         public Module(String moduleName,
-                String basePackage,
-                String tablePrefix,
-                boolean enabled) {
+                      String basePackage,
+                      String tablePrefix,
+                      boolean enabled) {
 
             this.moduleName = moduleName;
             this.basePackage = basePackage;

@@ -1,7 +1,8 @@
-package com.ruanzh.util;
+package com.ruanzh.service;
 
 import com.ruanzh.DateTimeConstants;
 import com.ruanzh.RandomConstants;
+import com.ruanzh.util.RandomUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,7 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class RandomGeneratorService {
 
-    private final RandomUtil randomUtil;
+    private final RandomUtils randomUtil;
 
     /**
      * 生成激活令牌
@@ -27,8 +28,7 @@ public class RandomGeneratorService {
     public String generateActivationToken() {
         return randomUtil.randomString(
                 RandomConstants.DEFAULT_ACTIVATION_TOKEN_LENGTH,
-                RandomConstants.ALPHANUMERIC
-        );
+                RandomConstants.ALPHANUMERIC);
     }
 
     /**
@@ -37,8 +37,7 @@ public class RandomGeneratorService {
     public String generateResetToken() {
         return randomUtil.randomString(
                 RandomConstants.DEFAULT_RESET_TOKEN_LENGTH,
-                RandomConstants.ALPHANUMERIC
-        );
+                RandomConstants.ALPHANUMERIC);
     }
 
     /**
@@ -48,8 +47,7 @@ public class RandomGeneratorService {
         return RandomConstants.API_KEY_PREFIX +
                 randomUtil.randomString(
                         RandomConstants.DEFAULT_API_KEY_LENGTH,
-                        RandomConstants.ALPHANUMERIC
-                );
+                        RandomConstants.ALPHANUMERIC);
     }
 
     /**
@@ -58,8 +56,7 @@ public class RandomGeneratorService {
     public String generateAccessToken() {
         return randomUtil.randomString(
                 RandomConstants.DEFAULT_ACCESS_TOKEN_LENGTH,
-                RandomConstants.ALPHANUMERIC_SPECIAL
-        );
+                RandomConstants.ALPHANUMERIC_SPECIAL);
     }
 
     /**
@@ -68,8 +65,7 @@ public class RandomGeneratorService {
     public String generateRefreshToken() {
         return randomUtil.randomString(
                 RandomConstants.DEFAULT_REFRESH_TOKEN_LENGTH,
-                RandomConstants.ALPHANUMERIC_SPECIAL
-        );
+                RandomConstants.ALPHANUMERIC_SPECIAL);
     }
 
     /**
@@ -78,8 +74,7 @@ public class RandomGeneratorService {
     public String generateInviteCode() {
         return randomUtil.randomString(
                 RandomConstants.DEFAULT_INVITE_CODE_LENGTH,
-                RandomConstants.EASY_READABLE
-        ).toUpperCase();
+                RandomConstants.EASY_READABLE).toUpperCase();
     }
 
     /**
@@ -131,8 +126,7 @@ public class RandomGeneratorService {
     public String generateSalt() {
         return randomUtil.randomString(
                 RandomConstants.DEFAULT_SALT_LENGTH,
-                RandomConstants.ALPHANUMERIC_SPECIAL
-        );
+                RandomConstants.ALPHANUMERIC_SPECIAL);
     }
 
     /**

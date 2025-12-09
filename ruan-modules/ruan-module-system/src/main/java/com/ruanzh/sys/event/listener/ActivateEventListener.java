@@ -6,7 +6,7 @@ import com.ruanzh.message.email.EmailService;
 import com.ruanzh.sys.entity.Account;
 import com.ruanzh.sys.event.ActivateEvent;
 import com.ruanzh.util.PasswordUtil;
-import com.ruanzh.util.RandomUtil;
+import com.ruanzh.util.RandomUtils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationListener;
@@ -35,7 +35,7 @@ public class ActivateEventListener implements ApplicationListener<ActivateEvent>
     private AppProperties appProperties;
 
     @Resource
-    private RandomUtil randomUtil;
+    private RandomUtils randomUtil;
 
     @Override
     public void onApplicationEvent(@NonNull ActivateEvent event) {

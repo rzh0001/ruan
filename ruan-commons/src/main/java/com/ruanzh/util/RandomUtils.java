@@ -7,14 +7,14 @@ import org.springframework.stereotype.Component;
 import java.security.SecureRandom;
 
 /**
- * RandomUtil 随机工具类
+ * RuanRandomUtil 随机工具类
  *
  * @author ruanzh
  * @since 1.0
  */
 @Slf4j
 @Component
-public class RandomUtil {
+public class RandomUtils {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
@@ -28,7 +28,8 @@ public class RandomUtil {
     /**
      * 生成指定字符集的随机字符串
      */
-    public String randomString(int length, String charSet) {
+    public String randomString(int length,
+                               String charSet) {
         if (length <= 0) {
             throw new IllegalArgumentException("长度必须大于0");
         }
@@ -95,12 +96,11 @@ public class RandomUtil {
         }
 
         // 确保包含每种类型字符
-        String password =
-                randomString(1, RandomConstants.UPPERCASE) +                    // 至少1个大写字母
-                        randomString(1, RandomConstants.LOWERCASE) +                    // 至少1个小写字母
-                        randomString(1, RandomConstants.NUMERIC) +                     // 至少1个数字
-                        randomString(1, RandomConstants.SPECIAL_CHARS) +                // 至少1个特殊字符
-                        randomString(length - 4, RandomConstants.ALPHANUMERIC_SPECIAL); // 剩余字符
+        String password = randomString(1, RandomConstants.UPPERCASE) + // 至少1个大写字母
+                randomString(1, RandomConstants.LOWERCASE) + // 至少1个小写字母
+                randomString(1, RandomConstants.NUMERIC) + // 至少1个数字
+                randomString(1, RandomConstants.SPECIAL_CHARS) + // 至少1个特殊字符
+                randomString(length - 4, RandomConstants.ALPHANUMERIC_SPECIAL); // 剩余字符
 
         // 打乱顺序
         return shuffleString(password);
@@ -116,7 +116,8 @@ public class RandomUtil {
     /**
      * 生成指定范围的随机整数
      */
-    public int randomInt(int min, int max) {
+    public int randomInt(int min,
+                         int max) {
         if (min >= max) {
             throw new IllegalArgumentException("最大值必须大于最小值");
         }

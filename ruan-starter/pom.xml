@@ -37,6 +37,10 @@
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-binance</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-job</artifactId>
+        </dependency>
 
     </dependencies>
 </project>

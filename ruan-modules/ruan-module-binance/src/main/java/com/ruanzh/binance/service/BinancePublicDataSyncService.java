@@ -41,16 +41,23 @@ public class BinancePublicDataSyncService {
     /**
      * 同步交易对信息
      */
+    /**
+     * 同步交易对信息
+     *
+     * @return 同步结果
+     */
     @Transactional(rollbackFor = Exception.class)
-    public void syncSymbols() {
+    public com.ruanzh.binance.entity.dto.SyncResult syncSymbols() {
         log.info("开始同步交易对信息...");
+        com.ruanzh.binance.entity.dto.SyncResult syncResult = new com.ruanzh.binance.entity.dto.SyncResult();
+
         String result = publicSpotClient.createMarket().exchangeInfo(new LinkedHashMap<>());
         JSONObject jsonObject = JSONUtil.parseObj(result);
         JSONArray symbols = jsonObject.getJSONArray("symbols");
 
         if (CollUtil.isEmpty(symbols)) {
             log.warn("未获取到交易对信息");
-            return;
+            return syncResult;
         }
 
         List<BinanceSymbol> symbolList = new ArrayList<>();
@@ -87,11 +94,17 @@ public class BinancePublicDataSyncService {
         for (BinanceSymbol newSymbol : symbolList) {
             if (existingMap.containsKey(newSymbol.getSymbol())) {
                 BinanceSymbol existing = existingMap.get(newSymbol.getSymbol());
-                // 更新必要字段
-                existing.setStatus(newSymbol.getStatus());
-                existing.setBaseAsset(newSymbol.getBaseAsset());
-                existing.setQuoteAsset(newSymbol.getQuoteAsset());
-                toUpdate.add(existing);
+                // Check if changes are needed to avoid unnecessary updates
+                boolean changed = false;
+                if (!existing.getStatus().equals(newSymbol.getStatus())) {
+                    existing.setStatus(newSymbol.getStatus());
+                    changed = true;
+                }
+                // Update other fields if necessary...
+
+                if (changed) {
+                    toUpdate.add(existing);
+                }
             } else {
                 toSave.add(newSymbol);
             }
@@ -99,12 +112,15 @@ public class BinancePublicDataSyncService {
 
         if (CollUtil.isNotEmpty(toSave)) {
             binanceSymbolService.saveBatch(toSave);
+            syncResult.setAdded(toSave);
         }
         if (CollUtil.isNotEmpty(toUpdate)) {
             binanceSymbolService.updateBatch(toUpdate);
+            syncResult.setUpdated(toUpdate);
         }
 
         log.info("交易对同步完成，新增: {}, 更新: {}", toSave.size(), toUpdate.size());
+        return syncResult;
     }
 
     /**

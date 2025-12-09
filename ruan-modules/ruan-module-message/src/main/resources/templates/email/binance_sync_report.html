@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+    <meta charset="UTF-8">
+    <title>Binance 交易对更新报告</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background-color: #f0b90b; /* Binance Yellow */
+            padding: 20px;
+            color: #333;
+            text-align: center;
+            border-radius: 5px 5px 0 0;
+        }
+
+        .content {
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 0 0 5px 5px;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .section h4 {
+            margin-top: 0;
+            color: #1890ff;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        li {
+            padding: 5px 0;
+            border-bottom: 1px dashed #eee;
+        }
+
+        li:last-child {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            font-size: 12px;
+            border-radius: 4px;
+            color: white;
+        }
+
+        .badge-success {
+            background-color: #52c41a;
+        }
+
+        .badge-warning {
+            background-color: #faad14;
+        }
+
+        .footer {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #777;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>Binance 交易对更新报告</h1>
+</div>
+
+<div class="content">
+    <p>执行时间: <strong>#(executionTime)</strong></p>
+
+    #if(added && added.size() > 0)
+    <div class="section">
+        <h4>新增交易对 (#(added.size()))</h4>
+        <ul>
+            #for(item : added)
+            <li>
+                <strong>#(item.symbol)</strong>
+                <span class="badge badge-success">#(item.status)</span>
+                <span style="color: #999; font-size: 12px;">(#(item.baseAsset)/#(item.quoteAsset))</span>
+            </li>
+            #end
+        </ul>
+    </div>
+    #end
+
+    #if(updated && updated.size() > 0)
+    <div class="section">
+        <h4>更新交易对 (#(updated.size()))</h4>
+        <ul>
+            #for(item : updated)
+            <li>
+                <strong>#(item.symbol)</strong>
+                <span class="badge badge-warning">#(item.status)</span>
+            </li>
+            #end
+        </ul>
+    </div>
+    #end
+</div>
+
+<div class="footer">
+    <p>此为系统自动发送邮件，请勿回复</p>
+    <p>&copy; #(currentYear) RuanZH. 保留所有权利</p>
+</div>
+</body>
+</html>

@@ -172,6 +172,11 @@
             <artifactId>hutool-json</artifactId>
             <version>${hutool-core.version}</version>
         </dependency>
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-all</artifactId>
+            <version>${hutool-core.version}</version>
+        </dependency>
 
 
     </dependencies>

@@ -1,10 +1,9 @@
 package com.ruanzh.orm;
 
-import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.annotation.UpdateListener;
 import com.ruanzh.base.BaseEntity;
-import com.ruanzh.common.LoginAccount;
-import com.ruanzh.util.SaTokenUtils;
+
+import static com.ruanzh.util.SaTokenUtils.getLoginUserId;
 
 /**
  * MybatisFlex 更新赋值全局配置
@@ -16,13 +15,7 @@ public class MybatisUpdateListener implements UpdateListener {
     @Override
     public void onUpdate(Object o) {
         if (o instanceof BaseEntity entity) {
-            if (StpUtil.isLogin()) {
-                LoginAccount loginAccount = SaTokenUtils.getLoginAccount();
-                entity.setUpdatedBy(loginAccount.getId());
-            } else {
-                // 未登录用户默认填0
-                entity.setUpdatedBy(0L);
-            }
+            entity.setUpdatedBy(getLoginUserId());
         }
     }
 }

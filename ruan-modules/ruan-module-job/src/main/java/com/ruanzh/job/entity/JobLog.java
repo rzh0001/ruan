@@ -51,9 +51,9 @@ public class JobLog  extends BaseEntity {
     private String jobGroup;
 
     /**
-     * 调用目标字符串
+     * 调用目标
      */
-    @Schema(description = "调用目标字符串")
+    @Schema(description = "调用目标")
     private String invokeTarget;
 
     /**
@@ -72,7 +72,7 @@ public class JobLog  extends BaseEntity {
      * 执行状态（0正常 1失败）
      */
     @Schema(description = "执行状态（0正常 1失败）")
-    private Boolean status;
+    private Integer status;
 
     /**
      * 异常信息

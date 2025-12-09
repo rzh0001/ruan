@@ -28,33 +28,31 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "定时任务调度表")
 @Table("job_info")
-public class JobInfo  extends BaseEntity {
+public class JobInfo extends BaseEntity {
 
     /**
      * 任务ID
      */
     @Id(keyType = KeyType.Auto)
     @Schema(description = "任务ID")
-    private Long id;
+    private Integer id;
 
     /**
      * 任务名称
      */
-    @Id
     @Schema(description = "任务名称")
     private String jobName;
 
     /**
      * 任务组名
      */
-    @Id
     @Schema(description = "任务组名")
     private String jobGroup;
 
     /**
-     * 调用目标字符串
+     * 调用目标
      */
-    @Schema(description = "调用目标字符串")
+    @Schema(description = "调用目标")
     private String invokeTarget;
 
     /**
@@ -73,19 +71,19 @@ public class JobInfo  extends BaseEntity {
      * 计划执行错误策略（1立即执行 2执行一次 3放弃执行）
      */
     @Schema(description = "计划执行错误策略（1立即执行 2执行一次 3放弃执行）")
-    private Boolean misfirePolicy;
+    private Integer misfirePolicy;
 
     /**
      * 是否并发执行（0允许 1禁止）
      */
     @Schema(description = "是否并发执行（0允许 1禁止）")
-    private Boolean concurrent;
+    private Integer concurrent;
 
     /**
      * 状态（0正常 1暂停）
      */
     @Schema(description = "状态（0正常 1暂停）")
-    private Boolean status;
+    private Integer status;
 
     /**
      * 备注信息

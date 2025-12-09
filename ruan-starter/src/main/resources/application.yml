@@ -45,3 +45,27 @@ spring:
     type: caffeine
     caffeine:
       spec: maximumSize=10000,expireAfterWrite=600s
+
+  quartz:
+    job-store-type: jdbc
+    scheduler-name: RuanScheduler
+    startup-delay: 1s
+    overwrite-existing-jobs: true
+    auto-startup: true
+    properties:
+      org:
+        quartz:
+          scheduler:
+            instanceName: RuanScheduler
+            instanceId: AUTO
+          threadPool:
+            class: org.quartz.simpl.SimpleThreadPool
+            threadCount: 20
+            threadPriority: 5
+          jobStore:
+            isClustered: true
+            clusterCheckinInterval: 15000
+            maxMisfiresToHandleAtATime: 1
+            txIsolationLevelSerializable: true
+            misfireThreshold: 12000
+            tablePrefix: QRTZ_

@@ -17,6 +17,10 @@
             <artifactId>ruan-commons</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-message</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-quartz</artifactId>
         </dependency>

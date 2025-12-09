@@ -1,8 +1,7 @@
-package com.ruanzh.service;
+package com.ruanzh.util;
 
 import com.ruanzh.DateTimeConstants;
 import com.ruanzh.RandomConstants;
-import com.ruanzh.util.RandomUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

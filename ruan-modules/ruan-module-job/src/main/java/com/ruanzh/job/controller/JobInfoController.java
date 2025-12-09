@@ -52,7 +52,7 @@ public class JobInfoController {
      */
     @DeleteMapping("remove/{id}")
     @Operation(description = "根据主键删除定时任务调度表")
-    public boolean remove(@PathVariable @Parameter(description = "定时任务调度表主键") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "定时任务调度表主键") Integer id) {
         return jobInfoService.removeById(id);
     }
 
@@ -88,7 +88,7 @@ public class JobInfoController {
      */
     @GetMapping("getInfo/{id}")
     @Operation(description = "根据主键获取定时任务调度表")
-    public JobInfo getInfo(@PathVariable @Parameter(description = "定时任务调度表主键") Long id) {
+    public JobInfo getInfo(@PathVariable @Parameter(description = "定时任务调度表主键") Integer id) {
         return jobInfoService.getById(id);
     }
 

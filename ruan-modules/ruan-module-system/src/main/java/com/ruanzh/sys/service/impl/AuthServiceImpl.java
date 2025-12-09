@@ -18,7 +18,7 @@ import com.ruanzh.sys.service.AccountService;
 import com.ruanzh.sys.service.AuthService;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.PasswordUtil;
-import com.ruanzh.util.RandomUtil;
+import com.ruanzh.util.RandomUtils;
 import com.ruanzh.web.exception.BusinessException;
 import com.ruanzh.web.exception.PasswordErrorEx;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +41,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final AccountService accountService;
     private final AccountMapper accountMapper;
-    private final RandomUtil randomUtil;
+    private final RandomUtils randomUtil;
     private final ApplicationEventPublisher eventPublisher;
     private final IpUtil ipUtil;
 
@@ -78,13 +78,14 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public boolean activate(String token) {
-        Account account = accountService.findByActivationToken(token).orElseThrow(() -> new BusinessException("激活链接错误"));
+        Account account = accountService.findByActivationToken(token)
+                                        .orElseThrow(() -> new BusinessException("激活链接错误"));
         if (account.getActivationExpired().isBefore(LocalDateTime.now())) {
             throw new BusinessException("激活链接失效");
         }
 
         UpdateChain.of(Account.class)
-                   //    .from(ACCOUNT)
+                   // .from(ACCOUNT)
                    .set(Account::getStatus, 1)
                    .set(Account::getActivationToken, null)
                    .set(Account::getActivationExpired, null)
@@ -100,7 +101,8 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginRes loginByEmail(Account account) {
-        Account byEmail = accountService.findByEmail(account.getEmail()).orElseThrow(() -> new BusinessException("账户名或密码错误1"));
+        Account byEmail = accountService.findByEmail(account.getEmail())
+                                        .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
         String pass_hash = PasswordUtil.encryptPassword(account.getPassword());
         return doLogin(byEmail, pass_hash);
     }

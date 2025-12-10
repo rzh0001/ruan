@@ -38,7 +38,7 @@ public record BinanceKlineConfigCR(
         @Schema(description = "状态(1:启用, 0:暂停)")
         Integer status,
         /* 备注 */
-        @Size(max = 500)
+        @Size(max = 256)
         @Schema(description = "备注")
         String remark
 ) {

@@ -23,12 +23,12 @@ public record BinanceSymbolCR(
         String symbol,
         /* 基础资产,如BTC */
         @NotBlank
-        @Size(max = 10)
+        @Size(max = 20)
         @Schema(description = "基础资产,如BTC")
         String baseAsset,
         /* 计价资产,如USDT */
         @NotBlank
-        @Size(max = 10)
+        @Size(max = 20)
         @Schema(description = "计价资产,如USDT")
         String quoteAsset,
         /* 交易对状态(TRADING,BREAK等) */

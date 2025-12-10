@@ -7,6 +7,7 @@ import com.ruanzh.web.exception.BusinessException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.stream.Collectors;
 
 /**
@@ -28,7 +30,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
 
     @ExceptionHandler(NotLoginException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
@@ -51,10 +52,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e,
-                                                       HttpServletRequest request) {
+            HttpServletRequest request) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                          .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                          .collect(Collectors.joining("; "));
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .collect(Collectors.joining("; "));
 
         log.warn("参数验证失败: {}", message);
         return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
@@ -66,10 +67,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BindException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Object> handleBindException(BindException e,
-                                              HttpServletRequest request) {
+            HttpServletRequest request) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                          .map(FieldError::getDefaultMessage)
-                          .collect(Collectors.joining("; "));
+                .map(FieldError::getDefaultMessage)
+                .collect(Collectors.joining("; "));
 
         log.warn("参数绑定失败: {}", message);
         return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
@@ -81,10 +82,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Object> handleConstraintViolation(ConstraintViolationException e,
-                                                    HttpServletRequest request) {
+            HttpServletRequest request) {
         String message = e.getConstraintViolations().stream()
-                          .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
-                          .collect(Collectors.joining("; "));
+                .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+                .collect(Collectors.joining("; "));
 
         log.warn("约束违反: {}", message);
         return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
@@ -95,10 +96,65 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(BusinessException.class)
     public Result<Object> handleBusinessException(BusinessException e,
-                                                  HttpServletRequest request) {
+            HttpServletRequest request) {
         log.warn("业务异常: {}", e.getMessage());
         log.debug("业务异常: ", e);
         return Result.error(e.getCode(), e.getMessage());
+    }
+
+    /**
+     * 处理数据完整性违反异常(唯一键冲突、外键约束等)
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Result<Object> handleDataIntegrityViolation(DataIntegrityViolationException e,
+            HttpServletRequest request) {
+        String message = "数据操作失败";
+
+        // 获取根异常
+        Throwable rootCause = e.getRootCause();
+
+        if (rootCause instanceof SQLIntegrityConstraintViolationException) {
+            SQLIntegrityConstraintViolationException sqlEx = (SQLIntegrityConstraintViolationException) rootCause;
+            String sqlMessage = sqlEx.getMessage();
+
+            // 解析唯一键冲突
+            if (sqlMessage.contains("Duplicate entry")) {
+                message = parseUniqueKeyError(sqlMessage);
+            }
+            // 解析外键约束
+            else if (sqlMessage.contains("foreign key constraint")) {
+                message = "数据存在关联,无法删除或修改";
+            }
+            // 解析非空约束
+            else if (sqlMessage.contains("cannot be null")) {
+                message = "必填字段不能为空";
+            } else {
+                message = "数据约束违反";
+            }
+        }
+
+        log.warn("数据完整性违反: {}", message);
+        log.debug("数据完整性违反详情: ", e);
+        return Result.error(ErrorCode.CONFLICT.getCode(), message);
+    }
+
+    /**
+     * 解析唯一键冲突错误信息
+     */
+    private String parseUniqueKeyError(String sqlMessage) {
+        // 示例: Duplicate entry 'ETHUSDT-30m' for key
+        // 'binance_kline_config.uk_symbol_interval'
+        try {
+            // 提取重复的值
+            int entryStart = sqlMessage.indexOf("'") + 1;
+            int entryEnd = sqlMessage.indexOf("'", entryStart);
+            String duplicateValue = sqlMessage.substring(entryStart, entryEnd);
+
+            return "数据已存在: " + duplicateValue;
+        } catch (Exception ex) {
+            return "数据已存在,请勿重复添加";
+        }
     }
 
     /**
@@ -107,7 +163,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoHandlerFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Result<Object> handleNoHandlerFound(NoHandlerFoundException e,
-                                               HttpServletRequest request) {
+            HttpServletRequest request) {
         log.warn("接口不存在: {} {}", e.getHttpMethod(), e.getRequestURL());
         return Result.error(ErrorCode.NOT_FOUND.getCode(), "接口不存在");
     }
@@ -118,7 +174,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Object> handleGlobalException(Exception e,
-                                                HttpServletRequest request) {
+            HttpServletRequest request) {
         log.error("系统异常: ", e);
         return Result.error(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "系统繁忙，请稍后再试");
     }

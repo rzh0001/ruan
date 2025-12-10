@@ -56,10 +56,9 @@ public class AuthServiceImpl implements AuthService {
         });
 
         account.setStatus(AccountConstant.STATUS_INACTIVATE)
-               .setAccountType(AccountConstant.ACCOUNT_TYPE_USER)
-               .setActivationToken(randomUtil.randomString(64))
-               .setActivationExpired(LocalDateTime.now().plusDays(AccountConstant.EXPIRED_DAYS))
-        ;
+                .setAccountType(AccountConstant.ACCOUNT_TYPE_USER)
+                .setActivationToken(randomUtil.randomString(64))
+                .setActivationExpired(LocalDateTime.now().plusDays(AccountConstant.EXPIRED_DAYS));
         accountMapper.insert(account);
 
         // 发布事件
@@ -71,7 +70,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginRes login(Account account) {
         Account byLoginName = accountService.findByLoginName(account.getLoginName())
-                                            .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
+                .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
         String pass_hash = PasswordUtil.encryptPassword(account.getPassword());
         return doLogin(byLoginName, pass_hash);
     }
@@ -79,20 +78,19 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public boolean activate(String token) {
         Account account = accountService.findByActivationToken(token)
-                                        .orElseThrow(() -> new BusinessException("激活链接错误"));
+                .orElseThrow(() -> new BusinessException("激活链接错误"));
         if (account.getActivationExpired().isBefore(LocalDateTime.now())) {
             throw new BusinessException("激活链接失效");
         }
 
         UpdateChain.of(Account.class)
-                   // .from(ACCOUNT)
-                   .set(Account::getStatus, 1)
-                   .set(Account::getActivationToken, null)
-                   .set(Account::getActivationExpired, null)
-                   .set(Account::getActivationDate, LocalDateTime.now())
-                   .where(Account::getId).eq(account.getId())
-                   .update()
-        ;
+                // .from(ACCOUNT)
+                .set(Account::getStatus, 1)
+                .set(Account::getActivationToken, null)
+                .set(Account::getActivationExpired, null)
+                .set(Account::getActivationDate, LocalDateTime.now())
+                .where(Account::getId).eq(account.getId())
+                .update();
 
         ActivateEvent event = new ActivateEvent(this, account);
         eventPublisher.publishEvent(event);
@@ -102,14 +100,14 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginRes loginByEmail(Account account) {
         Account byEmail = accountService.findByEmail(account.getEmail())
-                                        .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
+                .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
         String pass_hash = PasswordUtil.encryptPassword(account.getPassword());
         return doLogin(byEmail, pass_hash);
     }
 
     private LoginRes doLogin(Account account,
-                             String pass_hash) {
-        StpUtil.checkDisable(account.getLoginName()); // 检查封禁
+            String pass_hash) {
+        StpUtil.checkDisable(account.getId()); // 检查封禁
 
         String ip = ipUtil.getIp();
 
@@ -124,7 +122,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(ErrorCode.USER_BLOCKED);
         }
 
-        StpUtil.login(account.getLoginName());
+        StpUtil.login(account.getId());
 
         LoginAccount loginAccount = new LoginAccount();
         BeanUtils.copyProperties(account, loginAccount);

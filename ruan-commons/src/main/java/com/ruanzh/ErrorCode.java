@@ -17,6 +17,7 @@ public enum ErrorCode {
     UNAUTHORIZED(401, "未授权"),
     FORBIDDEN(403, "禁止访问"),
     NOT_FOUND(404, "资源不存在"),
+    CONFLICT(409, "数据冲突：已存在"),
     INTERNAL_SERVER_ERROR(500, "服务器内部错误"),
 
     // 业务错误码
@@ -36,7 +37,7 @@ public enum ErrorCode {
     private final String message;
 
     ErrorCode(Integer code,
-              String message) {
+            String message) {
         this.code = code;
         this.message = message;
     }

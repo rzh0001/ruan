@@ -6,6 +6,7 @@ import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -51,10 +52,10 @@ public class BinanceKline  extends BaseEntity {
     private String interval;
 
     /**
-     * 开盘时间(毫秒时间戳)
+     * 开盘时间
      */
-    @Schema(description = "开盘时间(毫秒时间戳)")
-    private Long openTime;
+    @Schema(description = "开盘时间")
+    private LocalDateTime openTime;
 
     /**
      * 开盘价
@@ -87,10 +88,10 @@ public class BinanceKline  extends BaseEntity {
     private BigDecimal volume;
 
     /**
-     * 收盘时间(毫秒时间戳)
+     * 收盘时间
      */
-    @Schema(description = "收盘时间(毫秒时间戳)")
-    private Long closeTime;
+    @Schema(description = "收盘时间")
+    private LocalDateTime closeTime;
 
     /**
      * 成交额(计价资产)

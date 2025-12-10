@@ -71,7 +71,7 @@ public class BinanceAccount  extends BaseEntity {
      * 是否启用
      */
     @Schema(description = "是否启用")
-    private Boolean isActive;
+    private Integer isActive;
 
     /**
      * 备注

@@ -146,7 +146,7 @@ public class CodeGenMain {
             // 使用自定义map
             Map<String, Object> customConfig = globalConfig.getCustomConfig();
             DtoConfig dtoConfig = new DtoConfig();
-            dtoConfig.setOverwriteEnable(false);
+            dtoConfig.setOverwriteEnable(true);
             dtoConfig.setSourceDir(globalConfig.getEntityPackage().concat(".dto"));
 
             customConfig.put("enableDto", true);

@@ -6,6 +6,7 @@ import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -63,9 +64,9 @@ public class BinanceAccountBalance  extends BaseEntity {
     private BigDecimal locked;
 
     /**
-     * 快照时间(毫秒时间戳)
+     * 快照时间
      */
-    @Schema(description = "快照时间(毫秒时间戳)")
-    private Long snapshotTime;
+    @Schema(description = "快照时间")
+    private LocalDateTime snapshotTime;
 
 }

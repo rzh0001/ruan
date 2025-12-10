@@ -6,6 +6,7 @@ import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -93,27 +94,27 @@ public class BinanceTrade  extends BaseEntity {
     private String commissionAsset;
 
     /**
-     * 成交时间(毫秒时间戳)
+     * 成交时间
      */
-    @Schema(description = "成交时间(毫秒时间戳)")
-    private Long tradeTime;
+    @Schema(description = "成交时间")
+    private LocalDateTime tradeTime;
 
     /**
      * 是否为买方
      */
     @Schema(description = "是否为买方")
-    private Boolean isBuyer;
+    private Integer isBuyer;
 
     /**
      * 是否为挂单方
      */
     @Schema(description = "是否为挂单方")
-    private Boolean isMaker;
+    private Integer isMaker;
 
     /**
      * 是否为最优匹配
      */
     @Schema(description = "是否为最优匹配")
-    private Boolean isBestMatch;
+    private Integer isBestMatch;
 
 }

@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * BinanceAccountBalanceCR 账户余额创建请求体
@@ -32,9 +33,8 @@ public record BinanceAccountBalanceCR(
         /* 冻结余额 */
         @Schema(description = "冻结余额")
         BigDecimal locked,
-        /* 快照时间(毫秒时间戳) */
-        @NotNull
-        @Schema(description = "快照时间(毫秒时间戳)")
-        Long snapshotTime
+        /* 快照时间 */
+        @Schema(description = "快照时间")
+        LocalDateTime snapshotTime
 ) {
 }

@@ -84,6 +84,7 @@ app:
   host: http://127.0.0.1:8080
   excludes: /swagger-ui/**, /v3/api-docs/**, /webjars/**
   email:
+    mock-enabled: false
     from: ${MAIL_FROM:noreply@ruanzh.com}
     personal: RuanZH 团队
 #  binance:

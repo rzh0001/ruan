@@ -28,7 +28,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "定时任务调度表")
 @Table("job_info")
-public class JobInfo extends BaseEntity {
+public class JobInfo  extends BaseEntity {
 
     /**
      * 任务ID

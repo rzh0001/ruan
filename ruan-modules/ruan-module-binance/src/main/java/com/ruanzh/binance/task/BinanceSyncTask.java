@@ -25,6 +25,7 @@ import java.util.Map;
 public class BinanceSyncTask {
 
     private final BinancePublicDataSyncService binancePublicDataSyncService;
+    private final com.ruanzh.binance.service.BinanceKlineIntegrityService binanceKlineIntegrityService;
     private final EmailService emailService;
 
     /**
@@ -40,6 +41,15 @@ public class BinanceSyncTask {
             log.info("交易对无变化，不发送通知。");
         }
         log.info("交易对同步任务执行完成。");
+    }
+
+    /**
+     * K线数据同步任务
+     * 建议配置频率: 每分钟或每5分钟执行一次
+     * 逻辑: 从last_check_time继续同步,直到最新时间
+     */
+    public void syncKlinesTask() {
+        binanceKlineIntegrityService.syncKlines();
     }
 
     private void sendNotificationEmail(SyncResult result) {

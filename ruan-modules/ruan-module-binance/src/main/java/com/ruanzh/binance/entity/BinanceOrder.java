@@ -6,6 +6,7 @@ import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -123,22 +124,22 @@ public class BinanceOrder  extends BaseEntity {
     private BigDecimal icebergQty;
 
     /**
-     * 订单创建时间(毫秒时间戳)
+     * 订单创建时间
      */
-    @Schema(description = "订单创建时间(毫秒时间戳)")
-    private Long orderTime;
+    @Schema(description = "订单创建时间")
+    private LocalDateTime orderTime;
 
     /**
-     * 订单更新时间(毫秒时间戳)
+     * 订单更新时间
      */
-    @Schema(description = "订单更新时间(毫秒时间戳)")
-    private Long updateTime;
+    @Schema(description = "订单更新时间")
+    private LocalDateTime updateTime;
 
     /**
      * 订单是否有效
      */
     @Schema(description = "订单是否有效")
-    private Boolean isWorking;
+    private Integer isWorking;
 
     /**
      * 原始下单金额(市价单)

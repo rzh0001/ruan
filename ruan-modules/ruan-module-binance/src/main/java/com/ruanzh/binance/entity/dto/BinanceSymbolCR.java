@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-import java.lang.Boolean;
 
 /**
  * BinanceSymbolCR 交易对信息创建请求体
@@ -38,7 +37,8 @@ public record BinanceSymbolCR(
         @Schema(description = "交易对状态(TRADING,BREAK等)")
         String status,
         /* 是否启用监控 */
+        @NotNull
         @Schema(description = "是否启用监控")
-        Boolean isActive
+        Integer isActive
 ) {
 }

@@ -92,7 +92,7 @@ public class JobInvokeUtil {
         if (lastIndex > -1) {
             methodName = invokeTarget.substring(lastIndex + 1);
         }
-        return methodName;
+        return StringUtils.replace(methodName, "()", "");
     }
 
     /**
@@ -110,7 +110,7 @@ public class JobInvokeUtil {
         // 这里可以根据需要扩展参数解析逻辑
         String[] params = jobParams.split(",");
         for (String param : params) {
-            methodParams.add(new Object[]{param, String.class});
+            methodParams.add(new Object[] { param, String.class });
         }
         return methodParams;
     }

@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-import java.lang.Boolean;
 
 /**
  * BinanceAccountUR Binance账户更新请求体
@@ -45,8 +44,9 @@ public record BinanceAccountUR(
         @Schema(description = "Binance Secret Key(加密存储)")
         String secretKey,
         /* 是否启用 */
+        @NotNull
         @Schema(description = "是否启用")
-        Boolean isActive,
+        Integer isActive,
         /* 备注 */
         @Size(max = 500)
         @Schema(description = "备注")

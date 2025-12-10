@@ -65,6 +65,6 @@ public class BinanceSymbol  extends BaseEntity {
      * 是否启用监控
      */
     @Schema(description = "是否启用监控")
-    private Boolean isActive;
+    private Integer isActive;
 
 }

@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
-import java.lang.Boolean;
+import java.time.LocalDateTime;
 
 /**
  * BinanceOrderCR 订单创建请求体
@@ -73,17 +73,16 @@ public record BinanceOrderCR(
         /* 冰山订单数量 */
         @Schema(description = "冰山订单数量")
         BigDecimal icebergQty,
-        /* 订单创建时间(毫秒时间戳) */
-        @NotNull
-        @Schema(description = "订单创建时间(毫秒时间戳)")
-        Long orderTime,
-        /* 订单更新时间(毫秒时间戳) */
-        @NotNull
-        @Schema(description = "订单更新时间(毫秒时间戳)")
-        Long updateTime,
+        /* 订单创建时间 */
+        @Schema(description = "订单创建时间")
+        LocalDateTime orderTime,
+        /* 订单更新时间 */
+        @Schema(description = "订单更新时间")
+        LocalDateTime updateTime,
         /* 订单是否有效 */
+        @NotNull
         @Schema(description = "订单是否有效")
-        Boolean isWorking,
+        Integer isWorking,
         /* 原始下单金额(市价单) */
         @Schema(description = "原始下单金额(市价单)")
         BigDecimal origQuoteOrderQty,

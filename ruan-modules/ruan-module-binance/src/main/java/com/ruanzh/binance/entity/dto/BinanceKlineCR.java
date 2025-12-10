@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * BinanceKlineCR K线数据创建请求体
@@ -27,10 +28,9 @@ public record BinanceKlineCR(
         @Size(max = 10)
         @Schema(description = "K线周期(1m,5m,15m,1h,4h,1d等)")
         String interval,
-        /* 开盘时间(毫秒时间戳) */
-        @NotNull
-        @Schema(description = "开盘时间(毫秒时间戳)")
-        Long openTime,
+        /* 开盘时间 */
+        @Schema(description = "开盘时间")
+        LocalDateTime openTime,
         /* 开盘价 */
         @Schema(description = "开盘价")
         BigDecimal openPrice,
@@ -46,10 +46,9 @@ public record BinanceKlineCR(
         /* 成交量(基础资产) */
         @Schema(description = "成交量(基础资产)")
         BigDecimal volume,
-        /* 收盘时间(毫秒时间戳) */
-        @NotNull
-        @Schema(description = "收盘时间(毫秒时间戳)")
-        Long closeTime,
+        /* 收盘时间 */
+        @Schema(description = "收盘时间")
+        LocalDateTime closeTime,
         /* 成交额(计价资产) */
         @Schema(description = "成交额(计价资产)")
         BigDecimal quoteVolume,

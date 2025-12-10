@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
-import java.lang.Boolean;
+import java.time.LocalDateTime;
 
 /**
  * BinanceTradeUR 成交记录更新请求体
@@ -56,18 +56,19 @@ public record BinanceTradeUR(
         @Size(max = 10)
         @Schema(description = "手续费资产")
         String commissionAsset,
-        /* 成交时间(毫秒时间戳) */
-        @NotNull
-        @Schema(description = "成交时间(毫秒时间戳)")
-        Long tradeTime,
+        /* 成交时间 */
+        @Schema(description = "成交时间")
+        LocalDateTime tradeTime,
         /* 是否为买方 */
+        @NotNull
         @Schema(description = "是否为买方")
-        Boolean isBuyer,
+        Integer isBuyer,
         /* 是否为挂单方 */
+        @NotNull
         @Schema(description = "是否为挂单方")
-        Boolean isMaker,
+        Integer isMaker,
         /* 是否为最优匹配 */
         @Schema(description = "是否为最优匹配")
-        Boolean isBestMatch
+        Integer isBestMatch
 ) {
 }

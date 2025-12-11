@@ -1,6 +1,6 @@
 package com.ruanzh.binance.entity.dto;
 
-import com.ruanzh.binance.entity.BinanceAccountBalance;
+import com.ruanzh.binance.entity.BinanceSpotBalance;
 import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -11,20 +11,20 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * BinanceAccountBalanceCR 账户余额创建请求体
+ * BinanceSpotBalanceCR 现货余额创建请求体
  *
  * @author ruanzh
  * @since 1.0
  */
-@AutoMapper(target = BinanceAccountBalance.class, reverseConvertGenerate = false)
-public record BinanceAccountBalanceCR(
+@AutoMapper(target = BinanceSpotBalance.class, reverseConvertGenerate = false)
+public record BinanceSpotBalanceCR(
         /* Binance账户ID */
         @NotNull
         @Schema(description = "Binance账户ID")
         Long accountId,
         /* 资产名称 */
         @NotBlank
-        @Size(max = 10)
+        @Size(max = 20)
         @Schema(description = "资产名称")
         String asset,
         /* 可用余额 */

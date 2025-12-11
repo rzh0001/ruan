@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 /**
- * 账户余额表 实体
+ * 杠杆余额表 实体
  *
  * @author ruanzh
  * @since 1.0
@@ -28,9 +28,9 @@ import lombok.EqualsAndHashCode;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-@Schema(description = "账户余额表")
-@Table("binance_account_balance")
-public class BinanceAccountBalance  extends BaseEntity {
+@Schema(description = "杠杆余额表")
+@Table("binance_margin_balance")
+public class BinanceMarginBalance  extends BaseEntity {
 
     /**
      * 主键
@@ -62,6 +62,30 @@ public class BinanceAccountBalance  extends BaseEntity {
      */
     @Schema(description = "冻结余额")
     private BigDecimal locked;
+
+    /**
+     * 借款金额
+     */
+    @Schema(description = "借款金额")
+    private BigDecimal borrowed;
+
+    /**
+     * 应还利息
+     */
+    @Schema(description = "应还利息")
+    private BigDecimal interest;
+
+    /**
+     * 净资产
+     */
+    @Schema(description = "净资产")
+    private BigDecimal netAsset;
+
+    /**
+     * 是否逐仓(0:全仓, 1:逐仓)
+     */
+    @Schema(description = "是否逐仓(0:全仓, 1:逐仓)")
+    private Integer isIsolated;
 
     /**
      * 快照时间

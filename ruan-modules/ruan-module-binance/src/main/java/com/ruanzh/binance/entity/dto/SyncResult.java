@@ -1,6 +1,5 @@
 package com.ruanzh.binance.entity.dto;
 
-import com.ruanzh.binance.entity.BinanceSymbol;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -14,7 +13,28 @@ import java.util.List;
  */
 @Data
 public class SyncResult {
-    private List<BinanceSymbol> added = new ArrayList<>();
-    private List<BinanceSymbol> updated = new ArrayList<>();
-    private List<BinanceSymbol> removed = new ArrayList<>(); // Optional, if we track removals
+    /**
+     * 是否成功
+     */
+    private boolean success;
+
+    /**
+     * 消息
+     */
+    private String message;
+
+    /**
+     * 新增的数据
+     */
+    private List<?> added = new ArrayList<>();
+
+    /**
+     * 更新的数据
+     */
+    private List<?> updated = new ArrayList<>();
+
+    /**
+     * 删除的数据(可选)
+     */
+    private List<?> removed = new ArrayList<>();
 }

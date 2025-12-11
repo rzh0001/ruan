@@ -20,9 +20,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void configureMessageConverters(List<HttpMessageConverter<?>> converters) {
 
         /*
-        移除默认的StringHttpMessageConverter
-        原因: controller直接返回String,Spring会选择StringHttpMessageConverter来处理响应
-        而全局返回会将String包装成Result<String>,导致ClassCastException: Result cannot be cast to String
+         * 移除默认的StringHttpMessageConverter
+         * 原因: controller直接返回String,Spring会选择StringHttpMessageConverter来处理响应
+         * 而全局返回会将String包装成Result<String>,导致ClassCastException: Result cannot be cast to
+         * String
          */
         converters.removeIf(converter -> converter instanceof StringHttpMessageConverter);
 

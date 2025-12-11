@@ -170,13 +170,18 @@ CREATE TABLE IF NOT EXISTS `binance_trade`
 -- =============================================
 -- 6. 账户余额表
 -- =============================================
+DROP TABLE IF EXISTS `binance_account_balance`;
 CREATE TABLE IF NOT EXISTS `binance_account_balance`
 (
     `id`            BIGINT         NOT NULL AUTO_INCREMENT COMMENT '主键',
     `account_id`    BIGINT         NOT NULL COMMENT 'Binance账户ID',
+    `account_type`  VARCHAR(20)    NOT NULL COMMENT '账户类型(SPOT/MARGIN/FUTURES/EARN)',
     `asset`         VARCHAR(10)    NOT NULL COMMENT '资产名称',
     `free`          DECIMAL(20, 8) NOT NULL COMMENT '可用余额',
     `locked`        DECIMAL(20, 8) NOT NULL COMMENT '冻结余额',
+    `borrowed`      DECIMAL(20, 8) DEFAULT NULL COMMENT '借款金额(仅MARGIN账户)',
+    `interest`      DECIMAL(20, 8) DEFAULT NULL COMMENT '利息(仅MARGIN账户)',
+    `net_asset`     DECIMAL(20, 8) DEFAULT NULL COMMENT '净资产(仅MARGIN账户)',
     `snapshot_time` DATETIME       NOT NULL COMMENT '快照时间',
     `created`       DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `created_by`    BIGINT                  DEFAULT NULL COMMENT '创建人ID',
@@ -184,8 +189,7 @@ CREATE TABLE IF NOT EXISTS `binance_account_balance`
     `updated_by`    BIGINT                  DEFAULT NULL COMMENT '更新人ID',
     `version`       BIGINT         NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     PRIMARY KEY (`id`),
-    KEY `idx_account_id` (`account_id`),
-    KEY `idx_asset_time` (`asset`, `snapshot_time`),
+    KEY `idx_account_type_asset` (`account_id`, `account_type`, `asset`),
     KEY `idx_snapshot_time` (`snapshot_time`),
     CONSTRAINT `fk_balance_account` FOREIGN KEY (`account_id`) REFERENCES `binance_account` (`id`)
 ) ENGINE = InnoDB

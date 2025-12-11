@@ -3,6 +3,7 @@ package com.ruanzh.binance.task;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import com.ruanzh.binance.entity.dto.SyncResult;
+import com.ruanzh.binance.service.BinanceAccountSyncService;
 import com.ruanzh.binance.service.BinancePublicDataSyncService;
 import com.ruanzh.message.email.EmailService;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class BinanceSyncTask {
 
     private final BinancePublicDataSyncService binancePublicDataSyncService;
     private final com.ruanzh.binance.service.BinanceKlineIntegrityService binanceKlineIntegrityService;
+    private final BinanceAccountSyncService binanceAccountSyncService;
     private final EmailService emailService;
 
     /**
@@ -38,7 +40,7 @@ public class BinanceSyncTask {
         if (CollUtil.isNotEmpty(result.getAdded()) || CollUtil.isNotEmpty(result.getUpdated())) {
             sendNotificationEmail(result);
         } else {
-            log.info("交易对无变化，不发送通知。");
+            log.info("交易对无变化,不发送通知。");
         }
         log.info("交易对同步任务执行完成。");
     }
@@ -50,6 +52,21 @@ public class BinanceSyncTask {
      */
     public void syncKlinesTask() {
         binanceKlineIntegrityService.syncKlines();
+    }
+
+    /**
+     * 账户数据同步任务
+     * 建议配置频率: 每5分钟执行一次
+     * 功能: 同步所有启用账户的余额数据
+     */
+    public void syncAccountsTask() {
+        log.info("开始执行账户数据同步任务...");
+        try {
+            SyncResult result = binanceAccountSyncService.syncAllAccountsData();
+            log.info("账户数据同步任务执行完成: {}", result.getMessage());
+        } catch (Exception e) {
+            log.error("账户数据同步任务执行失败", e);
+        }
     }
 
     private void sendNotificationEmail(SyncResult result) {

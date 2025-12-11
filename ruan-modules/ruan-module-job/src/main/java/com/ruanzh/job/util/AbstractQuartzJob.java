@@ -1,6 +1,7 @@
 package com.ruanzh.job.util;
 
 import cn.hutool.extra.spring.SpringUtil;
+import com.ruanzh.context.SystemContext;
 import com.ruanzh.job.entity.JobInfo;
 import com.ruanzh.job.entity.JobLog;
 import com.ruanzh.job.service.JobLogService;
@@ -51,6 +52,7 @@ public abstract class AbstractQuartzJob implements Job {
     protected void before(JobExecutionContext context,
                           JobInfo job) {
         threadLocal.set(LocalDateTime.now());
+        SystemContext.setTask(true);
     }
 
     /**
@@ -79,6 +81,7 @@ public abstract class AbstractQuartzJob implements Job {
 
         // 写入数据库
         SpringUtil.getBean(JobLogService.class).save(jobLog);
+        SystemContext.clear();
     }
 
     /**

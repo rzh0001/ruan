@@ -2,6 +2,7 @@ package com.ruanzh.orm;
 
 import com.mybatisflex.annotation.InsertListener;
 import com.ruanzh.base.BaseEntity;
+import com.ruanzh.context.SystemContext;
 
 import static com.ruanzh.util.SaTokenUtils.getLoginUserId;
 
@@ -15,7 +16,11 @@ public class MybatisInsertListener implements InsertListener {
     @Override
     public void onInsert(Object o) {
         if (o instanceof BaseEntity entity) {
-            entity.setCreatedBy(getLoginUserId());
+            if (SystemContext.isTask()) {
+                entity.setCreatedBy(-1L);
+            } else {
+                entity.setCreatedBy(getLoginUserId());
+            }
         }
     }
 }

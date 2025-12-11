@@ -3,15 +3,15 @@ package com.ruanzh.sys.service.impl;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.ruanzh.sys.dao.AccountMapper;
-import com.ruanzh.sys.entity.Account;
-import com.ruanzh.sys.service.AccountService;
+import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
-import static com.ruanzh.sys.AccountConstant.STATUS_BLOCKED;
-import static com.ruanzh.sys.entity.table.AccountTableDef.ACCOUNT;
+import static com.ruanzh.sys.SysAccountConstant.STATUS_BLOCKED;
+import static com.ruanzh.sys.entity.table.SysAccountTableDef.SYS_ACCOUNT;
 
 /**
  * 用户表 服务层实现。
@@ -20,18 +20,18 @@ import static com.ruanzh.sys.entity.table.AccountTableDef.ACCOUNT;
  * @since 1.0
  */
 @Service
-public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> implements AccountService {
+public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount> implements SysAccountService {
 
     private final AccountMapper accountMapper;
 
-    public AccountServiceImpl(AccountMapper accountMapper) {
+    public SysAccountServiceImpl(AccountMapper accountMapper) {
         this.accountMapper = accountMapper;
     }
 
     @Override
-    public boolean save(Account entity) {
+    public boolean save(SysAccount entity) {
         // 安全检查
-        Optional<Account> byLoginName = findByLoginName(entity.getLoginName());
+        Optional<SysAccount> byLoginName = findByLoginName(entity.getLoginName());
         if (byLoginName.isPresent()) {
             throw new BusinessException("Login Name Duplicate");
         }
@@ -40,39 +40,33 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
     }
 
     @Override
-    public Optional<Account> findByLoginName(String loginName) {
+    public Optional<SysAccount> findByLoginName(String loginName) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                                                .from(ACCOUNT)
-                                                .where(ACCOUNT.LOGIN_NAME.eq(loginName))
-                ;
-        Account account = accountMapper.selectOneByQuery(queryWrapper);
-        return Optional.ofNullable(account);
+                                                .where(SYS_ACCOUNT.LOGIN_NAME.eq(loginName));
+        SysAccount sysAccount = accountMapper.selectOneByQuery(queryWrapper);
+        return Optional.ofNullable(sysAccount);
     }
 
     @Override
-    public Optional<Account> findByEmail(String email) {
+    public Optional<SysAccount> findByEmail(String email) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                                                .from(ACCOUNT)
-                                                .where(ACCOUNT.EMAIL.eq(email))
-                ;
-        Account account = accountMapper.selectOneByQuery(queryWrapper);
-        return Optional.ofNullable(account);
+                                                .where(SYS_ACCOUNT.EMAIL.eq(email));
+        SysAccount sysAccount = accountMapper.selectOneByQuery(queryWrapper);
+        return Optional.ofNullable(sysAccount);
     }
 
     @Override
-    public Optional<Account> findByActivationToken(String token) {
+    public Optional<SysAccount> findByActivationToken(String token) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                                                .from(ACCOUNT)
-                                                .where(ACCOUNT.ACTIVATION_TOKEN.eq(token))
-                ;
-        Account account = accountMapper.selectOneByQuery(queryWrapper);
-        return Optional.ofNullable(account);
+                                                .where(SYS_ACCOUNT.ACTIVATION_TOKEN.eq(token));
+        SysAccount sysAccount = accountMapper.selectOneByQuery(queryWrapper);
+        return Optional.ofNullable(sysAccount);
     }
 
     @Override
     public void blockAccount(Long id) {
-        updateChain().set(ACCOUNT.STATUS, STATUS_BLOCKED)
-                     .where(ACCOUNT.ID.eq(id)).update()
+        updateChain().set(SYS_ACCOUNT.STATUS, STATUS_BLOCKED)
+                     .where(SYS_ACCOUNT.ID.eq(id)).update()
         ;
     }
 }

@@ -1,6 +1,6 @@
 package com.ruanzh.sys.entity.dto;
 
-import com.ruanzh.sys.entity.LoginLog;
+import com.ruanzh.sys.entity.SysLoginLog;
 import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -16,7 +16,7 @@ import java.math.BigInteger;
  * @author ruanzh
  * @since 1.0
  */
-@AutoMapper(target = LoginLog.class, reverseConvertGenerate = false)
+@AutoMapper(target = SysLoginLog.class, reverseConvertGenerate = false)
 public record LoginLogUR(
         /* 主键 */
         @NotNull

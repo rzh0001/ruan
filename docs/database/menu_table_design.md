@@ -111,15 +111,15 @@ VALUES
 -- 插入子菜单示例
 INSERT INTO `sys_menu` (`parent_id`, `menu_type`, `menu_name`, `permission`, `path`, `component_path`, `icon`, `sort_order`, `is_enabled`) 
 VALUES 
-(1, 1, '菜单管理', 'system:menu', '/system/menu', '/system/menu/index', 'ri:menu-line', 10, 1),
+(1, 1, '菜单管理', 'system:sysMenu', '/system/sysMenu', '/system/sysMenu/index', 'ri:sysMenu-line', 10, 1),
 (1, 1, '角色管理', 'system:role', '/system/role', '/system/role/index', 'ri:admin-line', 20, 1);
 
 -- 插入按钮示例
 INSERT INTO `sys_menu` (`parent_id`, `menu_type`, `menu_name`, `permission`, `sort_order`, `is_enabled`) 
 VALUES 
-(3, 2, '新增菜单', 'system:menu:add', 10, 1),
-(3, 2, '编辑菜单', 'system:menu:edit', 20, 1),
-(3, 2, '删除菜单', 'system:menu:delete', 30, 1);
+(3, 2, '新增菜单', 'system:sysMenu:add', 10, 1),
+(3, 2, '编辑菜单', 'system:sysMenu:edit', 20, 1),
+(3, 2, '删除菜单', 'system:sysMenu:delete', 30, 1);
 ```
 
 ## 4. Java 实体类
@@ -309,7 +309,7 @@ public enum MenuType {
 ### 6.3 权限控制
 - `permission`: 权限标识,用于后端权限校验
 - `role_codes`: 角色权限,支持多个角色 (逗号分隔)
-- 建议权限标识格式: `模块:功能:操作` (如: `system:menu:add`)
+- 建议权限标识格式: `模块:功能:操作` (如: `system:sysMenu:add`)
 
 ### 6.4 路由配置
 - `path`: 前端路由地址
@@ -356,9 +356,9 @@ List<SysMenu> children = menuMapper.selectListByQuery(
 
 ### 7.3 根据权限标识查询菜单
 ```java
-SysMenu menu = menuMapper.selectOneByQuery(
+SysMenu sysMenu = menuMapper.selectOneByQuery(
     QueryWrapper.create()
-        .where(SYS_MENU.PERMISSION.eq("system:menu:add"))
+        .where(SYS_MENU.PERMISSION.eq("system:sysMenu:add"))
 );
 ```
 

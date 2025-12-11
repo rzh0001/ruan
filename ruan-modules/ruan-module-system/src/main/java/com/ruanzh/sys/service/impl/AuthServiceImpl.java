@@ -6,15 +6,15 @@ import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.constant.Constants;
-import com.ruanzh.sys.AccountConstant;
+import com.ruanzh.sys.SysAccountConstant;
 import com.ruanzh.sys.dao.AccountMapper;
-import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.event.ActivateEvent;
 import com.ruanzh.sys.event.LoginEvent;
 import com.ruanzh.sys.event.LoginFailedEvent;
 import com.ruanzh.sys.event.RegisterEvent;
-import com.ruanzh.sys.service.AccountService;
+import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.AuthService;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.PasswordUtil;
@@ -39,98 +39,98 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-    private final AccountService accountService;
+    private final SysAccountService sysAccountService;
     private final AccountMapper accountMapper;
     private final RandomUtils randomUtil;
     private final ApplicationEventPublisher eventPublisher;
     private final IpUtil ipUtil;
 
     @Override
-    public boolean register(Account account) {
+    public boolean register(SysAccount sysAccount) {
 
-        accountService.findByLoginName(account.getLoginName()).ifPresent(user -> {
-            throw new BusinessException("账户名已被使用: {}", account.getLoginName());
+        sysAccountService.findByLoginName(sysAccount.getLoginName()).ifPresent(user -> {
+            throw new BusinessException("账户名已被使用: {}", sysAccount.getLoginName());
         });
-        accountService.findByEmail(account.getEmail()).ifPresent(user -> {
-            throw new BusinessException("邮箱已被使用: {}", account.getEmail());
+        sysAccountService.findByEmail(sysAccount.getEmail()).ifPresent(user -> {
+            throw new BusinessException("邮箱已被使用: {}", sysAccount.getEmail());
         });
 
-        account.setStatus(AccountConstant.STATUS_INACTIVATE)
-                .setAccountType(AccountConstant.ACCOUNT_TYPE_USER)
-                .setActivationToken(randomUtil.randomString(64))
-                .setActivationExpired(LocalDateTime.now().plusDays(AccountConstant.EXPIRED_DAYS));
-        accountMapper.insert(account);
+        sysAccount.setStatus(SysAccountConstant.STATUS_INACTIVATE)
+                  .setAccountType(SysAccountConstant.ACCOUNT_TYPE_USER)
+                  .setActivationToken(randomUtil.randomString(64))
+                  .setActivationExpired(LocalDateTime.now().plusDays(SysAccountConstant.EXPIRED_DAYS));
+        accountMapper.insert(sysAccount);
 
         // 发布事件
-        RegisterEvent event = new RegisterEvent(this, account);
+        RegisterEvent event = new RegisterEvent(this, sysAccount);
         eventPublisher.publishEvent(event);
         return true;
     }
 
     @Override
-    public LoginRes login(Account account) {
-        Account byLoginName = accountService.findByLoginName(account.getLoginName())
-                .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
-        String pass_hash = PasswordUtil.encryptPassword(account.getPassword());
+    public LoginRes login(SysAccount sysAccount) {
+        SysAccount byLoginName = sysAccountService.findByLoginName(sysAccount.getLoginName())
+                                                  .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
+        String pass_hash = PasswordUtil.encryptPassword(sysAccount.getPassword());
         return doLogin(byLoginName, pass_hash);
     }
 
     @Override
     public boolean activate(String token) {
-        Account account = accountService.findByActivationToken(token)
-                .orElseThrow(() -> new BusinessException("激活链接错误"));
-        if (account.getActivationExpired().isBefore(LocalDateTime.now())) {
+        SysAccount sysAccount = sysAccountService.findByActivationToken(token)
+                                                 .orElseThrow(() -> new BusinessException("激活链接错误"));
+        if (sysAccount.getActivationExpired().isBefore(LocalDateTime.now())) {
             throw new BusinessException("激活链接失效");
         }
 
-        UpdateChain.of(Account.class)
-                // .from(ACCOUNT)
-                .set(Account::getStatus, 1)
-                .set(Account::getActivationToken, null)
-                .set(Account::getActivationExpired, null)
-                .set(Account::getActivationDate, LocalDateTime.now())
-                .where(Account::getId).eq(account.getId())
-                .update();
+        UpdateChain.of(SysAccount.class)
+                   // .from(ACCOUNT)
+                   .set(SysAccount::getStatus, 1)
+                   .set(SysAccount::getActivationToken, null)
+                   .set(SysAccount::getActivationExpired, null)
+                   .set(SysAccount::getActivationDate, LocalDateTime.now())
+                   .where(SysAccount::getId).eq(sysAccount.getId())
+                   .update();
 
-        ActivateEvent event = new ActivateEvent(this, account);
+        ActivateEvent event = new ActivateEvent(this, sysAccount);
         eventPublisher.publishEvent(event);
         return true;
     }
 
     @Override
-    public LoginRes loginByEmail(Account account) {
-        Account byEmail = accountService.findByEmail(account.getEmail())
-                .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
-        String pass_hash = PasswordUtil.encryptPassword(account.getPassword());
+    public LoginRes loginByEmail(SysAccount sysAccount) {
+        SysAccount byEmail = sysAccountService.findByEmail(sysAccount.getEmail())
+                                              .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
+        String pass_hash = PasswordUtil.encryptPassword(sysAccount.getPassword());
         return doLogin(byEmail, pass_hash);
     }
 
-    private LoginRes doLogin(Account account,
-            String pass_hash) {
-        StpUtil.checkDisable(account.getId()); // 检查封禁
+    private LoginRes doLogin(SysAccount sysAccount,
+                             String pass_hash) {
+        StpUtil.checkDisable(sysAccount.getId()); // 检查封禁
 
         String ip = ipUtil.getIp();
 
         // 先做账户校验
-        if (account.getPassword().compareTo(pass_hash) != 0) {
-            LoginFailedEvent event = new LoginFailedEvent(this, account, ip);
+        if (sysAccount.getPassword().compareTo(pass_hash) != 0) {
+            LoginFailedEvent event = new LoginFailedEvent(this, sysAccount, ip);
             eventPublisher.publishEvent(event);
             throw new PasswordErrorEx();
         }
 
-        if (account.getStatus() == AccountConstant.STATUS_BLOCKED) {
+        if (sysAccount.getStatus() == SysAccountConstant.STATUS_BLOCKED) {
             throw new BusinessException(ErrorCode.USER_BLOCKED);
         }
 
-        StpUtil.login(account.getId());
+        StpUtil.login(sysAccount.getId());
 
         LoginAccount loginAccount = new LoginAccount();
-        BeanUtils.copyProperties(account, loginAccount);
+        BeanUtils.copyProperties(sysAccount, loginAccount);
         StpUtil.getSession().set(Constants.LOGIN_USER_KEY, loginAccount);
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
 
         // 发送登录成功通知
-        LoginEvent event = new LoginEvent(this, account, ip);
+        LoginEvent event = new LoginEvent(this, sysAccount, ip);
         eventPublisher.publishEvent(event);
 
         return new LoginRes(tokenInfo.getTokenName(), tokenInfo.getTokenValue());

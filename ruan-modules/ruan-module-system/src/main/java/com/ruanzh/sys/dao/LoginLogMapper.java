@@ -2,7 +2,7 @@ package com.ruanzh.sys.dao;
 
 import org.apache.ibatis.annotations.Mapper;
 import com.mybatisflex.core.BaseMapper;
-import com.ruanzh.sys.entity.LoginLog;
+import com.ruanzh.sys.entity.SysLoginLog;
 
 /**
  *  映射层。
@@ -11,6 +11,6 @@ import com.ruanzh.sys.entity.LoginLog;
  * @since 1.0
  */
 @Mapper
-public interface LoginLogMapper extends BaseMapper<LoginLog> {
+public interface LoginLogMapper extends BaseMapper<SysLoginLog> {
 
 }

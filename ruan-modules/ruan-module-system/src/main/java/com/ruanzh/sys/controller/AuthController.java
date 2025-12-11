@@ -1,6 +1,6 @@
 package com.ruanzh.sys.controller;
 
-import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.dto.LoginByEmailReq;
 import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
@@ -29,8 +29,8 @@ public class AuthController {
 
     @PostMapping("/register")
     public boolean register(@Valid @RequestBody RegisterReq req) {
-        Account account = converter.convert(req, Account.class);
-        return authService.register(account);
+        SysAccount sysAccount = converter.convert(req, SysAccount.class);
+        return authService.register(sysAccount);
     }
 
     @GetMapping("/activate/{token}")
@@ -41,13 +41,13 @@ public class AuthController {
 
     @PostMapping("/login")
     public LoginRes login(@Valid @RequestBody LoginByPasswordReq req) {
-        Account account = converter.convert(req, Account.class);
-        return authService.login(account);
+        SysAccount sysAccount = converter.convert(req, SysAccount.class);
+        return authService.login(sysAccount);
     }
 
     @PostMapping("/loginByEmail")
     public LoginRes loginByEmail(@Valid @RequestBody LoginByEmailReq req) {
-        Account account = converter.convert(req, Account.class);
-        return authService.loginByEmail(account);
+        SysAccount sysAccount = converter.convert(req, SysAccount.class);
+        return authService.loginByEmail(sysAccount);
     }
 }

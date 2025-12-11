@@ -6,7 +6,7 @@ package com.ruanzh.sys;
  * @author ruanzh
  * @since 1.0
  */
-public class AccountConstant {
+public class SysAccountConstant {
 
     public static final int STATUS_BLOCKED = -1;
     public static final int STATUS_INACTIVATE = 0;

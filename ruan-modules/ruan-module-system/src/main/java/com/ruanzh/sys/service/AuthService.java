@@ -1,6 +1,6 @@
 package com.ruanzh.sys.service;
 
-import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.dto.LoginRes;
 
 /**
@@ -10,11 +10,11 @@ import com.ruanzh.sys.entity.dto.LoginRes;
  * @since 1.0
  */
 public interface AuthService {
-    boolean register(Account Account);
+    boolean register(SysAccount SysAccount);
 
-    LoginRes login(Account account);
+    LoginRes login(SysAccount sysAccount);
 
     boolean activate(String token);
 
-    LoginRes loginByEmail(Account account);
+    LoginRes loginByEmail(SysAccount sysAccount);
 }

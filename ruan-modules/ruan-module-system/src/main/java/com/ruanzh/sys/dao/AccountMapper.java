@@ -2,7 +2,7 @@ package com.ruanzh.sys.dao;
 
 import org.apache.ibatis.annotations.Mapper;
 import com.mybatisflex.core.BaseMapper;
-import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.SysAccount;
 
 /**
  * 用户表 映射层。
@@ -11,6 +11,6 @@ import com.ruanzh.sys.entity.Account;
  * @since 1.0
  */
 @Mapper
-public interface AccountMapper extends BaseMapper<Account> {
+public interface AccountMapper extends BaseMapper<SysAccount> {
 
 }

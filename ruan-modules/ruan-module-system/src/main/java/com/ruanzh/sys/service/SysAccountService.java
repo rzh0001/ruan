@@ -1,7 +1,7 @@
 package com.ruanzh.sys.service;
 
 import com.mybatisflex.core.service.IService;
-import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.SysAccount;
 
 import java.util.Optional;
 
@@ -11,13 +11,13 @@ import java.util.Optional;
  * @author ruanzh
  * @since 1.0
  */
-public interface AccountService extends IService<Account> {
+public interface SysAccountService extends IService<SysAccount> {
 
-    Optional<Account> findByLoginName(String loginName);
+    Optional<SysAccount> findByLoginName(String loginName);
 
-    Optional<Account> findByEmail(String email);
+    Optional<SysAccount> findByEmail(String email);
 
-    Optional<Account> findByActivationToken(String token);
+    Optional<SysAccount> findByActivationToken(String token);
 
     void blockAccount(Long id);
 }

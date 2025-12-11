@@ -1,6 +1,6 @@
 package com.ruanzh.sys.entity.dto;
 
-import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.SysAccount;
 import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  * @author ruanzh
  * @since 1.0
  */
-@AutoMapper(target = Account.class, reverseConvertGenerate = false)
+@AutoMapper(target = SysAccount.class, reverseConvertGenerate = false)
 public record AccountUR(
         /* 主键 */
         @NotNull

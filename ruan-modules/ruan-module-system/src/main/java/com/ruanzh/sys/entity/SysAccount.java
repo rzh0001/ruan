@@ -29,7 +29,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "用户表")
 @Table("sys_account")
-public class Account extends BaseEntity {
+public class SysAccount extends BaseEntity {
 
     /**
      * 主键

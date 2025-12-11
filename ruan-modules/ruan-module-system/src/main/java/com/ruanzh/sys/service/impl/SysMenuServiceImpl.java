@@ -1,9 +1,9 @@
 package com.ruanzh.sys.service.impl;
 
 import com.mybatisflex.spring.service.impl.ServiceImpl;
-import com.ruanzh.sys.entity.Menu;
+import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.dao.MenuMapper;
-import com.ruanzh.sys.service.MenuService;
+import com.ruanzh.sys.service.SysMenuService;
 import org.springframework.stereotype.Service;
 
 /**
@@ -13,6 +13,6 @@ import org.springframework.stereotype.Service;
  * @since 1.0
  */
 @Service
-public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu>  implements MenuService{
+public class SysMenuServiceImpl extends ServiceImpl<MenuMapper, SysMenu>  implements SysMenuService {
 
 }

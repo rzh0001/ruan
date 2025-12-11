@@ -1,6 +1,6 @@
 package com.ruanzh.sys.entity.dto;
 
-import com.ruanzh.sys.entity.Menu;
+import com.ruanzh.sys.entity.SysMenu;
 import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -14,7 +14,7 @@ import jakarta.validation.constraints.NotNull;
  * @author ruanzh
  * @since 1.0
  */
-@AutoMapper(target = Menu.class, reverseConvertGenerate = false)
+@AutoMapper(target = SysMenu.class, reverseConvertGenerate = false)
 public record MenuUR(
         /* 主键ID */
         @NotNull

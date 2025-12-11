@@ -3,11 +3,11 @@ package com.ruanzh.sys.event.listener;
 import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.AppProperties;
 import com.ruanzh.message.email.EmailService;
-import com.ruanzh.sys.entity.Account;
-import com.ruanzh.sys.entity.LoginLog;
+import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.entity.SysLoginLog;
 import com.ruanzh.sys.event.LoginFailedEvent;
-import com.ruanzh.sys.service.AccountService;
-import com.ruanzh.sys.service.LoginLogService;
+import com.ruanzh.sys.service.SysAccountService;
+import com.ruanzh.sys.service.SysLoginLogService;
 import com.ruanzh.util.DateTimeFormatterUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -20,8 +20,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.ruanzh.sys.AccountConstant.ACCOUNT_BLOCKED_MINUTES;
-import static com.ruanzh.sys.AccountConstant.ACCOUNT_PASSWORD_ERROR;
+import static com.ruanzh.sys.SysAccountConstant.ACCOUNT_BLOCKED_MINUTES;
+import static com.ruanzh.sys.SysAccountConstant.ACCOUNT_PASSWORD_ERROR;
 
 /**
  * 登录失败事件监听器
@@ -33,10 +33,10 @@ import static com.ruanzh.sys.AccountConstant.ACCOUNT_PASSWORD_ERROR;
 @Component
 public class LoginFailedEventListener implements ApplicationListener<LoginFailedEvent> {
     @Resource
-    private LoginLogService loginLogService;
+    private SysLoginLogService sysLoginLogService;
 
     @Resource
-    private AccountService accountService;
+    private SysAccountService sysAccountService;
 
     @Resource
     private EmailService emailService;
@@ -47,30 +47,30 @@ public class LoginFailedEventListener implements ApplicationListener<LoginFailed
     @Override
     public void onApplicationEvent(@NonNull LoginFailedEvent event) {
         log.debug("login failed event:{}", event);
-        Account account = event.getAccount();
+        SysAccount sysAccount = event.getSysAccount();
         // 记录登录日志
-        LoginLog loginLog = new LoginLog();
-        loginLog.setLoginIp(event.getIp())
-                .setAccountId(account.getId())
-                .setLoginName(account.getLoginName())
-                .setLoginTime(LocalDateTime.now())
-                .setStatus(0)
+        SysLoginLog sysLoginLog = new SysLoginLog();
+        sysLoginLog.setLoginIp(event.getIp())
+                   .setAccountId(sysAccount.getId())
+                   .setLoginName(sysAccount.getLoginName())
+                   .setLoginTime(LocalDateTime.now())
+                   .setStatus(0)
         ;
-        loginLogService.save(loginLog);
+        sysLoginLogService.save(sysLoginLog);
 
         // 检查密码错误次数
-        List<LoginLog> loginLogs = loginLogService.listByAccountId(account.getId(), ACCOUNT_PASSWORD_ERROR);
+        List<SysLoginLog> sysLoginLogs = sysLoginLogService.listByAccountId(sysAccount.getId(), ACCOUNT_PASSWORD_ERROR);
         int count = 0;
-        for (LoginLog loginLog1 : loginLogs) {
-            if (loginLog1.getStatus() == 0) {
+        for (SysLoginLog sysLoginLog1 : sysLoginLogs) {
+            if (sysLoginLog1.getStatus() == 0) {
                 count += 1;
             }
         }
-        log.debug("account: {} login failed count:{}", account.getId(), count);
+        log.debug("account: {} login failed count:{}", sysAccount.getId(), count);
         if (count == ACCOUNT_PASSWORD_ERROR) {
             // 次数超限, 封禁
 //            accountService.blockAccount(account.getId());
-            log.info("account blocked:{}", account.getId());
+            log.info("account blocked:{}", sysAccount.getId());
 
             // 先踢下线
             StpUtil.kickout(10001);
@@ -79,8 +79,8 @@ public class LoginFailedEventListener implements ApplicationListener<LoginFailed
 
             // 发送封禁邮件
             Map<String, Object> data = new HashMap<>();
-            data.put("nickname", account.getNickname());
-            data.put("loginName", account.getLoginName().isEmpty() ? account.getLoginName() : account.getEmail());
+            data.put("nickname", sysAccount.getNickname());
+            data.put("loginName", sysAccount.getLoginName().isEmpty() ? sysAccount.getLoginName() : sysAccount.getEmail());
             data.put("ban_reason", "密码错误次数超限: ".concat(String.valueOf(ACCOUNT_PASSWORD_ERROR)));
             data.put("ban_time", ACCOUNT_BLOCKED_MINUTES);
             data.put("unban_time", DateTimeFormatterUtil.formatDefault(LocalDateTime.now().plusMinutes(30)));
@@ -89,8 +89,8 @@ public class LoginFailedEventListener implements ApplicationListener<LoginFailed
             data.put("company_name", appProperties.getCompany());
             data.put("currentYear", LocalDateTime.now().getYear());
 
-            emailService.sendTemplateEmail(account.getEmail(), "激活成功", "templates/email/block.html", data);
-            log.info("email sent:{}", account.getEmail());
+            emailService.sendTemplateEmail(sysAccount.getEmail(), "激活成功", "templates/email/block.html", data);
+            log.info("email sent:{}", sysAccount.getEmail());
         }
 
     }

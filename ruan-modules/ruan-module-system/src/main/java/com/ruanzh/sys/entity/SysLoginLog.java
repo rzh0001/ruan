@@ -4,7 +4,7 @@ import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
-import java.io.Serializable;
+
 import java.math.BigInteger;
 import java.time.LocalDateTime;
 
@@ -30,7 +30,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "登录日志表")
 @Table("sys_login_log")
-public class LoginLog  extends BaseEntity {
+public class SysLoginLog extends BaseEntity {
 
     /**
      * 主键

@@ -2,7 +2,7 @@ package com.ruanzh.sys.dao;
 
 import org.apache.ibatis.annotations.Mapper;
 import com.mybatisflex.core.BaseMapper;
-import com.ruanzh.sys.entity.Menu;
+import com.ruanzh.sys.entity.SysMenu;
 
 /**
  * 系统菜单表 映射层。
@@ -11,6 +11,6 @@ import com.ruanzh.sys.entity.Menu;
  * @since 1.0
  */
 @Mapper
-public interface MenuMapper extends BaseMapper<Menu> {
+public interface MenuMapper extends BaseMapper<SysMenu> {
 
 }

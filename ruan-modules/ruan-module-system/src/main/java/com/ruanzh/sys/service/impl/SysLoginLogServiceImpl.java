@@ -3,13 +3,14 @@ package com.ruanzh.sys.service.impl;
 import com.mybatisflex.core.query.QueryChain;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.ruanzh.sys.dao.LoginLogMapper;
-import com.ruanzh.sys.entity.LoginLog;
-import com.ruanzh.sys.service.LoginLogService;
+import com.ruanzh.sys.entity.SysLoginLog;
+import com.ruanzh.sys.service.SysLoginLogService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-import static com.ruanzh.sys.entity.table.LoginLogTableDef.LOGIN_LOG;
+import static com.ruanzh.sys.entity.table.SysLoginLogTableDef.SYS_LOGIN_LOG;
+
 
 /**
  * 服务层实现。
@@ -18,19 +19,18 @@ import static com.ruanzh.sys.entity.table.LoginLogTableDef.LOGIN_LOG;
  * @since 1.0
  */
 @Service
-public class LoginLogServiceImpl extends ServiceImpl<LoginLogMapper, LoginLog> implements LoginLogService {
+public class SysLoginLogServiceImpl extends ServiceImpl<LoginLogMapper, SysLoginLog> implements SysLoginLogService {
 
     /**
      * 根据账号ID查询列表
      */
     @Override
-    public List<LoginLog> listByAccountId(Long accountId,
-                                          Integer limit) {
-        QueryChain<LoginLog> chain = queryChain().select(LOGIN_LOG.ALL_COLUMNS)
-                                                 .from(LOGIN_LOG)
-                                                 .where(LOGIN_LOG.ACCOUNT_ID.eq(accountId))
-                                                 .orderBy(LOGIN_LOG.LOGIN_TIME.desc())
-                                                 .limit(limit)
+    public List<SysLoginLog> listByAccountId(Long accountId,
+                                             Integer limit) {
+        QueryChain<SysLoginLog> chain = queryChain().select(SYS_LOGIN_LOG.ALL_COLUMNS)
+                                                    .where(SYS_LOGIN_LOG.ACCOUNT_ID.eq(accountId))
+                                                    .orderBy(SYS_LOGIN_LOG.LOGIN_TIME.desc())
+                                                    .limit(limit)
                 ;
 
         return chain.list();

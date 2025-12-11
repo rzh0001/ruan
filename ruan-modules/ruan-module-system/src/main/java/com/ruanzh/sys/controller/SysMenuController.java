@@ -1,10 +1,10 @@
 package com.ruanzh.sys.controller;
 
 import com.mybatisflex.core.paginate.Page;
+import com.ruanzh.sys.entity.SysMenu;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
-import com.ruanzh.sys.entity.Menu;
-import com.ruanzh.sys.service.MenuService;
+import com.ruanzh.sys.service.SysMenuService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,9 +26,9 @@ import jakarta.validation.Valid;
 @Tag(name = "系统菜单表接口")
 @RequestMapping("/api/menu")
 @RequiredArgsConstructor
-public class MenuController {
+public class SysMenuController {
 
-    private final MenuService menuService;
+    private final SysMenuService sysMenuService;
 
     private final Converter converter;
 
@@ -41,7 +41,7 @@ public class MenuController {
     @PostMapping("add")
     @Operation(description = "新增系统菜单表")
     public boolean add(@Valid @RequestBody @Parameter(description = "系统菜单表") MenuCR cr) {
-        return menuService.save(converter.convert(cr, Menu.class));
+        return sysMenuService.save(converter.convert(cr, SysMenu.class));
     }
 
     /**
@@ -53,7 +53,7 @@ public class MenuController {
     @DeleteMapping("remove/{id}")
     @Operation(description = "根据主键删除系统菜单表")
     public boolean remove(@PathVariable @Parameter(description = "系统菜单表主键") Long id) {
-        return menuService.removeById(id);
+        return sysMenuService.removeById(id);
     }
 
     /**
@@ -66,7 +66,7 @@ public class MenuController {
     @Operation(description = "根据主键更新系统菜单表")
     public boolean update(@Valid @RequestBody @Parameter(description = "系统菜单表") MenuUR ur) {
 
-        return menuService.updateById(converter.convert(ur, Menu.class));
+        return sysMenuService.updateById(converter.convert(ur, SysMenu.class));
     }
 
     /**
@@ -76,8 +76,8 @@ public class MenuController {
      */
     @GetMapping("list")
     @Operation(description = "查询所有系统菜单表")
-    public List<Menu> list() {
-        return menuService.list();
+    public List<SysMenu> list() {
+        return sysMenuService.list();
     }
 
     /**
@@ -88,8 +88,8 @@ public class MenuController {
      */
     @GetMapping("getInfo/{id}")
     @Operation(description = "根据主键获取系统菜单表")
-    public Menu getInfo(@PathVariable @Parameter(description = "系统菜单表主键") Long id) {
-        return menuService.getById(id);
+    public SysMenu getInfo(@PathVariable @Parameter(description = "系统菜单表主键") Long id) {
+        return sysMenuService.getById(id);
     }
 
     /**
@@ -100,8 +100,8 @@ public class MenuController {
      */
     @GetMapping("page")
     @Operation(description = "分页查询系统菜单表")
-    public Page<Menu> page(@Parameter(description = "分页信息") Page<Menu> page) {
-        return menuService.page(page);
+    public Page<SysMenu> page(@Parameter(description = "分页信息") Page<SysMenu> page) {
+        return sysMenuService.page(page);
     }
 
 }

@@ -3,7 +3,7 @@ package com.ruanzh.sys.event.listener;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.AppProperties;
 import com.ruanzh.message.email.EmailService;
-import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.event.ActivateEvent;
 import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.util.RandomUtils;
@@ -15,8 +15,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
-
-import static com.ruanzh.sys.entity.table.AccountTableDef.ACCOUNT;
 
 /**
  * 账户激活事件监听器
@@ -40,24 +38,23 @@ public class ActivateEventListener implements ApplicationListener<ActivateEvent>
     @Override
     public void onApplicationEvent(@NonNull ActivateEvent event) {
         log.debug("Activate event: {}", event);
-        Account account = event.getAccount();
+        SysAccount sysAccount = event.getSysAccount();
         // 生成随机密码
         String password = randomUtil.randomString(8);
         String pw_hash = PasswordUtil.encryptPassword(password);
-        UpdateChain.of(Account.class)
-                   .from(ACCOUNT)
-                   .set(Account::getPassword, pw_hash)
-                   .where(Account::getId).eq(account.getId())
+        UpdateChain.of(SysAccount.class)
+                   .set(SysAccount::getPassword, pw_hash)
+                   .where(SysAccount::getId).eq(sysAccount.getId())
                    .update()
         ;
 
         Map<String, Object> data = new HashMap<>();
-        data.put("nickname", account.getNickname());
-        data.put("loginName", account.getLoginName());
+        data.put("nickname", sysAccount.getNickname());
+        data.put("loginName", sysAccount.getLoginName());
         data.put("password", password);
         data.put("loginUrls", appProperties.getHost());
 
-        emailService.sendTemplateEmail(account.getEmail(), "激活成功", "templates/email/welcome.html", data);
+        emailService.sendTemplateEmail(sysAccount.getEmail(), "激活成功", "templates/email/welcome.html", data);
     }
 
     @Override

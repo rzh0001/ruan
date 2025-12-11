@@ -1,6 +1,6 @@
 package com.ruanzh.sys.event;
 
-import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.SysAccount;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
@@ -12,10 +12,10 @@ import org.springframework.context.ApplicationEvent;
  */
 @Getter
 public class ActivateEvent extends ApplicationEvent {
-    private final Account account;
+    private final SysAccount sysAccount;
 
-    public ActivateEvent(Object source, Account account) {
+    public ActivateEvent(Object source, SysAccount sysAccount) {
         super(source);
-        this.account = account;
+        this.sysAccount = sysAccount;
     }
 }

@@ -1,10 +1,10 @@
 package com.ruanzh.sys.event.listener;
 
-import com.ruanzh.sys.entity.Account;
-import com.ruanzh.sys.entity.LoginLog;
+import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.entity.SysLoginLog;
 import com.ruanzh.sys.event.LoginEvent;
-import com.ruanzh.sys.service.AccountService;
-import com.ruanzh.sys.service.LoginLogService;
+import com.ruanzh.sys.service.SysAccountService;
+import com.ruanzh.sys.service.SysLoginLogService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationListener;
@@ -24,25 +24,25 @@ import java.time.LocalDateTime;
 public class LoginEventListener implements ApplicationListener<LoginEvent> {
 
     @Resource
-    private LoginLogService loginLogService;
+    private SysLoginLogService sysLoginLogService;
 
     @Resource
-    private AccountService accountService;
+    private SysAccountService sysAccountService;
 
     @Override
     public void onApplicationEvent(@NonNull LoginEvent event) {
         log.debug("login event: {}", event);
 
-        Account account = event.getAccount();
+        SysAccount sysAccount = event.getSysAccount();
         // 记录登录日志
-        LoginLog loginLog = new LoginLog();
-        loginLog.setLoginIp(event.getIp())
-                .setAccountId(account.getId())
-                .setLoginName(account.getLoginName())
-                .setLoginTime(LocalDateTime.now())
-                .setStatus(1)
+        SysLoginLog sysLoginLog = new SysLoginLog();
+        sysLoginLog.setLoginIp(event.getIp())
+                   .setAccountId(sysAccount.getId())
+                   .setLoginName(sysAccount.getLoginName())
+                   .setLoginTime(LocalDateTime.now())
+                   .setStatus(1)
         ;
-        loginLogService.save(loginLog);
+        sysLoginLogService.save(sysLoginLog);
 
         // 重置密码错误次数
         // 目前账户表没有设计字段, 先用最近几次的登录日志来判断

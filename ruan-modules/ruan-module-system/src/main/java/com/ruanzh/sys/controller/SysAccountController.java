@@ -1,20 +1,20 @@
 package com.ruanzh.sys.controller;
 
 import com.mybatisflex.core.paginate.Page;
-import org.springframework.web.bind.annotation.*;
-import lombok.RequiredArgsConstructor;
-import com.ruanzh.sys.entity.Account;
-import com.ruanzh.sys.service.AccountService;
-
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import java.util.List;
-
-import io.github.linpeilie.Converter;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.dto.AccountCR;
 import com.ruanzh.sys.entity.dto.AccountUR;
+import com.ruanzh.sys.service.SysAccountService;
+import io.github.linpeilie.Converter;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 用户表 控制层。
@@ -26,9 +26,9 @@ import jakarta.validation.Valid;
 @Tag(name = "用户表接口")
 @RequestMapping("/api/account")
 @RequiredArgsConstructor
-public class AccountController {
+public class SysAccountController {
 
-    private final AccountService accountService;
+    private final SysAccountService sysAccountService;
 
     private final Converter converter;
 
@@ -41,7 +41,9 @@ public class AccountController {
     @PostMapping("add")
     @Operation(description = "新增用户表")
     public boolean add(@Valid @RequestBody @Parameter(description = "用户表") AccountCR cr) {
-        return accountService.save(converter.convert(cr, Account.class));
+        SysAccount sysAccount = new SysAccount();
+        BeanUtils.copyProperties(cr, new SysAccount());
+        return sysAccountService.save(sysAccount);
     }
 
     /**
@@ -53,7 +55,7 @@ public class AccountController {
     @DeleteMapping("remove/{id}")
     @Operation(description = "根据主键删除用户表")
     public boolean remove(@PathVariable @Parameter(description = "用户表主键") Long id) {
-        return accountService.removeById(id);
+        return sysAccountService.removeById(id);
     }
 
     /**
@@ -66,7 +68,7 @@ public class AccountController {
     @Operation(description = "根据主键更新用户表")
     public boolean update(@Valid @RequestBody @Parameter(description = "用户表") AccountUR ur) {
 
-        return accountService.updateById(converter.convert(ur, Account.class));
+        return sysAccountService.updateById(converter.convert(ur, SysAccount.class));
     }
 
     /**
@@ -76,8 +78,8 @@ public class AccountController {
      */
     @GetMapping("list")
     @Operation(description = "查询所有用户表")
-    public List<Account> list() {
-        return accountService.list();
+    public List<SysAccount> list() {
+        return sysAccountService.list();
     }
 
     /**
@@ -88,8 +90,8 @@ public class AccountController {
      */
     @GetMapping("getInfo/{id}")
     @Operation(description = "根据主键获取用户表")
-    public Account getInfo(@PathVariable @Parameter(description = "用户表主键") Long id) {
-        return accountService.getById(id);
+    public SysAccount getInfo(@PathVariable @Parameter(description = "用户表主键") Long id) {
+        return sysAccountService.getById(id);
     }
 
     /**
@@ -100,8 +102,8 @@ public class AccountController {
      */
     @GetMapping("page")
     @Operation(description = "分页查询用户表")
-    public Page<Account> page(@Parameter(description = "分页信息") Page<Account> page) {
-        return accountService.page(page);
+    public Page<SysAccount> page(@Parameter(description = "分页信息") Page<SysAccount> page) {
+        return sysAccountService.page(page);
     }
 
 }

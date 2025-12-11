@@ -1,10 +1,10 @@
 package com.ruanzh.sys.controller;
 
 import com.mybatisflex.core.paginate.Page;
+import com.ruanzh.sys.entity.SysLoginLog;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
-import com.ruanzh.sys.entity.LoginLog;
-import com.ruanzh.sys.service.LoginLogService;
+import com.ruanzh.sys.service.SysLoginLogService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,9 +26,9 @@ import jakarta.validation.Valid;
 @Tag(name = "登录日志表接口")
 @RequestMapping("/api/loginLog")
 @RequiredArgsConstructor
-public class LoginLogController {
+public class SysLoginLogController {
 
-    private final LoginLogService loginLogService;
+    private final SysLoginLogService sysLoginLogService;
 
     private final Converter converter;
 
@@ -41,7 +41,7 @@ public class LoginLogController {
     @PostMapping("add")
     @Operation(description = "新增登录日志表")
     public boolean add(@Valid @RequestBody @Parameter(description = "登录日志表") LoginLogCR cr) {
-        return loginLogService.save(converter.convert(cr, LoginLog.class));
+        return sysLoginLogService.save(converter.convert(cr, SysLoginLog.class));
     }
 
     /**
@@ -53,7 +53,7 @@ public class LoginLogController {
     @DeleteMapping("remove/{id}")
     @Operation(description = "根据主键删除登录日志表")
     public boolean remove(@PathVariable @Parameter(description = "登录日志表主键") Long id) {
-        return loginLogService.removeById(id);
+        return sysLoginLogService.removeById(id);
     }
 
     /**
@@ -66,7 +66,7 @@ public class LoginLogController {
     @Operation(description = "根据主键更新登录日志表")
     public boolean update(@Valid @RequestBody @Parameter(description = "登录日志表") LoginLogUR ur) {
 
-        return loginLogService.updateById(converter.convert(ur, LoginLog.class));
+        return sysLoginLogService.updateById(converter.convert(ur, SysLoginLog.class));
     }
 
     /**
@@ -76,8 +76,8 @@ public class LoginLogController {
      */
     @GetMapping("list")
     @Operation(description = "查询所有登录日志表")
-    public List<LoginLog> list() {
-        return loginLogService.list();
+    public List<SysLoginLog> list() {
+        return sysLoginLogService.list();
     }
 
     /**
@@ -88,8 +88,8 @@ public class LoginLogController {
      */
     @GetMapping("getInfo/{id}")
     @Operation(description = "根据主键获取登录日志表")
-    public LoginLog getInfo(@PathVariable @Parameter(description = "登录日志表主键") Long id) {
-        return loginLogService.getById(id);
+    public SysLoginLog getInfo(@PathVariable @Parameter(description = "登录日志表主键") Long id) {
+        return sysLoginLogService.getById(id);
     }
 
     /**
@@ -100,8 +100,8 @@ public class LoginLogController {
      */
     @GetMapping("page")
     @Operation(description = "分页查询登录日志表")
-    public Page<LoginLog> page(@Parameter(description = "分页信息") Page<LoginLog> page) {
-        return loginLogService.page(page);
+    public Page<SysLoginLog> page(@Parameter(description = "分页信息") Page<SysLoginLog> page) {
+        return sysLoginLogService.page(page);
     }
 
 }

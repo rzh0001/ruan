@@ -2,7 +2,7 @@ package com.ruanzh.sys.event.listener;
 
 import com.ruanzh.AppProperties;
 import com.ruanzh.message.email.EmailService;
-import com.ruanzh.sys.entity.Account;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.event.RegisterEvent;
 import com.ruanzh.util.DateTimeFormatterUtil;
 import jakarta.annotation.Resource;
@@ -32,16 +32,16 @@ public class RegisterEventListener implements ApplicationListener<RegisterEvent>
     @Override
     public void onApplicationEvent(@NonNull RegisterEvent event) {
         log.debug("RegisterEventListener found event: {}", event);
-        Account account = event.getAccount();
-        String url = appProperties.getHost().concat("/api/account/activate/").concat(account.getActivationToken());
+        SysAccount sysAccount = event.getSysAccount();
+        String url = appProperties.getHost().concat("/api/account/activate/").concat(sysAccount.getActivationToken());
 
         Map<String, Object> data = new HashMap<>();
-        data.put("nickname", account.getNickname());
-        data.put("accountName", account.getLoginName());
+        data.put("nickname", sysAccount.getNickname());
+        data.put("accountName", sysAccount.getLoginName());
         data.put("activationUrl", url);
-        data.put("expireDate", DateTimeFormatterUtil.formatDefault(account.getActivationExpired()));
+        data.put("expireDate", DateTimeFormatterUtil.formatDefault(sysAccount.getActivationExpired()));
 
-        emailService.sendTemplateEmail(account.getEmail(), "激活账户", "templates/email/activation.html", data);
+        emailService.sendTemplateEmail(sysAccount.getEmail(), "激活账户", "templates/email/activation.html", data);
     }
 
     @Override

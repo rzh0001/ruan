@@ -25,7 +25,7 @@ public class SystemContext {
      * @return 用户ID
      */
     public static Boolean isTask() {
-        return TASK.get();
+        return Boolean.TRUE.equals(TASK.get());
     }
 
     /**

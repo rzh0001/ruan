@@ -1,10 +1,9 @@
 package com.ruanzh.orm;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.annotation.InsertListener;
 import com.ruanzh.base.BaseEntity;
 import com.ruanzh.context.SystemContext;
-
-import static com.ruanzh.util.SaTokenUtils.getLoginUserId;
 
 /**
  * MybatisFlex 插入赋值全局配置
@@ -19,7 +18,7 @@ public class MybatisInsertListener implements InsertListener {
             if (SystemContext.isTask()) {
                 entity.setCreatedBy(-1L);
             } else {
-                entity.setCreatedBy(getLoginUserId());
+                entity.setCreatedBy(StpUtil.getLoginIdAsLong());
             }
         }
     }

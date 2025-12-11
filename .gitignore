@@ -42,3 +42,4 @@ build/
 .jlsp/
 .arts/
 luceneKnowledge
+/logs/

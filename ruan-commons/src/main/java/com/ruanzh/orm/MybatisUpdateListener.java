@@ -1,10 +1,9 @@
 package com.ruanzh.orm;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.annotation.UpdateListener;
 import com.ruanzh.base.BaseEntity;
 import com.ruanzh.context.SystemContext;
-
-import static com.ruanzh.util.SaTokenUtils.getLoginUserId;
 
 /**
  * MybatisFlex 更新赋值全局配置
@@ -19,7 +18,7 @@ public class MybatisUpdateListener implements UpdateListener {
             if (SystemContext.isTask()) {
                 entity.setUpdatedBy(-1L);
             } else {
-                entity.setUpdatedBy(getLoginUserId());
+                entity.setUpdatedBy(StpUtil.getLoginIdAsLong());
             }
         }
     }

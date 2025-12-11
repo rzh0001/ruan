@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.binance.entity.dto.BinanceSymbolCR;
 import com.ruanzh.binance.entity.dto.BinanceSymbolUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class BinanceSymbolController {
 
     private final BinanceSymbolService binanceSymbolService;
 
-    private final Converter converter;
-
     /**
      * 保存交易对信息表。
      *
@@ -41,7 +39,9 @@ public class BinanceSymbolController {
     @PostMapping("add")
     @Operation(description = "新增交易对信息表")
     public boolean add(@Valid @RequestBody @Parameter(description = "交易对信息表") BinanceSymbolCR cr) {
-        return binanceSymbolService.save(converter.convert(cr, BinanceSymbol.class));
+        BinanceSymbol binanceSymbol = new BinanceSymbol();
+        BeanUtils.copyProperties(cr, binanceSymbol);
+        return binanceSymbolService.save(binanceSymbol);
     }
 
     /**
@@ -66,7 +66,9 @@ public class BinanceSymbolController {
     @Operation(description = "根据主键更新交易对信息表")
     public boolean update(@Valid @RequestBody @Parameter(description = "交易对信息表") BinanceSymbolUR ur) {
 
-        return binanceSymbolService.updateById(converter.convert(ur, BinanceSymbol.class));
+        BinanceSymbol binanceSymbol = new BinanceSymbol();
+        BeanUtils.copyProperties(ur, binanceSymbol);
+        return binanceSymbolService.updateById(binanceSymbol);
     }
 
     /**

@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.binance.entity.dto.BinanceFuturesBalanceCR;
 import com.ruanzh.binance.entity.dto.BinanceFuturesBalanceUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class BinanceFuturesBalanceController {
 
     private final BinanceFuturesBalanceService binanceFuturesBalanceService;
 
-    private final Converter converter;
-
     /**
      * 保存合约余额表。
      *
@@ -41,7 +39,9 @@ public class BinanceFuturesBalanceController {
     @PostMapping("add")
     @Operation(description = "新增合约余额表")
     public boolean add(@Valid @RequestBody @Parameter(description = "合约余额表") BinanceFuturesBalanceCR cr) {
-        return binanceFuturesBalanceService.save(converter.convert(cr, BinanceFuturesBalance.class));
+        BinanceFuturesBalance binanceFuturesBalance = new BinanceFuturesBalance();
+        BeanUtils.copyProperties(cr, binanceFuturesBalance);
+        return binanceFuturesBalanceService.save(binanceFuturesBalance);
     }
 
     /**
@@ -66,7 +66,9 @@ public class BinanceFuturesBalanceController {
     @Operation(description = "根据主键更新合约余额表")
     public boolean update(@Valid @RequestBody @Parameter(description = "合约余额表") BinanceFuturesBalanceUR ur) {
 
-        return binanceFuturesBalanceService.updateById(converter.convert(ur, BinanceFuturesBalance.class));
+        BinanceFuturesBalance binanceFuturesBalance = new BinanceFuturesBalance();
+        BeanUtils.copyProperties(ur, binanceFuturesBalance);
+        return binanceFuturesBalanceService.updateById(binanceFuturesBalance);
     }
 
     /**

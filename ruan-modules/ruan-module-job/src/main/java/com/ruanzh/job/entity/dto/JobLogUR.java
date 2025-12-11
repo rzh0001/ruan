@@ -1,7 +1,5 @@
 package com.ruanzh.job.entity.dto;
 
-import com.ruanzh.job.entity.JobLog;
-import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
@@ -15,7 +13,6 @@ import java.time.LocalDateTime;
  * @author ruanzh
  * @since 1.0
  */
-@AutoMapper(target = JobLog.class, reverseConvertGenerate = false)
 public record JobLogUR(
         /* 任务日志ID */
         @NotNull

@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.binance.entity.dto.BinanceEarnBalanceCR;
 import com.ruanzh.binance.entity.dto.BinanceEarnBalanceUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class BinanceEarnBalanceController {
 
     private final BinanceEarnBalanceService binanceEarnBalanceService;
 
-    private final Converter converter;
-
     /**
      * 保存理财余额表。
      *
@@ -41,7 +39,9 @@ public class BinanceEarnBalanceController {
     @PostMapping("add")
     @Operation(description = "新增理财余额表")
     public boolean add(@Valid @RequestBody @Parameter(description = "理财余额表") BinanceEarnBalanceCR cr) {
-        return binanceEarnBalanceService.save(converter.convert(cr, BinanceEarnBalance.class));
+        BinanceEarnBalance binanceEarnBalance = new BinanceEarnBalance();
+        BeanUtils.copyProperties(cr, binanceEarnBalance);
+        return binanceEarnBalanceService.save(binanceEarnBalance);
     }
 
     /**
@@ -66,7 +66,9 @@ public class BinanceEarnBalanceController {
     @Operation(description = "根据主键更新理财余额表")
     public boolean update(@Valid @RequestBody @Parameter(description = "理财余额表") BinanceEarnBalanceUR ur) {
 
-        return binanceEarnBalanceService.updateById(converter.convert(ur, BinanceEarnBalance.class));
+        BinanceEarnBalance binanceEarnBalance = new BinanceEarnBalance();
+        BeanUtils.copyProperties(ur, binanceEarnBalance);
+        return binanceEarnBalanceService.updateById(binanceEarnBalance);
     }
 
     /**

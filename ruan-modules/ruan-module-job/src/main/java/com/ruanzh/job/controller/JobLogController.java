@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.job.entity.dto.JobLogCR;
 import com.ruanzh.job.entity.dto.JobLogUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class JobLogController {
 
     private final JobLogService jobLogService;
 
-    private final Converter converter;
-
     /**
      * 保存定时任务调度日志表。
      *
@@ -41,7 +39,9 @@ public class JobLogController {
     @PostMapping("add")
     @Operation(description = "新增定时任务调度日志表")
     public boolean add(@Valid @RequestBody @Parameter(description = "定时任务调度日志表") JobLogCR cr) {
-        return jobLogService.save(converter.convert(cr, JobLog.class));
+        JobLog jobLog = new JobLog();
+        BeanUtils.copyProperties(cr, jobLog);
+        return jobLogService.save(jobLog);
     }
 
     /**
@@ -66,7 +66,9 @@ public class JobLogController {
     @Operation(description = "根据主键更新定时任务调度日志表")
     public boolean update(@Valid @RequestBody @Parameter(description = "定时任务调度日志表") JobLogUR ur) {
 
-        return jobLogService.updateById(converter.convert(ur, JobLog.class));
+        JobLog jobLog = new JobLog();
+        BeanUtils.copyProperties(ur, jobLog);
+        return jobLogService.updateById(jobLog);
     }
 
     /**

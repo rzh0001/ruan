@@ -4,8 +4,6 @@
 #set(entityClassName = table.buildEntityClassName())
 package #(dtoConfig.sourceDir);
 
-import #(packageConfig.getEntityPackage()).#(entityClassName);
-import io.github.linpeilie.annotations.AutoMapper;
 #if(withSwagger && swaggerVersion.getName() == "FOX")
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -33,7 +31,6 @@ import #(importClass);
  * @since #(javadocConfig.getSince())
 #end
  */
-@AutoMapper(target = #(entityClassName).class, reverseConvertGenerate = false)
 public record #(className)(
 #for(column : table.columns)
         #set(isLast = for.last)

@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.binance.entity.dto.BinanceAccountCR;
 import com.ruanzh.binance.entity.dto.BinanceAccountUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class BinanceAccountController {
 
     private final BinanceAccountService binanceAccountService;
 
-    private final Converter converter;
-
     /**
      * 保存Binance账户表。
      *
@@ -41,7 +39,9 @@ public class BinanceAccountController {
     @PostMapping("add")
     @Operation(description = "新增Binance账户表")
     public boolean add(@Valid @RequestBody @Parameter(description = "Binance账户表") BinanceAccountCR cr) {
-        return binanceAccountService.save(converter.convert(cr, BinanceAccount.class));
+        BinanceAccount binanceAccount = new BinanceAccount();
+        BeanUtils.copyProperties(cr, binanceAccount);
+        return binanceAccountService.save(binanceAccount);
     }
 
     /**
@@ -66,7 +66,9 @@ public class BinanceAccountController {
     @Operation(description = "根据主键更新Binance账户表")
     public boolean update(@Valid @RequestBody @Parameter(description = "Binance账户表") BinanceAccountUR ur) {
 
-        return binanceAccountService.updateById(converter.convert(ur, BinanceAccount.class));
+        BinanceAccount binanceAccount = new BinanceAccount();
+        BeanUtils.copyProperties(ur, binanceAccount);
+        return binanceAccountService.updateById(binanceAccount);
     }
 
     /**

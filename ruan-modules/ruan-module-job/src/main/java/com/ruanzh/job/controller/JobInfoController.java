@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.job.entity.dto.JobInfoCR;
 import com.ruanzh.job.entity.dto.JobInfoUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class JobInfoController {
 
     private final JobInfoService jobInfoService;
 
-    private final Converter converter;
-
     /**
      * 保存定时任务调度表。
      *
@@ -41,7 +39,9 @@ public class JobInfoController {
     @PostMapping("add")
     @Operation(description = "新增定时任务调度表")
     public boolean add(@Valid @RequestBody @Parameter(description = "定时任务调度表") JobInfoCR cr) {
-        return jobInfoService.save(converter.convert(cr, JobInfo.class));
+        JobInfo jobInfo = new JobInfo();
+        BeanUtils.copyProperties(cr, jobInfo);
+        return jobInfoService.save(jobInfo);
     }
 
     /**
@@ -66,7 +66,9 @@ public class JobInfoController {
     @Operation(description = "根据主键更新定时任务调度表")
     public boolean update(@Valid @RequestBody @Parameter(description = "定时任务调度表") JobInfoUR ur) {
 
-        return jobInfoService.updateById(converter.convert(ur, JobInfo.class));
+        JobInfo jobInfo = new JobInfo();
+        BeanUtils.copyProperties(ur, jobInfo);
+        return jobInfoService.updateById(jobInfo);
     }
 
     /**

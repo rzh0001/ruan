@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.binance.entity.dto.BinanceKlineCR;
 import com.ruanzh.binance.entity.dto.BinanceKlineUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class BinanceKlineController {
 
     private final BinanceKlineService binanceKlineService;
 
-    private final Converter converter;
-
     /**
      * 保存K线数据表。
      *
@@ -41,7 +39,9 @@ public class BinanceKlineController {
     @PostMapping("add")
     @Operation(description = "新增K线数据表")
     public boolean add(@Valid @RequestBody @Parameter(description = "K线数据表") BinanceKlineCR cr) {
-        return binanceKlineService.save(converter.convert(cr, BinanceKline.class));
+        BinanceKline binanceKline = new BinanceKline();
+        BeanUtils.copyProperties(cr, binanceKline);
+        return binanceKlineService.save(binanceKline);
     }
 
     /**
@@ -66,7 +66,9 @@ public class BinanceKlineController {
     @Operation(description = "根据主键更新K线数据表")
     public boolean update(@Valid @RequestBody @Parameter(description = "K线数据表") BinanceKlineUR ur) {
 
-        return binanceKlineService.updateById(converter.convert(ur, BinanceKline.class));
+        BinanceKline binanceKline = new BinanceKline();
+        BeanUtils.copyProperties(ur, binanceKline);
+        return binanceKlineService.updateById(binanceKline);
     }
 
     /**

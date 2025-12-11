@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.binance.entity.dto.BinanceKlineConfigCR;
 import com.ruanzh.binance.entity.dto.BinanceKlineConfigUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class BinanceKlineConfigController {
 
     private final BinanceKlineConfigService binanceKlineConfigService;
 
-    private final Converter converter;
-
     /**
      * 保存Binance K线同步配置表。
      *
@@ -41,7 +39,9 @@ public class BinanceKlineConfigController {
     @PostMapping("add")
     @Operation(description = "新增Binance K线同步配置表")
     public boolean add(@Valid @RequestBody @Parameter(description = "Binance K线同步配置表") BinanceKlineConfigCR cr) {
-        return binanceKlineConfigService.save(converter.convert(cr, BinanceKlineConfig.class));
+        BinanceKlineConfig binanceKlineConfig = new BinanceKlineConfig();
+        BeanUtils.copyProperties(cr, binanceKlineConfig);
+        return binanceKlineConfigService.save(binanceKlineConfig);
     }
 
     /**
@@ -66,7 +66,9 @@ public class BinanceKlineConfigController {
     @Operation(description = "根据主键更新Binance K线同步配置表")
     public boolean update(@Valid @RequestBody @Parameter(description = "Binance K线同步配置表") BinanceKlineConfigUR ur) {
 
-        return binanceKlineConfigService.updateById(converter.convert(ur, BinanceKlineConfig.class));
+        BinanceKlineConfig binanceKlineConfig = new BinanceKlineConfig();
+        BeanUtils.copyProperties(ur, binanceKlineConfig);
+        return binanceKlineConfigService.updateById(binanceKlineConfig);
     }
 
     /**

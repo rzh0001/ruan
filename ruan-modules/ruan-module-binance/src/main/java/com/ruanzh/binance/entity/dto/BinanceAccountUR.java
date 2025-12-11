@@ -1,7 +1,5 @@
 package com.ruanzh.binance.entity.dto;
 
-import com.ruanzh.binance.entity.BinanceAccount;
-import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
@@ -14,7 +12,6 @@ import jakarta.validation.constraints.NotNull;
  * @author ruanzh
  * @since 1.0
  */
-@AutoMapper(target = BinanceAccount.class, reverseConvertGenerate = false)
 public record BinanceAccountUR(
         /* 主键 */
         @NotNull

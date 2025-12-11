@@ -1,6 +1,7 @@
 #set(tableComment = table.getComment())
 #set(primaryKeyType = table.getPrimaryKey().getPropertySimpleType())
 #set(entityClassName = table.buildEntityClassName())
+#set(entityVarName = firstCharToLowerCase(entityClassName))
 #set(serviceVarName = firstCharToLowerCase(table.buildServiceClassName()))
 package #(packageConfig.controllerPackage);
 
@@ -26,7 +27,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 #if(enableDto)
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getCreateDtoClassSuffix());
 import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix());
 #end
@@ -61,10 +62,6 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
 
     private final #(table.buildServiceClassName()) #(serviceVarName);
 
-    #if(enableDto)
-    private final Converter converter;
-    #end
-
     /**
      * 保存#(tableComment)。
      *
@@ -84,7 +81,9 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #end
     public boolean add(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix()) #(dtoConfig.crVarName)#else #(entityClassName) #(entityVarName)#end) {
 #if(enableDto)
-        return #(serviceVarName).save(converter.convert(#(dtoConfig.crVarName), #(entityClassName).class));
+        #(entityClassName) #(entityVarName) = new #(entityClassName)();
+        BeanUtils.copyProperties(cr, #(entityVarName));
+        return #(serviceVarName).save(#(entityVarName));
 #else
         return #(serviceVarName).save(#(entityVarName));
 #end
@@ -127,7 +126,9 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     public boolean update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix()) #(dtoConfig.urVarName)#else #(entityClassName) #(entityVarName)#end) {
 
 #if(enableDto)
-        return #(serviceVarName).updateById(converter.convert(#(dtoConfig.urVarName), #(entityClassName).class));
+        #(entityClassName) #(entityVarName) = new #(entityClassName)();
+        BeanUtils.copyProperties(ur, #(entityVarName));
+        return #(serviceVarName).updateById(#(entityVarName));
 #else
         return #(serviceVarName).updateById(#(entityVarName));
 #end

@@ -1,7 +1,5 @@
 package com.ruanzh.job.entity.dto;
 
-import com.ruanzh.job.entity.JobInfo;
-import io.github.linpeilie.annotations.AutoMapper;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
@@ -14,7 +12,6 @@ import jakarta.validation.constraints.NotNull;
  * @author ruanzh
  * @since 1.0
  */
-@AutoMapper(target = JobInfo.class, reverseConvertGenerate = false)
 public record JobInfoCR(
         /* 任务名称 */
         @NotBlank

@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.binance.entity.dto.BinanceTradeCR;
 import com.ruanzh.binance.entity.dto.BinanceTradeUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class BinanceTradeController {
 
     private final BinanceTradeService binanceTradeService;
 
-    private final Converter converter;
-
     /**
      * 保存成交记录表。
      *
@@ -41,7 +39,9 @@ public class BinanceTradeController {
     @PostMapping("add")
     @Operation(description = "新增成交记录表")
     public boolean add(@Valid @RequestBody @Parameter(description = "成交记录表") BinanceTradeCR cr) {
-        return binanceTradeService.save(converter.convert(cr, BinanceTrade.class));
+        BinanceTrade binanceTrade = new BinanceTrade();
+        BeanUtils.copyProperties(cr, binanceTrade);
+        return binanceTradeService.save(binanceTrade);
     }
 
     /**
@@ -66,7 +66,9 @@ public class BinanceTradeController {
     @Operation(description = "根据主键更新成交记录表")
     public boolean update(@Valid @RequestBody @Parameter(description = "成交记录表") BinanceTradeUR ur) {
 
-        return binanceTradeService.updateById(converter.convert(ur, BinanceTrade.class));
+        BinanceTrade binanceTrade = new BinanceTrade();
+        BeanUtils.copyProperties(ur, binanceTrade);
+        return binanceTradeService.updateById(binanceTrade);
     }
 
     /**

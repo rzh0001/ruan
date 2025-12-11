@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.binance.entity.dto.BinanceMarginBalanceCR;
 import com.ruanzh.binance.entity.dto.BinanceMarginBalanceUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class BinanceMarginBalanceController {
 
     private final BinanceMarginBalanceService binanceMarginBalanceService;
 
-    private final Converter converter;
-
     /**
      * 保存杠杆余额表。
      *
@@ -41,7 +39,9 @@ public class BinanceMarginBalanceController {
     @PostMapping("add")
     @Operation(description = "新增杠杆余额表")
     public boolean add(@Valid @RequestBody @Parameter(description = "杠杆余额表") BinanceMarginBalanceCR cr) {
-        return binanceMarginBalanceService.save(converter.convert(cr, BinanceMarginBalance.class));
+        BinanceMarginBalance binanceMarginBalance = new BinanceMarginBalance();
+        BeanUtils.copyProperties(cr, binanceMarginBalance);
+        return binanceMarginBalanceService.save(binanceMarginBalance);
     }
 
     /**
@@ -66,7 +66,9 @@ public class BinanceMarginBalanceController {
     @Operation(description = "根据主键更新杠杆余额表")
     public boolean update(@Valid @RequestBody @Parameter(description = "杠杆余额表") BinanceMarginBalanceUR ur) {
 
-        return binanceMarginBalanceService.updateById(converter.convert(ur, BinanceMarginBalance.class));
+        BinanceMarginBalance binanceMarginBalance = new BinanceMarginBalance();
+        BeanUtils.copyProperties(ur, binanceMarginBalance);
+        return binanceMarginBalanceService.updateById(binanceMarginBalance);
     }
 
     /**

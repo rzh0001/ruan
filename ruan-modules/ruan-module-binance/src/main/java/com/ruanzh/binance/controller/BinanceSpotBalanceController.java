@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
+import org.springframework.beans.BeanUtils;
 import com.ruanzh.binance.entity.dto.BinanceSpotBalanceCR;
 import com.ruanzh.binance.entity.dto.BinanceSpotBalanceUR;
 import jakarta.validation.Valid;
@@ -30,8 +30,6 @@ public class BinanceSpotBalanceController {
 
     private final BinanceSpotBalanceService binanceSpotBalanceService;
 
-    private final Converter converter;
-
     /**
      * 保存现货余额表。
      *
@@ -41,7 +39,9 @@ public class BinanceSpotBalanceController {
     @PostMapping("add")
     @Operation(description = "新增现货余额表")
     public boolean add(@Valid @RequestBody @Parameter(description = "现货余额表") BinanceSpotBalanceCR cr) {
-        return binanceSpotBalanceService.save(converter.convert(cr, BinanceSpotBalance.class));
+        BinanceSpotBalance binanceSpotBalance = new BinanceSpotBalance();
+        BeanUtils.copyProperties(cr, binanceSpotBalance);
+        return binanceSpotBalanceService.save(binanceSpotBalance);
     }
 
     /**
@@ -66,7 +66,9 @@ public class BinanceSpotBalanceController {
     @Operation(description = "根据主键更新现货余额表")
     public boolean update(@Valid @RequestBody @Parameter(description = "现货余额表") BinanceSpotBalanceUR ur) {
 
-        return binanceSpotBalanceService.updateById(converter.convert(ur, BinanceSpotBalance.class));
+        BinanceSpotBalance binanceSpotBalance = new BinanceSpotBalance();
+        BeanUtils.copyProperties(ur, binanceSpotBalance);
+        return binanceSpotBalanceService.updateById(binanceSpotBalance);
     }
 
     /**

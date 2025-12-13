@@ -1,5 +1,7 @@
 package com.ruanzh.job.util;
 
+import lombok.Getter;
+
 /**
  * 任务调度通用常量
  *
@@ -24,6 +26,7 @@ public class ScheduleConstants {
     /** 不触发立即执行 */
     public static final int MISFIRE_DO_NOTHING = 3;
 
+    @Getter
     public enum Status {
         /**
          * 正常
@@ -34,14 +37,11 @@ public class ScheduleConstants {
          */
         PAUSE(1);
 
-        private int value;
+        private final int value;
 
         Status(int value) {
             this.value = value;
         }
 
-        public int getValue() {
-            return value;
-        }
     }
 }

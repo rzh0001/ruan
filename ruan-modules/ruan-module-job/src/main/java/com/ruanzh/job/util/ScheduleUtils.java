@@ -1,6 +1,8 @@
 package com.ruanzh.job.util;
 
+import cn.hutool.extra.spring.SpringUtil;
 import com.ruanzh.job.entity.JobInfo;
+import com.ruanzh.job.factory.TaskFactory;
 import org.quartz.*;
 
 /**
@@ -9,6 +11,7 @@ import org.quartz.*;
  * @author ruanzh
  */
 public class ScheduleUtils {
+    
     /**
      * 得到quartz任务类
      *
@@ -16,8 +19,8 @@ public class ScheduleUtils {
      * @return 具体执行任务类
      */
     private static Class<? extends Job> getQuartzJobClass(JobInfo job) {
-        boolean isConcurrent = job.getConcurrent() != null && job.getConcurrent() == 0; // 0允许, 1禁止
-        return isConcurrent ? QuartzJobExecution.class : QuartzDisallowConcurrentExecution.class;
+        TaskFactory taskFactory = SpringUtil.getBean(TaskFactory.class);
+        return taskFactory.getTaskClass(job);
     }
 
     /**

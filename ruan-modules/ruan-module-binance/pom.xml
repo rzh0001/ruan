@@ -19,6 +19,10 @@
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-message</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-job</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>io.github.binance</groupId>

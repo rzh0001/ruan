@@ -3,8 +3,8 @@ package com.ruanzh.binance.task;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import com.ruanzh.binance.entity.dto.SyncResult;
-import com.ruanzh.binance.service.BinanceAccountSyncService;
 import com.ruanzh.binance.service.BinancePublicDataSyncService;
+import com.ruanzh.job.util.AbstractQuartzJob;
 import com.ruanzh.message.email.EmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,26 +15,21 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Binance 数据同步任务
+ * Binance 交易对同步任务
  *
  * @author ruanzh
  * @since 1.0
  */
 @Slf4j
-@Component("binanceSyncTask")
+@Component("binanceSymbolSyncTask")
 @RequiredArgsConstructor
-public class BinanceSyncTask {
+public class BinanceSymbolSyncTask extends AbstractQuartzJob {
 
     private final BinancePublicDataSyncService binancePublicDataSyncService;
-    private final com.ruanzh.binance.service.BinanceKlineIntegrityService binanceKlineIntegrityService;
-    private final BinanceAccountSyncService binanceAccountSyncService;
     private final EmailService emailService;
 
-    /**
-     * 同步交易对任务
-     */
-    public void syncSymbolsTask() {
-        log.info("开始执行交易对同步任务...");
+    @Override
+    protected void execute() {
         SyncResult result = binancePublicDataSyncService.syncSymbols();
 
         if (CollUtil.isNotEmpty(result.getAdded()) || CollUtil.isNotEmpty(result.getUpdated())) {
@@ -42,33 +37,16 @@ public class BinanceSyncTask {
         } else {
             log.info("交易对无变化,不发送通知。");
         }
-        log.info("交易对同步任务执行完成。");
+    }
+
+    @Override
+    protected String getTaskName() {
+        return "Binance 交易对同步任务";
     }
 
     /**
-     * K线数据同步任务
-     * 建议配置频率: 每分钟或每5分钟执行一次
-     * 逻辑: 从last_check_time继续同步,直到最新时间
+     * 发送通知邮件
      */
-    public void syncKlinesTask() {
-        binanceKlineIntegrityService.syncKlines();
-    }
-
-    /**
-     * 账户数据同步任务
-     * 建议配置频率: 每5分钟执行一次
-     * 功能: 同步所有启用账户的余额数据
-     */
-    public void syncAccountsTask() {
-        log.info("开始执行账户数据同步任务...");
-        try {
-            SyncResult result = binanceAccountSyncService.syncAllAccountsData();
-            log.info("账户数据同步任务执行完成: {}", result.getMessage());
-        } catch (Exception e) {
-            log.error("账户数据同步任务执行失败", e);
-        }
-    }
-
     private void sendNotificationEmail(SyncResult result) {
         String to = "rzh0001@qq.com";
         String subject = "Binance 交易对更新通知 - " + DateUtil.formatDateTime(new Date());

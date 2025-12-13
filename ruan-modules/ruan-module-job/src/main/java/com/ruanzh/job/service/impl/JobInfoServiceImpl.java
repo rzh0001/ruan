@@ -3,9 +3,11 @@ package com.ruanzh.job.service.impl;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.ruanzh.job.dao.JobInfoMapper;
 import com.ruanzh.job.entity.JobInfo;
+import com.ruanzh.job.factory.TaskFactory;
 import com.ruanzh.job.service.JobInfoService;
 import com.ruanzh.job.util.ScheduleUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.quartz.Scheduler;
 import org.quartz.SchedulerException;
 import org.springframework.stereotype.Service;
@@ -13,11 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> implements JobInfoService {
 
     private final Scheduler scheduler;
+    private final TaskFactory taskFactory;
 
     /**
      * 项目启动时，初始化定时器
@@ -37,11 +41,17 @@ public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(JobInfo job) {
+        // 验证任务配置
+        if (!taskFactory.validateTask(job)) {
+            throw new RuntimeException("任务配置验证失败: " + job.getInvokeTarget());
+        }
+        
         job.setStatus(0); // 0正常
         boolean result = super.save(job);
         if (result) {
             try {
                 ScheduleUtils.createScheduleJob(scheduler, job);
+                log.info("成功创建定时任务: {} - {}", job.getJobName(), taskFactory.getTaskDescription(job));
             } catch (SchedulerException e) {
                 throw new RuntimeException("创建定时任务失败", e);
             }
@@ -52,10 +62,16 @@ public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateById(JobInfo job) {
+        // 验证任务配置
+        if (!taskFactory.validateTask(job)) {
+            throw new RuntimeException("任务配置验证失败: " + job.getInvokeTarget());
+        }
+        
         boolean result = super.updateById(job);
         if (result) {
             try {
                 ScheduleUtils.updateScheduleJob(scheduler, job);
+                log.info("成功更新定时任务: {} - {}", job.getJobName(), taskFactory.getTaskDescription(job));
             } catch (SchedulerException e) {
                 throw new RuntimeException("更新定时任务失败", e);
             }

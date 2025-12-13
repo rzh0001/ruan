@@ -78,7 +78,7 @@ import lombok.EqualsAndHashCode;
 @Schema(description = "#(table.getComment())")
 #end
 #(table.buildTableAnnotation()) #end
-public class #(entityClassName) #(table.buildExtends(isBase)) {
+public class #(entityClassName)#(table.buildExtends(isBase)) {
 
 #for(column : table.columns)
     #set(comment = javadocConfig.formatColumnComment(column.comment))

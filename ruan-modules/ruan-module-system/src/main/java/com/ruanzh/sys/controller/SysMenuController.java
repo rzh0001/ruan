@@ -1,9 +1,9 @@
 package com.ruanzh.sys.controller;
 
 import com.mybatisflex.core.paginate.Page;
-import com.ruanzh.sys.entity.SysMenu;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.service.SysMenuService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,9 +11,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
-import com.ruanzh.sys.entity.dto.MenuCR;
-import com.ruanzh.sys.entity.dto.MenuUR;
+import org.springframework.beans.BeanUtils;
+import com.ruanzh.sys.entity.dto.SysMenuCR;
+import com.ruanzh.sys.entity.dto.SysMenuUR;
 import jakarta.validation.Valid;
 
 /**
@@ -24,13 +24,11 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "系统菜单表接口")
-@RequestMapping("/api/menu")
+@RequestMapping("/api/sysMenu")
 @RequiredArgsConstructor
 public class SysMenuController {
 
     private final SysMenuService sysMenuService;
-
-    private final Converter converter;
 
     /**
      * 保存系统菜单表。
@@ -40,8 +38,10 @@ public class SysMenuController {
      */
     @PostMapping("add")
     @Operation(description = "新增系统菜单表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "系统菜单表") MenuCR cr) {
-        return sysMenuService.save(converter.convert(cr, SysMenu.class));
+    public boolean add(@Valid @RequestBody @Parameter(description = "系统菜单表") SysMenuCR cr) {
+        SysMenu sysMenu = new SysMenu();
+        BeanUtils.copyProperties(cr, sysMenu);
+        return sysMenuService.save(sysMenu);
     }
 
     /**
@@ -64,9 +64,11 @@ public class SysMenuController {
      */
     @PutMapping("update")
     @Operation(description = "根据主键更新系统菜单表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "系统菜单表") MenuUR ur) {
+    public boolean update(@Valid @RequestBody @Parameter(description = "系统菜单表") SysMenuUR ur) {
 
-        return sysMenuService.updateById(converter.convert(ur, SysMenu.class));
+        SysMenu sysMenu = new SysMenu();
+        BeanUtils.copyProperties(ur, sysMenu);
+        return sysMenuService.updateById(sysMenu);
     }
 
     /**

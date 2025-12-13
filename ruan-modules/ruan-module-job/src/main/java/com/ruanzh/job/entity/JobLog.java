@@ -29,7 +29,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "定时任务调度日志表")
 @Table("job_log")
-public class JobLog  extends BaseEntity {
+public class JobLog extends BaseEntity {
 
     /**
      * 任务日志ID

@@ -29,7 +29,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "Binance K线同步配置表")
 @Table("binance_kline_config")
-public class BinanceKlineConfig  extends BaseEntity {
+public class BinanceKlineConfig extends BaseEntity {
 
     /**
      * 主键

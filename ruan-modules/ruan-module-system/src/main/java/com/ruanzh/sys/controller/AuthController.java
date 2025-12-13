@@ -9,6 +9,7 @@ import com.ruanzh.sys.service.AuthService;
 import io.github.linpeilie.Converter;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -29,7 +30,8 @@ public class AuthController {
 
     @PostMapping("/register")
     public boolean register(@Valid @RequestBody RegisterReq req) {
-        SysAccount sysAccount = converter.convert(req, SysAccount.class);
+        SysAccount sysAccount = new SysAccount();
+        BeanUtils.copyProperties(req, sysAccount);
         return authService.register(sysAccount);
     }
 
@@ -41,13 +43,15 @@ public class AuthController {
 
     @PostMapping("/login")
     public LoginRes login(@Valid @RequestBody LoginByPasswordReq req) {
-        SysAccount sysAccount = converter.convert(req, SysAccount.class);
+        SysAccount sysAccount = new SysAccount();
+        BeanUtils.copyProperties(req, sysAccount);
         return authService.login(sysAccount);
     }
 
     @PostMapping("/loginByEmail")
     public LoginRes loginByEmail(@Valid @RequestBody LoginByEmailReq req) {
-        SysAccount sysAccount = converter.convert(req, SysAccount.class);
+        SysAccount sysAccount = new SysAccount();
+        BeanUtils.copyProperties(req, sysAccount);
         return authService.loginByEmail(sysAccount);
     }
 }

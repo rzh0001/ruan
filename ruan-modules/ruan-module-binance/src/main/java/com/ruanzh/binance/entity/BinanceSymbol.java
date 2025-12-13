@@ -28,7 +28,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "交易对信息表")
 @Table("binance_symbol")
-public class BinanceSymbol  extends BaseEntity {
+public class BinanceSymbol extends BaseEntity {
 
     /**
      * 主键

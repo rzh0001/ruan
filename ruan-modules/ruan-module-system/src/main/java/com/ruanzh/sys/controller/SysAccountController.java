@@ -1,20 +1,20 @@
 package com.ruanzh.sys.controller;
 
 import com.mybatisflex.core.paginate.Page;
+import org.springframework.web.bind.annotation.*;
+import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.SysAccount;
-import com.ruanzh.sys.entity.dto.AccountCR;
-import com.ruanzh.sys.entity.dto.AccountUR;
 import com.ruanzh.sys.service.SysAccountService;
-import io.github.linpeilie.Converter;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+
+import org.springframework.beans.BeanUtils;
+import com.ruanzh.sys.entity.dto.SysAccountCR;
+import com.ruanzh.sys.entity.dto.SysAccountUR;
+import jakarta.validation.Valid;
 
 /**
  * 用户表 控制层。
@@ -24,13 +24,11 @@ import java.util.List;
  */
 @RestController
 @Tag(name = "用户表接口")
-@RequestMapping("/api/account")
+@RequestMapping("/api/sysAccount")
 @RequiredArgsConstructor
 public class SysAccountController {
 
     private final SysAccountService sysAccountService;
-
-    private final Converter converter;
 
     /**
      * 保存用户表。
@@ -40,9 +38,9 @@ public class SysAccountController {
      */
     @PostMapping("add")
     @Operation(description = "新增用户表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "用户表") AccountCR cr) {
+    public boolean add(@Valid @RequestBody @Parameter(description = "用户表") SysAccountCR cr) {
         SysAccount sysAccount = new SysAccount();
-        BeanUtils.copyProperties(cr, new SysAccount());
+        BeanUtils.copyProperties(cr, sysAccount);
         return sysAccountService.save(sysAccount);
     }
 
@@ -66,9 +64,11 @@ public class SysAccountController {
      */
     @PutMapping("update")
     @Operation(description = "根据主键更新用户表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "用户表") AccountUR ur) {
+    public boolean update(@Valid @RequestBody @Parameter(description = "用户表") SysAccountUR ur) {
 
-        return sysAccountService.updateById(converter.convert(ur, SysAccount.class));
+        SysAccount sysAccount = new SysAccount();
+        BeanUtils.copyProperties(ur, sysAccount);
+        return sysAccountService.updateById(sysAccount);
     }
 
     /**

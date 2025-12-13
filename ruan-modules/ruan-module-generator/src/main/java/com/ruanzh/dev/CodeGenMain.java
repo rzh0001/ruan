@@ -49,7 +49,7 @@ public class CodeGenMain {
 
         // 模块配置
         List<Module> list = new ArrayList<>();
-        list.add(new Module("ruan-module-system", "com.ruanzh.sys", "sys_", false));
+        list.add(new Module("ruan-module-system", "com.ruanzh.sys", "sys_", true));
         list.add(new Module("ruan-module-binance", "com.ruanzh.binance", "binance_", true));
         list.add(new Module("ruan-module-job", "com.ruanzh.job", "job_", true));
 

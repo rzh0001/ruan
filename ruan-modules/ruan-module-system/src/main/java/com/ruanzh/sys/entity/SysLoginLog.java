@@ -4,8 +4,7 @@ import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
-
-import java.math.BigInteger;
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -91,6 +90,6 @@ public class SysLoginLog extends BaseEntity {
      * 修改者
      */
     @Schema(description = "修改者")
-    private BigInteger modifiedBy;
+    private Long modifiedBy;
 
 }

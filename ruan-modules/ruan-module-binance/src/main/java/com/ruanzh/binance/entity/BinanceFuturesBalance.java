@@ -30,7 +30,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "合约余额表")
 @Table("binance_futures_balance")
-public class BinanceFuturesBalance  extends BaseEntity {
+public class BinanceFuturesBalance extends BaseEntity {
 
     /**
      * 主键

@@ -30,7 +30,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "订单表")
 @Table("binance_order")
-public class BinanceOrder  extends BaseEntity {
+public class BinanceOrder extends BaseEntity {
 
     /**
      * 主键

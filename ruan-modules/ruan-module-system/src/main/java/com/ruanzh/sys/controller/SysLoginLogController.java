@@ -1,9 +1,9 @@
 package com.ruanzh.sys.controller;
 
 import com.mybatisflex.core.paginate.Page;
-import com.ruanzh.sys.entity.SysLoginLog;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import com.ruanzh.sys.entity.SysLoginLog;
 import com.ruanzh.sys.service.SysLoginLogService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,9 +11,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import io.github.linpeilie.Converter;
-import com.ruanzh.sys.entity.dto.LoginLogCR;
-import com.ruanzh.sys.entity.dto.LoginLogUR;
+import org.springframework.beans.BeanUtils;
+import com.ruanzh.sys.entity.dto.SysLoginLogCR;
+import com.ruanzh.sys.entity.dto.SysLoginLogUR;
 import jakarta.validation.Valid;
 
 /**
@@ -24,13 +24,11 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "登录日志表接口")
-@RequestMapping("/api/loginLog")
+@RequestMapping("/api/sysLoginLog")
 @RequiredArgsConstructor
 public class SysLoginLogController {
 
     private final SysLoginLogService sysLoginLogService;
-
-    private final Converter converter;
 
     /**
      * 保存登录日志表。
@@ -40,8 +38,10 @@ public class SysLoginLogController {
      */
     @PostMapping("add")
     @Operation(description = "新增登录日志表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "登录日志表") LoginLogCR cr) {
-        return sysLoginLogService.save(converter.convert(cr, SysLoginLog.class));
+    public boolean add(@Valid @RequestBody @Parameter(description = "登录日志表") SysLoginLogCR cr) {
+        SysLoginLog sysLoginLog = new SysLoginLog();
+        BeanUtils.copyProperties(cr, sysLoginLog);
+        return sysLoginLogService.save(sysLoginLog);
     }
 
     /**
@@ -64,9 +64,11 @@ public class SysLoginLogController {
      */
     @PutMapping("update")
     @Operation(description = "根据主键更新登录日志表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "登录日志表") LoginLogUR ur) {
+    public boolean update(@Valid @RequestBody @Parameter(description = "登录日志表") SysLoginLogUR ur) {
 
-        return sysLoginLogService.updateById(converter.convert(ur, SysLoginLog.class));
+        SysLoginLog sysLoginLog = new SysLoginLog();
+        BeanUtils.copyProperties(ur, sysLoginLog);
+        return sysLoginLogService.updateById(sysLoginLog);
     }
 
     /**

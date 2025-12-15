@@ -9,7 +9,7 @@ import com.ruanzh.sys.dao.SysRoleMenuMapper;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
 import com.ruanzh.sys.dao.SysAccountRoleMapper;
 import com.ruanzh.sys.service.SysRoleService;
-import com.ruanzh.sys.enums.DataScopeEnum;
+import com.ruanzh.enums.DataScopeEnum;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

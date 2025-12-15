@@ -168,8 +168,8 @@ public class SysAccount extends BaseEntity {
      * 
      * @return 数据权限范围枚举
      */
-    public com.ruanzh.sys.enums.DataScopeEnum getDataScopeEnum() {
-        return com.ruanzh.sys.enums.DataScopeEnum.valueOf(this.dataScope);
+    public com.ruanzh.enums.DataScopeEnum getDataScopeEnum() {
+        return com.ruanzh.enums.DataScopeEnum.valueOf(this.dataScope);
     }
 
     /**
@@ -177,7 +177,7 @@ public class SysAccount extends BaseEntity {
      * 
      * @param dataScopeEnum 数据权限范围枚举
      */
-    public void setDataScopeEnum(com.ruanzh.sys.enums.DataScopeEnum dataScopeEnum) {
+    public void setDataScopeEnum(com.ruanzh.enums.DataScopeEnum dataScopeEnum) {
         this.dataScope = dataScopeEnum != null ? dataScopeEnum.getValue() : null;
     }
 

@@ -106,4 +106,42 @@ public class SysAccountController {
         return sysAccountService.page(page);
     }
 
+    /**
+     * 获取带数据权限过滤的用户列表
+     *
+     * @return 用户列表
+     */
+    @GetMapping("listWithDataScope")
+    @Operation(description = "获取带数据权限过滤的用户列表")
+    public List<SysAccount> listWithDataScope() {
+        return sysAccountService.getAccountsWithDataScope();
+    }
+
+    /**
+     * 带数据权限的用户搜索
+     *
+     * @param keyword 搜索关键词
+     * @return 用户列表
+     */
+    @GetMapping("search")
+    @Operation(description = "带数据权限的用户搜索")
+    public List<SysAccount> search(@RequestParam @Parameter(description = "搜索关键词") String keyword) {
+        return sysAccountService.searchAccountsByKeyword(keyword);
+    }
+
+    /**
+     * 为用户分配角色
+     *
+     * @param userId 用户ID
+     * @param roleIds 角色ID列表
+     * @return 操作结果
+     */
+    @PostMapping("assignRoles/{userId}")
+    @Operation(description = "为用户分配角色")
+    public boolean assignRoles(@PathVariable @Parameter(description = "用户ID") Long userId,
+                              @RequestBody @Parameter(description = "角色ID列表") List<Long> roleIds) {
+        sysAccountService.assignRoles(userId, roleIds);
+        return true;
+    }
+
 }

@@ -2,7 +2,7 @@ package com.ruanzh.sys.service;
 
 import com.mybatisflex.core.service.IService;
 import com.ruanzh.sys.entity.SysAccount;
-import com.ruanzh.sys.enums.DataScopeEnum;
+import com.ruanzh.enums.DataScopeEnum;
 
 import java.util.List;
 import java.util.Optional;
@@ -92,4 +92,19 @@ public interface SysAccountService extends IService<SysAccount> {
      * @param userId 用户ID
      */
     void clearUserPermissionCache(Long userId);
+
+    /**
+     * 获取带数据权限过滤的用户列表
+     *
+     * @return 用户列表
+     */
+    List<SysAccount> getAccountsWithDataScope();
+
+    /**
+     * 带数据权限的用户搜索
+     *
+     * @param keyword 搜索关键词
+     * @return 用户列表
+     */
+    List<SysAccount> searchAccountsByKeyword(String keyword);
 }

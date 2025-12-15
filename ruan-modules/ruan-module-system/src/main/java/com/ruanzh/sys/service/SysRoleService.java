@@ -2,7 +2,7 @@ package com.ruanzh.sys.service;
 
 import com.mybatisflex.core.service.IService;
 import com.ruanzh.sys.entity.SysRole;
-import com.ruanzh.sys.enums.DataScopeEnum;
+import com.ruanzh.enums.DataScopeEnum;
 
 import java.util.List;
 

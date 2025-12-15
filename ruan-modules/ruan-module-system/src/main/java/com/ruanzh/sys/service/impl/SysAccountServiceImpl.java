@@ -2,6 +2,7 @@ package com.ruanzh.sys.service.impl;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ruanzh.annotation.DataScope;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.dao.SysAccountRoleMapper;
 import com.ruanzh.sys.entity.SysAccount;
@@ -9,7 +10,7 @@ import com.ruanzh.sys.entity.SysAccountRole;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.SysRoleService;
 import com.ruanzh.sys.service.SysDeptService;
-import com.ruanzh.sys.enums.DataScopeEnum;
+import com.ruanzh.enums.DataScopeEnum;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -190,5 +191,31 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
         // 例如：redisTemplate.delete("user:permissions:" + userId);
         // 例如：redisTemplate.delete("user:menus:" + userId);
         // 例如：redisTemplate.delete("user:roles:" + userId);
+    }
+
+    @Override
+    @DataScope(deptAlias = "dept_id", userAlias = "create_by")
+    public List<SysAccount> getAccountsWithDataScope() {
+        // 这个方法会自动应用数据权限过滤
+        // 根据当前用户的权限范围，只返回有权限查看的用户数据
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED))
+                .orderBy(SYS_ACCOUNT.CREATE_TIME.desc());
+        
+        return accountMapper.selectListByQuery(queryWrapper);
+    }
+
+    @Override
+    @DataScope(deptAlias = "dept_id", userAlias = "create_by")
+    public List<SysAccount> searchAccountsByKeyword(String keyword) {
+        // 带数据权限的用户搜索
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED))
+                .and(SYS_ACCOUNT.LOGIN_NAME.like(keyword)
+                     .or(SYS_ACCOUNT.NICKNAME.like(keyword))
+                     .or(SYS_ACCOUNT.EMAIL.like(keyword)))
+                .orderBy(SYS_ACCOUNT.CREATE_TIME.desc());
+        
+        return accountMapper.selectListByQuery(queryWrapper);
     }
 }

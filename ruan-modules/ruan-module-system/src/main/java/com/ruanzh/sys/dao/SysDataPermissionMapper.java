@@ -6,7 +6,6 @@ import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 import com.mybatisflex.core.BaseMapper;
 import com.ruanzh.sys.entity.SysDataPermission;
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -26,8 +25,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      * @return 数据权限列表
      */
     @Select("SELECT * FROM sys_data_permission WHERE user_id = #{userId} AND data_type = #{dataType} " +
-            "AND status = 1 AND (expire_time IS NULL OR expire_time > NOW()) " +
-            "ORDER BY assigned_time DESC")
+            "AND status = 1 ORDER BY assigned_time DESC")
     List<SysDataPermission> selectByUserIdAndDataType(@Param("userId") Long userId, @Param("dataType") String dataType);
 
     /**
@@ -39,7 +37,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      * @return 数据权限信息
      */
     @Select("SELECT * FROM sys_data_permission WHERE user_id = #{userId} AND data_type = #{dataType} " +
-            "AND data_id = #{dataId} AND status = 1 AND (expire_time IS NULL OR expire_time > NOW())")
+            "AND data_id = #{dataId} AND status = 1")
     SysDataPermission selectByUserAndData(@Param("userId") Long userId, @Param("dataType") String dataType, @Param("dataId") Long dataId);
 
     /**
@@ -50,8 +48,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      * @return 数据权限列表
      */
     @Select("SELECT * FROM sys_data_permission WHERE data_type = #{dataType} AND data_id = #{dataId} " +
-            "AND status = 1 AND (expire_time IS NULL OR expire_time > NOW()) " +
-            "ORDER BY assigned_time DESC")
+            "AND status = 1 ORDER BY assigned_time DESC")
     List<SysDataPermission> selectByDataTypeAndId(@Param("dataType") String dataType, @Param("dataId") Long dataId);
 
     /**
@@ -61,8 +58,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      * @return 数据权限列表
      */
     @Select("SELECT * FROM sys_data_permission WHERE user_id = #{userId} " +
-            "AND status = 1 AND (expire_time IS NULL OR expire_time > NOW()) " +
-            "ORDER BY data_type ASC, assigned_time DESC")
+            "AND status = 1 ORDER BY data_type ASC, assigned_time DESC")
     List<SysDataPermission> selectValidByUserId(@Param("userId") Long userId);
 
     /**
@@ -75,36 +71,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
             "ORDER BY assigned_time DESC")
     List<SysDataPermission> selectByAssignedBy(@Param("assignedBy") Long assignedBy);
 
-    /**
-     * 查询即将过期的数据权限（指定天数内过期）
-     * 
-     * @param days 天数
-     * @return 数据权限列表
-     */
-    @Select("SELECT * FROM sys_data_permission WHERE status = 1 " +
-            "AND expire_time IS NOT NULL " +
-            "AND expire_time > NOW() " +
-            "AND expire_time <= DATE_ADD(NOW(), INTERVAL #{days} DAY) " +
-            "ORDER BY expire_time ASC")
-    List<SysDataPermission> selectExpiringSoon(@Param("days") int days);
 
-    /**
-     * 查询已过期但状态仍为有效的数据权限
-     * 
-     * @return 数据权限列表
-     */
-    @Select("SELECT * FROM sys_data_permission WHERE status = 1 " +
-            "AND expire_time IS NOT NULL AND expire_time <= NOW()")
-    List<SysDataPermission> selectExpiredButActive();
-
-    /**
-     * 批量更新过期权限状态
-     * 
-     * @return 更新行数
-     */
-    @Update("UPDATE sys_data_permission SET status = 0 " +
-            "WHERE status = 1 AND expire_time IS NOT NULL AND expire_time <= NOW()")
-    int updateExpiredPermissions();
 
     /**
      * 根据用户ID和数据类型查询可访问的数据ID列表
@@ -114,8 +81,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      * @return 数据ID列表
      */
     @Select("SELECT DISTINCT data_id FROM sys_data_permission WHERE user_id = #{userId} " +
-            "AND data_type = #{dataType} AND status = 1 " +
-            "AND (expire_time IS NULL OR expire_time > NOW())")
+            "AND data_type = #{dataType} AND status = 1")
     List<Long> selectAccessibleDataIds(@Param("userId") Long userId, @Param("dataType") String dataType);
 
     /**
@@ -129,8 +95,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      */
     @Select("SELECT COUNT(*) FROM sys_data_permission WHERE user_id = #{userId} " +
             "AND data_type = #{dataType} AND data_id = #{dataId} " +
-            "AND permission_type >= #{permissionType} AND status = 1 " +
-            "AND (expire_time IS NULL OR expire_time > NOW())")
+            "AND permission_type >= #{permissionType} AND status = 1")
     int checkUserDataPermission(@Param("userId") Long userId, @Param("dataType") String dataType, 
                                @Param("dataId") Long dataId, @Param("permissionType") Integer permissionType);
 
@@ -141,8 +106,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      * @return 数据权限列表
      */
     @Select("SELECT * FROM sys_data_permission WHERE permission_type = #{permissionType} " +
-            "AND status = 1 AND (expire_time IS NULL OR expire_time > NOW()) " +
-            "ORDER BY assigned_time DESC")
+            "AND status = 1 ORDER BY assigned_time DESC")
     List<SysDataPermission> selectByPermissionType(@Param("permissionType") Integer permissionType);
 
     /**
@@ -154,7 +118,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      */
     @Select("<script>" +
             "SELECT COUNT(*) FROM sys_data_permission WHERE user_id = #{userId} " +
-            "AND status = 1 AND (expire_time IS NULL OR expire_time > NOW()) " +
+            "AND status = 1 " +
             "<if test='dataType != null and dataType != \"\"'>" +
             "AND data_type = #{dataType}" +
             "</if>" +

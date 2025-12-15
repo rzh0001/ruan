@@ -41,14 +41,7 @@ CREATE TABLE sys_position (
     INDEX idx_position_code (position_code)
 ) COMMENT='职位表';
 
--- 扩展现有的sys_account表，添加权限相关字段
-ALTER TABLE sys_account 
-ADD COLUMN dept_id BIGINT COMMENT '所属部门ID',
-ADD COLUMN position_id BIGINT COMMENT '职位ID',
-ADD COLUMN real_name VARCHAR(50) COMMENT '真实姓名',
-ADD COLUMN is_dept_leader TINYINT DEFAULT 0 COMMENT '是否部门主管：1是，0否',
-ADD INDEX idx_dept_id (dept_id),
-ADD INDEX idx_position_id (position_id);
+
 
 -- 角色表
 CREATE TABLE sys_role (
@@ -74,6 +67,9 @@ CREATE TABLE sys_account_role (
     role_id BIGINT NOT NULL COMMENT '角色ID',
     created DATETIME COMMENT '创建时间',
     created_by BIGINT COMMENT '创建人',
+    updated DATETIME COMMENT '更新时间',
+    updated_by BIGINT COMMENT '更新人',
+    version INT DEFAULT 0 COMMENT '版本号',
     UNIQUE KEY uk_account_role (account_id, role_id),
     FOREIGN KEY (account_id) REFERENCES sys_account(id) ON DELETE CASCADE,
     FOREIGN KEY (role_id) REFERENCES sys_role(id) ON DELETE CASCADE
@@ -134,6 +130,9 @@ CREATE TABLE sys_role_menu (
     menu_id BIGINT NOT NULL COMMENT '菜单ID',
     created DATETIME COMMENT '创建时间',
     created_by BIGINT COMMENT '创建人',
+    updated DATETIME COMMENT '更新时间',
+    updated_by BIGINT COMMENT '更新人',
+    version INT DEFAULT 0 COMMENT '版本号',
     UNIQUE KEY uk_role_menu (role_id, menu_id),
     FOREIGN KEY (role_id) REFERENCES sys_role(id) ON DELETE CASCADE,
     FOREIGN KEY (menu_id) REFERENCES sys_menu(id) ON DELETE CASCADE
@@ -146,6 +145,9 @@ CREATE TABLE sys_role_permission (
     permission_id BIGINT NOT NULL COMMENT '权限ID',
     created DATETIME COMMENT '创建时间',
     created_by BIGINT COMMENT '创建人',
+    updated DATETIME COMMENT '更新时间',
+    updated_by BIGINT COMMENT '更新人',
+    version INT DEFAULT 0 COMMENT '版本号',
     UNIQUE KEY uk_role_permission (role_id, permission_id),
     FOREIGN KEY (role_id) REFERENCES sys_role(id) ON DELETE CASCADE,
     FOREIGN KEY (permission_id) REFERENCES sys_permission(id) ON DELETE CASCADE
@@ -164,6 +166,9 @@ CREATE TABLE sys_data_permission (
     status TINYINT DEFAULT 1 COMMENT '状态：1有效，0无效',
     created DATETIME COMMENT '创建时间',
     created_by BIGINT COMMENT '创建人',
+    updated DATETIME COMMENT '更新时间',
+    updated_by BIGINT COMMENT '更新人',
+    version INT DEFAULT 0 COMMENT '版本号',
     INDEX idx_user_data (user_id, data_type, data_id),
     INDEX idx_assigned_by (assigned_by),
     FOREIGN KEY (user_id) REFERENCES sys_account(id) ON DELETE CASCADE

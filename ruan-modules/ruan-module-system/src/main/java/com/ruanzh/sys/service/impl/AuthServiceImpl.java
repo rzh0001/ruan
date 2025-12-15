@@ -16,6 +16,7 @@ import com.ruanzh.sys.event.LoginFailedEvent;
 import com.ruanzh.sys.event.RegisterEvent;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.AuthService;
+import com.ruanzh.sys.service.PermissionLoadService;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.util.RandomUtils;
@@ -44,6 +45,7 @@ public class AuthServiceImpl implements AuthService {
     private final RandomUtils randomUtil;
     private final ApplicationEventPublisher eventPublisher;
     private final IpUtil ipUtil;
+    private final PermissionLoadService permissionLoadService;
 
     @Override
     public boolean register(SysAccount sysAccount) {
@@ -124,8 +126,13 @@ public class AuthServiceImpl implements AuthService {
 
         StpUtil.login(sysAccount.getId());
 
-        LoginAccount loginAccount = new LoginAccount();
-        BeanUtils.copyProperties(sysAccount, loginAccount);
+        // 构建完整的登录账户信息（包含权限）
+        LoginAccount loginAccount = permissionLoadService.buildLoginAccount(sysAccount);
+        
+        // 设置登录时间和IP
+        loginAccount.setLastLoginTime(LocalDateTime.now());
+        loginAccount.setLastLoginIp(ip);
+        
         StpUtil.getSession().set(Constants.LOGIN_USER_KEY, loginAccount);
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
 

@@ -108,4 +108,139 @@ public class LoginAccount {
      * 管辖的部门ID列表（包含本部门及下级部门）
      */
     private List<Long> managedDeptIds;
+
+    /**
+     * 用户菜单列表（用于前端菜单渲染）
+     */
+    private List<Object> menus;
+
+    /**
+     * 最后登录时间
+     */
+    private java.time.LocalDateTime lastLoginTime;
+
+    /**
+     * 最后登录IP
+     */
+    private String lastLoginIp;
+
+    /**
+     * 权限加载时间
+     */
+    private java.time.LocalDateTime permissionLoadTime;
+
+    /**
+     * 检查是否有指定权限
+     *
+     * @param permission 权限标识
+     * @return 是否有权限
+     */
+    public boolean hasPermission(String permission) {
+        return permissions != null && permissions.contains(permission);
+    }
+
+    /**
+     * 检查是否有任一权限
+     *
+     * @param permissions 权限标识数组
+     * @return 是否有权限
+     */
+    public boolean hasAnyPermission(String... permissions) {
+        if (this.permissions == null || permissions == null || permissions.length == 0) {
+            return false;
+        }
+        for (String permission : permissions) {
+            if (this.permissions.contains(permission)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 检查是否有指定角色
+     *
+     * @param role 角色标识
+     * @return 是否有角色
+     */
+    public boolean hasRole(String role) {
+        return roles != null && roles.contains(role);
+    }
+
+    /**
+     * 检查是否有任一角色
+     *
+     * @param roles 角色标识数组
+     * @return 是否有角色
+     */
+    public boolean hasAnyRole(String... roles) {
+        if (this.roles == null || roles == null || roles.length == 0) {
+            return false;
+        }
+        for (String role : roles) {
+            if (this.roles.contains(role)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 检查是否可以访问指定部门
+     *
+     * @param deptId 部门ID
+     * @return 是否可以访问
+     */
+    public boolean canAccessDept(Long deptId) {
+        return managedDeptIds != null && managedDeptIds.contains(deptId);
+    }
+
+    /**
+     * 检查是否为超级管理员
+     *
+     * @return 是否为超级管理员
+     */
+    public boolean isSuperAdmin() {
+        return Integer.valueOf(1).equals(this.dataScope); // 1 = ALL (全部数据权限)
+    }
+
+    /**
+     * 添加权限
+     *
+     * @param permission 权限标识
+     */
+    public void addPermission(String permission) {
+        if (this.permissions == null) {
+            this.permissions = new java.util.HashSet<>();
+        }
+        this.permissions.add(permission);
+    }
+
+    /**
+     * 添加角色
+     *
+     * @param role 角色标识
+     */
+    public void addRole(String role) {
+        if (this.roles == null) {
+            this.roles = new java.util.ArrayList<>();
+        }
+        if (!this.roles.contains(role)) {
+            this.roles.add(role);
+        }
+    }
+
+    /**
+     * 添加管辖部门ID
+     *
+     * @param deptId 部门ID
+     */
+    public void addManagedDeptId(Long deptId) {
+        if (this.managedDeptIds == null) {
+            this.managedDeptIds = new java.util.ArrayList<>();
+        }
+        if (!this.managedDeptIds.contains(deptId)) {
+            this.managedDeptIds.add(deptId);
+        }
+    }
 }

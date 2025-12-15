@@ -45,7 +45,7 @@ ruan (父模块)
 
 ### 2.4 工具库
 - **Lombok**: 1.18.42 (简化 Java 代码)
-- **MapStruct-Plus**: 1.5.0 (对象映射)
+
 - **Hutool**: 5.8.41 (Java 工具类库)
 - **Guava**: 33.5.0-jre (Google 核心库)
 
@@ -164,8 +164,7 @@ com.ruanzh
 必须配置以下注解处理器：
 1. MyBatis-Flex Processor
 2. Lombok
-3. MapStruct-Plus Processor
-4. Lombok-MapStruct Binding
+
 
 #### 4.3.3 打包配置
 - 子模块设置 `spring-boot.repackage.skip=true`

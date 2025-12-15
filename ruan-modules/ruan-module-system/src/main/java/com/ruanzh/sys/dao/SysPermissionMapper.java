@@ -114,4 +114,42 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     @Select("SELECT COUNT(*) FROM sys_role_permission WHERE permission_id = #{permissionId}")
     int countRolesByPermissionId(@Param("permissionId") Long permissionId);
 
+    /**
+     * 根据用户ID查询权限列表
+     *
+     * @param userId 用户ID
+     * @return 权限列表
+     */
+    @Select("SELECT DISTINCT p.* FROM sys_permission p " +
+            "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id " +
+            "INNER JOIN sys_role r ON rp.role_id = r.id " +
+            "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
+            "WHERE ar.user_id = #{userId} AND r.status = 1 AND p.status = 1")
+    List<SysPermission> selectPermissionsByUserId(@Param("userId") Long userId);
+
+    /**
+     * 根据角色ID查询权限列表
+     *
+     * @param roleId 角色ID
+     * @return 权限列表
+     */
+    @Select("SELECT p.* FROM sys_permission p " +
+            "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id " +
+            "WHERE rp.role_id = #{roleId} AND p.status = 1")
+    List<SysPermission> selectPermissionsByRoleId(@Param("roleId") Long roleId);
+
+    /**
+     * 根据用户ID查询权限编码列表
+     *
+     * @param userId 用户ID
+     * @return 权限编码列表
+     */
+    @Select("SELECT DISTINCT p.permission_code FROM sys_permission p " +
+            "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id " +
+            "INNER JOIN sys_role r ON rp.role_id = r.id " +
+            "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
+            "WHERE ar.user_id = #{userId} AND r.status = 1 AND p.status = 1 " +
+            "AND p.permission_code IS NOT NULL AND p.permission_code != ''")
+    List<String> selectPermissionCodesByUserId(@Param("userId") Long userId);
+
 }

@@ -199,8 +199,8 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
         // 这个方法会自动应用数据权限过滤
         // 根据当前用户的权限范围，只返回有权限查看的用户数据
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED))
-                .orderBy(SYS_ACCOUNT.CREATE_TIME.desc());
+                .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED));
+        queryWrapper.orderBy(SYS_ACCOUNT.CREATED.desc());
         
         return accountMapper.selectListByQuery(queryWrapper);
     }
@@ -213,8 +213,8 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
                 .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED))
                 .and(SYS_ACCOUNT.LOGIN_NAME.like(keyword)
                      .or(SYS_ACCOUNT.NICKNAME.like(keyword))
-                     .or(SYS_ACCOUNT.EMAIL.like(keyword)))
-                .orderBy(SYS_ACCOUNT.CREATE_TIME.desc());
+                     .or(SYS_ACCOUNT.EMAIL.like(keyword)));
+        queryWrapper.orderBy(SYS_ACCOUNT.CREATED.desc());
         
         return accountMapper.selectListByQuery(queryWrapper);
     }

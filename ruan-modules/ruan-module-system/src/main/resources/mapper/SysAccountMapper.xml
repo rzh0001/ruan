@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruanzh.sys.dao.SysAccountMapper">
+
+    <!-- 更新部门主管标识 -->
+    <update id="updateDeptLeaderFlag">
+        UPDATE sys_account 
+        SET is_dept_leader = #{isDeptLeader}
+        WHERE id = #{userId}
+    </update>
+
+    <!-- 查询用户管理的部门ID列表 -->
+    <select id="selectManagedDeptIds" resultType="java.lang.Long">
+        SELECT id FROM sys_dept WHERE leader_user_id = #{userId}
+    </select>
+
+    <!-- 根据部门ID统计用户数量 -->
+    <select id="countUsersByDeptId" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM sys_account WHERE dept_id = #{deptId}
+    </select>
+
+    <!-- 查询用户详细信息 -->
+    <select id="selectUserDetailInfo" resultType="com.ruanzh.sys.entity.SysAccount">
+        SELECT a.*, d.dept_name, p.position_name
+        FROM sys_account a
+        LEFT JOIN sys_dept d ON a.dept_id = d.id
+        LEFT JOIN sys_position p ON a.position_id = p.id
+        WHERE a.id = #{userId}
+    </select>
+
+</mapper>

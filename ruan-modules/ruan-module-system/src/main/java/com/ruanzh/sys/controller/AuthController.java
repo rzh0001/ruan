@@ -6,14 +6,14 @@ import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
 import com.ruanzh.sys.service.AuthService;
-import io.github.linpeilie.Converter;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * AuthController TODO: 写注释
+ * 认证控制器
+ * 负责用户注册、登录、激活等认证相关功能
  *
  * @author ruanzh
  * @since 1.0
@@ -24,9 +24,6 @@ public class AuthController {
 
     @Resource
     private AuthService authService;
-
-    @Resource
-    private Converter converter;
 
     @PostMapping("/register")
     public boolean register(@Valid @RequestBody RegisterReq req) {

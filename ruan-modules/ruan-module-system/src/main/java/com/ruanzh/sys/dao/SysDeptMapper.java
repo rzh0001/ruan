@@ -110,4 +110,19 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
     int updateChildrenPath(@Param("oldPath") String oldPath, @Param("newPath") String newPath, 
                           @Param("levelDiff") Integer levelDiff, @Param("excludeId") Long excludeId);
 
+    /**
+     * 批量更新子部门的路径信息
+     *
+     * @param oldPath 旧路径前缀
+     * @param newPath 新路径前缀
+     * @param levelDiff 层级差异
+     * @param excludeId 排除的部门ID
+     * @return 更新行数
+     */
+    @Update("UPDATE sys_dept SET dept_path = REPLACE(dept_path, #{oldPath}, #{newPath}), " +
+            "dept_level = dept_level + #{levelDiff} " +
+            "WHERE dept_path LIKE CONCAT(#{oldPath}, '%') AND id != #{excludeId}")
+    int batchUpdateChildrenPath(@Param("oldPath") String oldPath, @Param("newPath") String newPath, 
+                               @Param("levelDiff") int levelDiff, @Param("excludeId") Long excludeId);
+
 }

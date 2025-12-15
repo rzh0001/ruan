@@ -5,7 +5,6 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.ruanzh.sys.entity.SysDataPermission;
 import com.ruanzh.sys.dao.SysDataPermissionMapper;
 import com.ruanzh.sys.service.SysDataPermissionService;
-import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 数据权限表 服务层实现。
+ * 数据权限表 服务层实现
  *
  * @author ruanzh
  * @since 1.0
@@ -31,12 +30,6 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
     @Override
     @Transactional
     public void assignDataPermission(Long userId, String dataType, Long dataId, Integer permissionType) {
-        assignDataPermission(userId, dataType, dataId, permissionType, null);
-    }
-
-    @Override
-    @Transactional
-    public void assignDataPermission(Long userId, String dataType, Long dataId, Integer permissionType, LocalDateTime expireTime) {
         // 检查是否已存在相同的权限分配
         QueryWrapper existQuery = QueryWrapper.create()
                 .where(SysDataPermission::getUserId).eq(userId)
@@ -48,8 +41,7 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
         if (existing != null) {
             // 更新现有权限
             existing.setPermissionType(permissionType);
-            existing.setExpireTime(expireTime);
-            existing.setUpdateTime(LocalDateTime.now());
+            existing.setUpdated(LocalDateTime.now());
             updateById(existing);
         } else {
             // 创建新权限
@@ -58,10 +50,9 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
             dataPermission.setDataType(dataType);
             dataPermission.setDataId(dataId);
             dataPermission.setPermissionType(permissionType);
-            dataPermission.setExpireTime(expireTime);
             dataPermission.setStatus(1);
-            dataPermission.setCreateTime(LocalDateTime.now());
-            dataPermission.setUpdateTime(LocalDateTime.now());
+            dataPermission.setCreated(LocalDateTime.now());
+            dataPermission.setUpdated(LocalDateTime.now());
             
             save(dataPermission);
         }
@@ -82,7 +73,7 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
         SysDataPermission dataPermission = getOne(queryWrapper);
         if (dataPermission != null) {
             dataPermission.setStatus(0);
-            dataPermission.setUpdateTime(LocalDateTime.now());
+            dataPermission.setUpdated(LocalDateTime.now());
             updateById(dataPermission);
 
             log.info("回收数据权限: userId={}, dataType={}, dataId={}", userId, dataType, dataId);
@@ -95,9 +86,7 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
                 .where(SysDataPermission::getUserId).eq(userId)
                 .and(SysDataPermission::getDataType).eq(dataType)
                 .and(SysDataPermission::getStatus).eq(1)
-                .and(SysDataPermission::getExpireTime).isNull()
-                .or(SysDataPermission::getExpireTime).gt(LocalDateTime.now())
-                .orderBy(SysDataPermission::getCreateTime).desc();
+                .orderBy(SysDataPermission::getCreated).desc();
 
         return list(queryWrapper);
     }
@@ -105,12 +94,6 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
     @Override
     @Transactional
     public void batchAssignPermission(List<Long> userIds, String dataType, Long dataId, Integer permissionType) {
-        batchAssignPermission(userIds, dataType, dataId, permissionType, null);
-    }
-
-    @Override
-    @Transactional
-    public void batchAssignPermission(List<Long> userIds, String dataType, Long dataId, Integer permissionType, LocalDateTime expireTime) {
         if (userIds == null || userIds.isEmpty()) {
             return;
         }
@@ -122,10 +105,9 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
                     dataPermission.setDataType(dataType);
                     dataPermission.setDataId(dataId);
                     dataPermission.setPermissionType(permissionType);
-                    dataPermission.setExpireTime(expireTime);
                     dataPermission.setStatus(1);
-                    dataPermission.setCreateTime(LocalDateTime.now());
-                    dataPermission.setUpdateTime(LocalDateTime.now());
+                    dataPermission.setCreated(LocalDateTime.now());
+                    dataPermission.setUpdated(LocalDateTime.now());
                     return dataPermission;
                 })
                 .collect(Collectors.toList());
@@ -142,9 +124,7 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
                 .where(SysDataPermission::getUserId).eq(userId)
                 .and(SysDataPermission::getDataType).eq(dataType)
                 .and(SysDataPermission::getDataId).eq(dataId)
-                .and(SysDataPermission::getStatus).eq(1)
-                .and(SysDataPermission::getExpireTime).isNull()
-                .or(SysDataPermission::getExpireTime).gt(LocalDateTime.now());
+                .and(SysDataPermission::getStatus).eq(1);
 
         return count(queryWrapper) > 0;
     }
@@ -155,33 +135,11 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
     }
 
     @Override
-    @Transactional
-    public void autoRevokeExpiredPermissions() {
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SysDataPermission::getStatus).eq(1)
-                .and(SysDataPermission::getExpireTime).isNotNull()
-                .and(SysDataPermission::getExpireTime).le(LocalDateTime.now());
-
-        List<SysDataPermission> expiredPermissions = list(queryWrapper);
-        
-        if (!expiredPermissions.isEmpty()) {
-            for (SysDataPermission permission : expiredPermissions) {
-                permission.setStatus(0);
-                permission.setUpdateTime(LocalDateTime.now());
-            }
-            
-            updateBatchById(expiredPermissions);
-            
-            log.info("自动回收过期权限: 共{}条", expiredPermissions.size());
-        }
-    }
-
-    @Override
     public List<SysDataPermission> getPermissionHistory(String dataType, Long dataId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SysDataPermission::getDataType).eq(dataType)
                 .and(SysDataPermission::getDataId).eq(dataId)
-                .orderBy(SysDataPermission::getCreateTime).desc();
+                .orderBy(SysDataPermission::getCreated).desc();
 
         return list(queryWrapper);
     }
@@ -198,10 +156,10 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
         if (!userPermissions.isEmpty()) {
             for (SysDataPermission permission : userPermissions) {
                 permission.setStatus(0);
-                permission.setUpdateTime(LocalDateTime.now());
+                permission.setUpdated(LocalDateTime.now());
             }
             
-            updateBatchById(userPermissions);
+            updateBatch(userPermissions);
             
             log.info("清理用户数据权限: userId={}, 共{}条", userId, userPermissions.size());
         }

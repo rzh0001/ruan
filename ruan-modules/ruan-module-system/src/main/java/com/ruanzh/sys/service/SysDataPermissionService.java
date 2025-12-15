@@ -24,16 +24,7 @@ public interface SysDataPermissionService extends IService<SysDataPermission> {
      */
     void assignDataPermission(Long userId, String dataType, Long dataId, Integer permissionType);
 
-    /**
-     * 分配数据权限（带过期时间）
-     *
-     * @param userId 用户ID
-     * @param dataType 数据类型
-     * @param dataId 数据ID
-     * @param permissionType 权限类型
-     * @param expireTime 过期时间
-     */
-    void assignDataPermission(Long userId, String dataType, Long dataId, Integer permissionType, LocalDateTime expireTime);
+
 
     /**
      * 回收数据权限
@@ -63,16 +54,7 @@ public interface SysDataPermissionService extends IService<SysDataPermission> {
      */
     void batchAssignPermission(List<Long> userIds, String dataType, Long dataId, Integer permissionType);
 
-    /**
-     * 批量分配权限（带过期时间）
-     *
-     * @param userIds 用户ID列表
-     * @param dataType 数据类型
-     * @param dataId 数据ID
-     * @param permissionType 权限类型
-     * @param expireTime 过期时间
-     */
-    void batchAssignPermission(List<Long> userIds, String dataType, Long dataId, Integer permissionType, LocalDateTime expireTime);
+
 
     /**
      * 检查用户是否有数据权限
@@ -93,10 +75,7 @@ public interface SysDataPermissionService extends IService<SysDataPermission> {
      */
     List<Long> getAccessibleDataIds(Long userId, String dataType);
 
-    /**
-     * 自动回收过期权限
-     */
-    void autoRevokeExpiredPermissions();
+
 
     /**
      * 获取权限分配历史

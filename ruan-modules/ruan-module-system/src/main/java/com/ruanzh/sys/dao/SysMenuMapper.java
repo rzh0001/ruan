@@ -125,4 +125,40 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
     @Select("SELECT * FROM sys_menu WHERE path = #{path} AND status = 1")
     SysMenu selectByPath(@Param("path") String path);
 
+    /**
+     * 根据用户ID查询菜单列表
+     *
+     * @param userId 用户ID
+     * @return 菜单列表
+     */
+    @Select("SELECT DISTINCT m.* FROM sys_menu m " +
+            "INNER JOIN sys_role_menu rm ON m.id = rm.menu_id " +
+            "INNER JOIN sys_role r ON rm.role_id = r.id " +
+            "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
+            "WHERE ar.user_id = #{userId} AND r.status = 1 AND m.status = 1 " +
+            "ORDER BY m.parent_id ASC, m.sort_order ASC")
+    List<SysMenu> selectMenusByUserId(@Param("userId") Long userId);
+
+    /**
+     * 查询所有菜单按排序字段排序
+     *
+     * @return 菜单列表
+     */
+    @Select("SELECT * FROM sys_menu WHERE status = 1 ORDER BY sort_order ASC")
+    List<SysMenu> selectAllMenusOrderBySort();
+
+    /**
+     * 根据用户ID查询权限列表
+     *
+     * @param userId 用户ID
+     * @return 权限列表
+     */
+    @Select("SELECT DISTINCT m.permission_code FROM sys_menu m " +
+            "INNER JOIN sys_role_menu rm ON m.id = rm.menu_id " +
+            "INNER JOIN sys_role r ON rm.role_id = r.id " +
+            "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
+            "WHERE ar.user_id = #{userId} AND r.status = 1 AND m.status = 1 " +
+            "AND m.permission_code IS NOT NULL AND m.permission_code != ''")
+    List<String> selectPermissionsByUserId(@Param("userId") Long userId);
+
 }

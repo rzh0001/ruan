@@ -118,4 +118,15 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
     @Select("SELECT * FROM sys_role WHERE data_scope = #{dataScope} AND status = 1 ORDER BY sort_order ASC")
     List<SysRole> selectByDataScope(@Param("dataScope") Integer dataScope);
 
+    /**
+     * 根据用户ID查询角色列表
+     *
+     * @param userId 用户ID
+     * @return 角色列表
+     */
+    @Select("SELECT r.* FROM sys_role r " +
+            "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
+            "WHERE ar.user_id = #{userId} AND r.status = 1")
+    List<SysRole> selectRolesByUserId(@Param("userId") Long userId);
+
 }

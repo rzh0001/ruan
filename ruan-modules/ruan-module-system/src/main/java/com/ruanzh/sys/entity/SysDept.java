@@ -97,4 +97,10 @@ public class SysDept extends BaseEntity {
     @Schema(description = "显示顺序")
     private Integer sortOrder;
 
+    /**
+     * 子部门列表（用于构建树形结构，不映射到数据库）
+     */
+    @Schema(description = "子部门列表")
+    private java.util.List<SysDept> children;
+
 }

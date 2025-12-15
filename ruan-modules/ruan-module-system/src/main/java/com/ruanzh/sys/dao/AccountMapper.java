@@ -174,4 +174,53 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
             "</script>")
     int checkEmailExists(@Param("email") String email, @Param("excludeId") Long excludeId);
 
+    /**
+     * 查询所有部门ID列表
+     *
+     * @return 部门ID列表
+     */
+    @Select("SELECT DISTINCT dept_id FROM sys_account WHERE dept_id IS NOT NULL AND status = 1")
+    List<Long> selectAllDeptIds();
+
+    /**
+     * 查询部门及其子部门的ID列表
+     *
+     * @param deptId 部门ID
+     * @return 部门ID列表
+     */
+    @Select("SELECT d.id FROM sys_dept d WHERE d.id = #{deptId} OR d.parent_id = #{deptId} AND d.status = 1")
+    List<Long> selectDeptAndChildIds(@Param("deptId") Long deptId);
+
+    /**
+     * 查询用户详细信息
+     *
+     * @param userId 用户ID
+     * @return 用户详细信息
+     */
+    @Select("SELECT a.*, d.dept_name, d.dept_code, p.position_name " +
+            "FROM sys_account a " +
+            "LEFT JOIN sys_dept d ON a.dept_id = d.id " +
+            "LEFT JOIN sys_position p ON a.position_id = p.id " +
+            "WHERE a.id = #{userId}")
+    SysAccount selectUserDetailInfo(@Param("userId") Long userId);
+
+    /**
+     * 统计部门用户数量
+     *
+     * @param deptId 部门ID
+     * @return 用户数量
+     */
+    @Select("SELECT COUNT(*) FROM sys_account WHERE dept_id = #{deptId} AND status = 1")
+    int countUsersByDeptId(@Param("deptId") Long deptId);
+
+    /**
+     * 更新部门负责人标识
+     *
+     * @param userId 用户ID
+     * @param isLeader 是否为负责人
+     * @return 更新行数
+     */
+    @Update("UPDATE sys_account SET is_dept_leader = #{isLeader} WHERE id = #{userId}")
+    int updateDeptLeaderFlag(@Param("userId") Long userId, @Param("isLeader") boolean isLeader);
+
 }

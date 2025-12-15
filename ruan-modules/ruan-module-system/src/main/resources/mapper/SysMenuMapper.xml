@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruanzh.sys.dao.SysMenuMapper">
+
+    <!-- 根据用户ID查询菜单列表 -->
+    <select id="selectMenusByUserId" resultType="com.ruanzh.sys.entity.SysMenu">
+        SELECT DISTINCT m.*
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        INNER JOIN sys_account_role ar ON rm.role_id = ar.role_id
+        WHERE ar.account_id = #{userId}
+        AND m.status = 1
+        ORDER BY m.sort_order
+    </select>
+
+    <!-- 查询所有菜单按排序 -->
+    <select id="selectAllMenusOrderBySort" resultType="com.ruanzh.sys.entity.SysMenu">
+        SELECT * FROM sys_menu 
+        WHERE status = 1 
+        ORDER BY sort_order, id
+    </select>
+
+    <!-- 根据用户ID查询权限标识列表 -->
+    <select id="selectPermissionsByUserId" resultType="java.lang.String">
+        SELECT DISTINCT m.permission_code
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        INNER JOIN sys_account_role ar ON rm.role_id = ar.role_id
+        WHERE ar.account_id = #{userId}
+        AND m.permission_code IS NOT NULL
+        AND m.permission_code != ''
+        AND m.status = 1
+    </select>
+
+</mapper>

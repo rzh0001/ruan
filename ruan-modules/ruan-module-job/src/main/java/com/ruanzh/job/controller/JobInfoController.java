@@ -4,14 +4,12 @@ import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.job.entity.JobInfo;
-import com.ruanzh.job.manager.TaskManager;
 import com.ruanzh.job.service.JobInfoService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.beans.BeanUtils;
 import com.ruanzh.job.entity.dto.JobInfoCR;
@@ -31,7 +29,6 @@ import jakarta.validation.Valid;
 public class JobInfoController {
 
     private final JobInfoService jobInfoService;
-    private final TaskManager taskManager;
 
     /**
      * 保存定时任务调度表。
@@ -107,108 +104,6 @@ public class JobInfoController {
     @Operation(description = "分页查询定时任务调度表")
     public Page<JobInfo> page(@Parameter(description = "分页信息") Page<JobInfo> page) {
         return jobInfoService.page(page);
-    }
-
-    // ==================== 新增的任务管理功能 ====================
-
-    /**
-     * 获取所有可用的任务类
-     *
-     * @return 任务类映射
-     */
-    @GetMapping("available-tasks")
-    @Operation(description = "获取所有可用的任务类")
-    public Map<String, Class<?>> getAvailableTasks() {
-        return taskManager.getAvailableTasks();
-    }
-
-    /**
-     * 获取任务详细信息
-     *
-     * @param beanName Bean名称
-     * @return 任务信息
-     */
-    @GetMapping("task-info/{beanName}")
-    @Operation(description = "获取任务详细信息")
-    public TaskManager.TaskInfo getTaskInfo(@PathVariable @Parameter(description = "任务Bean名称") String beanName) {
-        return taskManager.getTaskInfo(beanName);
-    }
-
-    /**
-     * 验证所有任务配置
-     *
-     * @return 验证结果
-     */
-    @GetMapping("validate-tasks")
-    @Operation(description = "验证所有任务配置")
-    public TaskManager.ValidationResult validateTasks() {
-        List<JobInfo> jobs = jobInfoService.list();
-        return taskManager.validateTasks(jobs);
-    }
-
-    // ==================== 任务控制功能 ====================
-
-    /**
-     * 暂停任务
-     *
-     * @param id 任务ID
-     * @return 操作结果
-     */
-    @PostMapping("pause/{id}")
-    @Operation(description = "暂停任务")
-    public boolean pauseJob(@PathVariable @Parameter(description = "任务ID") Integer id) {
-        try {
-            JobInfo job = jobInfoService.getById(id);
-            if (job != null) {
-                jobInfoService.pauseJob(job);
-                return true;
-            }
-            return false;
-        } catch (Exception e) {
-            throw new RuntimeException("暂停任务失败", e);
-        }
-    }
-
-    /**
-     * 恢复任务
-     *
-     * @param id 任务ID
-     * @return 操作结果
-     */
-    @PostMapping("resume/{id}")
-    @Operation(description = "恢复任务")
-    public boolean resumeJob(@PathVariable @Parameter(description = "任务ID") Integer id) {
-        try {
-            JobInfo job = jobInfoService.getById(id);
-            if (job != null) {
-                jobInfoService.resumeJob(job);
-                return true;
-            }
-            return false;
-        } catch (Exception e) {
-            throw new RuntimeException("恢复任务失败", e);
-        }
-    }
-
-    /**
-     * 立即执行任务
-     *
-     * @param id 任务ID
-     * @return 操作结果
-     */
-    @PostMapping("run/{id}")
-    @Operation(description = "立即执行任务")
-    public boolean runJob(@PathVariable @Parameter(description = "任务ID") Integer id) {
-        try {
-            JobInfo job = jobInfoService.getById(id);
-            if (job != null) {
-                jobInfoService.run(job);
-                return true;
-            }
-            return false;
-        } catch (Exception e) {
-            throw new RuntimeException("执行任务失败", e);
-        }
     }
 
 }

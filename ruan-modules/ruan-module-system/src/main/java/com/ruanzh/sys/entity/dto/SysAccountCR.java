@@ -63,6 +63,19 @@ public record SysAccountCR(
         LocalDateTime activationExpired,
         /* 激活时间 */
         @Schema(description = "激活时间")
-        LocalDateTime activationDate
+        LocalDateTime activationDate,
+        /* 所属部门ID */
+        @Schema(description = "所属部门ID")
+        Long deptId,
+        /* 职位ID */
+        @Schema(description = "职位ID")
+        Long positionId,
+        /* 真实姓名 */
+        @Size(max = 50)
+        @Schema(description = "真实姓名")
+        String realName,
+        /* 是否部门主管：1是，0否 */
+        @Schema(description = "是否部门主管：1是，0否")
+        Integer isDeptLeader
 ) {
 }

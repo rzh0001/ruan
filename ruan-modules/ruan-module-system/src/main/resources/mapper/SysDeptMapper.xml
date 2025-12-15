@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruanzh.sys.dao.SysDeptMapper">
+
+    <!-- 根据部门ID列表查询部门信息 -->
+    <select id="selectByDeptIds" resultType="com.ruanzh.sys.entity.SysDept">
+        SELECT * FROM sys_dept 
+        WHERE id IN
+        <foreach collection="deptIds" item="deptId" open="(" separator="," close=")">
+            #{deptId}
+        </foreach>
+        AND status = 1
+        ORDER BY dept_level ASC, sort_order ASC
+    </select>
+
+    <!-- 查询指定部门的所有上级部门 -->
+    <select id="selectParentsByPath" resultType="com.ruanzh.sys.entity.SysDept">
+        <![CDATA[
+        SELECT * FROM sys_dept 
+        WHERE FIND_IN_SET(id, REPLACE(#{deptPath}, ',', ',')) > 0
+        AND status = 1
+        ORDER BY dept_level ASC
+        ]]>
+    </select>
+
+</mapper>

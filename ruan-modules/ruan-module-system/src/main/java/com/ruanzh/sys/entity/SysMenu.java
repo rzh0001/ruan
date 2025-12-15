@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 /**
- * 系统菜单表 实体
+ * 菜单表 实体
  *
  * @author ruanzh
  * @since 1.0
@@ -26,28 +26,16 @@ import lombok.EqualsAndHashCode;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-@Schema(description = "系统菜单表")
+@Schema(description = "菜单表")
 @Table("sys_menu")
 public class SysMenu extends BaseEntity {
 
     /**
-     * 主键ID
+     * 菜单ID
      */
     @Id(keyType = KeyType.Auto)
-    @Schema(description = "主键ID")
+    @Schema(description = "菜单ID")
     private Long id;
-
-    /**
-     * 父菜单ID (0表示根菜单)
-     */
-    @Schema(description = "父菜单ID (0表示根菜单)")
-    private Long parentId;
-
-    /**
-     * 菜单类型 (1=菜单 2=按钮)
-     */
-    @Schema(description = "菜单类型 (1=菜单 2=按钮)")
-    private Integer menuType;
 
     /**
      * 菜单名称
@@ -56,105 +44,87 @@ public class SysMenu extends BaseEntity {
     private String menuName;
 
     /**
-     * 权限标识 (如: user:add)
+     * 菜单编码
      */
-    @Schema(description = "权限标识 (如: user:add)")
-    private String permission;
+    @Schema(description = "菜单编码")
+    private String menuCode;
 
     /**
-     * 路由地址 (如: /dashboard)
+     * 父菜单ID，0表示顶级菜单
      */
-    @Schema(description = "路由地址 (如: /dashboard)")
+    @Schema(description = "父菜单ID，0表示顶级菜单")
+    private Long parentId;
+
+    /**
+     * 菜单类型：1目录，2菜单，3按钮
+     */
+    @Schema(description = "菜单类型：1目录，2菜单，3按钮")
+    private Integer menuType;
+
+    /**
+     * 路由路径
+     */
+    @Schema(description = "路由路径")
     private String path;
 
     /**
-     * 组件路径 (如: /system/user)
+     * 组件路径
      */
-    @Schema(description = "组件路径 (如: /system/user)")
-    private String componentPath;
+    @Schema(description = "组件路径")
+    private String component;
 
     /**
-     * 菜单图标 (如: ri:user-line)
+     * 重定向路径
      */
-    @Schema(description = "菜单图标 (如: ri:user-line)")
+    @Schema(description = "重定向路径")
+    private String redirect;
+
+    /**
+     * 图标
+     */
+    @Schema(description = "图标")
     private String icon;
 
     /**
-     * 菜单排序 (数字越小越靠前)
+     * 菜单标题
      */
-    @Schema(description = "菜单排序 (数字越小越靠前)")
-    private Integer sortOrder;
+    @Schema(description = "菜单标题")
+    private String title;
 
     /**
-     * 外部链接地址
+     * 是否隐藏：1隐藏，0显示
      */
-    @Schema(description = "外部链接地址")
-    private String externalLink;
-
-    /**
-     * 激活路径 (重定向路径)
-     */
-    @Schema(description = "激活路径 (重定向路径)")
-    private String redirectPath;
-
-    /**
-     * 文本徽章 (如: New, Hot)
-     */
-    @Schema(description = "文本徽章 (如: New, Hot)")
-    private String badgeText;
-
-    /**
-     * 是否启用 (0=禁用 1=启用)
-     */
-    @Schema(description = "是否启用 (0=禁用 1=启用)")
-    private Integer isEnabled;
-
-    /**
-     * 页面缓存 (0=不缓存 1=缓存)
-     */
-    @Schema(description = "页面缓存 (0=不缓存 1=缓存)")
-    private Integer pageCache;
-
-    /**
-     * 隐藏菜单 (0=显示 1=隐藏)
-     */
-    @Schema(description = "隐藏菜单 (0=显示 1=隐藏)")
+    @Schema(description = "是否隐藏：1隐藏，0显示")
     private Integer isHidden;
 
     /**
-     * 是否内嵌 (0=外部 1=内嵌)
+     * 是否缓存：1缓存，0不缓存
      */
-    @Schema(description = "是否内嵌 (0=外部 1=内嵌)")
-    private Integer isInternal;
+    @Schema(description = "是否缓存：1缓存，0不缓存")
+    private Integer isCache;
 
     /**
-     * 显示微章 (0=不显示 1=显示)
+     * 是否固定：1固定，0不固定
      */
-    @Schema(description = "显示微章 (0=不显示 1=显示)")
-    private Integer showBreadcrumb;
+    @Schema(description = "是否固定：1固定，0不固定")
+    private Integer isAffix;
 
     /**
-     * 固定标签 (0=不固定 1=固定)
+     * 权限标识
      */
-    @Schema(description = "固定标签 (0=不固定 1=固定)")
-    private Integer fixedTab;
+    @Schema(description = "权限标识")
+    private String permissionCode;
 
     /**
-     * 标签隐藏 (0=显示 1=隐藏)
+     * 显示顺序
      */
-    @Schema(description = "标签隐藏 (0=显示 1=隐藏)")
-    private Integer hideBreadcrumb;
+    @Schema(description = "显示顺序")
+    private Integer sortOrder;
 
     /**
-     * 全屏页面 (0=否 1=是)
+     * 状态：1正常，0停用
      */
-    @Schema(description = "全屏页面 (0=否 1=是)")
-    private Integer fullscreen;
-
-    /**
-     * 角色权限 (多个用逗号分隔)
-     */
-    @Schema(description = "角色权限 (多个用逗号分隔)")
-    private String roleCodes;
+    @Schema(description = "状态：1正常，0停用")
+    private Integer status;
 
 }

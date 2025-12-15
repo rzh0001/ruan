@@ -116,4 +116,87 @@ public class SysAccount extends BaseEntity {
     @Schema(description = "激活时间")
     private LocalDateTime activationDate;
 
+    /**
+     * 所属部门ID
+     */
+    @Schema(description = "所属部门ID")
+    private Long deptId;
+
+    /**
+     * 职位ID
+     */
+    @Schema(description = "职位ID")
+    private Long positionId;
+
+    /**
+     * 真实姓名
+     */
+    @Schema(description = "真实姓名")
+    private String realName;
+
+    /**
+     * 是否部门主管：1是，0否
+     */
+    @Schema(description = "是否部门主管：1是，0否")
+    private Integer isDeptLeader;
+
+    /**
+     * 判断是否为部门主管
+     * 
+     * @return true if 部门主管
+     */
+    public boolean isDeptLeader() {
+        return Integer.valueOf(1).equals(this.isDeptLeader);
+    }
+
+    /**
+     * 设置为部门主管
+     */
+    public void setAsDeptLeader() {
+        this.isDeptLeader = 1;
+    }
+
+    /**
+     * 取消部门主管身份
+     */
+    public void removeFromDeptLeader() {
+        this.isDeptLeader = 0;
+    }
+
+    /**
+     * 获取数据权限范围枚举
+     * 
+     * @return 数据权限范围枚举
+     */
+    public com.ruanzh.sys.enums.DataScopeEnum getDataScopeEnum() {
+        return com.ruanzh.sys.enums.DataScopeEnum.valueOf(this.dataScope);
+    }
+
+    /**
+     * 设置数据权限范围
+     * 
+     * @param dataScopeEnum 数据权限范围枚举
+     */
+    public void setDataScopeEnum(com.ruanzh.sys.enums.DataScopeEnum dataScopeEnum) {
+        this.dataScope = dataScopeEnum != null ? dataScopeEnum.getValue() : null;
+    }
+
+    /**
+     * 判断账户是否激活
+     * 
+     * @return true if 已激活
+     */
+    public boolean isActivated() {
+        return this.activationDate != null;
+    }
+
+    /**
+     * 判断激活链接是否过期
+     * 
+     * @return true if 过期
+     */
+    public boolean isActivationExpired() {
+        return this.activationExpired != null && this.activationExpired.isBefore(LocalDateTime.now());
+    }
+
 }

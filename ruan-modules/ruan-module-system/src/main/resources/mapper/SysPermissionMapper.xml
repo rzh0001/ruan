@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruanzh.sys.dao.SysPermissionMapper">
+
+    <!-- 根据URL模式匹配查询权限（支持通配符） -->
+    <select id="selectByUrlPattern" resultType="com.ruanzh.sys.entity.SysPermission">
+        SELECT * FROM sys_permission 
+        WHERE status = 1
+        AND (
+            resource_url = #{resourceUrl}
+            OR (resource_url LIKE '%*%' AND #{resourceUrl} REGEXP REPLACE(resource_url, '\\*', '.*'))
+        )
+        AND (
+            request_method = #{requestMethod} 
+            OR request_method IS NULL 
+            OR request_method = ''
+        )
+    </select>
+
+</mapper>

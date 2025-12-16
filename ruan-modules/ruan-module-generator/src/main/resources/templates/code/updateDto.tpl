@@ -2,7 +2,7 @@
 #set(withSwagger = entityConfig.isWithSwagger())
 #set(swaggerVersion = entityConfig.getSwaggerVersion())
 #set(entityClassName = table.buildEntityClassName())
-package #(dtoConfig.sourceDir);
+package #(packageConfig.basePackage).entity.dto;
 
 #if(withSwagger && swaggerVersion.getName() == "FOX")
 import io.swagger.annotations.ApiModel;

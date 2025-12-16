@@ -4,7 +4,6 @@ import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
-import java.io.Serializable;
 import java.time.LocalDateTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -139,64 +138,5 @@ public class SysAccount extends BaseEntity {
      */
     @Schema(description = "是否部门主管：1是，0否")
     private Integer isDeptLeader;
-
-    /**
-     * 判断是否为部门主管
-     * 
-     * @return true if 部门主管
-     */
-    public boolean isDeptLeader() {
-        return Integer.valueOf(1).equals(this.isDeptLeader);
-    }
-
-    /**
-     * 设置为部门主管
-     */
-    public void setAsDeptLeader() {
-        this.isDeptLeader = 1;
-    }
-
-    /**
-     * 取消部门主管身份
-     */
-    public void removeFromDeptLeader() {
-        this.isDeptLeader = 0;
-    }
-
-    /**
-     * 获取数据权限范围枚举
-     * 
-     * @return 数据权限范围枚举
-     */
-    public com.ruanzh.enums.DataScopeEnum getDataScopeEnum() {
-        return com.ruanzh.enums.DataScopeEnum.valueOf(this.dataScope);
-    }
-
-    /**
-     * 设置数据权限范围
-     * 
-     * @param dataScopeEnum 数据权限范围枚举
-     */
-    public void setDataScopeEnum(com.ruanzh.enums.DataScopeEnum dataScopeEnum) {
-        this.dataScope = dataScopeEnum != null ? dataScopeEnum.getValue() : null;
-    }
-
-    /**
-     * 判断账户是否激活
-     * 
-     * @return true if 已激活
-     */
-    public boolean isActivated() {
-        return this.activationDate != null;
-    }
-
-    /**
-     * 判断激活链接是否过期
-     * 
-     * @return true if 过期
-     */
-    public boolean isActivationExpired() {
-        return this.activationExpired != null && this.activationExpired.isBefore(LocalDateTime.now());
-    }
 
 }

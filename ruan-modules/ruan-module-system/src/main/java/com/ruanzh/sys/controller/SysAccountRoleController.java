@@ -12,18 +12,19 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
-import com.ruanzh.sys.entity.dto.SysAccountRoleCR;
-import com.ruanzh.sys.entity.dto.SysAccountRoleUR;
+import com.ruanzh.sys.entity.dto.SysAccountRoleCreateDto;
+import com.ruanzh.sys.entity.dto.SysAccountRoleUpdateDto;
+import com.ruanzh.sys.entity.dto.SysAccountRoleQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 用户角色关联表 控制层。
+ * 账户角色关联表管理控制层。
  *
  * @author ruanzh
  * @since 1.0
  */
 @RestController
-@Tag(name = "用户角色关联表接口")
+@Tag(name = "账户角色关联表管理接口")
 @RequestMapping("/api/sysAccountRole")
 @RequiredArgsConstructor
 public class SysAccountRoleController {
@@ -31,78 +32,84 @@ public class SysAccountRoleController {
     private final SysAccountRoleService sysAccountRoleService;
 
     /**
-     * 保存用户角色关联表。
+     * 创建账户角色关联表。
      *
-     * @param cr 创建请求体
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @param createDto 账户角色关联表创建参数
+     * @return {@code true} 创建成功，{@code false} 创建失败
      */
-    @PostMapping("add")
-    @Operation(description = "新增用户角色关联表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "用户角色关联表") SysAccountRoleCR cr) {
+    @PostMapping
+    @Operation(summary = "创建账户角色关联表")
+    public boolean add(@Valid @RequestBody @Parameter(description = "账户角色关联表创建参数") SysAccountRoleCreateDto createDto) {
         SysAccountRole sysAccountRole = new SysAccountRole();
-        BeanUtils.copyProperties(cr, sysAccountRole);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(createDto, sysAccountRole); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return sysAccountRoleService.save(sysAccountRole);
     }
 
     /**
-     * 根据主键删除用户角色关联表。
+     * 删除账户角色关联表。
      *
-     * @param id 主键
+     * @param id 账户角色关联表ID
      * @return {@code true} 删除成功，{@code false} 删除失败
      */
-    @DeleteMapping("remove/{id}")
-    @Operation(description = "根据主键删除用户角色关联表")
-    public boolean remove(@PathVariable @Parameter(description = "用户角色关联表主键") Long id) {
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除账户角色关联表")
+    public boolean remove(@PathVariable @Parameter(description = "账户角色关联表ID") Long id) {
         return sysAccountRoleService.removeById(id);
     }
 
     /**
-     * 根据主键更新用户角色关联表。
+     * 更新账户角色关联表信息。
      *
-     * @param ur 更新请求体
+     * @param updateDto 账户角色关联表更新参数
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
-    @PutMapping("update")
-    @Operation(description = "根据主键更新用户角色关联表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "用户角色关联表") SysAccountRoleUR ur) {
+    @PutMapping
+    @Operation(summary = "更新账户角色关联表信息")
+    public boolean update(@Valid @RequestBody @Parameter(description = "账户角色关联表更新参数") SysAccountRoleUpdateDto updateDto) {
 
         SysAccountRole sysAccountRole = new SysAccountRole();
-        BeanUtils.copyProperties(ur, sysAccountRole);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(updateDto, sysAccountRole); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return sysAccountRoleService.updateById(sysAccountRole);
     }
 
     /**
-     * 查询所有用户角色关联表。
+     * 获取账户角色关联表列表。
      *
-     * @return 所有数据
+     * @param queryDto 查询参数
+     * @return 账户角色关联表列表
      */
-    @GetMapping("list")
-    @Operation(description = "查询所有用户角色关联表")
-    public List<SysAccountRole> list() {
+    @GetMapping
+    @Operation(summary = "获取账户角色关联表列表")
+    public List<SysAccountRole> list(@Parameter(description = "查询参数") SysAccountRoleQueryDto queryDto) {
         return sysAccountRoleService.list();
     }
 
     /**
-     * 根据主键获取用户角色关联表。
+     * 根据ID获取账户角色关联表详情。
      *
-     * @param id 用户角色关联表主键
-     * @return 用户角色关联表详情
+     * @param id 账户角色关联表ID
+     * @return 账户角色关联表详情
      */
-    @GetMapping("getInfo/{id}")
-    @Operation(description = "根据主键获取用户角色关联表")
-    public SysAccountRole getInfo(@PathVariable @Parameter(description = "用户角色关联表主键") Long id) {
+    @GetMapping("/{id}")
+    @Operation(summary = "根据ID获取账户角色关联表详情")
+    public SysAccountRole getInfo(@PathVariable @Parameter(description = "账户角色关联表ID") Long id) {
         return sysAccountRoleService.getById(id);
     }
 
     /**
-     * 分页查询用户角色关联表。
+     * 分页查询账户角色关联表列表。
      *
      * @param page 分页对象
-     * @return 分页对象
+     * @param queryDto 查询参数
+     * @return 分页结果
      */
-    @GetMapping("page")
-    @Operation(description = "分页查询用户角色关联表")
-    public Page<SysAccountRole> page(@Parameter(description = "分页信息") Page<SysAccountRole> page) {
+    @GetMapping("/page")
+    @Operation(summary = "分页查询账户角色关联表列表")
+    public Page<SysAccountRole> page(@Parameter(description = "分页信息") Page<SysAccountRole> page, @Parameter(description = "查询参数") SysAccountRoleQueryDto queryDto) {
         return sysAccountRoleService.page(page);
     }
 

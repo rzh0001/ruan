@@ -59,6 +59,7 @@ public class DtoCreateGenerator implements IGenerator {
         params.putAll(customConfig);
 
         globalConfig.getTemplateConfig().getTemplate().generate(params, templatePath, filePath.toFile());
+        System.out.println("dto ---> " + filePath);
     }
 
     private Set<String> buildImport(Table table) {

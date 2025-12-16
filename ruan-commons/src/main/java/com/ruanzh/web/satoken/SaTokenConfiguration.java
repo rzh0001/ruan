@@ -35,10 +35,19 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns("/error")
                 .excludePathPatterns("/attachment/**")
                 .excludePathPatterns("/api/public/*")
-                .excludePathPatterns("/api/account/login")
-                .excludePathPatterns("/api/account/register")
-                .excludePathPatterns("/api/account/activate/**")
+                // 更新认证相关的API路径
+                .excludePathPatterns("/api/auth/login")
+                .excludePathPatterns("/api/auth/loginByEmail")
+                .excludePathPatterns("/api/auth/register")
+                .excludePathPatterns("/api/auth/activate/**")
+                .excludePathPatterns("/api/auth/health")
+                // Swagger相关路径放行
+                .excludePathPatterns("/swagger-ui.html")
+                .excludePathPatterns("/swagger-ui/**")
+                .excludePathPatterns("/v3/api-docs/**")
+                .excludePathPatterns("/webjars/**")
                 .excludePathPatterns(appProperties.getExcludesOrEmpty())
         ;
+        
     }
 }

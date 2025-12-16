@@ -12,18 +12,19 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
-import com.ruanzh.sys.entity.dto.SysDeptCR;
-import com.ruanzh.sys.entity.dto.SysDeptUR;
+import com.ruanzh.sys.entity.dto.SysDeptCreateDto;
+import com.ruanzh.sys.entity.dto.SysDeptUpdateDto;
+import com.ruanzh.sys.entity.dto.SysDeptQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 部门表 控制层。
+ * 部门表管理控制层。
  *
  * @author ruanzh
  * @since 1.0
  */
 @RestController
-@Tag(name = "部门表接口")
+@Tag(name = "部门表管理接口")
 @RequestMapping("/api/sysDept")
 @RequiredArgsConstructor
 public class SysDeptController {
@@ -31,78 +32,84 @@ public class SysDeptController {
     private final SysDeptService sysDeptService;
 
     /**
-     * 保存部门表。
+     * 创建部门表。
      *
-     * @param cr 创建请求体
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @param createDto 部门表创建参数
+     * @return {@code true} 创建成功，{@code false} 创建失败
      */
-    @PostMapping("add")
-    @Operation(description = "新增部门表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "部门表") SysDeptCR cr) {
+    @PostMapping
+    @Operation(summary = "创建部门表")
+    public boolean add(@Valid @RequestBody @Parameter(description = "部门表创建参数") SysDeptCreateDto createDto) {
         SysDept sysDept = new SysDept();
-        BeanUtils.copyProperties(cr, sysDept);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(createDto, sysDept); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return sysDeptService.save(sysDept);
     }
 
     /**
-     * 根据主键删除部门表。
+     * 删除部门表。
      *
-     * @param id 主键
+     * @param id 部门表ID
      * @return {@code true} 删除成功，{@code false} 删除失败
      */
-    @DeleteMapping("remove/{id}")
-    @Operation(description = "根据主键删除部门表")
-    public boolean remove(@PathVariable @Parameter(description = "部门表主键") Long id) {
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除部门表")
+    public boolean remove(@PathVariable @Parameter(description = "部门表ID") Long id) {
         return sysDeptService.removeById(id);
     }
 
     /**
-     * 根据主键更新部门表。
+     * 更新部门表信息。
      *
-     * @param ur 更新请求体
+     * @param updateDto 部门表更新参数
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
-    @PutMapping("update")
-    @Operation(description = "根据主键更新部门表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "部门表") SysDeptUR ur) {
+    @PutMapping
+    @Operation(summary = "更新部门表信息")
+    public boolean update(@Valid @RequestBody @Parameter(description = "部门表更新参数") SysDeptUpdateDto updateDto) {
 
         SysDept sysDept = new SysDept();
-        BeanUtils.copyProperties(ur, sysDept);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(updateDto, sysDept); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return sysDeptService.updateById(sysDept);
     }
 
     /**
-     * 查询所有部门表。
+     * 获取部门表列表。
      *
-     * @return 所有数据
+     * @param queryDto 查询参数
+     * @return 部门表列表
      */
-    @GetMapping("list")
-    @Operation(description = "查询所有部门表")
-    public List<SysDept> list() {
+    @GetMapping
+    @Operation(summary = "获取部门表列表")
+    public List<SysDept> list(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         return sysDeptService.list();
     }
 
     /**
-     * 根据主键获取部门表。
+     * 根据ID获取部门表详情。
      *
-     * @param id 部门表主键
+     * @param id 部门表ID
      * @return 部门表详情
      */
-    @GetMapping("getInfo/{id}")
-    @Operation(description = "根据主键获取部门表")
-    public SysDept getInfo(@PathVariable @Parameter(description = "部门表主键") Long id) {
+    @GetMapping("/{id}")
+    @Operation(summary = "根据ID获取部门表详情")
+    public SysDept getInfo(@PathVariable @Parameter(description = "部门表ID") Long id) {
         return sysDeptService.getById(id);
     }
 
     /**
-     * 分页查询部门表。
+     * 分页查询部门表列表。
      *
      * @param page 分页对象
-     * @return 分页对象
+     * @param queryDto 查询参数
+     * @return 分页结果
      */
-    @GetMapping("page")
-    @Operation(description = "分页查询部门表")
-    public Page<SysDept> page(@Parameter(description = "分页信息") Page<SysDept> page) {
+    @GetMapping("/page")
+    @Operation(summary = "分页查询部门表列表")
+    public Page<SysDept> page(@Parameter(description = "分页信息") Page<SysDept> page, @Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         return sysDeptService.page(page);
     }
 

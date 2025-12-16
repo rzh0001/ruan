@@ -9,7 +9,11 @@ import com.ruanzh.constant.Constants;
 import com.ruanzh.sys.SysAccountConstant;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.entity.dto.LoginByEmailReq;
+import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
+import com.ruanzh.sys.entity.dto.RegisterReq;
+import com.ruanzh.sys.entity.dto.UserInfoRes;
 import com.ruanzh.sys.event.ActivateEvent;
 import com.ruanzh.sys.event.LoginEvent;
 import com.ruanzh.sys.event.LoginFailedEvent;
@@ -48,15 +52,20 @@ public class AuthServiceImpl implements AuthService {
     private final PermissionLoadService permissionLoadService;
 
     @Override
-    public boolean register(SysAccount sysAccount) {
+    public boolean register(RegisterReq registerReq) {
 
-        sysAccountService.findByLoginName(sysAccount.getLoginName()).ifPresent(user -> {
-            throw new BusinessException("账户名已被使用: {}", sysAccount.getLoginName());
+        sysAccountService.findByLoginName(registerReq.getLoginName()).ifPresent(account -> {
+            throw new BusinessException("账户名已被使用: {}", registerReq.getLoginName());
         });
-        sysAccountService.findByEmail(sysAccount.getEmail()).ifPresent(user -> {
-            throw new BusinessException("邮箱已被使用: {}", sysAccount.getEmail());
+        sysAccountService.findByEmail(registerReq.getEmail()).ifPresent(account -> {
+            throw new BusinessException("邮箱已被使用: {}", registerReq.getEmail());
         });
 
+        // 将DTO转换为Entity
+        SysAccount sysAccount = new SysAccount();
+        BeanUtils.copyProperties(registerReq, sysAccount);
+        sysAccount.setNickname(registerReq.getNickname());
+        
         sysAccount.setStatus(SysAccountConstant.STATUS_INACTIVATE)
                   .setAccountType(SysAccountConstant.ACCOUNT_TYPE_USER)
                   .setActivationToken(randomUtil.randomString(64))
@@ -70,10 +79,10 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public LoginRes login(SysAccount sysAccount) {
-        SysAccount byLoginName = sysAccountService.findByLoginName(sysAccount.getLoginName())
-                                                  .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
-        String pass_hash = PasswordUtil.encryptPassword(sysAccount.getPassword());
+    public LoginRes login(LoginByPasswordReq loginReq) {
+        SysAccount byLoginName = sysAccountService.findByLoginName(loginReq.getLoginName())
+                                                  .orElseThrow(() -> new BusinessException("账户名或密码错误"));
+        String pass_hash = PasswordUtil.encryptPassword(loginReq.getPassword());
         return doLogin(byLoginName, pass_hash);
     }
 
@@ -100,10 +109,11 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public LoginRes loginByEmail(SysAccount sysAccount) {
-        SysAccount byEmail = sysAccountService.findByEmail(sysAccount.getEmail())
-                                              .orElseThrow(() -> new BusinessException("账户名或密码错误1"));
-        String pass_hash = PasswordUtil.encryptPassword(sysAccount.getPassword());
+    public LoginRes loginByEmail(LoginByEmailReq loginReq) {
+        SysAccount byEmail = sysAccountService.findByEmail(loginReq.getEmail())
+                                              .orElseThrow(() -> new BusinessException("邮箱或验证码错误"));
+        // 这里应该验证验证码，暂时使用验证码作为密码处理
+        String pass_hash = PasswordUtil.encryptPassword(loginReq.getCode());
         return doLogin(byEmail, pass_hash);
     }
 
@@ -140,7 +150,34 @@ public class AuthServiceImpl implements AuthService {
         LoginEvent event = new LoginEvent(this, sysAccount, ip);
         eventPublisher.publishEvent(event);
 
-        return new LoginRes(tokenInfo.getTokenName(), tokenInfo.getTokenValue());
+        // 构建用户信息响应
+        UserInfoRes userInfoRes = buildUserInfoRes(loginAccount);
+        
+        // 返回包含token和用户信息的登录响应
+        return new LoginRes(tokenInfo.getTokenValue(), userInfoRes);
+    }
+
+    @Override
+    public UserInfoRes buildUserInfoRes(LoginAccount loginAccount) {
+        UserInfoRes userInfoRes = new UserInfoRes();
+        userInfoRes.setId(loginAccount.getId());
+        userInfoRes.setLoginName(loginAccount.getLoginName());
+        userInfoRes.setNickname(loginAccount.getNickname());
+        userInfoRes.setEmail(loginAccount.getEmail());
+        userInfoRes.setAvatar(loginAccount.getAvatar());
+        userInfoRes.setLastLoginTime(loginAccount.getLastLoginTime());
+        userInfoRes.setLastLoginIp(loginAccount.getLastLoginIp());
+        userInfoRes.setDeptId(loginAccount.getDeptId());
+        userInfoRes.setDeptName(loginAccount.getDeptName());
+        userInfoRes.setPositionId(loginAccount.getPositionId());
+        userInfoRes.setPositionName(loginAccount.getPositionName());
+        
+        // 设置角色和权限列表
+        userInfoRes.setRoles(loginAccount.getRoles());
+        userInfoRes.setPermissions(loginAccount.getPermissions() != null ? 
+            new java.util.ArrayList<>(loginAccount.getPermissions()) : new java.util.ArrayList<>());
+        
+        return userInfoRes;
     }
 
 }

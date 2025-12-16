@@ -1,7 +1,10 @@
 package com.ruanzh.sys.service;
 
 import com.mybatisflex.core.service.IService;
+import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.entity.dto.*;
+import com.ruanzh.sys.entity.vo.SysAccountVO;
 import com.ruanzh.enums.DataScopeEnum;
 
 import java.util.List;
@@ -107,4 +110,121 @@ public interface SysAccountService extends IService<SysAccount> {
      * @return 用户列表
      */
     List<SysAccount> searchAccountsByKeyword(String keyword);
+
+    /**
+     * 分页查询系统账户（带条件）
+     *
+     * @param page 分页对象
+     * @param loginName 登录名
+     * @param nickname 昵称
+     * @param email 邮箱
+     * @param status 状态
+     * @param deptId 部门ID
+     * @return 分页结果
+     */
+    com.mybatisflex.core.paginate.Page<SysAccount> pageWithConditions(
+            com.mybatisflex.core.paginate.Page<SysAccount> page,
+            String loginName, String nickname, String email, Integer status, Long deptId);
+
+    /**
+     * 重置账户密码
+     *
+     * @param id 账户ID
+     * @param newPassword 新密码
+     * @return 操作结果
+     */
+    boolean resetPassword(Long id, String newPassword);
+
+    /**
+     * 修改账户状态
+     *
+     * @param id 账户ID
+     * @param status 状态
+     * @return 操作结果
+     */
+    boolean changeStatus(Long id, Integer status);
+
+    /**
+     * 获取账户的角色ID列表
+     *
+     * @param id 账户ID
+     * @return 角色ID列表
+     */
+    List<Long> getAccountRoleIds(Long id);
+
+    // ========== 新增的Controller支持方法 ==========
+
+    /**
+     * 分页查询账户列表
+     *
+     * @param queryDto 查询参数
+     * @return 分页账户列表
+     */
+    Page<SysAccountVO> getAccountList(SysAccountQueryDto queryDto);
+
+    /**
+     * 根据ID获取账户详情
+     *
+     * @param id 账户ID
+     * @return 账户详情
+     */
+    SysAccountVO getAccountById(Long id);
+
+    /**
+     * 创建新账户
+     *
+     * @param createDto 账户创建参数
+     * @return 创建的账户信息
+     */
+    SysAccountVO createAccount(SysAccountCreateDto createDto);
+
+    /**
+     * 更新账户信息
+     *
+     * @param updateDto 账户更新参数
+     * @return 更新后的账户信息
+     */
+    SysAccountVO updateAccount(SysAccountUpdateDto updateDto);
+
+    /**
+     * 删除账户
+     *
+     * @param id 账户ID
+     * @return 删除成功标识
+     */
+    boolean deleteAccount(Long id);
+
+    /**
+     * 批量删除账户
+     *
+     * @param ids 账户ID列表
+     * @return 删除成功标识
+     */
+    boolean batchDeleteAccount(List<Long> ids);
+
+    /**
+     * 启用/禁用账户
+     *
+     * @param id 账户ID
+     * @param status 状态：1-启用 0-禁用
+     * @return 操作成功标识
+     */
+    boolean changeAccountStatus(Long id, Integer status);
+
+    /**
+     * 获取账户的角色列表
+     *
+     * @param id 账户ID
+     * @return 角色ID列表
+     */
+    List<Long> getAccountRoles(Long id);
+
+    /**
+     * 分配账户角色
+     *
+     * @param id 账户ID
+     * @param roleIds 角色ID列表
+     * @return 分配成功标识
+     */
+    boolean assignAccountRoles(Long id, List<Long> roleIds);
 }

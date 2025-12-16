@@ -60,13 +60,13 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
     List<SysDept> selectParentsByPath(@Param("deptPath") String deptPath);
 
     /**
-     * 根据主管用户ID查询管理的部门列表
+     * 根据主管账户ID查询管理的部门列表
      * 
-     * @param leaderUserId 主管用户ID
+     * @param leaderAccountId 主管账户ID
      * @return 部门列表
      */
-    @Select("SELECT * FROM sys_dept WHERE leader_user_id = #{leaderUserId} AND status = 1")
-    List<SysDept> selectByLeaderUserId(@Param("leaderUserId") Long leaderUserId);
+    @Select("SELECT * FROM sys_dept WHERE leader_account_id = #{leaderAccountId} AND status = 1")
+    List<SysDept> selectByLeaderAccountId(@Param("leaderAccountId") Long leaderAccountId);
 
     /**
      * 检查部门下是否有子部门

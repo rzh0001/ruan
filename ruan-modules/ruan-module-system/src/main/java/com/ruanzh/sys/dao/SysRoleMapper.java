@@ -19,15 +19,15 @@ import java.util.List;
 public interface SysRoleMapper extends BaseMapper<SysRole> {
 
     /**
-     * 根据用户ID查询用户角色列表
+     * 根据账户ID查询账户角色列表
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 角色列表
      */
     @Select("SELECT r.* FROM sys_role r " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1")
-    List<SysRole> selectByUserId(@Param("userId") Long userId);
+            "WHERE ar.account_id = #{accountId} AND r.status = 1")
+    List<SysRole> selectByAccountId(@Param("accountId") Long accountId);
 
     /**
      * 根据角色ID查询角色关联的菜单列表
@@ -53,43 +53,43 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
     List<SysPermission> selectPermissionsByRoleId(@Param("roleId") Long roleId);
 
     /**
-     * 根据用户ID查询用户所有角色的菜单权限
+     * 根据账户ID查询账户所有角色的菜单权限
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 菜单列表
      */
     @Select("SELECT DISTINCT m.* FROM sys_menu m " +
             "INNER JOIN sys_role_menu rm ON m.id = rm.menu_id " +
             "INNER JOIN sys_role r ON rm.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND m.status = 1 " +
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND m.status = 1 " +
             "ORDER BY m.sort_order ASC")
-    List<SysMenu> selectUserMenus(@Param("userId") Long userId);
+    List<SysMenu> selectAccountMenus(@Param("accountId") Long accountId);
 
     /**
-     * 根据用户ID查询用户所有角色的接口权限
+     * 根据账户ID查询账户所有角色的接口权限
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 权限列表
      */
     @Select("SELECT DISTINCT p.* FROM sys_permission p " +
             "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id " +
             "INNER JOIN sys_role r ON rp.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND p.status = 1")
-    List<SysPermission> selectUserPermissions(@Param("userId") Long userId);
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1")
+    List<SysPermission> selectAccountPermissions(@Param("accountId") Long accountId);
 
     /**
-     * 根据用户ID查询用户的数据权限范围
-     * 返回用户所有角色中权限范围最大的那个
+     * 根据账户ID查询账户的数据权限范围
+     * 返回账户所有角色中权限范围最大的那个
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 最大数据权限范围值
      */
     @Select("SELECT MIN(r.data_scope) FROM sys_role r " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1")
-    Integer selectUserMaxDataScope(@Param("userId") Long userId);
+            "WHERE ar.account_id = #{accountId} AND r.status = 1")
+    Integer selectAccountMaxDataScope(@Param("accountId") Long accountId);
 
     /**
      * 根据角色编码查询角色
@@ -119,14 +119,14 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
     List<SysRole> selectByDataScope(@Param("dataScope") Integer dataScope);
 
     /**
-     * 根据用户ID查询角色列表
+     * 根据账户ID查询角色列表
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 角色列表
      */
     @Select("SELECT r.* FROM sys_role r " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1")
-    List<SysRole> selectRolesByUserId(@Param("userId") Long userId);
+            "WHERE ar.account_id = #{accountId} AND r.status = 1")
+    List<SysRole> selectRolesByAccountId(@Param("accountId") Long accountId);
 
 }

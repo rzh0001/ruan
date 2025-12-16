@@ -30,7 +30,7 @@ public class SysPermissionServiceImpl extends ServiceImpl<SysPermissionMapper, S
 
     @Override
     public List<SysPermission> getPermissionsByUserId(Long userId) {
-        return sysPermissionMapper.selectPermissionsByUserId(userId);
+        return sysPermissionMapper.selectPermissionsByAccountId(userId);
     }
 
     @Override
@@ -58,7 +58,7 @@ public class SysPermissionServiceImpl extends ServiceImpl<SysPermissionMapper, S
 
     @Override
     public List<String> getUserPermissionCodes(Long userId) {
-        return sysPermissionMapper.selectPermissionCodesByUserId(userId);
+        return sysPermissionMapper.selectPermissionCodesByAccountId(userId);
     }
 
     @Override

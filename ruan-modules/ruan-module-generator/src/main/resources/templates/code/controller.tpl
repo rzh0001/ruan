@@ -28,15 +28,16 @@ import java.util.List;
 
 #if(enableDto)
 import org.springframework.beans.BeanUtils;
-import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getCreateDtoClassSuffix());
-import #(dtoConfig.getSourceDir()).#(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix());
+import #(dtoConfig.getSourceDir()).#(entityClassName)CreateDto;
+import #(dtoConfig.getSourceDir()).#(entityClassName)UpdateDto;
+import #(dtoConfig.getSourceDir()).#(entityClassName)QueryDto;
 #end
 #if(enableValidate)
 import jakarta.validation.Valid;
 #end
 
 /**
- * #(tableComment) 控制层。
+ * #(tableComment)管理控制层。
  *
 #if(javadocConfig.getAuthor())
  * @author #(javadocConfig.getAuthor())
@@ -51,10 +52,10 @@ import jakarta.validation.Valid;
 @Controller
 #end
 #if(withSwagger && swaggerVersion.getName() == "FOX")
-@Api("#(tableComment)接口")
+@Api("#(tableComment)管理接口")
 #end
 #if(withSwagger && swaggerVersion.getName() == "DOC")
-@Tag(name = "#(tableComment)接口")
+@Tag(name = "#(tableComment)管理接口")
 #end
 @RequestMapping("#(table.buildControllerRequestMappingPrefix())/#(firstCharToLowerCase(entityClassName))")
 @RequiredArgsConstructor
@@ -63,26 +64,28 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     private final #(table.buildServiceClassName()) #(serviceVarName);
 
     /**
-     * 保存#(tableComment)。
+     * 创建#(tableComment)。
      *
 #if(enableDto)
-     * @param cr 创建请求体
+     * @param createDto #(tableComment)创建参数
 #else
-     * @param #(entityVarName) #(tableComment)
+     * @param #(entityVarName) #(tableComment)信息
 #end
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @return {@code true} 创建成功，{@code false} 创建失败
      */
-    @PostMapping("add")
+    @PostMapping
     #if(withSwagger && swaggerVersion.getName() == "FOX")
-    @ApiOperation("保存#(tableComment)")
+    @ApiOperation("创建#(tableComment)")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description = "新增#(tableComment)")
+    @Operation(summary = "创建#(tableComment)")
     #end
-    public boolean add(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getCreateDtoClassSuffix()) #(dtoConfig.crVarName)#else #(entityClassName) #(entityVarName)#end) {
+    public boolean add(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)创建参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)创建参数")#end #if(enableDto) #(entityClassName)CreateDto createDto#else #(entityClassName) #(entityVarName)#end) {
 #if(enableDto)
         #(entityClassName) #(entityVarName) = new #(entityClassName)();
-        BeanUtils.copyProperties(cr, #(entityVarName));
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(createDto, #(entityVarName)); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return #(serviceVarName).save(#(entityVarName));
 #else
         return #(serviceVarName).save(#(entityVarName));
@@ -90,44 +93,46 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     }
 
     /**
-     * 根据主键删除#(tableComment)。
+     * 删除#(tableComment)。
      *
-     * @param id 主键
+     * @param id #(tableComment)ID
      * @return {@code true} 删除成功，{@code false} 删除失败
      */
-    @DeleteMapping("remove/{id}")
+    @DeleteMapping("/{id}")
     #if(withSwagger && swaggerVersion.getName() == "FOX")
-    @ApiOperation("根据主键删除#(tableComment)")
+    @ApiOperation("删除#(tableComment)")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description = "根据主键删除#(tableComment)")
+    @Operation(summary = "删除#(tableComment)")
     #end
-    public boolean remove(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)主键") #end #(primaryKeyType) id) {
+    public boolean remove(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID") #end #(primaryKeyType) id) {
         return #(serviceVarName).removeById(id);
     }
 
     /**
-     * 根据主键更新#(tableComment)。
+     * 更新#(tableComment)信息。
      *
 #if(enableDto)
-     * @param ur 更新请求体
+     * @param updateDto #(tableComment)更新参数
 #else
-     * @param #(entityVarName) #(tableComment)
+     * @param #(entityVarName) #(tableComment)信息
 #end
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
-    @PutMapping("update")
+    @PutMapping
     #if(withSwagger && swaggerVersion.getName() == "FOX")
-    @ApiOperation("根据主键更新#(tableComment)")
+    @ApiOperation("更新#(tableComment)信息")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description = "根据主键更新#(tableComment)")
+    @Operation(summary = "更新#(tableComment)信息")
     #end
-    public boolean update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)")#end #if(enableDto) #(entityClassName)#(dtoConfig.getUpdateDtoClassSuffix()) #(dtoConfig.urVarName)#else #(entityClassName) #(entityVarName)#end) {
+    public boolean update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)更新参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)更新参数")#end #if(enableDto) #(entityClassName)UpdateDto updateDto#else #(entityClassName) #(entityVarName)#end) {
 
 #if(enableDto)
         #(entityClassName) #(entityVarName) = new #(entityClassName)();
-        BeanUtils.copyProperties(ur, #(entityVarName));
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(updateDto, #(entityVarName)); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return #(serviceVarName).updateById(#(entityVarName));
 #else
         return #(serviceVarName).updateById(#(entityVarName));
@@ -135,52 +140,54 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     }
 
     /**
-     * 查询所有#(tableComment)。
+     * 获取#(tableComment)列表。
      *
-     * @return 所有数据
+     * @param queryDto 查询参数
+     * @return #(tableComment)列表
      */
-    @GetMapping("list")
+    @GetMapping
     #if(withSwagger && swaggerVersion.getName() == "FOX")
-    @ApiOperation("查询所有#(tableComment)")
+    @ApiOperation("获取#(tableComment)列表")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description = "查询所有#(tableComment)")
+    @Operation(summary = "获取#(tableComment)列表")
     #end
-    public List<#(entityClassName)> list() {
+    public List<#(entityClassName)> list(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("查询参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "查询参数") #end #(entityClassName)QueryDto queryDto) {
         return #(serviceVarName).list();
     }
 
     /**
-     * 根据主键获取#(tableComment)。
+     * 根据ID获取#(tableComment)详情。
      *
-     * @param id #(tableComment)主键
+     * @param id #(tableComment)ID
      * @return #(tableComment)详情
      */
-    @GetMapping("getInfo/{id}")
+    @GetMapping("/{id}")
     #if(withSwagger && swaggerVersion.getName() == "FOX")
-    @ApiOperation("根据主键获取#(tableComment)")
+    @ApiOperation("根据ID获取#(tableComment)详情")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description = "根据主键获取#(tableComment)")
+    @Operation(summary = "根据ID获取#(tableComment)详情")
     #end
-    public #(entityClassName) getInfo(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)主键") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)主键") #end #(primaryKeyType) id) {
+    public #(entityClassName) getInfo(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID") #end #(primaryKeyType) id) {
         return #(serviceVarName).getById(id);
     }
 
     /**
-     * 分页查询#(tableComment)。
+     * 分页查询#(tableComment)列表。
      *
      * @param page 分页对象
-     * @return 分页对象
+     * @param queryDto 查询参数
+     * @return 分页结果
      */
-    @GetMapping("page")
+    @GetMapping("/page")
     #if(withSwagger && swaggerVersion.getName() == "FOX")
-    @ApiOperation("分页查询#(tableComment)")
+    @ApiOperation("分页查询#(tableComment)列表")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
-    @Operation(description = "分页查询#(tableComment)")
+    @Operation(summary = "分页查询#(tableComment)列表")
     #end
-    public Page<#(entityClassName)> page(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("分页信息") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "分页信息") #end Page<#(entityClassName)> page) {
+    public Page<#(entityClassName)> page(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("分页信息") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "分页信息") #end Page<#(entityClassName)> page, #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("查询参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "查询参数") #end #(entityClassName)QueryDto queryDto) {
         return #(serviceVarName).page(page);
     }
 

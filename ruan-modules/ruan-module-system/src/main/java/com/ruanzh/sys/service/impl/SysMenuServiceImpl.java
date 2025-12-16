@@ -32,7 +32,7 @@ public class SysMenuServiceImpl extends ServiceImpl<MenuMapper, SysMenu> impleme
 
     @Override
     public List<SysMenu> getUserMenuTree(Long userId) {
-        List<SysMenu> userMenus = sysMenuMapper.selectMenusByUserId(userId);
+        List<SysMenu> userMenus = sysMenuMapper.selectMenusByAccountId(userId);
         return buildMenuTree(userMenus);
     }
 
@@ -49,7 +49,7 @@ public class SysMenuServiceImpl extends ServiceImpl<MenuMapper, SysMenu> impleme
 
     @Override
     public List<String> getUserPermissions(Long userId) {
-        return sysMenuMapper.selectPermissionsByUserId(userId);
+        return sysMenuMapper.selectPermissionsByAccountId(userId);
     }
 
     @Override
@@ -129,7 +129,8 @@ public class SysMenuServiceImpl extends ServiceImpl<MenuMapper, SysMenu> impleme
             for (SysMenu menu : children) {
                 // 递归构建子菜单
                 List<SysMenu> subChildren = buildMenuTreeRecursive(menuMap, menu.getId());
-                menu.setChildren(subChildren);
+                // TODO: 使用VO类处理树形结构，暂时注释
+                // menu.setChildren(subChildren);
                 result.add(menu);
             }
         }

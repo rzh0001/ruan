@@ -4,7 +4,6 @@ import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
-import java.io.Serializable;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -15,7 +14,7 @@ import lombok.NoArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 /**
- * 用户角色关联表 实体
+ * 账户角色关联表 实体
  *
  * @author ruanzh
  * @since 1.0
@@ -26,7 +25,7 @@ import lombok.EqualsAndHashCode;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-@Schema(description = "用户角色关联表")
+@Schema(description = "账户角色关联表")
 @Table("sys_account_role")
 public class SysAccountRole extends BaseEntity {
 
@@ -38,9 +37,9 @@ public class SysAccountRole extends BaseEntity {
     private Long id;
 
     /**
-     * 用户ID
+     * 账户ID
      */
-    @Schema(description = "用户ID")
+    @Schema(description = "账户ID")
     private Long accountId;
 
     /**

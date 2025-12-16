@@ -4,7 +4,6 @@ import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
-import java.io.Serializable;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -68,10 +67,10 @@ public class SysDept extends BaseEntity {
     private String deptPath;
 
     /**
-     * 部门主管用户ID
+     * 部门主管账户ID
      */
-    @Schema(description = "部门主管用户ID")
-    private Long leaderUserId;
+    @Schema(description = "部门主管账户ID")
+    private Long leaderAccountId;
 
     /**
      * 联系电话
@@ -96,11 +95,5 @@ public class SysDept extends BaseEntity {
      */
     @Schema(description = "显示顺序")
     private Integer sortOrder;
-
-    /**
-     * 子部门列表（用于构建树形结构，不映射到数据库）
-     */
-    @Schema(description = "子部门列表")
-    private java.util.List<SysDept> children;
 
 }

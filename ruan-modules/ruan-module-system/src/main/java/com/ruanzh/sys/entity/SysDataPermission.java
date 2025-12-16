@@ -4,7 +4,6 @@ import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
-import java.io.Serializable;
 import java.time.LocalDateTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -39,10 +38,10 @@ public class SysDataPermission extends BaseEntity {
     private Long id;
 
     /**
-     * 用户ID
+     * 账户ID
      */
-    @Schema(description = "用户ID")
-    private Long userId;
+    @Schema(description = "账户ID")
+    private Long accountId;
 
     /**
      * 数据类型（如：order, task等）
@@ -73,6 +72,12 @@ public class SysDataPermission extends BaseEntity {
      */
     @Schema(description = "分配时间")
     private LocalDateTime assignedTime;
+
+    /**
+     * 过期时间
+     */
+    @Schema(description = "过期时间")
+    private LocalDateTime expireTime;
 
     /**
      * 状态：1有效，0无效

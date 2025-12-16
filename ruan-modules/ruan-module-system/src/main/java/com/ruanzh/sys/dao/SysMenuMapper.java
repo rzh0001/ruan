@@ -43,32 +43,32 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
     List<SysMenu> selectByMenuType(@Param("menuType") Integer menuType);
 
     /**
-     * 根据用户ID查询用户有权限的菜单树
+     * 根据账户ID查询账户有权限的菜单树
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 菜单列表
      */
     @Select("SELECT DISTINCT m.* FROM sys_menu m " +
             "INNER JOIN sys_role_menu rm ON m.id = rm.menu_id " +
             "INNER JOIN sys_role r ON rm.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND m.status = 1 " +
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND m.status = 1 " +
             "ORDER BY m.parent_id ASC, m.sort_order ASC")
-    List<SysMenu> selectUserMenuTree(@Param("userId") Long userId);
+    List<SysMenu> selectAccountMenuTree(@Param("accountId") Long accountId);
 
     /**
-     * 根据用户ID查询用户的权限标识列表
+     * 根据账户ID查询账户的权限标识列表
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 权限标识列表
      */
     @Select("SELECT DISTINCT m.permission_code FROM sys_menu m " +
             "INNER JOIN sys_role_menu rm ON m.id = rm.menu_id " +
             "INNER JOIN sys_role r ON rm.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND m.status = 1 " +
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND m.status = 1 " +
             "AND m.permission_code IS NOT NULL AND m.permission_code != ''")
-    List<String> selectUserPermissionCodes(@Param("userId") Long userId);
+    List<String> selectAccountPermissionCodes(@Param("accountId") Long accountId);
 
     /**
      * 根据角色ID查询角色关联的菜单ID列表
@@ -126,18 +126,18 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
     SysMenu selectByPath(@Param("path") String path);
 
     /**
-     * 根据用户ID查询菜单列表
+     * 根据账户ID查询菜单列表
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 菜单列表
      */
     @Select("SELECT DISTINCT m.* FROM sys_menu m " +
             "INNER JOIN sys_role_menu rm ON m.id = rm.menu_id " +
             "INNER JOIN sys_role r ON rm.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND m.status = 1 " +
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND m.status = 1 " +
             "ORDER BY m.parent_id ASC, m.sort_order ASC")
-    List<SysMenu> selectMenusByUserId(@Param("userId") Long userId);
+    List<SysMenu> selectMenusByAccountId(@Param("accountId") Long accountId);
 
     /**
      * 查询所有菜单按排序字段排序
@@ -148,17 +148,17 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
     List<SysMenu> selectAllMenusOrderBySort();
 
     /**
-     * 根据用户ID查询权限列表
+     * 根据账户ID查询权限列表
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 权限列表
      */
     @Select("SELECT DISTINCT m.permission_code FROM sys_menu m " +
             "INNER JOIN sys_role_menu rm ON m.id = rm.menu_id " +
             "INNER JOIN sys_role r ON rm.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND m.status = 1 " +
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND m.status = 1 " +
             "AND m.permission_code IS NOT NULL AND m.permission_code != ''")
-    List<String> selectPermissionsByUserId(@Param("userId") Long userId);
+    List<String> selectPermissionsByAccountId(@Param("accountId") Long accountId);
 
 }

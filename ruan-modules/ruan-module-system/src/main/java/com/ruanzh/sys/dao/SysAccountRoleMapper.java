@@ -19,22 +19,22 @@ import java.util.List;
 public interface SysAccountRoleMapper extends BaseMapper<SysAccountRole> {
 
     /**
-     * 根据用户ID删除用户角色关联
+     * 根据账户ID删除账户角色关联
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 删除数量
      */
-    @Delete("DELETE FROM sys_account_role WHERE user_id = #{userId}")
-    int deleteByUserId(@Param("userId") Long userId);
+    @Delete("DELETE FROM sys_account_role WHERE account_id = #{accountId}")
+    int deleteByAccountId(@Param("accountId") Long accountId);
 
     /**
-     * 根据用户ID查询角色ID列表
+     * 根据账户ID查询角色ID列表
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 角色ID列表
      */
-    @Select("SELECT role_id FROM sys_account_role WHERE user_id = #{userId}")
-    List<Long> selectRoleIdsByUserId(@Param("userId") Long userId);
+    @Select("SELECT role_id FROM sys_account_role WHERE account_id = #{accountId}")
+    List<Long> selectRoleIdsByAccountId(@Param("accountId") Long accountId);
 
     /**
      * 根据角色ID统计用户数量
@@ -51,6 +51,6 @@ public interface SysAccountRoleMapper extends BaseMapper<SysAccountRole> {
      * @param roleId 角色ID
      * @return 用户ID列表
      */
-    @Select("SELECT user_id FROM sys_account_role WHERE role_id = #{roleId}")
-    List<Long> selectUserIdsByRoleId(@Param("roleId") Long roleId);
+    @Select("SELECT account_id FROM sys_account_role WHERE role_id = #{roleId}")
+    List<Long> selectAccountIdsByRoleId(@Param("roleId") Long roleId);
 }

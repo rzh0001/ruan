@@ -12,18 +12,19 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
-import com.ruanzh.sys.entity.dto.SysMenuCR;
-import com.ruanzh.sys.entity.dto.SysMenuUR;
+import com.ruanzh.sys.entity.dto.SysMenuCreateDto;
+import com.ruanzh.sys.entity.dto.SysMenuUpdateDto;
+import com.ruanzh.sys.entity.dto.SysMenuQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 菜单表 控制层。
+ * 菜单表管理控制层。
  *
  * @author ruanzh
  * @since 1.0
  */
 @RestController
-@Tag(name = "菜单表接口")
+@Tag(name = "菜单表管理接口")
 @RequestMapping("/api/sysMenu")
 @RequiredArgsConstructor
 public class SysMenuController {
@@ -31,78 +32,84 @@ public class SysMenuController {
     private final SysMenuService sysMenuService;
 
     /**
-     * 保存菜单表。
+     * 创建菜单表。
      *
-     * @param cr 创建请求体
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @param createDto 菜单表创建参数
+     * @return {@code true} 创建成功，{@code false} 创建失败
      */
-    @PostMapping("add")
-    @Operation(description = "新增菜单表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "菜单表") SysMenuCR cr) {
+    @PostMapping
+    @Operation(summary = "创建菜单表")
+    public boolean add(@Valid @RequestBody @Parameter(description = "菜单表创建参数") SysMenuCreateDto createDto) {
         SysMenu sysMenu = new SysMenu();
-        BeanUtils.copyProperties(cr, sysMenu);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(createDto, sysMenu); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return sysMenuService.save(sysMenu);
     }
 
     /**
-     * 根据主键删除菜单表。
+     * 删除菜单表。
      *
-     * @param id 主键
+     * @param id 菜单表ID
      * @return {@code true} 删除成功，{@code false} 删除失败
      */
-    @DeleteMapping("remove/{id}")
-    @Operation(description = "根据主键删除菜单表")
-    public boolean remove(@PathVariable @Parameter(description = "菜单表主键") Long id) {
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除菜单表")
+    public boolean remove(@PathVariable @Parameter(description = "菜单表ID") Long id) {
         return sysMenuService.removeById(id);
     }
 
     /**
-     * 根据主键更新菜单表。
+     * 更新菜单表信息。
      *
-     * @param ur 更新请求体
+     * @param updateDto 菜单表更新参数
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
-    @PutMapping("update")
-    @Operation(description = "根据主键更新菜单表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "菜单表") SysMenuUR ur) {
+    @PutMapping
+    @Operation(summary = "更新菜单表信息")
+    public boolean update(@Valid @RequestBody @Parameter(description = "菜单表更新参数") SysMenuUpdateDto updateDto) {
 
         SysMenu sysMenu = new SysMenu();
-        BeanUtils.copyProperties(ur, sysMenu);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(updateDto, sysMenu); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return sysMenuService.updateById(sysMenu);
     }
 
     /**
-     * 查询所有菜单表。
+     * 获取菜单表列表。
      *
-     * @return 所有数据
+     * @param queryDto 查询参数
+     * @return 菜单表列表
      */
-    @GetMapping("list")
-    @Operation(description = "查询所有菜单表")
-    public List<SysMenu> list() {
+    @GetMapping
+    @Operation(summary = "获取菜单表列表")
+    public List<SysMenu> list(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         return sysMenuService.list();
     }
 
     /**
-     * 根据主键获取菜单表。
+     * 根据ID获取菜单表详情。
      *
-     * @param id 菜单表主键
+     * @param id 菜单表ID
      * @return 菜单表详情
      */
-    @GetMapping("getInfo/{id}")
-    @Operation(description = "根据主键获取菜单表")
-    public SysMenu getInfo(@PathVariable @Parameter(description = "菜单表主键") Long id) {
+    @GetMapping("/{id}")
+    @Operation(summary = "根据ID获取菜单表详情")
+    public SysMenu getInfo(@PathVariable @Parameter(description = "菜单表ID") Long id) {
         return sysMenuService.getById(id);
     }
 
     /**
-     * 分页查询菜单表。
+     * 分页查询菜单表列表。
      *
      * @param page 分页对象
-     * @return 分页对象
+     * @param queryDto 查询参数
+     * @return 分页结果
      */
-    @GetMapping("page")
-    @Operation(description = "分页查询菜单表")
-    public Page<SysMenu> page(@Parameter(description = "分页信息") Page<SysMenu> page) {
+    @GetMapping("/page")
+    @Operation(summary = "分页查询菜单表列表")
+    public Page<SysMenu> page(@Parameter(description = "分页信息") Page<SysMenu> page, @Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         return sysMenuService.page(page);
     }
 

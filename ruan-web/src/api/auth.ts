@@ -1,29 +1,52 @@
-import request from '@/utils/http'
+/**
+ * 认证相关API接口
+ */
+import type { LoginByPasswordReq, LoginByEmailReq, RegisterReq, LoginRes } from './types/auth'
+import type { ApiResponse } from './types/common'
+import { request } from '@/utils/request'
 
 /**
- * 登录
- * @param params 登录参数
- * @returns 登录响应
+ * 用户注册
+ * @param data 注册信息
  */
-export function fetchLogin(params: Api.Auth.LoginParams) {
-  return request.post<Api.Auth.LoginResponse>({
-    url: '/api/auth/login',
-    params
-    // showSuccessMessage: true // 显示成功消息
-    // showErrorMessage: false // 不显示错误消息
-  })
+export const register = (data: RegisterReq): Promise<ApiResponse<boolean>> => {
+  return request.post('/api/auth/register', data)
 }
 
 /**
- * 获取用户信息
- * @returns 用户信息
+ * 账户激活
+ * @param token 激活令牌
  */
-export function fetchGetUserInfo() {
-  return request.get<Api.Auth.UserInfo>({
-    url: '/api/user/info'
-    // 自定义请求头
-    // headers: {
-    //   'X-Custom-Header': 'your-custom-value'
-    // }
-  })
+export const activate = (token: string): Promise<ApiResponse<string>> => {
+  return request.get(`/api/auth/activate/${token}`)
+}
+
+/**
+ * 用户名密码登录
+ * @param data 登录信息
+ */
+export const login = (data: LoginByPasswordReq): Promise<ApiResponse<LoginRes>> => {
+  return request.post('/api/auth/login', data)
+}
+
+/**
+ * 邮箱验证码登录
+ * @param data 登录信息
+ */
+export const loginByEmail = (data: LoginByEmailReq): Promise<ApiResponse<LoginRes>> => {
+  return request.post('/api/auth/loginByEmail', data)
+}
+
+/**
+ * 退出登录
+ */
+export const logout = (): Promise<ApiResponse<void>> => {
+  return request.post('/api/auth/logout')
+}
+
+/**
+ * 获取当前用户信息
+ */
+export const getCurrentUser = (): Promise<ApiResponse<LoginRes['userInfo']>> => {
+  return request.get('/api/auth/userinfo')
 }

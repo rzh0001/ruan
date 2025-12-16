@@ -35,7 +35,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 
     @Override
     public List<SysRole> getRolesByUserId(Long userId) {
-        return sysRoleMapper.selectRolesByUserId(userId);
+        return sysRoleMapper.selectRolesByAccountId(userId);
     }
 
     @Override
@@ -173,16 +173,16 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 
     @Override
     public void clearRoleCache(Long roleId) {
-        // 获取使用该角色的所有用户
-        List<Long> userIds = sysAccountRoleMapper.selectUserIdsByRoleId(roleId);
+        // 获取使用该角色的所有账户
+        List<Long> accountIds = sysAccountRoleMapper.selectAccountIdsByRoleId(roleId);
         
-        // TODO: 清除用户权限缓存
+        // TODO: 清除账户权限缓存
         // 这里可以集成Redis缓存清除逻辑
-        // 例如：redisTemplate.delete("user:permissions:" + userId);
+        // 例如：redisTemplate.delete("account:permissions:" + accountId);
         
-        for (Long userId : userIds) {
-            // 清除用户权限缓存的逻辑
-            clearUserPermissionCache(userId);
+        for (Long accountId : accountIds) {
+            // 清除账户权限缓存的逻辑
+            clearAccountPermissionCache(accountId);
         }
     }
 
@@ -191,8 +191,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      *
      * @param userId 用户ID
      */
-    private void clearUserPermissionCache(Long userId) {
-        // TODO: 实现用户权限缓存清除逻辑
+    private void clearAccountPermissionCache(Long accountId) {
+        // TODO: 实现账户权限缓存清除逻辑
         // 可以通过Redis或其他缓存机制实现
     }
 }

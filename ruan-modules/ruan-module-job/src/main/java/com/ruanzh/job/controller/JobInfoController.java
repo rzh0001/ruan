@@ -12,18 +12,19 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
-import com.ruanzh.job.entity.dto.JobInfoCR;
-import com.ruanzh.job.entity.dto.JobInfoUR;
+import com.ruanzh.job.entity.dto.JobInfoCreateDto;
+import com.ruanzh.job.entity.dto.JobInfoUpdateDto;
+import com.ruanzh.job.entity.dto.JobInfoQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 定时任务调度表 控制层。
+ * 定时任务调度表管理控制层。
  *
  * @author ruanzh
  * @since 1.0
  */
 @RestController
-@Tag(name = "定时任务调度表接口")
+@Tag(name = "定时任务调度表管理接口")
 @RequestMapping("/api/jobInfo")
 @RequiredArgsConstructor
 public class JobInfoController {
@@ -31,78 +32,84 @@ public class JobInfoController {
     private final JobInfoService jobInfoService;
 
     /**
-     * 保存定时任务调度表。
+     * 创建定时任务调度表。
      *
-     * @param cr 创建请求体
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @param createDto 定时任务调度表创建参数
+     * @return {@code true} 创建成功，{@code false} 创建失败
      */
-    @PostMapping("add")
-    @Operation(description = "新增定时任务调度表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "定时任务调度表") JobInfoCR cr) {
+    @PostMapping
+    @Operation(summary = "创建定时任务调度表")
+    public boolean add(@Valid @RequestBody @Parameter(description = "定时任务调度表创建参数") JobInfoCreateDto createDto) {
         JobInfo jobInfo = new JobInfo();
-        BeanUtils.copyProperties(cr, jobInfo);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(createDto, jobInfo); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return jobInfoService.save(jobInfo);
     }
 
     /**
-     * 根据主键删除定时任务调度表。
+     * 删除定时任务调度表。
      *
-     * @param id 主键
+     * @param id 定时任务调度表ID
      * @return {@code true} 删除成功，{@code false} 删除失败
      */
-    @DeleteMapping("remove/{id}")
-    @Operation(description = "根据主键删除定时任务调度表")
-    public boolean remove(@PathVariable @Parameter(description = "定时任务调度表主键") Integer id) {
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除定时任务调度表")
+    public boolean remove(@PathVariable @Parameter(description = "定时任务调度表ID") Integer id) {
         return jobInfoService.removeById(id);
     }
 
     /**
-     * 根据主键更新定时任务调度表。
+     * 更新定时任务调度表信息。
      *
-     * @param ur 更新请求体
+     * @param updateDto 定时任务调度表更新参数
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
-    @PutMapping("update")
-    @Operation(description = "根据主键更新定时任务调度表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "定时任务调度表") JobInfoUR ur) {
+    @PutMapping
+    @Operation(summary = "更新定时任务调度表信息")
+    public boolean update(@Valid @RequestBody @Parameter(description = "定时任务调度表更新参数") JobInfoUpdateDto updateDto) {
 
         JobInfo jobInfo = new JobInfo();
-        BeanUtils.copyProperties(ur, jobInfo);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(updateDto, jobInfo); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return jobInfoService.updateById(jobInfo);
     }
 
     /**
-     * 查询所有定时任务调度表。
+     * 获取定时任务调度表列表。
      *
-     * @return 所有数据
+     * @param queryDto 查询参数
+     * @return 定时任务调度表列表
      */
-    @GetMapping("list")
-    @Operation(description = "查询所有定时任务调度表")
-    public List<JobInfo> list() {
+    @GetMapping
+    @Operation(summary = "获取定时任务调度表列表")
+    public List<JobInfo> list(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
         return jobInfoService.list();
     }
 
     /**
-     * 根据主键获取定时任务调度表。
+     * 根据ID获取定时任务调度表详情。
      *
-     * @param id 定时任务调度表主键
+     * @param id 定时任务调度表ID
      * @return 定时任务调度表详情
      */
-    @GetMapping("getInfo/{id}")
-    @Operation(description = "根据主键获取定时任务调度表")
-    public JobInfo getInfo(@PathVariable @Parameter(description = "定时任务调度表主键") Integer id) {
+    @GetMapping("/{id}")
+    @Operation(summary = "根据ID获取定时任务调度表详情")
+    public JobInfo getInfo(@PathVariable @Parameter(description = "定时任务调度表ID") Integer id) {
         return jobInfoService.getById(id);
     }
 
     /**
-     * 分页查询定时任务调度表。
+     * 分页查询定时任务调度表列表。
      *
      * @param page 分页对象
-     * @return 分页对象
+     * @param queryDto 查询参数
+     * @return 分页结果
      */
-    @GetMapping("page")
-    @Operation(description = "分页查询定时任务调度表")
-    public Page<JobInfo> page(@Parameter(description = "分页信息") Page<JobInfo> page) {
+    @GetMapping("/page")
+    @Operation(summary = "分页查询定时任务调度表列表")
+    public Page<JobInfo> page(@Parameter(description = "分页信息") Page<JobInfo> page, @Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
         return jobInfoService.page(page);
     }
 

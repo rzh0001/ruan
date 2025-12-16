@@ -21,21 +21,21 @@ public interface SysAccountMapper extends BaseMapper<SysAccount> {
     /**
      * 更新部门负责人标识
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param isLeader 是否为负责人
      * @return 更新行数
      */
-    @Update("UPDATE sys_account SET is_dept_leader = #{isLeader} WHERE id = #{userId}")
-    int updateDeptLeaderFlag(@Param("userId") Long userId, @Param("isLeader") boolean isLeader);
+    @Update("UPDATE sys_account SET is_dept_leader = #{isLeader} WHERE id = #{accountId}")
+    int updateDeptLeaderFlag(@Param("accountId") Long accountId, @Param("isLeader") boolean isLeader);
 
     /**
-     * 查询用户管辖的部门ID列表
+     * 查询账户管辖的部门ID列表
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 部门ID列表
      */
-    @Select("SELECT d.id FROM sys_dept d WHERE d.leader_user_id = #{userId} AND d.status = 1")
-    List<Long> selectManagedDeptIds(@Param("userId") Long userId);
+    @Select("SELECT d.id FROM sys_dept d WHERE d.leader_account_id = #{accountId} AND d.status = 1")
+    List<Long> selectManagedDeptIds(@Param("accountId") Long accountId);
 
     /**
      * 统计部门用户数量

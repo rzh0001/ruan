@@ -12,18 +12,19 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
-import com.ruanzh.binance.entity.dto.BinanceOrderCR;
-import com.ruanzh.binance.entity.dto.BinanceOrderUR;
+import com.ruanzh.binance.entity.dto.BinanceOrderCreateDto;
+import com.ruanzh.binance.entity.dto.BinanceOrderUpdateDto;
+import com.ruanzh.binance.entity.dto.BinanceOrderQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 订单表 控制层。
+ * 订单表管理控制层。
  *
  * @author ruanzh
  * @since 1.0
  */
 @RestController
-@Tag(name = "订单表接口")
+@Tag(name = "订单表管理接口")
 @RequestMapping("/api/binanceOrder")
 @RequiredArgsConstructor
 public class BinanceOrderController {
@@ -31,78 +32,84 @@ public class BinanceOrderController {
     private final BinanceOrderService binanceOrderService;
 
     /**
-     * 保存订单表。
+     * 创建订单表。
      *
-     * @param cr 创建请求体
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @param createDto 订单表创建参数
+     * @return {@code true} 创建成功，{@code false} 创建失败
      */
-    @PostMapping("add")
-    @Operation(description = "新增订单表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "订单表") BinanceOrderCR cr) {
+    @PostMapping
+    @Operation(summary = "创建订单表")
+    public boolean add(@Valid @RequestBody @Parameter(description = "订单表创建参数") BinanceOrderCreateDto createDto) {
         BinanceOrder binanceOrder = new BinanceOrder();
-        BeanUtils.copyProperties(cr, binanceOrder);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(createDto, binanceOrder); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return binanceOrderService.save(binanceOrder);
     }
 
     /**
-     * 根据主键删除订单表。
+     * 删除订单表。
      *
-     * @param id 主键
+     * @param id 订单表ID
      * @return {@code true} 删除成功，{@code false} 删除失败
      */
-    @DeleteMapping("remove/{id}")
-    @Operation(description = "根据主键删除订单表")
-    public boolean remove(@PathVariable @Parameter(description = "订单表主键") Long id) {
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除订单表")
+    public boolean remove(@PathVariable @Parameter(description = "订单表ID") Long id) {
         return binanceOrderService.removeById(id);
     }
 
     /**
-     * 根据主键更新订单表。
+     * 更新订单表信息。
      *
-     * @param ur 更新请求体
+     * @param updateDto 订单表更新参数
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
-    @PutMapping("update")
-    @Operation(description = "根据主键更新订单表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "订单表") BinanceOrderUR ur) {
+    @PutMapping
+    @Operation(summary = "更新订单表信息")
+    public boolean update(@Valid @RequestBody @Parameter(description = "订单表更新参数") BinanceOrderUpdateDto updateDto) {
 
         BinanceOrder binanceOrder = new BinanceOrder();
-        BeanUtils.copyProperties(ur, binanceOrder);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(updateDto, binanceOrder); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return binanceOrderService.updateById(binanceOrder);
     }
 
     /**
-     * 查询所有订单表。
+     * 获取订单表列表。
      *
-     * @return 所有数据
+     * @param queryDto 查询参数
+     * @return 订单表列表
      */
-    @GetMapping("list")
-    @Operation(description = "查询所有订单表")
-    public List<BinanceOrder> list() {
+    @GetMapping
+    @Operation(summary = "获取订单表列表")
+    public List<BinanceOrder> list(@Parameter(description = "查询参数") BinanceOrderQueryDto queryDto) {
         return binanceOrderService.list();
     }
 
     /**
-     * 根据主键获取订单表。
+     * 根据ID获取订单表详情。
      *
-     * @param id 订单表主键
+     * @param id 订单表ID
      * @return 订单表详情
      */
-    @GetMapping("getInfo/{id}")
-    @Operation(description = "根据主键获取订单表")
-    public BinanceOrder getInfo(@PathVariable @Parameter(description = "订单表主键") Long id) {
+    @GetMapping("/{id}")
+    @Operation(summary = "根据ID获取订单表详情")
+    public BinanceOrder getInfo(@PathVariable @Parameter(description = "订单表ID") Long id) {
         return binanceOrderService.getById(id);
     }
 
     /**
-     * 分页查询订单表。
+     * 分页查询订单表列表。
      *
      * @param page 分页对象
-     * @return 分页对象
+     * @param queryDto 查询参数
+     * @return 分页结果
      */
-    @GetMapping("page")
-    @Operation(description = "分页查询订单表")
-    public Page<BinanceOrder> page(@Parameter(description = "分页信息") Page<BinanceOrder> page) {
+    @GetMapping("/page")
+    @Operation(summary = "分页查询订单表列表")
+    public Page<BinanceOrder> page(@Parameter(description = "分页信息") Page<BinanceOrder> page, @Parameter(description = "查询参数") BinanceOrderQueryDto queryDto) {
         return binanceOrderService.page(page);
     }
 

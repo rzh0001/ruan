@@ -29,10 +29,10 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
 
     @Override
     @Transactional
-    public void assignDataPermission(Long userId, String dataType, Long dataId, Integer permissionType) {
+    public void assignDataPermission(Long accountId, String dataType, Long dataId, Integer permissionType) {
         // 检查是否已存在相同的权限分配
         QueryWrapper existQuery = QueryWrapper.create()
-                .where(SysDataPermission::getUserId).eq(userId)
+                .where(SysDataPermission::getAccountId).eq(accountId)
                 .and(SysDataPermission::getDataType).eq(dataType)
                 .and(SysDataPermission::getDataId).eq(dataId)
                 .and(SysDataPermission::getStatus).eq(1);
@@ -46,7 +46,7 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
         } else {
             // 创建新权限
             SysDataPermission dataPermission = new SysDataPermission();
-            dataPermission.setUserId(userId);
+            dataPermission.setAccountId(accountId);
             dataPermission.setDataType(dataType);
             dataPermission.setDataId(dataId);
             dataPermission.setPermissionType(permissionType);
@@ -57,15 +57,15 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
             save(dataPermission);
         }
 
-        log.info("分配数据权限: userId={}, dataType={}, dataId={}, permissionType={}", 
-                userId, dataType, dataId, permissionType);
+        log.info("分配数据权限: accountId={}, dataType={}, dataId={}, permissionType={}", 
+                accountId, dataType, dataId, permissionType);
     }
 
     @Override
     @Transactional
-    public void revokeDataPermission(Long userId, String dataType, Long dataId) {
+    public void revokeDataPermission(Long accountId, String dataType, Long dataId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SysDataPermission::getUserId).eq(userId)
+                .where(SysDataPermission::getAccountId).eq(accountId)
                 .and(SysDataPermission::getDataType).eq(dataType)
                 .and(SysDataPermission::getDataId).eq(dataId)
                 .and(SysDataPermission::getStatus).eq(1);
@@ -76,14 +76,14 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
             dataPermission.setUpdated(LocalDateTime.now());
             updateById(dataPermission);
 
-            log.info("回收数据权限: userId={}, dataType={}, dataId={}", userId, dataType, dataId);
+            log.info("回收数据权限: accountId={}, dataType={}, dataId={}", accountId, dataType, dataId);
         }
     }
 
     @Override
-    public List<SysDataPermission> getUserDataPermissions(Long userId, String dataType) {
+    public List<SysDataPermission> getAccountDataPermissions(Long accountId, String dataType) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SysDataPermission::getUserId).eq(userId)
+                .where(SysDataPermission::getAccountId).eq(accountId)
                 .and(SysDataPermission::getDataType).eq(dataType)
                 .and(SysDataPermission::getStatus).eq(1)
                 .orderBy(SysDataPermission::getCreated).desc();
@@ -93,15 +93,15 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
 
     @Override
     @Transactional
-    public void batchAssignPermission(List<Long> userIds, String dataType, Long dataId, Integer permissionType) {
-        if (userIds == null || userIds.isEmpty()) {
+    public void batchAssignPermission(List<Long> accountIds, String dataType, Long dataId, Integer permissionType) {
+        if (accountIds == null || accountIds.isEmpty()) {
             return;
         }
 
-        List<SysDataPermission> dataPermissions = userIds.stream()
-                .map(userId -> {
+        List<SysDataPermission> dataPermissions = accountIds.stream()
+                .map(accountId -> {
                     SysDataPermission dataPermission = new SysDataPermission();
-                    dataPermission.setUserId(userId);
+                    dataPermission.setAccountId(accountId);
                     dataPermission.setDataType(dataType);
                     dataPermission.setDataId(dataId);
                     dataPermission.setPermissionType(permissionType);
@@ -114,14 +114,14 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
 
         saveBatch(dataPermissions);
 
-        log.info("批量分配数据权限: userIds={}, dataType={}, dataId={}, permissionType={}", 
-                userIds, dataType, dataId, permissionType);
+        log.info("批量分配数据权限: accountIds={}, dataType={}, dataId={}, permissionType={}", 
+                accountIds, dataType, dataId, permissionType);
     }
 
     @Override
-    public boolean hasDataPermission(Long userId, String dataType, Long dataId) {
+    public boolean hasDataPermission(Long accountId, String dataType, Long dataId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SysDataPermission::getUserId).eq(userId)
+                .where(SysDataPermission::getAccountId).eq(accountId)
                 .and(SysDataPermission::getDataType).eq(dataType)
                 .and(SysDataPermission::getDataId).eq(dataId)
                 .and(SysDataPermission::getStatus).eq(1);
@@ -130,8 +130,8 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
     }
 
     @Override
-    public List<Long> getAccessibleDataIds(Long userId, String dataType) {
-        return sysDataPermissionMapper.selectAccessibleDataIds(userId, dataType);
+    public List<Long> getAccessibleDataIds(Long accountId, String dataType) {
+        return sysDataPermissionMapper.selectAccessibleDataIds(accountId, dataType);
     }
 
     @Override
@@ -146,9 +146,9 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
 
     @Override
     @Transactional
-    public void clearUserDataPermissions(Long userId) {
+    public void clearAccountDataPermissions(Long accountId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SysDataPermission::getUserId).eq(userId)
+                .where(SysDataPermission::getAccountId).eq(accountId)
                 .and(SysDataPermission::getStatus).eq(1);
 
         List<SysDataPermission> userPermissions = list(queryWrapper);
@@ -161,7 +161,7 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
             
             updateBatch(userPermissions);
             
-            log.info("清理用户数据权限: userId={}, 共{}条", userId, userPermissions.size());
+            log.info("清理账户数据权限: accountId={}, 共{}条", accountId, userPermissions.size());
         }
     }
 }

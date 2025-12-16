@@ -6,7 +6,9 @@
 package #(entityPackageName);
 
 #for(importClass : table.buildImports(isBase))
+#if(!importClass.contains("java.io.Serializable"))
 import #(importClass);
+#end
 #end
 #if(withActiveRecord)
 import com.mybatisflex.core.activerecord.Model;

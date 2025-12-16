@@ -3,11 +3,13 @@ package com.ruanzh.sys.service.impl;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.ruanzh.sys.entity.SysDept;
+import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
 import com.ruanzh.sys.dao.SysDeptMapper;
 import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,7 +34,9 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     @Override
     public List<SysDept> getDeptTree() {
         List<SysDept> allDepts = sysDeptMapper.selectAllOrderByLevel();
-        return buildDeptTree(allDepts, null);
+        List<SysDeptTreeVO> treeList = buildDeptTree(allDepts, null);
+        // 转换为SysDept列表返回
+        return new ArrayList<>(treeList);
     }
 
     @Override
@@ -73,7 +77,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         }
 
         // 更新部门主管
-        dept.setLeaderUserId(leaderUserId);
+        dept.setLeaderAccountId(leaderUserId);
         updateById(dept);
 
         // 更新用户的部门主管标记
@@ -165,8 +169,8 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      * @param parentId 父部门ID
      * @return 部门树列表
      */
-    private List<SysDept> buildDeptTree(List<SysDept> allDepts, Long parentId) {
-        List<SysDept> result = new ArrayList<>();
+    private List<SysDeptTreeVO> buildDeptTree(List<SysDept> allDepts, Long parentId) {
+        List<SysDeptTreeVO> result = new ArrayList<>();
         
         // 按父部门ID分组
         Map<Long, List<SysDept>> deptMap = allDepts.stream()
@@ -177,10 +181,15 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         List<SysDept> children = deptMap.get(parentId == null ? 0L : parentId);
         if (children != null) {
             for (SysDept dept : children) {
+                // 创建树形VO对象
+                SysDeptTreeVO treeVO = new SysDeptTreeVO();
+                BeanUtils.copyProperties(dept, treeVO);
+                
                 // 递归构建子部门树
-                List<SysDept> subChildren = buildDeptTree(allDepts, dept.getId());
-                dept.setChildren(subChildren);
-                result.add(dept);
+                List<SysDeptTreeVO> subChildren = buildDeptTree(allDepts, dept.getId());
+                treeVO.setChildren(subChildren);
+                
+                result.add(treeVO);
             }
         }
 

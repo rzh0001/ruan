@@ -19,7 +19,7 @@ public class SaTokenUtils {
         return StpUtil.getSession().getModel(Constants.LOGIN_USER_KEY, LoginAccount.class);
     }
 
-    public static Long getLoginUserId() {
+    public static Long getLoginAccountId() {
         return StpUtil.getLoginIdAsLong();
     }
 

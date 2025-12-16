@@ -13,6 +13,7 @@ import com.ruanzh.sys.service.SysMenuService;
 import com.ruanzh.sys.service.SysPermissionService;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.sys.service.SysPositionService;
+import com.ruanzh.sys.service.SysAccountBusinessService;
 import com.ruanzh.enums.DataScopeEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     private final SysPermissionService sysPermissionService;
     private final SysDeptService sysDeptService;
     private final SysPositionService sysPositionService;
+    private final SysAccountBusinessService sysAccountBusinessService;
 
     @Override
     public LoginAccount buildLoginAccount(SysAccount sysAccount) {
@@ -69,7 +71,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         }
 
         // 设置是否部门主管
-        loginAccount.setIsDeptLeader(sysAccount.isDeptLeader());
+        loginAccount.setIsDeptLeader(sysAccountBusinessService.isDeptLeader(sysAccount));
 
         // 加载角色信息
         List<String> roles = loadUserRoles(sysAccount.getId());

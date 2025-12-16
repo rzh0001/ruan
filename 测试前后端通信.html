@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>前后端通信测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 3px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 3px;
+            white-space: pre-wrap;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <h1>前后端通信测试页面</h1>
+    
+    <div class="test-section">
+        <h3>服务状态检查</h3>
+        <p>前端地址: <a href="http://localhost:3007" target="_blank">http://localhost:3007</a></p>
+        <p>后端地址: <a href="http://localhost:8080" target="_blank">http://localhost:8080</a></p>
+        <button onclick="testBackendHealth()">测试后端健康状态</button>
+        <div id="health-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>认证接口测试</h3>
+        <button onclick="testLogin()">测试登录接口</button>
+        <button onclick="testUserInfo()">测试用户信息接口</button>
+        <div id="auth-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>跨域测试</h3>
+        <button onclick="testCors()">测试跨域请求</button>
+        <div id="cors-result" class="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+
+        function displayResult(elementId, message, isSuccess = true) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `result ${isSuccess ? 'success' : 'error'}`;
+        }
+
+        async function testBackendHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/auth/health`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    displayResult('health-result', `✅ 后端健康检查成功\n响应: ${JSON.stringify(data, null, 2)}`, true);
+                } else {
+                    displayResult('health-result', `❌ 后端健康检查失败\n状态码: ${response.status}\n状态文本: ${response.statusText}`, false);
+                }
+            } catch (error) {
+                displayResult('health-result', `❌ 网络错误: ${error.message}`, false);
+            }
+        }
+
+        async function testLogin() {
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: '123456'
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    displayResult('auth-result', `✅ 登录接口测试成功\n响应: ${JSON.stringify(data, null, 2)}`, true);
+                } else {
+                    displayResult('auth-result', `❌ 登录接口测试失败\n状态码: ${response.status}\n状态文本: ${response.statusText}`, false);
+                }
+            } catch (error) {
+                displayResult('auth-result', `❌ 网络错误: ${error.message}`, false);
+            }
+        }
+
+        async function testUserInfo() {
+            try {
+                const response = await fetch(`${API_BASE}/auth/userinfo`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    displayResult('auth-result', `✅ 用户信息接口测试成功\n响应: ${JSON.stringify(data, null, 2)}`, true);
+                } else {
+                    displayResult('auth-result', `❌ 用户信息接口测试失败\n状态码: ${response.status}\n状态文本: ${response.statusText}`, false);
+                }
+            } catch (error) {
+                displayResult('auth-result', `❌ 网络错误: ${error.message}`, false);
+            }
+        }
+
+        async function testCors() {
+            try {
+                // 测试OPTIONS预检请求
+                const response = await fetch(`${API_BASE}/auth/health`, {
+                    method: 'OPTIONS',
+                });
+                
+                displayResult('cors-result', `✅ CORS预检请求成功\n状态码: ${response.status}\nAccess-Control-Allow-Origin: ${response.headers.get('Access-Control-Allow-Origin')}`, true);
+            } catch (error) {
+                displayResult('cors-result', `❌ CORS测试失败: ${error.message}`, false);
+            }
+        }
+
+        // 页面加载时自动测试后端连接
+        window.onload = function() {
+            displayResult('health-result', '点击按钮开始测试...', true);
+            displayResult('auth-result', '点击按钮开始测试...', true);
+            displayResult('cors-result', '点击按钮开始测试...', true);
+        };
+    </script>
+</body>
+</html>

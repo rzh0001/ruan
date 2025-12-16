@@ -56,18 +56,18 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     List<SysPermission> selectByUrlPattern(@Param("resourceUrl") String resourceUrl, @Param("requestMethod") String requestMethod);
 
     /**
-     * 根据用户ID查询用户所有接口权限
+     * 根据账户ID查询账户所有接口权限
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 权限列表
      */
     @Select("SELECT DISTINCT p.* FROM sys_permission p " +
             "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id " +
             "INNER JOIN sys_role r ON rp.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND p.status = 1 " +
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1 " +
             "AND p.permission_type = 3")
-    List<SysPermission> selectUserApiPermissions(@Param("userId") Long userId);
+    List<SysPermission> selectAccountApiPermissions(@Param("accountId") Long accountId);
 
     /**
      * 根据角色ID查询角色关联的权限ID列表
@@ -89,9 +89,9 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     List<SysPermission> selectAllApiPermissions();
 
     /**
-     * 根据用户ID和URL检查用户是否有访问权限
+     * 根据账户ID和URL检查账户是否有访问权限
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param resourceUrl 资源URL
      * @param requestMethod 请求方法
      * @return 权限数量（大于0表示有权限）
@@ -100,10 +100,10 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
             "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id " +
             "INNER JOIN sys_role r ON rp.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND p.status = 1 " +
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1 " +
             "AND p.resource_url = #{resourceUrl} " +
             "AND (p.request_method = #{requestMethod} OR p.request_method IS NULL OR p.request_method = '')")
-    int checkUserPermission(@Param("userId") Long userId, @Param("resourceUrl") String resourceUrl, @Param("requestMethod") String requestMethod);
+    int checkAccountPermission(@Param("accountId") Long accountId, @Param("resourceUrl") String resourceUrl, @Param("requestMethod") String requestMethod);
 
     /**
      * 检查权限是否被角色使用
@@ -115,17 +115,17 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     int countRolesByPermissionId(@Param("permissionId") Long permissionId);
 
     /**
-     * 根据用户ID查询权限列表
+     * 根据账户ID查询权限列表
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 权限列表
      */
     @Select("SELECT DISTINCT p.* FROM sys_permission p " +
             "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id " +
             "INNER JOIN sys_role r ON rp.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND p.status = 1")
-    List<SysPermission> selectPermissionsByUserId(@Param("userId") Long userId);
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1")
+    List<SysPermission> selectPermissionsByAccountId(@Param("accountId") Long accountId);
 
     /**
      * 根据角色ID查询权限列表
@@ -139,17 +139,17 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     List<SysPermission> selectPermissionsByRoleId(@Param("roleId") Long roleId);
 
     /**
-     * 根据用户ID查询权限编码列表
+     * 根据账户ID查询权限编码列表
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 权限编码列表
      */
     @Select("SELECT DISTINCT p.permission_code FROM sys_permission p " +
             "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id " +
             "INNER JOIN sys_role r ON rp.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
-            "WHERE ar.user_id = #{userId} AND r.status = 1 AND p.status = 1 " +
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1 " +
             "AND p.permission_code IS NOT NULL AND p.permission_code != ''")
-    List<String> selectPermissionCodesByUserId(@Param("userId") Long userId);
+    List<String> selectPermissionCodesByAccountId(@Param("accountId") Long accountId);
 
 }

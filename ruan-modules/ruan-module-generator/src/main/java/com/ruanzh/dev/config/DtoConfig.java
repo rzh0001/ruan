@@ -21,20 +21,35 @@ public class DtoConfig implements Serializable {
     /**
      * createDto 类的后缀。
      */
-    private String createDtoClassSuffix = "CR";
+    private String createDtoClassSuffix = "CreateDto";
 
     /**
      * controller 创建接口变量名
      */
-    private String crVarName = "cr";
+    private String crVarName = "createDto";
     /**
      * updateDto 类的后缀。
      */
-    private String updateDtoClassSuffix = "UR";
+    private String updateDtoClassSuffix = "UpdateDto";
     /**
      * controller 更新接口变量名
      */
-    private String urVarName = "ur";
+    private String urVarName = "updateDto";
+
+    /**
+     * queryDto 类的后缀。
+     */
+    private String queryDtoClassSuffix = "QueryDto";
+
+    /**
+     * controller 查询接口变量名
+     */
+    private String queryVarName = "queryDto";
+
+    /**
+     * vo 类的后缀。
+     */
+    private String voClassSuffix = "VO";
 
     /**
      * 自定义 Dto 的父类。

@@ -4,7 +4,6 @@ import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
-import java.io.Serializable;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -126,11 +125,5 @@ public class SysMenu extends BaseEntity {
      */
     @Schema(description = "状态：1正常，0停用")
     private Integer status;
-
-    /**
-     * 子菜单列表（用于构建树形结构，不映射到数据库）
-     */
-    @Schema(description = "子菜单列表")
-    private java.util.List<SysMenu> children;
 
 }

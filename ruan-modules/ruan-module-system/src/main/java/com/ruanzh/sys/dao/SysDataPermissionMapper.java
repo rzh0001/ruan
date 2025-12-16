@@ -18,30 +18,30 @@ import java.util.List;
 public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
 
     /**
-     * 根据用户ID和数据类型查询数据权限列表
+     * 根据账户ID和数据类型查询数据权限列表
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型
      * @return 数据权限列表
      */
-    @Select("SELECT * FROM sys_data_permission WHERE user_id = #{userId} AND data_type = #{dataType} " +
+    @Select("SELECT * FROM sys_data_permission WHERE account_id = #{accountId} AND data_type = #{dataType} " +
             "AND status = 1 ORDER BY assigned_time DESC")
-    List<SysDataPermission> selectByUserIdAndDataType(@Param("userId") Long userId, @Param("dataType") String dataType);
+    List<SysDataPermission> selectByAccountIdAndDataType(@Param("accountId") Long accountId, @Param("dataType") String dataType);
 
     /**
-     * 根据用户ID、数据类型和数据ID查询特定数据权限
+     * 根据账户ID、数据类型和数据ID查询特定数据权限
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型
      * @param dataId 数据ID
      * @return 数据权限信息
      */
-    @Select("SELECT * FROM sys_data_permission WHERE user_id = #{userId} AND data_type = #{dataType} " +
+    @Select("SELECT * FROM sys_data_permission WHERE account_id = #{accountId} AND data_type = #{dataType} " +
             "AND data_id = #{dataId} AND status = 1")
-    SysDataPermission selectByUserAndData(@Param("userId") Long userId, @Param("dataType") String dataType, @Param("dataId") Long dataId);
+    SysDataPermission selectByAccountAndData(@Param("accountId") Long accountId, @Param("dataType") String dataType, @Param("dataId") Long dataId);
 
     /**
-     * 根据数据类型和数据ID查询所有有权限的用户
+     * 根据数据类型和数据ID查询所有有权限的账户
      * 
      * @param dataType 数据类型
      * @param dataId 数据ID
@@ -52,14 +52,14 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
     List<SysDataPermission> selectByDataTypeAndId(@Param("dataType") String dataType, @Param("dataId") Long dataId);
 
     /**
-     * 根据用户ID查询用户所有有效的数据权限
+     * 根据账户ID查询账户所有有效的数据权限
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 数据权限列表
      */
-    @Select("SELECT * FROM sys_data_permission WHERE user_id = #{userId} " +
+    @Select("SELECT * FROM sys_data_permission WHERE account_id = #{accountId} " +
             "AND status = 1 ORDER BY data_type ASC, assigned_time DESC")
-    List<SysDataPermission> selectValidByUserId(@Param("userId") Long userId);
+    List<SysDataPermission> selectValidByAccountId(@Param("accountId") Long accountId);
 
     /**
      * 根据分配人ID查询分配的数据权限列表
@@ -74,29 +74,29 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
 
 
     /**
-     * 根据用户ID和数据类型查询可访问的数据ID列表
+     * 根据账户ID和数据类型查询可访问的数据ID列表
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型
      * @return 数据ID列表
      */
-    @Select("SELECT DISTINCT data_id FROM sys_data_permission WHERE user_id = #{userId} " +
+    @Select("SELECT DISTINCT data_id FROM sys_data_permission WHERE account_id = #{accountId} " +
             "AND data_type = #{dataType} AND status = 1")
-    List<Long> selectAccessibleDataIds(@Param("userId") Long userId, @Param("dataType") String dataType);
+    List<Long> selectAccessibleDataIds(@Param("accountId") Long accountId, @Param("dataType") String dataType);
 
     /**
-     * 检查用户是否对特定数据有指定类型的权限
+     * 检查账户是否对特定数据有指定类型的权限
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型
      * @param dataId 数据ID
      * @param permissionType 权限类型：1查看，2编辑，3删除
      * @return 权限数量（大于0表示有权限）
      */
-    @Select("SELECT COUNT(*) FROM sys_data_permission WHERE user_id = #{userId} " +
+    @Select("SELECT COUNT(*) FROM sys_data_permission WHERE account_id = #{accountId} " +
             "AND data_type = #{dataType} AND data_id = #{dataId} " +
             "AND permission_type >= #{permissionType} AND status = 1")
-    int checkUserDataPermission(@Param("userId") Long userId, @Param("dataType") String dataType, 
+    int checkAccountDataPermission(@Param("accountId") Long accountId, @Param("dataType") String dataType, 
                                @Param("dataId") Long dataId, @Param("permissionType") Integer permissionType);
 
     /**
@@ -110,19 +110,19 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
     List<SysDataPermission> selectByPermissionType(@Param("permissionType") Integer permissionType);
 
     /**
-     * 统计用户的数据权限数量
+     * 统计账户的数据权限数量
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型（可选）
      * @return 权限数量
      */
     @Select("<script>" +
-            "SELECT COUNT(*) FROM sys_data_permission WHERE user_id = #{userId} " +
+            "SELECT COUNT(*) FROM sys_data_permission WHERE account_id = #{accountId} " +
             "AND status = 1 " +
             "<if test='dataType != null and dataType != \"\"'>" +
             "AND data_type = #{dataType}" +
             "</if>" +
             "</script>")
-    int countUserDataPermissions(@Param("userId") Long userId, @Param("dataType") String dataType);
+    int countAccountDataPermissions(@Param("accountId") Long accountId, @Param("dataType") String dataType);
 
 }

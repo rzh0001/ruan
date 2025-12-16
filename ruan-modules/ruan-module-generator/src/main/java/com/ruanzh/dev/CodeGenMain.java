@@ -11,6 +11,8 @@ import com.ruanzh.base.BaseEntity;
 import com.ruanzh.dev.config.DtoConfig;
 import com.ruanzh.dev.generator.DtoCreateGenerator;
 import com.ruanzh.dev.generator.DtoUpdateGenerator;
+import com.ruanzh.dev.generator.DtoQueryGenerator;
+import com.ruanzh.dev.generator.VoGenerator;
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +48,10 @@ public class CodeGenMain {
                 new DtoCreateGenerator("/templates/code/createDto.tpl"));
         GeneratorFactory.registerGenerator(DevConstants.UPDATE_DTO,
                 new DtoUpdateGenerator("/templates/code/updateDto.tpl"));
+        GeneratorFactory.registerGenerator(DevConstants.QUERY_DTO,
+                new DtoQueryGenerator("/templates/code/queryDto.tpl"));
+        GeneratorFactory.registerGenerator(DevConstants.VO,
+                new VoGenerator("/templates/code/vo.tpl"));
 
         // 模块配置
         List<Module> list = new ArrayList<>();

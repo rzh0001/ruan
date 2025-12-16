@@ -37,26 +37,26 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
     List<SysAccount> selectByDeptIds(@Param("deptIds") List<Long> deptIds);
 
     /**
-     * 根据用户ID查询用户详细信息（包含部门和职位信息）
+     * 根据账户ID查询账户详细信息（包含部门和职位信息）
      * 
-     * @param userId 用户ID
-     * @return 用户信息
+     * @param accountId 账户ID
+     * @return 账户信息
      */
     @Select("SELECT a.*, d.dept_name, d.dept_code, p.position_name " +
             "FROM sys_account a " +
             "LEFT JOIN sys_dept d ON a.dept_id = d.id " +
             "LEFT JOIN sys_position p ON a.position_id = p.id " +
-            "WHERE a.id = #{userId} AND a.status = 1")
-    SysAccount selectUserWithDeptAndPosition(@Param("userId") Long userId);
+            "WHERE a.id = #{accountId} AND a.status = 1")
+    SysAccount selectUserWithDeptAndPosition(@Param("accountId") Long accountId);
 
     /**
-     * 根据用户名查询用户（用于登录验证）
+     * 根据登录名查询用户（用于登录验证）
      * 
-     * @param username 用户名
+     * @param loginName 登录名
      * @return 用户信息
      */
-    @Select("SELECT * FROM sys_account WHERE username = #{username} AND status = 1")
-    SysAccount selectByUsername(@Param("username") String username);
+    @Select("SELECT * FROM sys_account WHERE login_name = #{loginName} AND status = 1")
+    SysAccount selectByLoginName(@Param("loginName") String loginName);
 
     /**
      * 根据邮箱查询用户
@@ -70,10 +70,10 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
     /**
      * 查询部门主管列表
      * 
-     * @return 部门主管用户列表
+     * @return 部门主管账户列表
      */
     @Select("SELECT a.* FROM sys_account a " +
-            "INNER JOIN sys_dept d ON a.id = d.leader_user_id " +
+            "INNER JOIN sys_dept d ON a.id = d.leader_account_id " +
             "WHERE a.status = 1 AND d.status = 1")
     List<SysAccount> selectDeptLeaders();
 
@@ -84,36 +84,36 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 用户列表
      */
     @Select("SELECT a.* FROM sys_account a " +
-            "INNER JOIN sys_account_role ar ON a.id = ar.user_id " +
+            "INNER JOIN sys_account_role ar ON a.id = ar.account_id " +
             "WHERE ar.role_id = #{roleId} AND a.status = 1")
     List<SysAccount> selectByRoleId(@Param("roleId") Long roleId);
 
     /**
-     * 查询用户管辖的部门ID列表（如果是部门主管）
+     * 查询账户管辖的部门ID列表（如果是部门主管）
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 部门ID列表
      */
-    @Select("SELECT d.id FROM sys_dept d WHERE d.leader_user_id = #{userId} AND d.status = 1")
-    List<Long> selectManagedDeptIds(@Param("userId") Long userId);
+    @Select("SELECT d.id FROM sys_dept d WHERE d.leader_account_id = #{accountId} AND d.status = 1")
+    List<Long> selectManagedDeptIds(@Param("accountId") Long accountId);
 
     /**
-     * 查询用户管辖的所有下级部门ID列表（递归查询）
+     * 查询账户管辖的所有下级部门ID列表（递归查询）
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @return 部门ID列表
      */
-    List<Long> selectAllManagedDeptIds(@Param("userId") Long userId);
+    List<Long> selectAllManagedDeptIds(@Param("accountId") Long accountId);
 
     /**
-     * 更新用户最后登录时间
+     * 更新账户最后登录时间
      * 
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param loginTime 登录时间
      * @return 更新行数
      */
-    @Update("UPDATE sys_account SET last_login_time = #{loginTime} WHERE id = #{userId}")
-    int updateLastLoginTime(@Param("userId") Long userId, @Param("loginTime") java.time.LocalDateTime loginTime);
+    @Update("UPDATE sys_account SET last_login_time = #{loginTime} WHERE id = #{accountId}")
+    int updateLastLoginTime(@Param("accountId") Long accountId, @Param("loginTime") java.time.LocalDateTime loginTime);
 
     /**
      * 根据职位ID查询用户列表
@@ -145,19 +145,19 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
     int countByDeptId(@Param("deptId") Long deptId);
 
     /**
-     * 检查用户名是否已存在
+     * 检查登录名是否已存在
      * 
-     * @param username 用户名
+     * @param loginName 登录名
      * @param excludeId 排除的用户ID（用于更新时检查）
      * @return 用户数量
      */
     @Select("<script>" +
-            "SELECT COUNT(*) FROM sys_account WHERE username = #{username} " +
+            "SELECT COUNT(*) FROM sys_account WHERE login_name = #{loginName} " +
             "<if test='excludeId != null'>" +
             "AND id != #{excludeId}" +
             "</if>" +
             "</script>")
-    int checkUsernameExists(@Param("username") String username, @Param("excludeId") Long excludeId);
+    int checkLoginNameExists(@Param("loginName") String loginName, @Param("excludeId") Long excludeId);
 
     /**
      * 检查邮箱是否已存在
@@ -192,17 +192,17 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
     List<Long> selectDeptAndChildIds(@Param("deptId") Long deptId);
 
     /**
-     * 查询用户详细信息
+     * 查询账户详细信息
      *
-     * @param userId 用户ID
-     * @return 用户详细信息
+     * @param accountId 账户ID
+     * @return 账户详细信息
      */
     @Select("SELECT a.*, d.dept_name, d.dept_code, p.position_name " +
             "FROM sys_account a " +
             "LEFT JOIN sys_dept d ON a.dept_id = d.id " +
             "LEFT JOIN sys_position p ON a.position_id = p.id " +
-            "WHERE a.id = #{userId}")
-    SysAccount selectUserDetailInfo(@Param("userId") Long userId);
+            "WHERE a.id = #{accountId}")
+    SysAccount selectUserDetailInfo(@Param("accountId") Long accountId);
 
     /**
      * 统计部门用户数量

@@ -11,62 +11,53 @@ import { AppRouteRecordRaw } from '@/utils/router'
  * 2、静态路由不管是否登录都可以访问
  */
 export const staticRoutes: AppRouteRecordRaw[] = [
-  // 不需要登录就能访问的路由示例
-  // {
-  //   path: '/welcome',
-  //   name: 'WelcomeStatic',
-  //   component: () => import('@views/dashboard/console/index.vue'),
-  //   meta: { title: 'menus.dashboard.title' }
-  // },
   {
-    path: '/auth/login',
+    path: '/',
+    name: 'Home',
+    redirect: '/system/account'
+  },
+  {
+    path: '/login',
     name: 'Login',
-    component: () => import('@views/auth/login/index.vue'),
-    meta: { title: 'menus.login.title', isHideTab: true }
+    component: () => import('@/views/auth/login.vue'),
+    meta: { title: '登录', isHideTab: true }
   },
   {
-    path: '/auth/register',
+    path: '/register',
     name: 'Register',
-    component: () => import('@views/auth/register/index.vue'),
-    meta: { title: 'menus.register.title', isHideTab: true }
+    component: () => import('@/views/auth/register.vue'),
+    meta: { title: '注册', isHideTab: true }
   },
   {
-    path: '/auth/forget-password',
-    name: 'ForgetPassword',
-    component: () => import('@views/auth/forget-password/index.vue'),
-    meta: { title: 'menus.forgetPassword.title', isHideTab: true }
+    path: '/system',
+    name: 'System',
+    redirect: '/system/account',
+    meta: { title: '系统管理' },
+    children: [
+      {
+        path: '/system/account',
+        name: 'SystemAccount',
+        component: () => import('@/views/system/account/index.vue'),
+        meta: { title: '账户管理' }
+      }
+    ]
   },
   {
     path: '/403',
     name: 'Exception403',
-    component: () => import('@views/exception/403/index.vue'),
+    component: () => import('@/views/exception/403.vue'),
     meta: { title: '403', isHideTab: true }
   },
   {
     path: '/:pathMatch(.*)*',
     name: 'Exception404',
-    component: () => import('@views/exception/404/index.vue'),
+    component: () => import('@/views/exception/404.vue'),
     meta: { title: '404', isHideTab: true }
   },
   {
     path: '/500',
     name: 'Exception500',
-    component: () => import('@views/exception/500/index.vue'),
+    component: () => import('@/views/exception/500.vue'),
     meta: { title: '500', isHideTab: true }
-  },
-  {
-    path: '/outside',
-    component: () => import('@views/index/index.vue'),
-    name: 'Outside',
-    meta: { title: 'menus.outside.title' },
-    children: [
-      // iframe 内嵌页面
-      {
-        path: '/outside/iframe/:path',
-        name: 'Iframe',
-        component: () => import('@/views/outside/Iframe.vue'),
-        meta: { title: 'iframe' }
-      }
-    ]
   }
 ]

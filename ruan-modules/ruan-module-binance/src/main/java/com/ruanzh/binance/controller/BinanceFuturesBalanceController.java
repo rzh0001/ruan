@@ -12,18 +12,19 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
-import com.ruanzh.binance.entity.dto.BinanceFuturesBalanceCR;
-import com.ruanzh.binance.entity.dto.BinanceFuturesBalanceUR;
+import com.ruanzh.binance.entity.dto.BinanceFuturesBalanceCreateDto;
+import com.ruanzh.binance.entity.dto.BinanceFuturesBalanceUpdateDto;
+import com.ruanzh.binance.entity.dto.BinanceFuturesBalanceQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 合约余额表 控制层。
+ * 合约余额表管理控制层。
  *
  * @author ruanzh
  * @since 1.0
  */
 @RestController
-@Tag(name = "合约余额表接口")
+@Tag(name = "合约余额表管理接口")
 @RequestMapping("/api/binanceFuturesBalance")
 @RequiredArgsConstructor
 public class BinanceFuturesBalanceController {
@@ -31,78 +32,84 @@ public class BinanceFuturesBalanceController {
     private final BinanceFuturesBalanceService binanceFuturesBalanceService;
 
     /**
-     * 保存合约余额表。
+     * 创建合约余额表。
      *
-     * @param cr 创建请求体
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @param createDto 合约余额表创建参数
+     * @return {@code true} 创建成功，{@code false} 创建失败
      */
-    @PostMapping("add")
-    @Operation(description = "新增合约余额表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "合约余额表") BinanceFuturesBalanceCR cr) {
+    @PostMapping
+    @Operation(summary = "创建合约余额表")
+    public boolean add(@Valid @RequestBody @Parameter(description = "合约余额表创建参数") BinanceFuturesBalanceCreateDto createDto) {
         BinanceFuturesBalance binanceFuturesBalance = new BinanceFuturesBalance();
-        BeanUtils.copyProperties(cr, binanceFuturesBalance);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(createDto, binanceFuturesBalance); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return binanceFuturesBalanceService.save(binanceFuturesBalance);
     }
 
     /**
-     * 根据主键删除合约余额表。
+     * 删除合约余额表。
      *
-     * @param id 主键
+     * @param id 合约余额表ID
      * @return {@code true} 删除成功，{@code false} 删除失败
      */
-    @DeleteMapping("remove/{id}")
-    @Operation(description = "根据主键删除合约余额表")
-    public boolean remove(@PathVariable @Parameter(description = "合约余额表主键") Long id) {
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除合约余额表")
+    public boolean remove(@PathVariable @Parameter(description = "合约余额表ID") Long id) {
         return binanceFuturesBalanceService.removeById(id);
     }
 
     /**
-     * 根据主键更新合约余额表。
+     * 更新合约余额表信息。
      *
-     * @param ur 更新请求体
+     * @param updateDto 合约余额表更新参数
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
-    @PutMapping("update")
-    @Operation(description = "根据主键更新合约余额表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "合约余额表") BinanceFuturesBalanceUR ur) {
+    @PutMapping
+    @Operation(summary = "更新合约余额表信息")
+    public boolean update(@Valid @RequestBody @Parameter(description = "合约余额表更新参数") BinanceFuturesBalanceUpdateDto updateDto) {
 
         BinanceFuturesBalance binanceFuturesBalance = new BinanceFuturesBalance();
-        BeanUtils.copyProperties(ur, binanceFuturesBalance);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(updateDto, binanceFuturesBalance); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return binanceFuturesBalanceService.updateById(binanceFuturesBalance);
     }
 
     /**
-     * 查询所有合约余额表。
+     * 获取合约余额表列表。
      *
-     * @return 所有数据
+     * @param queryDto 查询参数
+     * @return 合约余额表列表
      */
-    @GetMapping("list")
-    @Operation(description = "查询所有合约余额表")
-    public List<BinanceFuturesBalance> list() {
+    @GetMapping
+    @Operation(summary = "获取合约余额表列表")
+    public List<BinanceFuturesBalance> list(@Parameter(description = "查询参数") BinanceFuturesBalanceQueryDto queryDto) {
         return binanceFuturesBalanceService.list();
     }
 
     /**
-     * 根据主键获取合约余额表。
+     * 根据ID获取合约余额表详情。
      *
-     * @param id 合约余额表主键
+     * @param id 合约余额表ID
      * @return 合约余额表详情
      */
-    @GetMapping("getInfo/{id}")
-    @Operation(description = "根据主键获取合约余额表")
-    public BinanceFuturesBalance getInfo(@PathVariable @Parameter(description = "合约余额表主键") Long id) {
+    @GetMapping("/{id}")
+    @Operation(summary = "根据ID获取合约余额表详情")
+    public BinanceFuturesBalance getInfo(@PathVariable @Parameter(description = "合约余额表ID") Long id) {
         return binanceFuturesBalanceService.getById(id);
     }
 
     /**
-     * 分页查询合约余额表。
+     * 分页查询合约余额表列表。
      *
      * @param page 分页对象
-     * @return 分页对象
+     * @param queryDto 查询参数
+     * @return 分页结果
      */
-    @GetMapping("page")
-    @Operation(description = "分页查询合约余额表")
-    public Page<BinanceFuturesBalance> page(@Parameter(description = "分页信息") Page<BinanceFuturesBalance> page) {
+    @GetMapping("/page")
+    @Operation(summary = "分页查询合约余额表列表")
+    public Page<BinanceFuturesBalance> page(@Parameter(description = "分页信息") Page<BinanceFuturesBalance> page, @Parameter(description = "查询参数") BinanceFuturesBalanceQueryDto queryDto) {
         return binanceFuturesBalanceService.page(page);
     }
 

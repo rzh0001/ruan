@@ -1,6 +1,17 @@
 -- 权限系统数据库设计
 -- V5__create_permission_system.sql
 
+-- 删除现有表（按依赖关系倒序删除）
+DROP TABLE IF EXISTS sys_data_permission;
+DROP TABLE IF EXISTS sys_role_permission;
+DROP TABLE IF EXISTS sys_role_menu;
+DROP TABLE IF EXISTS sys_permission;
+DROP TABLE IF EXISTS sys_menu;
+DROP TABLE IF EXISTS sys_account_role;
+DROP TABLE IF EXISTS sys_role;
+DROP TABLE IF EXISTS sys_position;
+DROP TABLE IF EXISTS sys_dept;
+
 -- 部门表
 CREATE TABLE sys_dept (
     id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '部门ID',
@@ -9,7 +20,7 @@ CREATE TABLE sys_dept (
     dept_code VARCHAR(50) UNIQUE COMMENT '部门编码',
     dept_level INT DEFAULT 1 COMMENT '部门层级，1为顶级',
     dept_path VARCHAR(500) COMMENT '部门路径，如：1,2,3',
-    leader_user_id BIGINT COMMENT '部门主管用户ID',
+    leader_account_id BIGINT COMMENT '部门主管账户ID',
     phone VARCHAR(20) COMMENT '联系电话',
     email VARCHAR(50) COMMENT '邮箱',
     status TINYINT DEFAULT 1 COMMENT '状态：1正常，0停用',
@@ -21,7 +32,7 @@ CREATE TABLE sys_dept (
     version INT DEFAULT 0 COMMENT '版本号',
     INDEX idx_parent_id (parent_id),
     INDEX idx_dept_code (dept_code),
-    INDEX idx_leader_user_id (leader_user_id)
+    INDEX idx_leader_account_id (leader_account_id)
 ) COMMENT='部门表';
 
 -- 职位表
@@ -60,10 +71,10 @@ CREATE TABLE sys_role (
     INDEX idx_role_code (role_code)
 ) COMMENT='角色表';
 
--- 用户角色关联表
+-- 账户角色关联表
 CREATE TABLE sys_account_role (
     id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT 'ID',
-    account_id BIGINT NOT NULL COMMENT '用户ID',
+    account_id BIGINT NOT NULL COMMENT '账户ID',
     role_id BIGINT NOT NULL COMMENT '角色ID',
     created DATETIME COMMENT '创建时间',
     created_by BIGINT COMMENT '创建人',
@@ -73,7 +84,7 @@ CREATE TABLE sys_account_role (
     UNIQUE KEY uk_account_role (account_id, role_id),
     FOREIGN KEY (account_id) REFERENCES sys_account(id) ON DELETE CASCADE,
     FOREIGN KEY (role_id) REFERENCES sys_role(id) ON DELETE CASCADE
-) COMMENT='用户角色关联表';
+) COMMENT='账户角色关联表';
 
 -- 菜单表
 CREATE TABLE sys_menu (
@@ -153,10 +164,10 @@ CREATE TABLE sys_role_permission (
     FOREIGN KEY (permission_id) REFERENCES sys_permission(id) ON DELETE CASCADE
 ) COMMENT='角色权限关联表';
 
--- 数据权限表（用于记录用户被分配处理的具体数据）
+-- 数据权限表（用于记录账户被分配处理的具体数据）
 CREATE TABLE sys_data_permission (
     id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT 'ID',
-    user_id BIGINT NOT NULL COMMENT '用户ID',
+    account_id BIGINT NOT NULL COMMENT '账户ID',
     data_type VARCHAR(50) NOT NULL COMMENT '数据类型（如：order, task等）',
     data_id BIGINT NOT NULL COMMENT '数据ID',
     permission_type TINYINT DEFAULT 1 COMMENT '权限类型：1查看，2编辑，3删除',
@@ -169,9 +180,9 @@ CREATE TABLE sys_data_permission (
     updated DATETIME COMMENT '更新时间',
     updated_by BIGINT COMMENT '更新人',
     version INT DEFAULT 0 COMMENT '版本号',
-    INDEX idx_user_data (user_id, data_type, data_id),
+    INDEX idx_account_data (account_id, data_type, data_id),
     INDEX idx_assigned_by (assigned_by),
-    FOREIGN KEY (user_id) REFERENCES sys_account(id) ON DELETE CASCADE
+    FOREIGN KEY (account_id) REFERENCES sys_account(id) ON DELETE CASCADE
 ) COMMENT='数据权限表';
 
 -- 初始化数据
@@ -203,7 +214,7 @@ INSERT INTO sys_role (id, role_name, role_code, description, data_scope) VALUES
 -- 插入默认菜单
 INSERT INTO sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, icon, title, permission_code, sort_order) VALUES
 (1, '系统管理', 'system', 0, 1, '/system', 'Layout', 'system', '系统管理', 'system', 1),
-(2, '用户管理', 'system:account', 1, 2, '/system/account', 'system/account/index', 'user', '用户管理', 'system:account:view', 1),
+(2, '账户管理', 'system:account', 1, 2, '/system/account', 'system/account/index', 'user', '账户管理', 'system:account:view', 1),
 (3, '部门管理', 'system:dept', 1, 2, '/system/dept', 'system/dept/index', 'tree', '部门管理', 'system:dept:view', 2),
 (4, '角色管理', 'system:role', 1, 2, '/system/role', 'system/role/index', 'peoples', '角色管理', 'system:role:view', 3),
 (5, '菜单管理', 'system:menu', 1, 2, '/system/menu', 'system/menu/index', 'tree-table', '菜单管理', 'system:menu:view', 4),

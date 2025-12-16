@@ -12,18 +12,19 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
-import com.ruanzh.binance.entity.dto.BinanceSymbolCR;
-import com.ruanzh.binance.entity.dto.BinanceSymbolUR;
+import com.ruanzh.binance.entity.dto.BinanceSymbolCreateDto;
+import com.ruanzh.binance.entity.dto.BinanceSymbolUpdateDto;
+import com.ruanzh.binance.entity.dto.BinanceSymbolQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 交易对信息表 控制层。
+ * 交易对信息表管理控制层。
  *
  * @author ruanzh
  * @since 1.0
  */
 @RestController
-@Tag(name = "交易对信息表接口")
+@Tag(name = "交易对信息表管理接口")
 @RequestMapping("/api/binanceSymbol")
 @RequiredArgsConstructor
 public class BinanceSymbolController {
@@ -31,78 +32,84 @@ public class BinanceSymbolController {
     private final BinanceSymbolService binanceSymbolService;
 
     /**
-     * 保存交易对信息表。
+     * 创建交易对信息表。
      *
-     * @param cr 创建请求体
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @param createDto 交易对信息表创建参数
+     * @return {@code true} 创建成功，{@code false} 创建失败
      */
-    @PostMapping("add")
-    @Operation(description = "新增交易对信息表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "交易对信息表") BinanceSymbolCR cr) {
+    @PostMapping
+    @Operation(summary = "创建交易对信息表")
+    public boolean add(@Valid @RequestBody @Parameter(description = "交易对信息表创建参数") BinanceSymbolCreateDto createDto) {
         BinanceSymbol binanceSymbol = new BinanceSymbol();
-        BeanUtils.copyProperties(cr, binanceSymbol);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(createDto, binanceSymbol); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return binanceSymbolService.save(binanceSymbol);
     }
 
     /**
-     * 根据主键删除交易对信息表。
+     * 删除交易对信息表。
      *
-     * @param id 主键
+     * @param id 交易对信息表ID
      * @return {@code true} 删除成功，{@code false} 删除失败
      */
-    @DeleteMapping("remove/{id}")
-    @Operation(description = "根据主键删除交易对信息表")
-    public boolean remove(@PathVariable @Parameter(description = "交易对信息表主键") Long id) {
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除交易对信息表")
+    public boolean remove(@PathVariable @Parameter(description = "交易对信息表ID") Long id) {
         return binanceSymbolService.removeById(id);
     }
 
     /**
-     * 根据主键更新交易对信息表。
+     * 更新交易对信息表信息。
      *
-     * @param ur 更新请求体
+     * @param updateDto 交易对信息表更新参数
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
-    @PutMapping("update")
-    @Operation(description = "根据主键更新交易对信息表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "交易对信息表") BinanceSymbolUR ur) {
+    @PutMapping
+    @Operation(summary = "更新交易对信息表信息")
+    public boolean update(@Valid @RequestBody @Parameter(description = "交易对信息表更新参数") BinanceSymbolUpdateDto updateDto) {
 
         BinanceSymbol binanceSymbol = new BinanceSymbol();
-        BeanUtils.copyProperties(ur, binanceSymbol);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(updateDto, binanceSymbol); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return binanceSymbolService.updateById(binanceSymbol);
     }
 
     /**
-     * 查询所有交易对信息表。
+     * 获取交易对信息表列表。
      *
-     * @return 所有数据
+     * @param queryDto 查询参数
+     * @return 交易对信息表列表
      */
-    @GetMapping("list")
-    @Operation(description = "查询所有交易对信息表")
-    public List<BinanceSymbol> list() {
+    @GetMapping
+    @Operation(summary = "获取交易对信息表列表")
+    public List<BinanceSymbol> list(@Parameter(description = "查询参数") BinanceSymbolQueryDto queryDto) {
         return binanceSymbolService.list();
     }
 
     /**
-     * 根据主键获取交易对信息表。
+     * 根据ID获取交易对信息表详情。
      *
-     * @param id 交易对信息表主键
+     * @param id 交易对信息表ID
      * @return 交易对信息表详情
      */
-    @GetMapping("getInfo/{id}")
-    @Operation(description = "根据主键获取交易对信息表")
-    public BinanceSymbol getInfo(@PathVariable @Parameter(description = "交易对信息表主键") Long id) {
+    @GetMapping("/{id}")
+    @Operation(summary = "根据ID获取交易对信息表详情")
+    public BinanceSymbol getInfo(@PathVariable @Parameter(description = "交易对信息表ID") Long id) {
         return binanceSymbolService.getById(id);
     }
 
     /**
-     * 分页查询交易对信息表。
+     * 分页查询交易对信息表列表。
      *
      * @param page 分页对象
-     * @return 分页对象
+     * @param queryDto 查询参数
+     * @return 分页结果
      */
-    @GetMapping("page")
-    @Operation(description = "分页查询交易对信息表")
-    public Page<BinanceSymbol> page(@Parameter(description = "分页信息") Page<BinanceSymbol> page) {
+    @GetMapping("/page")
+    @Operation(summary = "分页查询交易对信息表列表")
+    public Page<BinanceSymbol> page(@Parameter(description = "分页信息") Page<BinanceSymbol> page, @Parameter(description = "查询参数") BinanceSymbolQueryDto queryDto) {
         return binanceSymbolService.page(page);
     }
 

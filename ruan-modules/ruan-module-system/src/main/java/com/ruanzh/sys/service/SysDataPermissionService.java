@@ -17,63 +17,63 @@ public interface SysDataPermissionService extends IService<SysDataPermission> {
     /**
      * 分配数据权限
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型
      * @param dataId 数据ID
      * @param permissionType 权限类型
      */
-    void assignDataPermission(Long userId, String dataType, Long dataId, Integer permissionType);
+    void assignDataPermission(Long accountId, String dataType, Long dataId, Integer permissionType);
 
 
 
     /**
      * 回收数据权限
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型
      * @param dataId 数据ID
      */
-    void revokeDataPermission(Long userId, String dataType, Long dataId);
+    void revokeDataPermission(Long accountId, String dataType, Long dataId);
 
     /**
-     * 获取用户数据权限列表
+     * 获取账户数据权限列表
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型
      * @return 数据权限列表
      */
-    List<SysDataPermission> getUserDataPermissions(Long userId, String dataType);
+    List<SysDataPermission> getAccountDataPermissions(Long accountId, String dataType);
 
     /**
      * 批量分配权限
      *
-     * @param userIds 用户ID列表
+     * @param accountIds 账户ID列表
      * @param dataType 数据类型
      * @param dataId 数据ID
      * @param permissionType 权限类型
      */
-    void batchAssignPermission(List<Long> userIds, String dataType, Long dataId, Integer permissionType);
+    void batchAssignPermission(List<Long> accountIds, String dataType, Long dataId, Integer permissionType);
 
 
 
     /**
-     * 检查用户是否有数据权限
+     * 检查账户是否有数据权限
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型
      * @param dataId 数据ID
      * @return 是否有权限
      */
-    boolean hasDataPermission(Long userId, String dataType, Long dataId);
+    boolean hasDataPermission(Long accountId, String dataType, Long dataId);
 
     /**
-     * 获取用户可访问的数据ID列表
+     * 获取账户可访问的数据ID列表
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      * @param dataType 数据类型
      * @return 数据ID列表
      */
-    List<Long> getAccessibleDataIds(Long userId, String dataType);
+    List<Long> getAccessibleDataIds(Long accountId, String dataType);
 
 
 
@@ -87,9 +87,9 @@ public interface SysDataPermissionService extends IService<SysDataPermission> {
     List<SysDataPermission> getPermissionHistory(String dataType, Long dataId);
 
     /**
-     * 清理用户所有数据权限
+     * 清理账户所有数据权限
      *
-     * @param userId 用户ID
+     * @param accountId 账户ID
      */
-    void clearUserDataPermissions(Long userId);
+    void clearAccountDataPermissions(Long accountId);
 }

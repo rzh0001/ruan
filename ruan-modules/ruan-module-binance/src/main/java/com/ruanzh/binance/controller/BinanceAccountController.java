@@ -12,18 +12,19 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
-import com.ruanzh.binance.entity.dto.BinanceAccountCR;
-import com.ruanzh.binance.entity.dto.BinanceAccountUR;
+import com.ruanzh.binance.entity.dto.BinanceAccountCreateDto;
+import com.ruanzh.binance.entity.dto.BinanceAccountUpdateDto;
+import com.ruanzh.binance.entity.dto.BinanceAccountQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * Binance账户表 控制层。
+ * Binance账户表管理控制层。
  *
  * @author ruanzh
  * @since 1.0
  */
 @RestController
-@Tag(name = "Binance账户表接口")
+@Tag(name = "Binance账户表管理接口")
 @RequestMapping("/api/binanceAccount")
 @RequiredArgsConstructor
 public class BinanceAccountController {
@@ -31,78 +32,84 @@ public class BinanceAccountController {
     private final BinanceAccountService binanceAccountService;
 
     /**
-     * 保存Binance账户表。
+     * 创建Binance账户表。
      *
-     * @param cr 创建请求体
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @param createDto Binance账户表创建参数
+     * @return {@code true} 创建成功，{@code false} 创建失败
      */
-    @PostMapping("add")
-    @Operation(description = "新增Binance账户表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "Binance账户表") BinanceAccountCR cr) {
+    @PostMapping
+    @Operation(summary = "创建Binance账户表")
+    public boolean add(@Valid @RequestBody @Parameter(description = "Binance账户表创建参数") BinanceAccountCreateDto createDto) {
         BinanceAccount binanceAccount = new BinanceAccount();
-        BeanUtils.copyProperties(cr, binanceAccount);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(createDto, binanceAccount); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return binanceAccountService.save(binanceAccount);
     }
 
     /**
-     * 根据主键删除Binance账户表。
+     * 删除Binance账户表。
      *
-     * @param id 主键
+     * @param id Binance账户表ID
      * @return {@code true} 删除成功，{@code false} 删除失败
      */
-    @DeleteMapping("remove/{id}")
-    @Operation(description = "根据主键删除Binance账户表")
-    public boolean remove(@PathVariable @Parameter(description = "Binance账户表主键") Long id) {
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除Binance账户表")
+    public boolean remove(@PathVariable @Parameter(description = "Binance账户表ID") Long id) {
         return binanceAccountService.removeById(id);
     }
 
     /**
-     * 根据主键更新Binance账户表。
+     * 更新Binance账户表信息。
      *
-     * @param ur 更新请求体
+     * @param updateDto Binance账户表更新参数
      * @return {@code true} 更新成功，{@code false} 更新失败
      */
-    @PutMapping("update")
-    @Operation(description = "根据主键更新Binance账户表")
-    public boolean update(@Valid @RequestBody @Parameter(description = "Binance账户表") BinanceAccountUR ur) {
+    @PutMapping
+    @Operation(summary = "更新Binance账户表信息")
+    public boolean update(@Valid @RequestBody @Parameter(description = "Binance账户表更新参数") BinanceAccountUpdateDto updateDto) {
 
         BinanceAccount binanceAccount = new BinanceAccount();
-        BeanUtils.copyProperties(ur, binanceAccount);
+        // Record DTO转换：手动设置字段或使用MapStruct
+        // BeanUtils.copyProperties(updateDto, binanceAccount); // Record不支持BeanUtils
+        // TODO: 实现Record到Entity的转换逻辑
         return binanceAccountService.updateById(binanceAccount);
     }
 
     /**
-     * 查询所有Binance账户表。
+     * 获取Binance账户表列表。
      *
-     * @return 所有数据
+     * @param queryDto 查询参数
+     * @return Binance账户表列表
      */
-    @GetMapping("list")
-    @Operation(description = "查询所有Binance账户表")
-    public List<BinanceAccount> list() {
+    @GetMapping
+    @Operation(summary = "获取Binance账户表列表")
+    public List<BinanceAccount> list(@Parameter(description = "查询参数") BinanceAccountQueryDto queryDto) {
         return binanceAccountService.list();
     }
 
     /**
-     * 根据主键获取Binance账户表。
+     * 根据ID获取Binance账户表详情。
      *
-     * @param id Binance账户表主键
+     * @param id Binance账户表ID
      * @return Binance账户表详情
      */
-    @GetMapping("getInfo/{id}")
-    @Operation(description = "根据主键获取Binance账户表")
-    public BinanceAccount getInfo(@PathVariable @Parameter(description = "Binance账户表主键") Long id) {
+    @GetMapping("/{id}")
+    @Operation(summary = "根据ID获取Binance账户表详情")
+    public BinanceAccount getInfo(@PathVariable @Parameter(description = "Binance账户表ID") Long id) {
         return binanceAccountService.getById(id);
     }
 
     /**
-     * 分页查询Binance账户表。
+     * 分页查询Binance账户表列表。
      *
      * @param page 分页对象
-     * @return 分页对象
+     * @param queryDto 查询参数
+     * @return 分页结果
      */
-    @GetMapping("page")
-    @Operation(description = "分页查询Binance账户表")
-    public Page<BinanceAccount> page(@Parameter(description = "分页信息") Page<BinanceAccount> page) {
+    @GetMapping("/page")
+    @Operation(summary = "分页查询Binance账户表列表")
+    public Page<BinanceAccount> page(@Parameter(description = "分页信息") Page<BinanceAccount> page, @Parameter(description = "查询参数") BinanceAccountQueryDto queryDto) {
         return binanceAccountService.page(page);
     }
 

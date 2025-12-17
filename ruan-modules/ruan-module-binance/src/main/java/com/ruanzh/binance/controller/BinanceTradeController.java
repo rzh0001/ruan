@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.binance.entity.BinanceTrade;
 import com.ruanzh.binance.service.BinanceTradeService;
+import com.ruanzh.web.domain.Result;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +19,7 @@ import com.ruanzh.binance.entity.dto.BinanceTradeQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 成交记录表管理控制层。
+ * 成交记录表管理控制层
  *
  * @author ruanzh
  * @since 1.0
@@ -32,76 +33,81 @@ public class BinanceTradeController {
     private final BinanceTradeService binanceTradeService;
 
     /**
-     * 创建成交记录表。
+     * 创建成交记录表
      *
      * @param createDto 成交记录表创建参数
-     * @return {@code true} 创建成功，{@code false} 创建失败
+     * @return 创建结果
      */
     @PostMapping
     @Operation(summary = "创建成交记录表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "成交记录表创建参数") BinanceTradeCreateDto createDto) {
+    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "成交记录表创建参数") BinanceTradeCreateDto createDto) {
         BinanceTrade binanceTrade = new BinanceTrade();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(createDto, binanceTrade); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return binanceTradeService.save(binanceTrade);
+        boolean success = binanceTradeService.save(binanceTrade);
+        return success ? Result.success(true) : Result.error("创建失败");
     }
 
     /**
-     * 删除成交记录表。
+     * 删除成交记录表
      *
      * @param id 成交记录表ID
-     * @return {@code true} 删除成功，{@code false} 删除失败
+     * @return 删除结果
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除成交记录表")
-    public boolean remove(@PathVariable @Parameter(description = "成交记录表ID") Long id) {
-        return binanceTradeService.removeById(id);
+    public Result<Boolean> remove(@PathVariable @Parameter(description = "成交记录表ID") Long id) {
+        boolean success = binanceTradeService.removeById(id);
+        return success ? Result.success(true) : Result.error("删除失败");
     }
 
     /**
-     * 更新成交记录表信息。
+     * 更新成交记录表信息
      *
      * @param updateDto 成交记录表更新参数
-     * @return {@code true} 更新成功，{@code false} 更新失败
+     * @return 更新结果
      */
     @PutMapping
     @Operation(summary = "更新成交记录表信息")
-    public boolean update(@Valid @RequestBody @Parameter(description = "成交记录表更新参数") BinanceTradeUpdateDto updateDto) {
+    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "成交记录表更新参数") BinanceTradeUpdateDto updateDto) {
 
         BinanceTrade binanceTrade = new BinanceTrade();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(updateDto, binanceTrade); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return binanceTradeService.updateById(binanceTrade);
+        boolean success = binanceTradeService.updateById(binanceTrade);
+        return success ? Result.success(true) : Result.error("更新失败");
     }
 
     /**
-     * 获取成交记录表列表。
+     * 获取成交记录表列表
      *
      * @param queryDto 查询参数
      * @return 成交记录表列表
      */
     @GetMapping
     @Operation(summary = "获取成交记录表列表")
-    public List<BinanceTrade> list(@Parameter(description = "查询参数") BinanceTradeQueryDto queryDto) {
-        return binanceTradeService.list();
+    public Result<List<BinanceTrade>> list(@Parameter(description = "查询参数") BinanceTradeQueryDto queryDto) {
+        List<BinanceTrade> list = binanceTradeService.list();
+        return Result.success(list);
     }
 
     /**
-     * 根据ID获取成交记录表详情。
+     * 根据ID获取成交记录表详情
      *
      * @param id 成交记录表ID
      * @return 成交记录表详情
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取成交记录表详情")
-    public BinanceTrade getInfo(@PathVariable @Parameter(description = "成交记录表ID") Long id) {
-        return binanceTradeService.getById(id);
+    public Result<BinanceTrade> getInfo(@PathVariable @Parameter(description = "成交记录表ID") Long id) {
+        BinanceTrade entity = binanceTradeService.getById(id);
+        return entity != null ? Result.success(entity) : Result.error("数据不存在");
     }
 
     /**
-     * 分页查询成交记录表列表。
+     * 分页查询成交记录表列表
      *
      * @param page 分页对象
      * @param queryDto 查询参数
@@ -109,8 +115,9 @@ public class BinanceTradeController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询成交记录表列表")
-    public Page<BinanceTrade> page(@Parameter(description = "分页信息") Page<BinanceTrade> page, @Parameter(description = "查询参数") BinanceTradeQueryDto queryDto) {
-        return binanceTradeService.page(page);
+    public Result<Page<BinanceTrade>> page(@Parameter(description = "分页信息") Page<BinanceTrade> page, @Parameter(description = "查询参数") BinanceTradeQueryDto queryDto) {
+        Page<BinanceTrade> pageResult = binanceTradeService.page(page);
+        return Result.success(pageResult);
     }
 
 }

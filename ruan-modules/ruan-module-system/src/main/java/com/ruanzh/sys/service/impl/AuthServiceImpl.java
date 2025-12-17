@@ -66,10 +66,15 @@ public class AuthServiceImpl implements AuthService {
         BeanUtils.copyProperties(registerReq, sysAccount);
         sysAccount.setNickname(registerReq.getNickname());
         
-        sysAccount.setStatus(SysAccountConstant.STATUS_INACTIVATE)
+        // 加密密码
+        String encryptedPassword = PasswordUtil.encryptPassword(registerReq.getPassword());
+        sysAccount.setPassword(encryptedPassword);
+        
+        // 直接设置为激活状态，用于测试
+        sysAccount.setStatus(SysAccountConstant.STATUS_ACTIVATE)
                   .setAccountType(SysAccountConstant.ACCOUNT_TYPE_USER)
-                  .setActivationToken(randomUtil.randomString(64))
-                  .setActivationExpired(LocalDateTime.now().plusDays(SysAccountConstant.EXPIRED_DAYS));
+                  .setActivationToken(null)
+                  .setActivationExpired(null);
         accountMapper.insert(sysAccount);
 
         // 发布事件
@@ -124,6 +129,12 @@ public class AuthServiceImpl implements AuthService {
         String ip = ipUtil.getIp();
 
         // 先做账户校验
+        System.out.println("=== 密码验证调试信息 ===");
+        System.out.println("数据库密码: " + sysAccount.getPassword());
+        System.out.println("输入密码加密后: " + pass_hash);
+        System.out.println("密码比较结果: " + sysAccount.getPassword().compareTo(pass_hash));
+        System.out.println("密码是否相等: " + sysAccount.getPassword().equals(pass_hash));
+        
         if (sysAccount.getPassword().compareTo(pass_hash) != 0) {
             LoginFailedEvent event = new LoginFailedEvent(this, sysAccount, ip);
             eventPublisher.publishEvent(event);
@@ -132,6 +143,10 @@ public class AuthServiceImpl implements AuthService {
 
         if (sysAccount.getStatus() == SysAccountConstant.STATUS_BLOCKED) {
             throw new BusinessException(ErrorCode.USER_BLOCKED);
+        }
+        
+        if (sysAccount.getStatus() == SysAccountConstant.STATUS_INACTIVATE) {
+            throw new BusinessException("账户未激活，请先激活账户");
         }
 
         StpUtil.login(sysAccount.getId());
@@ -178,6 +193,26 @@ public class AuthServiceImpl implements AuthService {
             new java.util.ArrayList<>(loginAccount.getPermissions()) : new java.util.ArrayList<>());
         
         return userInfoRes;
+    }
+    
+    @Override
+    public boolean activateByLoginName(String loginName) {
+        SysAccount account = sysAccountService.findByLoginName(loginName)
+                                             .orElseThrow(() -> new BusinessException("用户不存在"));
+        
+        UpdateChain.of(SysAccount.class)
+                   .set(SysAccount::getStatus, SysAccountConstant.STATUS_ACTIVATE)
+                   .set(SysAccount::getActivationToken, null)
+                   .set(SysAccount::getActivationExpired, null)
+                   .where(SysAccount::getId).eq(account.getId())
+                   .update();
+        
+        return true;
+    }
+    
+    @Override
+    public java.util.Optional<SysAccount> findByLoginName(String loginName) {
+        return sysAccountService.findByLoginName(loginName);
     }
 
 }

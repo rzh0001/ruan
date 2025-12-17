@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.SysPermission;
 import com.ruanzh.sys.service.SysPermissionService;
+import com.ruanzh.web.domain.Result;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +19,7 @@ import com.ruanzh.sys.entity.dto.SysPermissionQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 权限表管理控制层。
+ * 权限表管理控制层
  *
  * @author ruanzh
  * @since 1.0
@@ -32,76 +33,81 @@ public class SysPermissionController {
     private final SysPermissionService sysPermissionService;
 
     /**
-     * 创建权限表。
+     * 创建权限表
      *
      * @param createDto 权限表创建参数
-     * @return {@code true} 创建成功，{@code false} 创建失败
+     * @return 创建结果
      */
     @PostMapping
     @Operation(summary = "创建权限表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "权限表创建参数") SysPermissionCreateDto createDto) {
+    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "权限表创建参数") SysPermissionCreateDto createDto) {
         SysPermission sysPermission = new SysPermission();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(createDto, sysPermission); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return sysPermissionService.save(sysPermission);
+        boolean success = sysPermissionService.save(sysPermission);
+        return success ? Result.success(true) : Result.error("创建失败");
     }
 
     /**
-     * 删除权限表。
+     * 删除权限表
      *
      * @param id 权限表ID
-     * @return {@code true} 删除成功，{@code false} 删除失败
+     * @return 删除结果
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除权限表")
-    public boolean remove(@PathVariable @Parameter(description = "权限表ID") Long id) {
-        return sysPermissionService.removeById(id);
+    public Result<Boolean> remove(@PathVariable @Parameter(description = "权限表ID") Long id) {
+        boolean success = sysPermissionService.removeById(id);
+        return success ? Result.success(true) : Result.error("删除失败");
     }
 
     /**
-     * 更新权限表信息。
+     * 更新权限表信息
      *
      * @param updateDto 权限表更新参数
-     * @return {@code true} 更新成功，{@code false} 更新失败
+     * @return 更新结果
      */
     @PutMapping
     @Operation(summary = "更新权限表信息")
-    public boolean update(@Valid @RequestBody @Parameter(description = "权限表更新参数") SysPermissionUpdateDto updateDto) {
+    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "权限表更新参数") SysPermissionUpdateDto updateDto) {
 
         SysPermission sysPermission = new SysPermission();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(updateDto, sysPermission); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return sysPermissionService.updateById(sysPermission);
+        boolean success = sysPermissionService.updateById(sysPermission);
+        return success ? Result.success(true) : Result.error("更新失败");
     }
 
     /**
-     * 获取权限表列表。
+     * 获取权限表列表
      *
      * @param queryDto 查询参数
      * @return 权限表列表
      */
     @GetMapping
     @Operation(summary = "获取权限表列表")
-    public List<SysPermission> list(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
-        return sysPermissionService.list();
+    public Result<List<SysPermission>> list(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
+        List<SysPermission> list = sysPermissionService.list();
+        return Result.success(list);
     }
 
     /**
-     * 根据ID获取权限表详情。
+     * 根据ID获取权限表详情
      *
      * @param id 权限表ID
      * @return 权限表详情
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取权限表详情")
-    public SysPermission getInfo(@PathVariable @Parameter(description = "权限表ID") Long id) {
-        return sysPermissionService.getById(id);
+    public Result<SysPermission> getInfo(@PathVariable @Parameter(description = "权限表ID") Long id) {
+        SysPermission entity = sysPermissionService.getById(id);
+        return entity != null ? Result.success(entity) : Result.error("数据不存在");
     }
 
     /**
-     * 分页查询权限表列表。
+     * 分页查询权限表列表
      *
      * @param page 分页对象
      * @param queryDto 查询参数
@@ -109,8 +115,9 @@ public class SysPermissionController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询权限表列表")
-    public Page<SysPermission> page(@Parameter(description = "分页信息") Page<SysPermission> page, @Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
-        return sysPermissionService.page(page);
+    public Result<Page<SysPermission>> page(@Parameter(description = "分页信息") Page<SysPermission> page, @Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
+        Page<SysPermission> pageResult = sysPermissionService.page(page);
+        return Result.success(pageResult);
     }
 
 }

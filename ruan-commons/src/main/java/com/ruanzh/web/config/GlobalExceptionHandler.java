@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.stream.Collectors;
@@ -44,6 +45,26 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Result<Object> handleNoResourceFoundException(NoResourceFoundException e) {
         return Result.error(ErrorCode.NOT_FOUND);
+    }
+
+    /**
+     * 处理请求体缺失或格式错误异常
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException e,
+            HttpServletRequest request) {
+        String message = "请求体格式错误或缺失";
+        
+        // 更具体的错误信息
+        if (e.getMessage().contains("Required request body is missing")) {
+            message = "请求体不能为空";
+        } else if (e.getMessage().contains("JSON parse error")) {
+            message = "JSON格式错误";
+        }
+        
+        log.warn("请求体解析失败: {} - {}", request.getRequestURI(), message);
+        return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
     }
 
     /**

@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.binance.entity.BinanceOrder;
 import com.ruanzh.binance.service.BinanceOrderService;
+import com.ruanzh.web.domain.Result;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +19,7 @@ import com.ruanzh.binance.entity.dto.BinanceOrderQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 订单表管理控制层。
+ * 订单表管理控制层
  *
  * @author ruanzh
  * @since 1.0
@@ -32,76 +33,81 @@ public class BinanceOrderController {
     private final BinanceOrderService binanceOrderService;
 
     /**
-     * 创建订单表。
+     * 创建订单表
      *
      * @param createDto 订单表创建参数
-     * @return {@code true} 创建成功，{@code false} 创建失败
+     * @return 创建结果
      */
     @PostMapping
     @Operation(summary = "创建订单表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "订单表创建参数") BinanceOrderCreateDto createDto) {
+    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "订单表创建参数") BinanceOrderCreateDto createDto) {
         BinanceOrder binanceOrder = new BinanceOrder();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(createDto, binanceOrder); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return binanceOrderService.save(binanceOrder);
+        boolean success = binanceOrderService.save(binanceOrder);
+        return success ? Result.success(true) : Result.error("创建失败");
     }
 
     /**
-     * 删除订单表。
+     * 删除订单表
      *
      * @param id 订单表ID
-     * @return {@code true} 删除成功，{@code false} 删除失败
+     * @return 删除结果
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除订单表")
-    public boolean remove(@PathVariable @Parameter(description = "订单表ID") Long id) {
-        return binanceOrderService.removeById(id);
+    public Result<Boolean> remove(@PathVariable @Parameter(description = "订单表ID") Long id) {
+        boolean success = binanceOrderService.removeById(id);
+        return success ? Result.success(true) : Result.error("删除失败");
     }
 
     /**
-     * 更新订单表信息。
+     * 更新订单表信息
      *
      * @param updateDto 订单表更新参数
-     * @return {@code true} 更新成功，{@code false} 更新失败
+     * @return 更新结果
      */
     @PutMapping
     @Operation(summary = "更新订单表信息")
-    public boolean update(@Valid @RequestBody @Parameter(description = "订单表更新参数") BinanceOrderUpdateDto updateDto) {
+    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "订单表更新参数") BinanceOrderUpdateDto updateDto) {
 
         BinanceOrder binanceOrder = new BinanceOrder();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(updateDto, binanceOrder); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return binanceOrderService.updateById(binanceOrder);
+        boolean success = binanceOrderService.updateById(binanceOrder);
+        return success ? Result.success(true) : Result.error("更新失败");
     }
 
     /**
-     * 获取订单表列表。
+     * 获取订单表列表
      *
      * @param queryDto 查询参数
      * @return 订单表列表
      */
     @GetMapping
     @Operation(summary = "获取订单表列表")
-    public List<BinanceOrder> list(@Parameter(description = "查询参数") BinanceOrderQueryDto queryDto) {
-        return binanceOrderService.list();
+    public Result<List<BinanceOrder>> list(@Parameter(description = "查询参数") BinanceOrderQueryDto queryDto) {
+        List<BinanceOrder> list = binanceOrderService.list();
+        return Result.success(list);
     }
 
     /**
-     * 根据ID获取订单表详情。
+     * 根据ID获取订单表详情
      *
      * @param id 订单表ID
      * @return 订单表详情
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取订单表详情")
-    public BinanceOrder getInfo(@PathVariable @Parameter(description = "订单表ID") Long id) {
-        return binanceOrderService.getById(id);
+    public Result<BinanceOrder> getInfo(@PathVariable @Parameter(description = "订单表ID") Long id) {
+        BinanceOrder entity = binanceOrderService.getById(id);
+        return entity != null ? Result.success(entity) : Result.error("数据不存在");
     }
 
     /**
-     * 分页查询订单表列表。
+     * 分页查询订单表列表
      *
      * @param page 分页对象
      * @param queryDto 查询参数
@@ -109,8 +115,9 @@ public class BinanceOrderController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询订单表列表")
-    public Page<BinanceOrder> page(@Parameter(description = "分页信息") Page<BinanceOrder> page, @Parameter(description = "查询参数") BinanceOrderQueryDto queryDto) {
-        return binanceOrderService.page(page);
+    public Result<Page<BinanceOrder>> page(@Parameter(description = "分页信息") Page<BinanceOrder> page, @Parameter(description = "查询参数") BinanceOrderQueryDto queryDto) {
+        Page<BinanceOrder> pageResult = binanceOrderService.page(page);
+        return Result.success(pageResult);
     }
 
 }

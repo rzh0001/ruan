@@ -39,19 +39,19 @@ public class ActivateEventListener implements ApplicationListener<ActivateEvent>
     public void onApplicationEvent(@NonNull ActivateEvent event) {
         log.debug("Activate event: {}", event);
         SysAccount sysAccount = event.getSysAccount();
-        // 生成随机密码
-        String password = randomUtil.randomString(8);
-        String pw_hash = PasswordUtil.encryptPassword(password);
-        UpdateChain.of(SysAccount.class)
-                   .set(SysAccount::getPassword, pw_hash)
-                   .where(SysAccount::getId).eq(sysAccount.getId())
-                   .update()
-        ;
+        
+        // 注释掉随机密码生成，保持用户注册时的密码
+        // String password = randomUtil.randomString(8);
+        // String pw_hash = PasswordUtil.encryptPassword(password);
+        // UpdateChain.of(SysAccount.class)
+        //            .set(SysAccount::getPassword, pw_hash)
+        //            .where(SysAccount::getId).eq(sysAccount.getId())
+        //            .update();
 
         Map<String, Object> data = new HashMap<>();
         data.put("nickname", sysAccount.getNickname());
         data.put("loginName", sysAccount.getLoginName());
-        data.put("password", password);
+        data.put("password", "请使用注册时的密码登录"); // 提示用户使用注册时的密码
         data.put("loginUrls", appProperties.getHost());
 
         emailService.sendTemplateEmail(sysAccount.getEmail(), "激活成功", "templates/email/welcome.html", data);

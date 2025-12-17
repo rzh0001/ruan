@@ -45,4 +45,15 @@ public interface SysAccountMapper extends BaseMapper<SysAccount> {
      */
     @Select("SELECT COUNT(*) FROM sys_account WHERE dept_id = #{deptId} AND status = 1")
     int countUsersByDeptId(@Param("deptId") Long deptId);
+
+    /**
+     * 更新用户密码和状态
+     *
+     * @param loginName 登录名
+     * @param password 加密后的密码
+     * @param status 状态
+     * @return 更新行数
+     */
+    @Update("UPDATE sys_account SET password = #{password}, status = #{status} WHERE login_name = #{loginName}")
+    int updatePasswordAndStatus(@Param("loginName") String loginName, @Param("password") String password, @Param("status") Integer status);
 }

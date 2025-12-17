@@ -14,12 +14,13 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 /**
  * GlobalResponseWrapper 全局返回结果包装器
+ * 已禁用 - 改为在Controller中直接返回Result<T>
  *
  * @author ruanzh
  * @since 1.0
  */
 @Slf4j
-@RestControllerAdvice
+// @RestControllerAdvice  // 禁用全局响应包装器
 public class GlobalResponseWrapper implements ResponseBodyAdvice<Object> {
     @Override
     public boolean supports(MethodParameter returnType,

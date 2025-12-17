@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.binance.entity.BinanceKline;
 import com.ruanzh.binance.service.BinanceKlineService;
+import com.ruanzh.web.domain.Result;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +19,7 @@ import com.ruanzh.binance.entity.dto.BinanceKlineQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * K线数据表管理控制层。
+ * K线数据表管理控制层
  *
  * @author ruanzh
  * @since 1.0
@@ -32,76 +33,81 @@ public class BinanceKlineController {
     private final BinanceKlineService binanceKlineService;
 
     /**
-     * 创建K线数据表。
+     * 创建K线数据表
      *
      * @param createDto K线数据表创建参数
-     * @return {@code true} 创建成功，{@code false} 创建失败
+     * @return 创建结果
      */
     @PostMapping
     @Operation(summary = "创建K线数据表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "K线数据表创建参数") BinanceKlineCreateDto createDto) {
+    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "K线数据表创建参数") BinanceKlineCreateDto createDto) {
         BinanceKline binanceKline = new BinanceKline();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(createDto, binanceKline); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return binanceKlineService.save(binanceKline);
+        boolean success = binanceKlineService.save(binanceKline);
+        return success ? Result.success(true) : Result.error("创建失败");
     }
 
     /**
-     * 删除K线数据表。
+     * 删除K线数据表
      *
      * @param id K线数据表ID
-     * @return {@code true} 删除成功，{@code false} 删除失败
+     * @return 删除结果
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除K线数据表")
-    public boolean remove(@PathVariable @Parameter(description = "K线数据表ID") Long id) {
-        return binanceKlineService.removeById(id);
+    public Result<Boolean> remove(@PathVariable @Parameter(description = "K线数据表ID") Long id) {
+        boolean success = binanceKlineService.removeById(id);
+        return success ? Result.success(true) : Result.error("删除失败");
     }
 
     /**
-     * 更新K线数据表信息。
+     * 更新K线数据表信息
      *
      * @param updateDto K线数据表更新参数
-     * @return {@code true} 更新成功，{@code false} 更新失败
+     * @return 更新结果
      */
     @PutMapping
     @Operation(summary = "更新K线数据表信息")
-    public boolean update(@Valid @RequestBody @Parameter(description = "K线数据表更新参数") BinanceKlineUpdateDto updateDto) {
+    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "K线数据表更新参数") BinanceKlineUpdateDto updateDto) {
 
         BinanceKline binanceKline = new BinanceKline();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(updateDto, binanceKline); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return binanceKlineService.updateById(binanceKline);
+        boolean success = binanceKlineService.updateById(binanceKline);
+        return success ? Result.success(true) : Result.error("更新失败");
     }
 
     /**
-     * 获取K线数据表列表。
+     * 获取K线数据表列表
      *
      * @param queryDto 查询参数
      * @return K线数据表列表
      */
     @GetMapping
     @Operation(summary = "获取K线数据表列表")
-    public List<BinanceKline> list(@Parameter(description = "查询参数") BinanceKlineQueryDto queryDto) {
-        return binanceKlineService.list();
+    public Result<List<BinanceKline>> list(@Parameter(description = "查询参数") BinanceKlineQueryDto queryDto) {
+        List<BinanceKline> list = binanceKlineService.list();
+        return Result.success(list);
     }
 
     /**
-     * 根据ID获取K线数据表详情。
+     * 根据ID获取K线数据表详情
      *
      * @param id K线数据表ID
      * @return K线数据表详情
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取K线数据表详情")
-    public BinanceKline getInfo(@PathVariable @Parameter(description = "K线数据表ID") Long id) {
-        return binanceKlineService.getById(id);
+    public Result<BinanceKline> getInfo(@PathVariable @Parameter(description = "K线数据表ID") Long id) {
+        BinanceKline entity = binanceKlineService.getById(id);
+        return entity != null ? Result.success(entity) : Result.error("数据不存在");
     }
 
     /**
-     * 分页查询K线数据表列表。
+     * 分页查询K线数据表列表
      *
      * @param page 分页对象
      * @param queryDto 查询参数
@@ -109,8 +115,9 @@ public class BinanceKlineController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询K线数据表列表")
-    public Page<BinanceKline> page(@Parameter(description = "分页信息") Page<BinanceKline> page, @Parameter(description = "查询参数") BinanceKlineQueryDto queryDto) {
-        return binanceKlineService.page(page);
+    public Result<Page<BinanceKline>> page(@Parameter(description = "分页信息") Page<BinanceKline> page, @Parameter(description = "查询参数") BinanceKlineQueryDto queryDto) {
+        Page<BinanceKline> pageResult = binanceKlineService.page(page);
+        return Result.success(pageResult);
     }
 
 }

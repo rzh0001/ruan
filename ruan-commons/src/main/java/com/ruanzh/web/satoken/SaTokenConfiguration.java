@@ -40,6 +40,9 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns("/api/auth/loginByEmail")
                 .excludePathPatterns("/api/auth/register")
                 .excludePathPatterns("/api/auth/activate/**")
+                .excludePathPatterns("/api/auth/activate-by-login-name/**")
+                .excludePathPatterns("/api/auth/test-password/**")
+                .excludePathPatterns("/api/auth/fix-password/**")
                 .excludePathPatterns("/api/auth/health")
                 // Swagger相关路径放行
                 .excludePathPatterns("/swagger-ui.html")

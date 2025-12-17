@@ -49,4 +49,18 @@ public interface AuthService {
      * @return 用户信息响应
      */
     UserInfoRes buildUserInfoRes(LoginAccount loginAccount);
+    
+    /**
+     * 通过登录名激活账户（测试用）
+     * @param loginName 登录名
+     * @return 激活结果
+     */
+    boolean activateByLoginName(String loginName);
+    
+    /**
+     * 通过登录名查找用户（测试用）
+     * @param loginName 登录名
+     * @return 用户信息
+     */
+    java.util.Optional<com.ruanzh.sys.entity.SysAccount> findByLoginName(String loginName);
 }

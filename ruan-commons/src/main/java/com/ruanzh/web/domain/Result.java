@@ -1,6 +1,7 @@
 package com.ruanzh.web.domain;
 
 import com.ruanzh.ErrorCode;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,23 +20,31 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Schema(description = "统一返回结果")
 public class Result<T> {
 
     /**
      * 状态码
      */
+    @Schema(description = "状态码：200-成功，其他-失败", example = "200")
     private Integer code;
+    
     /**
      * 返回消息
      */
+    @Schema(description = "返回消息", example = "操作成功")
     private String message;
+    
     /**
      * 返回数据
      */
+    @Schema(description = "返回数据")
     private T data;
+    
     /**
      * 时间戳
      */
+    @Schema(description = "时间戳")
     @Builder.Default
     private LocalDateTime timestamp = LocalDateTime.now();
 

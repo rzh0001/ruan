@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.SysLoginLog;
 import com.ruanzh.sys.service.SysLoginLogService;
+import com.ruanzh.web.domain.Result;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +19,7 @@ import com.ruanzh.sys.entity.dto.SysLoginLogQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 登录日志表管理控制层。
+ * 登录日志表管理控制层
  *
  * @author ruanzh
  * @since 1.0
@@ -32,76 +33,81 @@ public class SysLoginLogController {
     private final SysLoginLogService sysLoginLogService;
 
     /**
-     * 创建登录日志表。
+     * 创建登录日志表
      *
      * @param createDto 登录日志表创建参数
-     * @return {@code true} 创建成功，{@code false} 创建失败
+     * @return 创建结果
      */
     @PostMapping
     @Operation(summary = "创建登录日志表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "登录日志表创建参数") SysLoginLogCreateDto createDto) {
+    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "登录日志表创建参数") SysLoginLogCreateDto createDto) {
         SysLoginLog sysLoginLog = new SysLoginLog();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(createDto, sysLoginLog); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return sysLoginLogService.save(sysLoginLog);
+        boolean success = sysLoginLogService.save(sysLoginLog);
+        return success ? Result.success(true) : Result.error("创建失败");
     }
 
     /**
-     * 删除登录日志表。
+     * 删除登录日志表
      *
      * @param id 登录日志表ID
-     * @return {@code true} 删除成功，{@code false} 删除失败
+     * @return 删除结果
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除登录日志表")
-    public boolean remove(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
-        return sysLoginLogService.removeById(id);
+    public Result<Boolean> remove(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
+        boolean success = sysLoginLogService.removeById(id);
+        return success ? Result.success(true) : Result.error("删除失败");
     }
 
     /**
-     * 更新登录日志表信息。
+     * 更新登录日志表信息
      *
      * @param updateDto 登录日志表更新参数
-     * @return {@code true} 更新成功，{@code false} 更新失败
+     * @return 更新结果
      */
     @PutMapping
     @Operation(summary = "更新登录日志表信息")
-    public boolean update(@Valid @RequestBody @Parameter(description = "登录日志表更新参数") SysLoginLogUpdateDto updateDto) {
+    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "登录日志表更新参数") SysLoginLogUpdateDto updateDto) {
 
         SysLoginLog sysLoginLog = new SysLoginLog();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(updateDto, sysLoginLog); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return sysLoginLogService.updateById(sysLoginLog);
+        boolean success = sysLoginLogService.updateById(sysLoginLog);
+        return success ? Result.success(true) : Result.error("更新失败");
     }
 
     /**
-     * 获取登录日志表列表。
+     * 获取登录日志表列表
      *
      * @param queryDto 查询参数
      * @return 登录日志表列表
      */
     @GetMapping
     @Operation(summary = "获取登录日志表列表")
-    public List<SysLoginLog> list(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
-        return sysLoginLogService.list();
+    public Result<List<SysLoginLog>> list(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
+        List<SysLoginLog> list = sysLoginLogService.list();
+        return Result.success(list);
     }
 
     /**
-     * 根据ID获取登录日志表详情。
+     * 根据ID获取登录日志表详情
      *
      * @param id 登录日志表ID
      * @return 登录日志表详情
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取登录日志表详情")
-    public SysLoginLog getInfo(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
-        return sysLoginLogService.getById(id);
+    public Result<SysLoginLog> getInfo(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
+        SysLoginLog entity = sysLoginLogService.getById(id);
+        return entity != null ? Result.success(entity) : Result.error("数据不存在");
     }
 
     /**
-     * 分页查询登录日志表列表。
+     * 分页查询登录日志表列表
      *
      * @param page 分页对象
      * @param queryDto 查询参数
@@ -109,8 +115,9 @@ public class SysLoginLogController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询登录日志表列表")
-    public Page<SysLoginLog> page(@Parameter(description = "分页信息") Page<SysLoginLog> page, @Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
-        return sysLoginLogService.page(page);
+    public Result<Page<SysLoginLog>> page(@Parameter(description = "分页信息") Page<SysLoginLog> page, @Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
+        Page<SysLoginLog> pageResult = sysLoginLogService.page(page);
+        return Result.success(pageResult);
     }
 
 }

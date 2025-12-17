@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.binance.entity.BinanceAccountBalance;
 import com.ruanzh.binance.service.BinanceAccountBalanceService;
+import com.ruanzh.web.domain.Result;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +19,7 @@ import com.ruanzh.binance.entity.dto.BinanceAccountBalanceQueryDto;
 import jakarta.validation.Valid;
 
 /**
- * 账户余额表管理控制层。
+ * 账户余额表管理控制层
  *
  * @author ruanzh
  * @since 1.0
@@ -32,76 +33,81 @@ public class BinanceAccountBalanceController {
     private final BinanceAccountBalanceService binanceAccountBalanceService;
 
     /**
-     * 创建账户余额表。
+     * 创建账户余额表
      *
      * @param createDto 账户余额表创建参数
-     * @return {@code true} 创建成功，{@code false} 创建失败
+     * @return 创建结果
      */
     @PostMapping
     @Operation(summary = "创建账户余额表")
-    public boolean add(@Valid @RequestBody @Parameter(description = "账户余额表创建参数") BinanceAccountBalanceCreateDto createDto) {
+    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "账户余额表创建参数") BinanceAccountBalanceCreateDto createDto) {
         BinanceAccountBalance binanceAccountBalance = new BinanceAccountBalance();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(createDto, binanceAccountBalance); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return binanceAccountBalanceService.save(binanceAccountBalance);
+        boolean success = binanceAccountBalanceService.save(binanceAccountBalance);
+        return success ? Result.success(true) : Result.error("创建失败");
     }
 
     /**
-     * 删除账户余额表。
+     * 删除账户余额表
      *
      * @param id 账户余额表ID
-     * @return {@code true} 删除成功，{@code false} 删除失败
+     * @return 删除结果
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除账户余额表")
-    public boolean remove(@PathVariable @Parameter(description = "账户余额表ID") Long id) {
-        return binanceAccountBalanceService.removeById(id);
+    public Result<Boolean> remove(@PathVariable @Parameter(description = "账户余额表ID") Long id) {
+        boolean success = binanceAccountBalanceService.removeById(id);
+        return success ? Result.success(true) : Result.error("删除失败");
     }
 
     /**
-     * 更新账户余额表信息。
+     * 更新账户余额表信息
      *
      * @param updateDto 账户余额表更新参数
-     * @return {@code true} 更新成功，{@code false} 更新失败
+     * @return 更新结果
      */
     @PutMapping
     @Operation(summary = "更新账户余额表信息")
-    public boolean update(@Valid @RequestBody @Parameter(description = "账户余额表更新参数") BinanceAccountBalanceUpdateDto updateDto) {
+    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "账户余额表更新参数") BinanceAccountBalanceUpdateDto updateDto) {
 
         BinanceAccountBalance binanceAccountBalance = new BinanceAccountBalance();
         // Record DTO转换：手动设置字段或使用MapStruct
         // BeanUtils.copyProperties(updateDto, binanceAccountBalance); // Record不支持BeanUtils
         // TODO: 实现Record到Entity的转换逻辑
-        return binanceAccountBalanceService.updateById(binanceAccountBalance);
+        boolean success = binanceAccountBalanceService.updateById(binanceAccountBalance);
+        return success ? Result.success(true) : Result.error("更新失败");
     }
 
     /**
-     * 获取账户余额表列表。
+     * 获取账户余额表列表
      *
      * @param queryDto 查询参数
      * @return 账户余额表列表
      */
     @GetMapping
     @Operation(summary = "获取账户余额表列表")
-    public List<BinanceAccountBalance> list(@Parameter(description = "查询参数") BinanceAccountBalanceQueryDto queryDto) {
-        return binanceAccountBalanceService.list();
+    public Result<List<BinanceAccountBalance>> list(@Parameter(description = "查询参数") BinanceAccountBalanceQueryDto queryDto) {
+        List<BinanceAccountBalance> list = binanceAccountBalanceService.list();
+        return Result.success(list);
     }
 
     /**
-     * 根据ID获取账户余额表详情。
+     * 根据ID获取账户余额表详情
      *
      * @param id 账户余额表ID
      * @return 账户余额表详情
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取账户余额表详情")
-    public BinanceAccountBalance getInfo(@PathVariable @Parameter(description = "账户余额表ID") Long id) {
-        return binanceAccountBalanceService.getById(id);
+    public Result<BinanceAccountBalance> getInfo(@PathVariable @Parameter(description = "账户余额表ID") Long id) {
+        BinanceAccountBalance entity = binanceAccountBalanceService.getById(id);
+        return entity != null ? Result.success(entity) : Result.error("数据不存在");
     }
 
     /**
-     * 分页查询账户余额表列表。
+     * 分页查询账户余额表列表
      *
      * @param page 分页对象
      * @param queryDto 查询参数
@@ -109,8 +115,9 @@ public class BinanceAccountBalanceController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询账户余额表列表")
-    public Page<BinanceAccountBalance> page(@Parameter(description = "分页信息") Page<BinanceAccountBalance> page, @Parameter(description = "查询参数") BinanceAccountBalanceQueryDto queryDto) {
-        return binanceAccountBalanceService.page(page);
+    public Result<Page<BinanceAccountBalance>> page(@Parameter(description = "分页信息") Page<BinanceAccountBalance> page, @Parameter(description = "查询参数") BinanceAccountBalanceQueryDto queryDto) {
+        Page<BinanceAccountBalance> pageResult = binanceAccountBalanceService.page(page);
+        return Result.success(pageResult);
     }
 
 }

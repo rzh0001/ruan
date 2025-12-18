@@ -79,7 +79,7 @@ export function Pagination({
   // 没有数据时也显示完整的分页器结构
   if (total === 0) {
     return (
-      <div className="flex items-center justify-between py-4 bg-gray-50/50">
+      <div className="flex items-center justify-between py-1 bg-white">
         <div className="flex items-center space-x-4 text-sm text-gray-700">
           <span>共 0 条记录</span>
           {selectedCount > 0 && (
@@ -165,7 +165,7 @@ export function Pagination({
   // 如果只有一页，也显示分页按钮（但禁用状态）
   if (totalPages <= 1 && total > 0) {
     return (
-      <div className="flex items-center justify-between py-4 bg-gray-50/50">
+      <div className="flex items-center justify-between py-4 bg-white">
         <div className="flex items-center space-x-4 text-sm text-gray-700">
           <span>
             显示第 {startRecord} 到 {endRecord} 条，共 {total} 条记录
@@ -254,7 +254,7 @@ export function Pagination({
   }
 
   return (
-    <div className="flex items-center justify-between py-4 bg-gray-50/50">
+    <div className="flex items-center justify-between py-4 bg-white">
       <div className="flex items-center space-x-4 text-sm text-gray-700">
         <span>
           显示第 {startRecord} 到 {endRecord} 条，共 {total} 条记录

@@ -32,7 +32,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-white">
       {/* 移动端侧边栏遮罩 */}
       {sidebarOpen && (
         <div 
@@ -106,7 +106,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </header>
 
         {/* 页面内容 */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-6 bg-white">
           <ErrorBoundary>
             {children}
           </ErrorBoundary>

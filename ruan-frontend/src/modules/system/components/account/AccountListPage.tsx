@@ -1,11 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Eye, Download, Upload, RefreshCw } from 'lucide-react'
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Eye, Download, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
@@ -75,10 +74,6 @@ export function AccountListPage() {
   const handleReset = () => {
     const resetForm = { loginName: '', nickname: '', realName: '' }
     setSearchForm(resetForm)
-    updateParams({
-      ...resetForm,
-      pageNum: 1,
-    })
   }
 
   const handlePageChange = (page: number) => {
@@ -124,9 +119,7 @@ export function AccountListPage() {
     console.log('导入数据')
   }
 
-  const handleRefresh = () => {
-    window.location.reload()
-  }
+
 
   if (isLoading) {
     return <PageLoading text="加载账户列表..." />
@@ -167,7 +160,7 @@ export function AccountListPage() {
       </div>
 
       {/* 搜索表单 */}
-      <div className="flex items-center gap-4 flex-wrap py-2 px-4 bg-white rounded-lg">
+      <div className="flex items-center gap-4 flex-wrap py-1">
         <Input
           placeholder="登录名"
           value={searchForm.loginName}
@@ -196,7 +189,7 @@ export function AccountListPage() {
       </div>
 
       {/* 功能按钮区域 */}
-      <div className="flex items-center justify-between py-2">
+      <div className="flex items-center justify-between py-1">
         <div className="flex items-center gap-2">
           <Button>
             <Plus className="mr-2 h-4 w-4" />
@@ -218,10 +211,6 @@ export function AccountListPage() {
             <Upload className="mr-2 h-4 w-4" />
             导入
           </Button>
-          <Button variant="outline" onClick={handleRefresh}>
-            <RefreshCw className="mr-2 h-4 w-4" />
-            刷新
-          </Button>
         </div>
         
         <div className="flex items-center gap-2">
@@ -233,36 +222,35 @@ export function AccountListPage() {
       </div>
 
       {/* 数据表格 */}
-      <Card>
-        <CardContent className="p-0">
-          <Table>
+      <div className="border rounded-lg bg-white overflow-hidden">
+          <Table className="[&_tr]:h-12">
             <TableHeader>
-              <TableRow>
-                <TableHead className="w-12 pl-6">
+              <TableRow className="h-10">
+                <TableHead className="w-12 pl-6 py-2">
                   <Checkbox
                     checked={shouldSelectAll}
                     onCheckedChange={handleSelectAll}
                   />
                 </TableHead>
                 {columns.filter(col => col.visible).map(column => (
-                  <TableHead key={column.key}>
+                  <TableHead key={column.key} className="py-2">
                     {column.label}
                   </TableHead>
                 ))}
-                <TableHead className="text-right pr-6 w-24">操作</TableHead>
+                <TableHead className="text-right pr-6 w-24 py-2">操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {accounts.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columns.filter(col => col.visible).length + 2} className="text-center py-12 text-gray-500">
+                  <TableCell colSpan={columns.filter(col => col.visible).length + 2} className="text-center py-8 text-gray-500">
                     暂无数据
                   </TableCell>
                 </TableRow>
               ) : (
                 accounts.map((account) => (
-                  <TableRow key={account.id}>
-                    <TableCell className="pl-6">
+                  <TableRow key={account.id} className="h-12">
+                    <TableCell className="pl-6 py-2">
                       <Checkbox
                         checked={selectedIds.includes(account.id)}
                         onCheckedChange={(checked) => handleSelectOne(account.id, checked as boolean)}
@@ -270,7 +258,7 @@ export function AccountListPage() {
                     </TableCell>
                     
                     {columns.filter(col => col.visible).map(column => (
-                      <TableCell key={column.key}>
+                      <TableCell key={column.key} className="py-2">
                         {column.key === 'loginName' && (
                           <span className="font-medium">{account.loginName}</span>
                         )}
@@ -291,7 +279,7 @@ export function AccountListPage() {
                       </TableCell>
                     ))}
                     
-                    <TableCell className="text-right pr-6">
+                    <TableCell className="text-right pr-6 py-2">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" className="h-8 w-8 p-0">
@@ -319,9 +307,7 @@ export function AccountListPage() {
               )}
             </TableBody>
           </Table>
-
-        </CardContent>
-      </Card>
+      </div>
 
       {/* 分页器 */}
       <Pagination

@@ -147,10 +147,13 @@ export function AccountListPage() {
   // 检查是否应该全选
   const shouldSelectAll = accounts.length > 0 && selectedIds.length === accounts.length
 
+  // 检查是否有输入值（用于控制重置按钮显示）
+  const hasSearchValues = searchForm.loginName || searchForm.nickname || searchForm.realName
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4 relative">
       {/* 面包屑导航 */}
-      <div className="mb-3">
+      <div>
         <Breadcrumb 
           items={[
             { label: '系统管理', href: '/dashboard/system' },
@@ -159,58 +162,54 @@ export function AccountListPage() {
         />
       </div>
 
-      {/* 搜索表单 */}
-      <div className="flex items-center gap-4 flex-wrap py-1">
-        <Input
-          placeholder="登录名"
-          value={searchForm.loginName}
-          onChange={(e) => setSearchForm(prev => ({ ...prev, loginName: e.target.value }))}
-          className="w-40 bg-white"
-        />
-        <Input
-          placeholder="昵称"
-          value={searchForm.nickname}
-          onChange={(e) => setSearchForm(prev => ({ ...prev, nickname: e.target.value }))}
-          className="w-40 bg-white"
-        />
-        <Input
-          placeholder="真实姓名"
-          value={searchForm.realName}
-          onChange={(e) => setSearchForm(prev => ({ ...prev, realName: e.target.value }))}
-          className="w-40 bg-white"
-        />
-        <Button onClick={handleSearch}>
-          <Search className="mr-2 h-4 w-4" />
-          搜索
-        </Button>
-        <Button variant="outline" onClick={handleReset}>
-          重置
-        </Button>
-      </div>
-
-      {/* 功能按钮区域 */}
-      <div className="flex items-center justify-between py-1">
+      {/* 第一行：功能区 - 靠右排列 */}
+      <div className="flex justify-end">
         <div className="flex items-center gap-2">
           <Button>
             <Plus className="mr-2 h-4 w-4" />
-            新增账户
-          </Button>
-          <Button 
-            variant="outline" 
-            onClick={handleBatchDelete}
-            disabled={selectedIds.length === 0}
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            批量删除
-          </Button>
-          <Button variant="outline" onClick={handleExport}>
-            <Download className="mr-2 h-4 w-4" />
-            导出
+            新增
           </Button>
           <Button variant="outline" onClick={handleImport}>
             <Upload className="mr-2 h-4 w-4" />
             导入
           </Button>
+          <Button variant="outline" onClick={handleExport}>
+            <Download className="mr-2 h-4 w-4" />
+            导出
+          </Button>
+        </div>
+      </div>
+
+      {/* 第二行：查询条件区 */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4 flex-wrap">
+          <Input
+            placeholder="登录名"
+            value={searchForm.loginName}
+            onChange={(e) => setSearchForm(prev => ({ ...prev, loginName: e.target.value }))}
+            className="w-40 bg-white"
+          />
+          <Input
+            placeholder="昵称"
+            value={searchForm.nickname}
+            onChange={(e) => setSearchForm(prev => ({ ...prev, nickname: e.target.value }))}
+            className="w-40 bg-white"
+          />
+          <Input
+            placeholder="真实姓名"
+            value={searchForm.realName}
+            onChange={(e) => setSearchForm(prev => ({ ...prev, realName: e.target.value }))}
+            className="w-40 bg-white"
+          />
+          <Button onClick={handleSearch}>
+            <Search className="mr-2 h-4 w-4" />
+            搜索
+          </Button>
+          {hasSearchValues && (
+            <Button variant="outline" onClick={handleReset}>
+              重置
+            </Button>
+          )}
         </div>
         
         <div className="flex items-center gap-2">
@@ -318,6 +317,34 @@ export function AccountListPage() {
         onPageSizeChange={handlePageSizeChange}
         selectedCount={selectedIds.length}
       />
+
+      {/* 批量操作悬浮区域 - 仅在多选时显示 */}
+      {selectedIds.length > 0 && (
+        <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50">
+          <div className="bg-white border border-gray-200 rounded-lg shadow-lg px-6 py-3 flex items-center gap-4">
+            <span className="text-sm text-gray-600">
+              已选择 {selectedIds.length} 项
+            </span>
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={handleBatchDelete}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                批量删除
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setSelectedIds([])}
+              >
+                取消选择
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

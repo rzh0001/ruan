@@ -3,14 +3,15 @@ package com.ruanzh.sys.controller;
 import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.constant.Constants;
-import com.ruanzh.sys.entity.SysAccount;
+
 import com.ruanzh.sys.entity.dto.LoginByEmailReq;
 import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
-import com.ruanzh.sys.entity.dto.UserInfoRes;
+
 import com.ruanzh.sys.service.AuthService;
 import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -119,25 +120,19 @@ public class AuthController {
         }
     }
 
-    @GetMapping("/userinfo")
+    @GetMapping("/accountInfo")
     @Operation(summary = "获取用户信息", description = "获取当前登录用户信息")
-    public Result<UserInfoRes> getUserInfo() {
-        try {
-            // 检查登录状态
-            StpUtil.checkLogin();
-            
-            // 从会话中获取登录账户信息
-            LoginAccount loginAccount = (LoginAccount) StpUtil.getSession().get(Constants.LOGIN_USER_KEY);
-            if (loginAccount == null) {
-                return Result.error("用户信息获取失败");
-            }
-            
-            UserInfoRes userInfo = authService.buildUserInfoRes(loginAccount);
-            return Result.success(userInfo);
-        } catch (Exception e) {
-            log.error("获取用户信息失败: {}", e.getMessage());
-            return Result.error("获取用户信息失败: " + e.getMessage());
+    public LoginAccount getUserInfo() {
+        // 检查登录状态
+        StpUtil.checkLogin();
+        
+        // 从会话中获取登录账户信息
+        LoginAccount loginAccount = (LoginAccount) StpUtil.getSession().get(Constants.LOGIN_USER_KEY);
+        if (loginAccount == null) {
+            throw new BusinessException("用户信息获取失败");
         }
+        
+        return loginAccount;
     }
 
     @GetMapping("/check")

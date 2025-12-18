@@ -5,6 +5,7 @@ import lombok.Data;
 import java.util.List;
 import java.util.Set;
 
+
 @Data
 public class LoginAccount {
     private Long id;
@@ -13,11 +14,6 @@ public class LoginAccount {
      * 登录账号
      */
     private String loginName;
-
-    /**
-     * 密码
-     */
-    private String password;
 
     /**
      * 账户类型
@@ -146,7 +142,7 @@ public class LoginAccount {
      * @return 是否有权限
      */
     public boolean hasAnyPermission(String... permissions) {
-        if (this.permissions == null || permissions == null || permissions.length == 0) {
+        if (this.permissions == null || permissions == null) {
             return false;
         }
         for (String permission : permissions) {
@@ -174,7 +170,7 @@ public class LoginAccount {
      * @return 是否有角色
      */
     public boolean hasAnyRole(String... roles) {
-        if (this.roles == null || roles == null || roles.length == 0) {
+        if (this.roles == null || roles == null) {
             return false;
         }
         for (String role : roles) {

@@ -5,7 +5,7 @@ import com.ruanzh.sys.entity.dto.LoginByEmailReq;
 import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
-import com.ruanzh.sys.entity.dto.UserInfoRes;
+
 
 /**
  * AuthService 授权服务
@@ -43,12 +43,7 @@ public interface AuthService {
      */
     LoginRes loginByEmail(LoginByEmailReq loginReq);
 
-    /**
-     * 构建用户信息响应对象
-     * @param loginAccount 登录账户信息
-     * @return 用户信息响应
-     */
-    UserInfoRes buildUserInfoRes(LoginAccount loginAccount);
+
     
     /**
      * 通过登录名激活账户（测试用）

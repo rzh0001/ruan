@@ -13,7 +13,7 @@ import com.ruanzh.sys.entity.dto.LoginByEmailReq;
 import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
-import com.ruanzh.sys.entity.dto.UserInfoRes;
+
 import com.ruanzh.sys.event.ActivateEvent;
 import com.ruanzh.sys.event.LoginEvent;
 import com.ruanzh.sys.event.LoginFailedEvent;
@@ -127,13 +127,6 @@ public class AuthServiceImpl implements AuthService {
         StpUtil.checkDisable(sysAccount.getId()); // 检查封禁
 
         String ip = ipUtil.getIp();
-
-        // 先做账户校验
-        System.out.println("=== 密码验证调试信息 ===");
-        System.out.println("数据库密码: " + sysAccount.getPassword());
-        System.out.println("输入密码加密后: " + pass_hash);
-        System.out.println("密码比较结果: " + sysAccount.getPassword().compareTo(pass_hash));
-        System.out.println("密码是否相等: " + sysAccount.getPassword().equals(pass_hash));
         
         if (sysAccount.getPassword().compareTo(pass_hash) != 0) {
             LoginFailedEvent event = new LoginFailedEvent(this, sysAccount, ip);
@@ -165,35 +158,11 @@ public class AuthServiceImpl implements AuthService {
         LoginEvent event = new LoginEvent(this, sysAccount, ip);
         eventPublisher.publishEvent(event);
 
-        // 构建用户信息响应
-        UserInfoRes userInfoRes = buildUserInfoRes(loginAccount);
-        
         // 返回包含token和用户信息的登录响应
-        return new LoginRes(tokenInfo.getTokenValue(), userInfoRes);
+        return new LoginRes(tokenInfo.getTokenValue(), loginAccount);
     }
 
-    @Override
-    public UserInfoRes buildUserInfoRes(LoginAccount loginAccount) {
-        UserInfoRes userInfoRes = new UserInfoRes();
-        userInfoRes.setId(loginAccount.getId());
-        userInfoRes.setLoginName(loginAccount.getLoginName());
-        userInfoRes.setNickname(loginAccount.getNickname());
-        userInfoRes.setEmail(loginAccount.getEmail());
-        userInfoRes.setAvatar(loginAccount.getAvatar());
-        userInfoRes.setLastLoginTime(loginAccount.getLastLoginTime());
-        userInfoRes.setLastLoginIp(loginAccount.getLastLoginIp());
-        userInfoRes.setDeptId(loginAccount.getDeptId());
-        userInfoRes.setDeptName(loginAccount.getDeptName());
-        userInfoRes.setPositionId(loginAccount.getPositionId());
-        userInfoRes.setPositionName(loginAccount.getPositionName());
-        
-        // 设置角色和权限列表
-        userInfoRes.setRoles(loginAccount.getRoles());
-        userInfoRes.setPermissions(loginAccount.getPermissions() != null ? 
-            new java.util.ArrayList<>(loginAccount.getPermissions()) : new java.util.ArrayList<>());
-        
-        return userInfoRes;
-    }
+
     
     @Override
     public boolean activateByLoginName(String loginName) {

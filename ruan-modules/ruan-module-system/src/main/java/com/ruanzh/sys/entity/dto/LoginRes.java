@@ -1,5 +1,6 @@
 package com.ruanzh.sys.entity.dto;
 
+import com.ruanzh.common.LoginAccount;
 import lombok.Data;
 
 /**
@@ -19,18 +20,18 @@ public class LoginRes {
     private String refreshToken;
     
     /** 用户信息 */
-    private UserInfoRes userInfo;
+    private LoginAccount account;
     
     public LoginRes() {}
     
-    public LoginRes(String accessToken, UserInfoRes userInfo) {
+    public LoginRes(String accessToken, LoginAccount account) {
         this.accessToken = accessToken;
-        this.userInfo = userInfo;
+        this.account = account;
     }
     
-    public LoginRes(String accessToken, String refreshToken, UserInfoRes userInfo) {
+    public LoginRes(String accessToken, String refreshToken, LoginAccount account) {
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
-        this.userInfo = userInfo;
+        this.account = account;
     }
 }

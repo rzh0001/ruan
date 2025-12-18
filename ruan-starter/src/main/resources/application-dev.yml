@@ -76,6 +76,10 @@ sa-token:
   token-style: uuid
   # 是否输出操作日志
   is-log: true
+  # 是否尝试从 header 上读取 token
+  is-read-header: true
+  # 是否尝试从 cookie 上读取 token
+  is-read-cookie: false
 
 ############## 本框架专用配置 ##############
 app:

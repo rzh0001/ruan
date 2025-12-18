@@ -71,9 +71,7 @@ public class SysAccountController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "用户表更新参数") SysAccountUpdateDto updateDto) {
 
         SysAccount sysAccount = new SysAccount();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, sysAccount); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, sysAccount);
         boolean success = sysAccountService.updateById(sysAccount);
         return success ? Result.success(true) : Result.error("更新失败");
     }

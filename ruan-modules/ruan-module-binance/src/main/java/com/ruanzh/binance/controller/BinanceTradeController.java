@@ -71,9 +71,7 @@ public class BinanceTradeController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "成交记录表更新参数") BinanceTradeUpdateDto updateDto) {
 
         BinanceTrade binanceTrade = new BinanceTrade();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, binanceTrade); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, binanceTrade);
         boolean success = binanceTradeService.updateById(binanceTrade);
         return success ? Result.success(true) : Result.error("更新失败");
     }

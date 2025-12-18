@@ -71,9 +71,7 @@ public class BinanceKlineController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "K线数据表更新参数") BinanceKlineUpdateDto updateDto) {
 
         BinanceKline binanceKline = new BinanceKline();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, binanceKline); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, binanceKline);
         boolean success = binanceKlineService.updateById(binanceKline);
         return success ? Result.success(true) : Result.error("更新失败");
     }

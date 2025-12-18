@@ -71,9 +71,7 @@ public class SysDataPermissionController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "数据权限表更新参数") SysDataPermissionUpdateDto updateDto) {
 
         SysDataPermission sysDataPermission = new SysDataPermission();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, sysDataPermission); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, sysDataPermission);
         boolean success = sysDataPermissionService.updateById(sysDataPermission);
         return success ? Result.success(true) : Result.error("更新失败");
     }

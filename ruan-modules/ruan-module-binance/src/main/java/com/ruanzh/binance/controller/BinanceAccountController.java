@@ -71,9 +71,7 @@ public class BinanceAccountController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "Binance账户表更新参数") BinanceAccountUpdateDto updateDto) {
 
         BinanceAccount binanceAccount = new BinanceAccount();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, binanceAccount); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, binanceAccount);
         boolean success = binanceAccountService.updateById(binanceAccount);
         return success ? Result.success(true) : Result.error("更新失败");
     }

@@ -71,9 +71,7 @@ public class BinanceMarginBalanceController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "杠杆余额表更新参数") BinanceMarginBalanceUpdateDto updateDto) {
 
         BinanceMarginBalance binanceMarginBalance = new BinanceMarginBalance();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, binanceMarginBalance); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, binanceMarginBalance);
         boolean success = binanceMarginBalanceService.updateById(binanceMarginBalance);
         return success ? Result.success(true) : Result.error("更新失败");
     }

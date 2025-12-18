@@ -71,9 +71,7 @@ public class JobLogController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "定时任务调度日志表更新参数") JobLogUpdateDto updateDto) {
 
         JobLog jobLog = new JobLog();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, jobLog); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, jobLog);
         boolean success = jobLogService.updateById(jobLog);
         return success ? Result.success(true) : Result.error("更新失败");
     }

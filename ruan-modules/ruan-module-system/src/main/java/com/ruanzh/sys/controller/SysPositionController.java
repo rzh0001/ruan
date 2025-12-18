@@ -71,9 +71,7 @@ public class SysPositionController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "职位表更新参数") SysPositionUpdateDto updateDto) {
 
         SysPosition sysPosition = new SysPosition();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, sysPosition); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, sysPosition);
         boolean success = sysPositionService.updateById(sysPosition);
         return success ? Result.success(true) : Result.error("更新失败");
     }

@@ -132,9 +132,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
 
 #if(enableDto)
         #(entityClassName) #(entityVarName) = new #(entityClassName)();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, #(entityVarName)); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, #(entityVarName));
         boolean success = #(serviceVarName).updateById(#(entityVarName));
         return success ? Result.success(true) : Result.error("更新失败");
 #else

@@ -71,9 +71,7 @@ public class SysMenuController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "菜单表更新参数") SysMenuUpdateDto updateDto) {
 
         SysMenu sysMenu = new SysMenu();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, sysMenu); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, sysMenu);
         boolean success = sysMenuService.updateById(sysMenu);
         return success ? Result.success(true) : Result.error("更新失败");
     }

@@ -71,9 +71,7 @@ public class SysLoginLogController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "登录日志表更新参数") SysLoginLogUpdateDto updateDto) {
 
         SysLoginLog sysLoginLog = new SysLoginLog();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, sysLoginLog); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, sysLoginLog);
         boolean success = sysLoginLogService.updateById(sysLoginLog);
         return success ? Result.success(true) : Result.error("更新失败");
     }

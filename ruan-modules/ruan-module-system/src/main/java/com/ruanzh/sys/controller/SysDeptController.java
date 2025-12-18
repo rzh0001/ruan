@@ -71,9 +71,7 @@ public class SysDeptController {
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "部门表更新参数") SysDeptUpdateDto updateDto) {
 
         SysDept sysDept = new SysDept();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(updateDto, sysDept); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(updateDto, sysDept);
         boolean success = sysDeptService.updateById(sysDept);
         return success ? Result.success(true) : Result.error("更新失败");
     }

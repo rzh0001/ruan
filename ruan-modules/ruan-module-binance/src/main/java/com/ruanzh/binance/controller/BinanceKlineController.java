@@ -42,9 +42,7 @@ public class BinanceKlineController {
     @Operation(summary = "创建K线数据表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "K线数据表创建参数") BinanceKlineCreateDto createDto) {
         BinanceKline binanceKline = new BinanceKline();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, binanceKline); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, binanceKline);
         boolean success = binanceKlineService.save(binanceKline);
         return success ? Result.success(true) : Result.error("创建失败");
     }

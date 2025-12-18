@@ -42,9 +42,7 @@ public class SysRoleController {
     @Operation(summary = "创建角色表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "角色表创建参数") SysRoleCreateDto createDto) {
         SysRole sysRole = new SysRole();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysRole); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysRole);
         boolean success = sysRoleService.save(sysRole);
         return success ? Result.success(true) : Result.error("创建失败");
     }

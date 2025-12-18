@@ -42,9 +42,7 @@ public class BinanceEarnBalanceController {
     @Operation(summary = "创建理财余额表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "理财余额表创建参数") BinanceEarnBalanceCreateDto createDto) {
         BinanceEarnBalance binanceEarnBalance = new BinanceEarnBalance();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, binanceEarnBalance); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, binanceEarnBalance);
         boolean success = binanceEarnBalanceService.save(binanceEarnBalance);
         return success ? Result.success(true) : Result.error("创建失败");
     }

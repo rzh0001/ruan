@@ -42,9 +42,7 @@ public class JobLogController {
     @Operation(summary = "创建定时任务调度日志表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "定时任务调度日志表创建参数") JobLogCreateDto createDto) {
         JobLog jobLog = new JobLog();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, jobLog); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, jobLog);
         boolean success = jobLogService.save(jobLog);
         return success ? Result.success(true) : Result.error("创建失败");
     }

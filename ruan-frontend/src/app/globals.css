@@ -123,3 +123,14 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Toast 顶部居中样式 */
+[data-sonner-toaster][data-x-position="center"] {
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+/* 单个 toast 项目样式 */
+[data-sonner-toast] {
+  margin: 4px 0 !important;
+}

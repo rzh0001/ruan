@@ -84,9 +84,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     public Result<Boolean> add(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)创建参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)创建参数")#end #if(enableDto) #(entityClassName)CreateDto createDto#else #(entityClassName) #(entityVarName)#end) {
 #if(enableDto)
         #(entityClassName) #(entityVarName) = new #(entityClassName)();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, #(entityVarName)); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, #(entityVarName));
         boolean success = #(serviceVarName).save(#(entityVarName));
         return success ? Result.success(true) : Result.error("创建失败");
 #else

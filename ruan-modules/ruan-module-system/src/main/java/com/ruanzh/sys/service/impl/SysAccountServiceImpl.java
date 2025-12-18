@@ -57,6 +57,7 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
     @Override
     public Optional<SysAccount> findByLoginName(String loginName) {
         QueryWrapper queryWrapper = QueryWrapper.create()
+                                                .from(SYS_ACCOUNT)
                                                 .where(SYS_ACCOUNT.LOGIN_NAME.eq(loginName));
         SysAccount sysAccount = accountMapper.selectOneByQuery(queryWrapper);
         return Optional.ofNullable(sysAccount);

@@ -42,9 +42,7 @@ public class SysLoginLogController {
     @Operation(summary = "创建登录日志表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "登录日志表创建参数") SysLoginLogCreateDto createDto) {
         SysLoginLog sysLoginLog = new SysLoginLog();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysLoginLog); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysLoginLog);
         boolean success = sysLoginLogService.save(sysLoginLog);
         return success ? Result.success(true) : Result.error("创建失败");
     }

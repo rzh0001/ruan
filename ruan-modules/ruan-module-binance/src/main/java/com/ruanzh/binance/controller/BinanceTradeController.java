@@ -42,9 +42,7 @@ public class BinanceTradeController {
     @Operation(summary = "创建成交记录表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "成交记录表创建参数") BinanceTradeCreateDto createDto) {
         BinanceTrade binanceTrade = new BinanceTrade();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, binanceTrade); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, binanceTrade);
         boolean success = binanceTradeService.save(binanceTrade);
         return success ? Result.success(true) : Result.error("创建失败");
     }

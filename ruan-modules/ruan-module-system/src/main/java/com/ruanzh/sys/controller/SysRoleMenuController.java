@@ -42,9 +42,7 @@ public class SysRoleMenuController {
     @Operation(summary = "创建角色菜单关联表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "角色菜单关联表创建参数") SysRoleMenuCreateDto createDto) {
         SysRoleMenu sysRoleMenu = new SysRoleMenu();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysRoleMenu); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysRoleMenu);
         boolean success = sysRoleMenuService.save(sysRoleMenu);
         return success ? Result.success(true) : Result.error("创建失败");
     }

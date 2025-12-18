@@ -42,9 +42,7 @@ public class SysPermissionController {
     @Operation(summary = "创建权限表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "权限表创建参数") SysPermissionCreateDto createDto) {
         SysPermission sysPermission = new SysPermission();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysPermission); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysPermission);
         boolean success = sysPermissionService.save(sysPermission);
         return success ? Result.success(true) : Result.error("创建失败");
     }

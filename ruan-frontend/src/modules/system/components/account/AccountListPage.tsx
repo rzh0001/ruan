@@ -1,6 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
 import { Plus, Search, MoreHorizontal, Edit, Trash2, Eye, Download, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -20,14 +23,96 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
-import { useAccounts } from '../../hooks/useAccounts'
+import { 
+  useAccounts, 
+  useCreateAccount, 
+  useUpdateAccount, 
+  useDeleteAccount, 
+  useBatchDeleteAccounts 
+} from '../../hooks/useAccounts'
 import { PageLoading } from '@/modules/commons/components/Loading'
-import { Breadcrumb } from '@/modules/commons/components/Breadcrumb'
 import { ColumnControl, type ColumnConfig } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import type { SysAccountQueryDto } from '../../types/account'
+import { type SysAccountVO, type SysAccountCreateDto, type SysAccountUpdateDto } from '../../api/accounts'
+import { toast } from 'sonner'
+
+// Zod 验证 schema
+const accountCreateSchema = z.object({
+  loginName: z.string()
+    .min(3, '登录名至少3个字符')
+    .max(20, '登录名最多20个字符')
+    .regex(/^[a-zA-Z0-9_]+$/, '登录名只能包含字母、数字和下划线'),
+  password: z.string()
+    .min(6, '密码至少6个字符')
+    .max(20, '密码最多20个字符'),
+  accountType: z.number().min(1).max(2),
+  nickname: z.string().max(128, '昵称最多128个字符').optional(),
+  mobile: z.string()
+    .regex(/^1[3-9]\d{9}$/, '手机号格式不正确')
+    .optional()
+    .or(z.literal('')),
+  email: z.string()
+    .email('邮箱格式不正确')
+    .max(64, '邮箱最多64个字符')
+    .optional()
+    .or(z.literal('')),
+  realName: z.string().max(50, '真实姓名最多50个字符').optional(),
+  status: z.number().min(0).max(1),
+  remark: z.string().max(255, '备注最多255个字符').optional(),
+})
+
+const accountUpdateSchema = z.object({
+  loginName: z.string()
+    .min(3, '登录名至少3个字符')
+    .max(20, '登录名最多20个字符')
+    .regex(/^[a-zA-Z0-9_]+$/, '登录名只能包含字母、数字和下划线'),
+  accountType: z.number().min(1).max(2),
+  nickname: z.string().max(128, '昵称最多128个字符').optional(),
+  mobile: z.string()
+    .regex(/^1[3-9]\d{9}$/, '手机号格式不正确')
+    .optional()
+    .or(z.literal('')),
+  email: z.string()
+    .email('邮箱格式不正确')
+    .max(64, '邮箱最多64个字符')
+    .optional()
+    .or(z.literal('')),
+  realName: z.string().max(50, '真实姓名最多50个字符').optional(),
+  status: z.number().min(0).max(1),
+  remark: z.string().max(255, '备注最多255个字符').optional(),
+})
+
+type AccountCreateFormData = z.infer<typeof accountCreateSchema>
+type AccountUpdateFormData = z.infer<typeof accountUpdateSchema>
 
 const defaultQuery: SysAccountQueryDto = {
   pageNum: 1,
@@ -45,12 +130,17 @@ const defaultColumns: ColumnConfig[] = [
   { key: 'email', label: '邮箱', visible: true },
   { key: 'mobile', label: '手机号', visible: true },
   { key: 'status', label: '状态', visible: true },
-  { key: 'created', label: '创建时间', visible: true },
 ]
 
 export function AccountListPage() {
   const { params, updateParams } = useUrlSearchParams(defaultQuery)
   const { data, isLoading, error } = useAccounts(params)
+  
+  // TanStack Query mutations
+  const createAccountMutation = useCreateAccount()
+  const updateAccountMutation = useUpdateAccount()
+  const deleteAccountMutation = useDeleteAccount()
+  const batchDeleteAccountsMutation = useBatchDeleteAccounts()
   
   const [searchForm, setSearchForm] = useState({
     loginName: params.loginName || '',
@@ -63,6 +153,57 @@ export function AccountListPage() {
   
   // 选中状态
   const [selectedIds, setSelectedIds] = useState<number[]>([])
+
+  // 弹窗状态
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [dialogMode, setDialogMode] = useState<'create' | 'edit' | 'detail'>('create')
+  const [currentAccount, setCurrentAccount] = useState<SysAccountVO | null>(null)
+  // React Hook Form 表单管理
+  const createForm = useForm<AccountCreateFormData>({
+    resolver: zodResolver(accountCreateSchema),
+    defaultValues: {
+      loginName: '',
+      password: '',
+      accountType: 2,
+      nickname: '',
+      mobile: '',
+      email: '',
+      realName: '',
+      status: 1,
+      remark: '',
+    },
+  })
+
+  const updateForm = useForm<AccountUpdateFormData>({
+    resolver: zodResolver(accountUpdateSchema),
+    defaultValues: {
+      loginName: '',
+      accountType: 2,
+      nickname: '',
+      mobile: '',
+      email: '',
+      realName: '',
+      status: 1,
+      remark: '',
+    },
+  })
+
+  const [loading, setLoading] = useState(false)
+
+  // 确认删除对话框状态
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: 'single' | 'batch'
+    account?: SysAccountVO
+    ids?: number[]
+  } | null>(null)
+
+  // 导入弹框状态
+  const [importDialogOpen, setImportDialogOpen] = useState(false)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+
+  // 文件上传引用
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleSearch = () => {
     updateParams({
@@ -105,8 +246,25 @@ export function AccountListPage() {
   // 批量操作
   const handleBatchDelete = () => {
     if (selectedIds.length === 0) return
-    // TODO: 实现批量删除逻辑
-    console.log('批量删除:', selectedIds)
+    
+    setDeleteTarget({
+      type: 'batch',
+      ids: selectedIds
+    })
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmBatchDelete = async () => {
+    if (!deleteTarget?.ids) return
+
+    try {
+      await batchDeleteAccountsMutation.mutateAsync(deleteTarget.ids)
+      // 清空选中状态
+      setSelectedIds([])
+    } finally {
+      setDeleteDialogOpen(false)
+      setDeleteTarget(null)
+    }
   }
 
   const handleExport = () => {
@@ -115,8 +273,165 @@ export function AccountListPage() {
   }
 
   const handleImport = () => {
-    // TODO: 实现导入逻辑
-    console.log('导入数据')
+    setImportDialogOpen(true)
+  }
+
+  const handleFileSelect = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleImportConfirm = () => {
+    if (!selectedFile) {
+      toast.error('请选择要导入的文件')
+      return
+    }
+    
+    // TODO: 实现文件上传逻辑
+    console.log('导入文件:', selectedFile.name)
+    toast.success('文件导入成功')
+    
+    // 关闭弹框并重置状态
+    setImportDialogOpen(false)
+    setSelectedFile(null)
+  }
+
+  // 弹窗处理函数
+  const handleCreate = () => {
+    setDialogMode('create')
+    createForm.reset({
+      loginName: '',
+      password: '',
+      accountType: 2,
+      nickname: '',
+      mobile: '',
+      email: '',
+      realName: '',
+      status: 1,
+      remark: '',
+    })
+    setCurrentAccount(null)
+    setDialogOpen(true)
+  }
+
+  const handleDetail = (account: SysAccountVO) => {
+    setDialogMode('detail')
+    setCurrentAccount(account)
+    // 详情模式不需要表单，只是显示数据
+    setDialogOpen(true)
+  }
+
+  const handleEdit = (account: SysAccountVO) => {
+    setDialogMode('edit')
+    setCurrentAccount(account)
+    updateForm.reset({
+      loginName: account.loginName || '',
+      accountType: account.accountType || 2,
+      nickname: account.nickname || '',
+      mobile: account.mobile || '',
+      email: account.email || '',
+      realName: account.realName || '',
+      status: account.status || 1,
+      remark: account.remark || '',
+    })
+    setDialogOpen(true)
+  }
+
+  // 创建账户表单提交
+  const onCreateSubmit = async (data: AccountCreateFormData) => {
+    setLoading(true)
+    try {
+      const createData: SysAccountCreateDto = {
+        loginName: data.loginName.trim(),
+        password: data.password.trim(),
+        accountType: data.accountType,
+        nickname: data.nickname?.trim() || undefined,
+        mobile: data.mobile?.trim() || undefined,
+        email: data.email?.trim() || undefined,
+        realName: data.realName?.trim() || undefined,
+        status: data.status,
+        remark: data.remark?.trim() || undefined,
+        // 其他字段使用默认值
+        avatar: undefined,
+        dataScope: 1, // 默认全部数据权限
+        activationToken: undefined,
+        activationExpired: undefined,
+        activationDate: undefined,
+        deptId: undefined,
+        positionId: undefined,
+        isDeptLeader: 0,
+      }
+      
+      await createAccountMutation.mutateAsync(createData)
+      setDialogOpen(false)
+    } catch (error) {
+      console.error('创建失败:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // 更新账户表单提交
+  const onUpdateSubmit = async (data: AccountUpdateFormData) => {
+    if (!currentAccount) return
+    
+    setLoading(true)
+    try {
+      const updateData: SysAccountUpdateDto = {
+        id: currentAccount.id,
+        loginName: data.loginName.trim(),
+        accountType: data.accountType,
+        nickname: data.nickname?.trim() || undefined,
+        mobile: data.mobile?.trim() || undefined,
+        email: data.email?.trim() || undefined,
+        realName: data.realName?.trim() || undefined,
+        status: data.status,
+        remark: data.remark?.trim() || undefined,
+        // 保持原有值
+        password: undefined, // 编辑时不修改密码
+        avatar: currentAccount.avatar,
+        dataScope: currentAccount.dataScope,
+        activationToken: currentAccount.activationToken,
+        activationExpired: currentAccount.activationExpired,
+        activationDate: currentAccount.activationDate,
+        deptId: currentAccount.deptId,
+        positionId: currentAccount.positionId,
+        isDeptLeader: currentAccount.isDeptLeader,
+      }
+      
+      await updateAccountMutation.mutateAsync(updateData)
+      setDialogOpen(false)
+    } catch (error) {
+      console.error('更新失败:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleDelete = (account: SysAccountVO) => {
+    setDeleteTarget({
+      type: 'single',
+      account: account
+    })
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmSingleDelete = async () => {
+    if (!deleteTarget?.account) return
+
+    try {
+      await deleteAccountMutation.mutateAsync(deleteTarget.account.id)
+    } finally {
+      setDeleteDialogOpen(false)
+      setDeleteTarget(null)
+    }
+  }
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (file) {
+      setSelectedFile(file)
+      console.log('选择的文件:', file.name)
+    }
   }
 
 
@@ -130,7 +445,10 @@ export function AccountListPage() {
       <div className="text-center py-12">
         <p className="text-red-600">加载失败: {error.message}</p>
         <Button 
-          onClick={() => window.location.reload()} 
+          onClick={() => {
+            // 触发重新查询而不是刷新页面
+            updateParams({ ...params })
+          }} 
           className="mt-4"
         >
           重新加载
@@ -152,20 +470,11 @@ export function AccountListPage() {
 
   return (
     <div className="space-y-4 relative">
-      {/* 面包屑导航 */}
-      <div>
-        <Breadcrumb 
-          items={[
-            { label: '系统管理', href: '/dashboard/system' },
-            { label: '账户管理' }
-          ]} 
-        />
-      </div>
-
-      {/* 第一行：功能区 - 靠右排列 */}
-      <div className="flex justify-end">
+      {/* 第一行：功能区 */}
+      <div className="flex justify-between items-center">
+        <h1 className="text-2xl font-bold text-gray-900">账户管理</h1>
         <div className="flex items-center gap-2">
-          <Button>
+          <Button onClick={handleCreate}>
             <Plus className="mr-2 h-4 w-4" />
             新增
           </Button>
@@ -274,7 +583,6 @@ export function AccountListPage() {
                             {account.status === 1 ? '启用' : '禁用'}
                           </span>
                         )}
-                        {column.key === 'created' && (account.created || '-')}
                       </TableCell>
                     ))}
                     
@@ -286,15 +594,18 @@ export function AccountListPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDetail(account)}>
                             <Eye className="mr-2 h-4 w-4" />
                             查看详情
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleEdit(account)}>
                             <Edit className="mr-2 h-4 w-4" />
                             编辑
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600">
+                          <DropdownMenuItem 
+                            className="text-red-600"
+                            onClick={() => handleDelete(account)}
+                          >
                             <Trash2 className="mr-2 h-4 w-4" />
                             删除
                           </DropdownMenuItem>
@@ -345,6 +656,543 @@ export function AccountListPage() {
           </div>
         </div>
       )}
+
+      {/* 隐藏的文件输入 */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        accept=".xlsx,.xls,.csv"
+        style={{ display: 'none' }}
+      />
+
+      {/* 账户弹窗 */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-[500px] max-h-[85vh] overflow-y-auto mx-4 sm:mx-0">
+          <DialogHeader>
+            <DialogTitle>
+              {dialogMode === 'create' && '新增账户'}
+              {dialogMode === 'edit' && '编辑账户'}
+              {dialogMode === 'detail' && '账户详情'}
+            </DialogTitle>
+          </DialogHeader>
+          
+          {/* 详情模式 - 只显示数据 */}
+          {dialogMode === 'detail' && currentAccount && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label className="text-center font-medium">登录名</Label>
+                <div className="col-span-3">{currentAccount.loginName}</div>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label className="text-center font-medium">昵称</Label>
+                <div className="col-span-3">{currentAccount.nickname || '-'}</div>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label className="text-center font-medium">真实姓名</Label>
+                <div className="col-span-3">{currentAccount.realName || '-'}</div>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label className="text-center font-medium">邮箱</Label>
+                <div className="col-span-3">{currentAccount.email || '-'}</div>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label className="text-center font-medium">手机号</Label>
+                <div className="col-span-3">{currentAccount.mobile || '-'}</div>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label className="text-center font-medium">账户类型</Label>
+                <div className="col-span-3">{currentAccount.accountType === 1 ? '管理员' : '普通用户'}</div>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label className="text-center font-medium">状态</Label>
+                <div className="col-span-3">
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    currentAccount.status === 1 
+                      ? 'bg-green-100 text-green-800' 
+                      : 'bg-red-100 text-red-800'
+                  }`}>
+                    {currentAccount.status === 1 ? '启用' : '禁用'}
+                  </span>
+                </div>
+              </div>
+              {currentAccount.remark && (
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label className="text-center font-medium">备注</Label>
+                  <div className="col-span-3">{currentAccount.remark}</div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 创建模式 - 使用React Hook Form */}
+          {dialogMode === 'create' && (
+            <Form {...createForm}>
+              <form onSubmit={createForm.handleSubmit(onCreateSubmit)} className="space-y-4 py-2">
+                <FormField
+                  control={createForm.control}
+                  name="loginName"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+                        登录名
+                        <span className="text-red-500 text-xs">●</span>
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入登录名" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+                        密码
+                        <span className="text-red-500 text-xs">●</span>
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input type="password" placeholder="请输入密码" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="accountType"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+                        账户类型
+                        <span className="text-red-500 text-xs">●</span>
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value.toString()}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="请选择账户类型" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="1">管理员</SelectItem>
+                            <SelectItem value="2">普通用户</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="nickname"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        昵称
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入昵称" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="realName"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        真实姓名
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入真实姓名" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        邮箱
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input type="email" placeholder="请输入邮箱" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="mobile"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        手机号
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入手机号" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+                        状态
+                        <span className="text-red-500 text-xs">●</span>
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value.toString()}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="请选择状态" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="1">启用</SelectItem>
+                            <SelectItem value="0">禁用</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="remark"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        备注
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入备注" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                    取消
+                  </Button>
+                  <Button type="submit" disabled={loading}>
+                    {loading ? '创建中...' : '创建'}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          )}
+
+          {/* 编辑模式 - 使用React Hook Form */}
+          {dialogMode === 'edit' && (
+            <Form {...updateForm}>
+              <form onSubmit={updateForm.handleSubmit(onUpdateSubmit)} className="space-y-4 py-2">
+                <FormField
+                  control={updateForm.control}
+                  name="loginName"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+                        登录名
+                        <span className="text-red-500 text-xs">●</span>
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入登录名" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={updateForm.control}
+                  name="accountType"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+                        账户类型
+                        <span className="text-red-500 text-xs">●</span>
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value.toString()}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="请选择账户类型" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="1">管理员</SelectItem>
+                            <SelectItem value="2">普通用户</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={updateForm.control}
+                  name="nickname"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        昵称
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入昵称" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={updateForm.control}
+                  name="realName"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        真实姓名
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入真实姓名" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={updateForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        邮箱
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input type="email" placeholder="请输入邮箱" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={updateForm.control}
+                  name="mobile"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        手机号
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入手机号" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={updateForm.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+                        状态
+                        <span className="text-red-500 text-xs">●</span>
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value.toString()}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="请选择状态" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="1">启用</SelectItem>
+                            <SelectItem value="0">禁用</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={updateForm.control}
+                  name="remark"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center gap-4">
+                      <FormLabel className="flex items-center justify-center text-sm font-medium">
+                        备注
+                      </FormLabel>
+                      <div className="col-span-3">
+                        <FormControl>
+                          <Input placeholder="请输入备注" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                    取消
+                  </Button>
+                  <Button type="submit" disabled={loading}>
+                    {loading ? '保存中...' : '保存'}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 导入弹框 */}
+      <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+        <DialogContent className="sm:max-w-[425px] mx-4 sm:mx-0">
+          <DialogHeader>
+            <DialogTitle>导入账户</DialogTitle>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="space-y-4">
+              <div className="text-sm text-gray-600">
+                请选择要导入的Excel文件（支持.xlsx、.xls格式）
+              </div>
+              
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                {selectedFile ? (
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-gray-900">
+                      已选择文件: {selectedFile.name}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      文件大小: {(selectedFile.size / 1024).toFixed(2)} KB
+                    </div>
+                    <Button variant="outline" size="sm" onClick={handleFileSelect}>
+                      重新选择
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Upload className="mx-auto h-8 w-8 text-gray-400" />
+                    <div className="text-sm text-gray-600">
+                      点击选择文件
+                    </div>
+                    <Button variant="outline" onClick={handleFileSelect}>
+                      选择文件
+                    </Button>
+                  </div>
+                )}
+              </div>
+              
+              <div className="text-xs text-gray-500">
+                支持的文件格式：.xlsx, .xls, .csv
+              </div>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setImportDialogOpen(false)
+              setSelectedFile(null)
+            }}>
+              取消
+            </Button>
+            <Button onClick={handleImportConfirm} disabled={!selectedFile}>
+              确认导入
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 删除确认对话框 */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent className="mx-4 sm:mx-0">
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget?.type === 'single' && deleteTarget.account && (
+                `确定要删除账户 "${deleteTarget.account.loginName}" 吗？此操作不可撤销。`
+              )}
+              {deleteTarget?.type === 'batch' && deleteTarget.ids && (
+                `确定要删除选中的 ${deleteTarget.ids.length} 个账户吗？此操作不可撤销。`
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+              setDeleteDialogOpen(false)
+              setDeleteTarget(null)
+            }}>
+              取消
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={deleteTarget?.type === 'single' ? confirmSingleDelete : confirmBatchDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              确认删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -62,6 +62,10 @@ public class CodeGenMain {
         String author = "ruanzh";
         String version = "1.0";
 
+        // 只生成特定表时的配置
+        String targetTable = "";
+//        String targetTable = "sys_role";
+
         list.forEach((module) -> {
             if (!module.isEnabled()) {
                 return;
@@ -75,7 +79,13 @@ public class CodeGenMain {
                     continue;
                 }
 
-                moduleTables.add(table);
+                if (targetTable.isBlank()) {
+                    moduleTables.add(table);
+                } else {
+                    if (table.getName().equals(targetTable)) {
+                        moduleTables.add(table);
+                    }
+                }
 
                 // 检查表名
                 if (table.getComment() == null) {

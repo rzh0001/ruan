@@ -42,9 +42,7 @@ public class BinanceSymbolController {
     @Operation(summary = "创建交易对信息表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "交易对信息表创建参数") BinanceSymbolCreateDto createDto) {
         BinanceSymbol binanceSymbol = new BinanceSymbol();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, binanceSymbol); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, binanceSymbol);
         boolean success = binanceSymbolService.save(binanceSymbol);
         return success ? Result.success(true) : Result.error("创建失败");
     }

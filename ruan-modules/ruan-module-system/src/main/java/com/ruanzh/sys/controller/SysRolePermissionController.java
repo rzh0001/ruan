@@ -42,9 +42,7 @@ public class SysRolePermissionController {
     @Operation(summary = "创建角色权限关联表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "角色权限关联表创建参数") SysRolePermissionCreateDto createDto) {
         SysRolePermission sysRolePermission = new SysRolePermission();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysRolePermission); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysRolePermission);
         boolean success = sysRolePermissionService.save(sysRolePermission);
         return success ? Result.success(true) : Result.error("创建失败");
     }

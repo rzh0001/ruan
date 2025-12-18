@@ -42,9 +42,7 @@ public class SysPositionController {
     @Operation(summary = "创建职位表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "职位表创建参数") SysPositionCreateDto createDto) {
         SysPosition sysPosition = new SysPosition();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysPosition); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysPosition);
         boolean success = sysPositionService.save(sysPosition);
         return success ? Result.success(true) : Result.error("创建失败");
     }

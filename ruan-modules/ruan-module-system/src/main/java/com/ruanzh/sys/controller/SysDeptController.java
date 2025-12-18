@@ -42,9 +42,7 @@ public class SysDeptController {
     @Operation(summary = "创建部门表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "部门表创建参数") SysDeptCreateDto createDto) {
         SysDept sysDept = new SysDept();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysDept); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysDept);
         boolean success = sysDeptService.save(sysDept);
         return success ? Result.success(true) : Result.error("创建失败");
     }

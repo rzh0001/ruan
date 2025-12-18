@@ -42,9 +42,7 @@ public class BinanceAccountController {
     @Operation(summary = "创建Binance账户表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "Binance账户表创建参数") BinanceAccountCreateDto createDto) {
         BinanceAccount binanceAccount = new BinanceAccount();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, binanceAccount); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, binanceAccount);
         boolean success = binanceAccountService.save(binanceAccount);
         return success ? Result.success(true) : Result.error("创建失败");
     }

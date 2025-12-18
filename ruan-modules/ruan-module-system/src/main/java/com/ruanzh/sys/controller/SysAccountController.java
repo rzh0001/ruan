@@ -28,7 +28,6 @@ import jakarta.validation.Valid;
 @Tag(name = "用户表管理接口")
 @RequestMapping("/api/sysAccount")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000"}, allowCredentials = "true")
 public class SysAccountController {
 
     private final SysAccountService sysAccountService;
@@ -43,9 +42,7 @@ public class SysAccountController {
     @Operation(summary = "创建用户表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "用户表创建参数") SysAccountCreateDto createDto) {
         SysAccount sysAccount = new SysAccount();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysAccount); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysAccount);
         boolean success = sysAccountService.save(sysAccount);
         return success ? Result.success(true) : Result.error("创建失败");
     }

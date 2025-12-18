@@ -42,9 +42,7 @@ public class SysMenuController {
     @Operation(summary = "创建菜单表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "菜单表创建参数") SysMenuCreateDto createDto) {
         SysMenu sysMenu = new SysMenu();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysMenu); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysMenu);
         boolean success = sysMenuService.save(sysMenu);
         return success ? Result.success(true) : Result.error("创建失败");
     }

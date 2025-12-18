@@ -1,30 +1,30 @@
 import type { BaseEntity, BaseQuery } from '@/modules/commons/types/api'
 
 /**
- * 系统账户视图对象
+ * 系统账户视图对象 - 与后端Record完全对应
  */
 export interface SysAccountVO extends BaseEntity {
   loginName: string
-  password: string
+  password?: string
   accountType: number
-  nickname: string
-  mobile: string
-  email: string
-  avatar: string
-  dataScope: number
+  nickname?: string
+  mobile?: string
+  email?: string
+  avatar?: string
+  dataScope?: number
   status: number
-  remark: string
-  activationToken: string
-  activationExpired: string
-  activationDate: string
-  deptId: number
-  positionId: number
-  realName: string
-  isDeptLeader: number
+  remark?: string
+  activationToken?: string
+  activationExpired?: string
+  activationDate?: string
+  deptId?: number
+  positionId?: number
+  realName?: string
+  isDeptLeader?: number
 }
 
 /**
- * 系统账户创建DTO
+ * 系统账户创建DTO - 与后端Record完全对应
  */
 export interface SysAccountCreateDto {
   loginName: string
@@ -47,7 +47,7 @@ export interface SysAccountCreateDto {
 }
 
 /**
- * 系统账户更新DTO
+ * 系统账户更新DTO - 与后端Record完全对应
  */
 export interface SysAccountUpdateDto {
   id: number

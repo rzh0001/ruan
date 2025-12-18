@@ -42,9 +42,7 @@ public class BinanceKlineConfigController {
     @Operation(summary = "创建Binance K线同步配置表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "Binance K线同步配置表创建参数") BinanceKlineConfigCreateDto createDto) {
         BinanceKlineConfig binanceKlineConfig = new BinanceKlineConfig();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, binanceKlineConfig); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, binanceKlineConfig);
         boolean success = binanceKlineConfigService.save(binanceKlineConfig);
         return success ? Result.success(true) : Result.error("创建失败");
     }

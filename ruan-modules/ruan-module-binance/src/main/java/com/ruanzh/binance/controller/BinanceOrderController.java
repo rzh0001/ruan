@@ -42,9 +42,7 @@ public class BinanceOrderController {
     @Operation(summary = "创建订单表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "订单表创建参数") BinanceOrderCreateDto createDto) {
         BinanceOrder binanceOrder = new BinanceOrder();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, binanceOrder); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, binanceOrder);
         boolean success = binanceOrderService.save(binanceOrder);
         return success ? Result.success(true) : Result.error("创建失败");
     }

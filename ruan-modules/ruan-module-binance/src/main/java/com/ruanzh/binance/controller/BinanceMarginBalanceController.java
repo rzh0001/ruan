@@ -42,9 +42,7 @@ public class BinanceMarginBalanceController {
     @Operation(summary = "创建杠杆余额表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "杠杆余额表创建参数") BinanceMarginBalanceCreateDto createDto) {
         BinanceMarginBalance binanceMarginBalance = new BinanceMarginBalance();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, binanceMarginBalance); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, binanceMarginBalance);
         boolean success = binanceMarginBalanceService.save(binanceMarginBalance);
         return success ? Result.success(true) : Result.error("创建失败");
     }

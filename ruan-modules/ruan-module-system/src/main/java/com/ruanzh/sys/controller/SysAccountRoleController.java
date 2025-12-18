@@ -42,9 +42,7 @@ public class SysAccountRoleController {
     @Operation(summary = "创建账户角色关联表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "账户角色关联表创建参数") SysAccountRoleCreateDto createDto) {
         SysAccountRole sysAccountRole = new SysAccountRole();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, sysAccountRole); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, sysAccountRole);
         boolean success = sysAccountRoleService.save(sysAccountRole);
         return success ? Result.success(true) : Result.error("创建失败");
     }

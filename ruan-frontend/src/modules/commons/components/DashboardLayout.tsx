@@ -16,6 +16,7 @@ import {
 import { useAuthStore } from '../stores/auth'
 import { Sidebar } from './Sidebar'
 import { ErrorBoundary } from './ErrorBoundary'
+import { Breadcrumb } from './Breadcrumb'
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -29,6 +30,32 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const handleLogout = () => {
     logout()
     window.location.href = '/login'
+  }
+
+  // 根据路径生成面包屑
+  const getBreadcrumbItems = () => {
+    const pathSegments = pathname.split('/').filter(Boolean)
+    
+    if (pathname.includes('/system/accounts')) {
+      return [
+        { label: '系统管理', href: '/dashboard/system' },
+        { label: '账户管理' }
+      ]
+    }
+    
+    if (pathname.includes('/system')) {
+      return [
+        { label: '系统管理' }
+      ]
+    }
+    
+    if (pathname.includes('/dashboard')) {
+      return [
+        { label: '仪表板' }
+      ]
+    }
+    
+    return []
   }
 
   return (
@@ -68,16 +95,23 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         {/* 顶部导航栏 */}
         <header className="bg-white shadow-sm border-b flex-shrink-0">
           <div className="flex items-center justify-between h-16 px-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="lg:hidden"
-              onClick={() => setSidebarOpen(true)}
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="lg:hidden"
+                onClick={() => setSidebarOpen(true)}
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+              
+              {/* 面包屑导航 */}
+              <div className="hidden lg:block">
+                <Breadcrumb items={getBreadcrumbItems()} />
+              </div>
+            </div>
 
-            <div className="flex items-center space-x-4 ml-auto">
+            <div className="flex items-center space-x-4">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="flex items-center space-x-2">

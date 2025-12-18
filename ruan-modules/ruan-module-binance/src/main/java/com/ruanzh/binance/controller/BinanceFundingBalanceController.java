@@ -42,9 +42,7 @@ public class BinanceFundingBalanceController {
     @Operation(summary = "创建Binance资金账户余额表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "Binance资金账户余额表创建参数") BinanceFundingBalanceCreateDto createDto) {
         BinanceFundingBalance binanceFundingBalance = new BinanceFundingBalance();
-        // Record DTO转换：手动设置字段或使用MapStruct
-        // BeanUtils.copyProperties(createDto, binanceFundingBalance); // Record不支持BeanUtils
-        // TODO: 实现Record到Entity的转换逻辑
+        BeanUtils.copyProperties(createDto, binanceFundingBalance);
         boolean success = binanceFundingBalanceService.save(binanceFundingBalance);
         return success ? Result.success(true) : Result.error("创建失败");
     }

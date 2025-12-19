@@ -82,7 +82,7 @@ public record SysAccountUpdateDto(
         @Schema(description = "是否部门主管：1是，0否")
         Integer isDeptLeader,
         /* 乐观锁版本号 */
-        @NotNull(message = "版本号不能为空")
+        @NotNull
         @Schema(description = "乐观锁版本号")
         Long version
 ) {

@@ -1,10 +1,8 @@
 package com.ruanzh.sys.service;
 
-import com.mybatisflex.core.service.IService;
-import com.mybatisflex.core.paginate.Page;
+import com.ruanzh.service.BaseService;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.dto.*;
-import com.ruanzh.sys.entity.vo.SysAccountVO;
 import com.ruanzh.enums.DataScopeEnum;
 
 import java.util.List;
@@ -16,7 +14,7 @@ import java.util.Optional;
  * @author ruanzh
  * @since 1.0
  */
-public interface SysAccountService extends IService<SysAccount> {
+public interface SysAccountService extends BaseService<SysAccount> {
 
     Optional<SysAccount> findByLoginName(String loginName);
 
@@ -158,9 +156,9 @@ public interface SysAccountService extends IService<SysAccount> {
      * 分页查询账户列表
      *
      * @param queryDto 查询参数
-     * @return 分页账户列表
+     * @return 分页结果
      */
-    Page<SysAccountVO> getAccountList(SysAccountQueryDto queryDto);
+    com.mybatisflex.core.paginate.Page<SysAccount> getAccountList(SysAccountQueryDto queryDto);
 
     /**
      * 根据ID获取账户详情
@@ -168,23 +166,23 @@ public interface SysAccountService extends IService<SysAccount> {
      * @param id 账户ID
      * @return 账户详情
      */
-    SysAccountVO getAccountById(Long id);
+    SysAccount getAccountById(Long id);
 
     /**
-     * 创建新账户
+     * 创建账户
      *
-     * @param createDto 账户创建参数
-     * @return 创建的账户信息
+     * @param createDto 创建参数
+     * @return 创建的账户
      */
-    SysAccountVO createAccount(SysAccountCreateDto createDto);
+    SysAccount createAccount(SysAccountCreateDto createDto);
 
     /**
-     * 更新账户信息
+     * 更新账户
      *
-     * @param updateDto 账户更新参数
-     * @return 更新后的账户信息
+     * @param updateDto 更新参数
+     * @return 更新后的账户
      */
-    SysAccountVO updateAccount(SysAccountUpdateDto updateDto);
+    SysAccount updateAccount(SysAccountUpdateDto updateDto);
 
     /**
      * 删除账户

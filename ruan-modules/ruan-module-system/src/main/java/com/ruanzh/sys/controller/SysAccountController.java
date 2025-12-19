@@ -79,7 +79,7 @@ public class SysAccountController {
     /**
      * 更新用户表信息
      *
-     * @param updateDto 用户表更新参数（必须包含version字段用于乐观锁）
+     * @param updateDto 用户表更新参数
      * @return 更新结果
      */
     @PutMapping
@@ -121,7 +121,8 @@ public class SysAccountController {
     /**
      * 分页查询用户表列表
      *
-     * @param queryDto 查询参数（包含分页信息）
+     * @param page 分页对象
+     * @param queryDto 查询参数
      * @return 分页结果
      */
     @GetMapping("/page")
@@ -132,14 +133,8 @@ public class SysAccountController {
         int pageSize = queryDto.pageSize() != null ? queryDto.pageSize() : 10;
         Page<SysAccount> page = new Page<>(pageNum, pageSize);
         
-        Page<SysAccount> pageResult = sysAccountService.pageWithConditions(
-            page, 
-            queryDto.loginName(), 
-            queryDto.nickname(), 
-            queryDto.email(), 
-            queryDto.status(), 
-            queryDto.deptId()
-        );
+        // 使用通用分页查询方法，自动根据queryDto构建查询条件
+        Page<SysAccount> pageResult = sysAccountService.pageWithQuery(page, queryDto);
         return Result.success(pageResult);
     }
 

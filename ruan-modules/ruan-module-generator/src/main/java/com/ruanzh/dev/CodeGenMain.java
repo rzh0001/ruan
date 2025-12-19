@@ -12,7 +12,7 @@ import com.ruanzh.dev.config.DtoConfig;
 import com.ruanzh.dev.generator.DtoCreateGenerator;
 import com.ruanzh.dev.generator.DtoUpdateGenerator;
 import com.ruanzh.dev.generator.DtoQueryGenerator;
-import com.ruanzh.dev.generator.VoGenerator;
+
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -50,8 +50,7 @@ public class CodeGenMain {
                 new DtoUpdateGenerator("/templates/code/updateDto.tpl"));
         GeneratorFactory.registerGenerator(DevConstants.QUERY_DTO,
                 new DtoQueryGenerator("/templates/code/queryDto.tpl"));
-        GeneratorFactory.registerGenerator(DevConstants.VO,
-                new VoGenerator("/templates/code/vo.tpl"));
+
 
         // 模块配置
         List<Module> list = new ArrayList<>();
@@ -147,11 +146,11 @@ public class CodeGenMain {
 
             // 启用 Service 生成
             globalConfig.enableService()
-                        .setOverwriteEnable(false);
+                        .setOverwriteEnable(true);
 
             // 启用 ServiceImpl 生成
             globalConfig.enableServiceImpl()
-                        .setOverwriteEnable(false);
+                        .setOverwriteEnable(true);
 
             // 启用 Controller 生成
             globalConfig.enableController()

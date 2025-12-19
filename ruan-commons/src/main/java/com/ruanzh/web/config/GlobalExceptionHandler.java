@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import com.mybatisflex.core.exception.MybatisFlexException;
 
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.stream.Collectors;
@@ -110,6 +111,29 @@ public class GlobalExceptionHandler {
 
         log.warn("约束违反: {}", message);
         return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
+    }
+
+    /**
+     * 处理MyBatis-Flex异常（包括乐观锁异常）
+     */
+    @ExceptionHandler(MybatisFlexException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Result<Object> handleMybatisFlexException(MybatisFlexException e,
+            HttpServletRequest request) {
+        String message = "数据操作失败";
+        
+        // 处理乐观锁异常
+        if (e.getMessage().contains("乐观锁")) {
+            message = "数据已被其他用户修改，请刷新后重试";
+            log.warn("乐观锁冲突: {}", e.getMessage());
+        } 
+        // 处理其他MyBatis-Flex异常
+        else {
+            message = "数据库操作失败：" + e.getMessage();
+            log.error("MyBatis-Flex异常: ", e);
+        }
+        
+        return Result.error(ErrorCode.CONFLICT.getCode(), message);
     }
 
     /**

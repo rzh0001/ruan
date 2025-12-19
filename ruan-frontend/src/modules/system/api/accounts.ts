@@ -17,8 +17,8 @@ export interface PageResponse<T> {
   totalPage: number     // MyBatis-Flex使用totalPage
 }
 
-// 账户VO类型 - 与后端Record完全对应
-export interface SysAccountVO {
+// 账户实体类型 - 与后端SysAccount实体完全对应
+export interface SysAccount {
   id: number
   loginName: string
   password?: string
@@ -37,6 +37,12 @@ export interface SysAccountVO {
   positionId?: number
   realName?: string
   isDeptLeader?: number
+  // BaseEntity字段
+  created?: string
+  createdBy?: number
+  updated?: string
+  updatedBy?: number
+  version: number  // 乐观锁版本号，必填
 }
 
 // 创建账户DTO - 与后端Record完全对应
@@ -80,16 +86,17 @@ export interface SysAccountUpdateDto {
   positionId?: number
   realName?: string
   isDeptLeader?: number
+  version: number  // 乐观锁版本号，必填
 }
 
 export const accountsApi = {
   // 分页查询账户列表
   getList: (params: SysAccountQueryDto) => 
-    apiClient.get<PageResponse<SysAccountVO>>('/sysAccount/page', { params }),
+    apiClient.get<PageResponse<SysAccount>>('/sysAccount/page', { params }),
   
   // 根据ID查询账户详情
   getById: (id: number) => 
-    apiClient.get<SysAccountVO>(`/sysAccount/${id}`),
+    apiClient.get<SysAccount>(`/sysAccount/${id}`),
   
   // 创建账户
   create: (data: SysAccountCreateDto) => 

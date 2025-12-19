@@ -9,7 +9,6 @@ import com.ruanzh.sys.dao.SysAccountRoleMapper;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysAccountRole;
 import com.ruanzh.sys.entity.dto.*;
-import com.ruanzh.sys.entity.vo.SysAccountVO;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.SysRoleService;
 import com.ruanzh.sys.service.SysDeptService;
@@ -175,7 +174,7 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
     @Override
     public boolean isDeptLeader(Long userId) {
         SysAccount user = getById(userId);
-        return user != null && Boolean.TRUE.equals(user.getIsDeptLeader());
+        return user != null && user.getIsDeptLeader() != null && Integer.valueOf(1).equals(user.getIsDeptLeader());
     }
 
     @Override
@@ -305,51 +304,25 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
 
     @Override
     @DataScope(deptAlias = "dept_id", userAlias = "created_by")
-    public Page<SysAccountVO> getAccountList(SysAccountQueryDto queryDto) {
+    public Page<SysAccount> getAccountList(SysAccountQueryDto queryDto) {
         Page<SysAccount> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         
-        QueryWrapper queryWrapper = QueryWrapper.create();
-        
-        // 添加查询条件
-        if (queryDto.loginName() != null && !queryDto.loginName().trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.LOGIN_NAME.like(queryDto.loginName()));
-        }
-        if (queryDto.nickname() != null && !queryDto.nickname().trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.NICKNAME.like(queryDto.nickname()));
-        }
-        if (queryDto.realName() != null && !queryDto.realName().trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.REAL_NAME.like(queryDto.realName()));
-        }
-        
-        // 排序
-        queryWrapper.orderBy(SYS_ACCOUNT.CREATED.desc());
-        
-        Page<SysAccount> accountPage = accountMapper.paginate(page, queryWrapper);
-        
-        // 转换为VO
-        Page<SysAccountVO> voPage = new Page<>();
-        BeanUtils.copyProperties(accountPage, voPage);
-        
-        List<SysAccountVO> voList = accountPage.getRecords().stream()
-                .map(this::convertToVO)
-                .collect(Collectors.toList());
-        voPage.setRecords(voList);
-        
-        return voPage;
+        // 使用通用分页查询方法 - 现在使用QueryColumn实现
+        return pageWithQuery(page, queryDto);
     }
 
     @Override
-    public SysAccountVO getAccountById(Long id) {
+    public SysAccount getAccountById(Long id) {
         SysAccount account = getById(id);
         if (account == null) {
             throw new BusinessException("账户不存在");
         }
-        return convertToVO(account);
+        return account;
     }
 
     @Override
     @Transactional
-    public SysAccountVO createAccount(SysAccountCreateDto createDto) {
+    public SysAccount createAccount(SysAccountCreateDto createDto) {
         // 检查登录名是否重复
         Optional<SysAccount> existingAccount = findByLoginName(createDto.loginName());
         if (existingAccount.isPresent()) {
@@ -366,35 +339,21 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
         
         // 创建账户
         SysAccount account = new SysAccount();
-        account.setLoginName(createDto.loginName());
-        account.setPassword(createDto.password());
-        account.setAccountType(createDto.accountType());
-        account.setNickname(createDto.nickname());
-        account.setMobile(createDto.mobile());
-        account.setEmail(createDto.email());
-        account.setAvatar(createDto.avatar());
-        account.setDataScope(createDto.dataScope());
-        account.setStatus(createDto.status());
-        account.setRemark(createDto.remark());
-        account.setActivationToken(createDto.activationToken());
-        account.setActivationExpired(createDto.activationExpired());
-        account.setActivationDate(createDto.activationDate());
-        account.setDeptId(createDto.deptId());
-        account.setPositionId(createDto.positionId());
-        account.setRealName(createDto.realName());
-        account.setIsDeptLeader(createDto.isDeptLeader());
+        
+        // 使用BeanUtils复制属性，避免大量setter代码
+        BeanUtils.copyProperties(createDto, account);
         
         // TODO: 密码加密处理
         // account.setPassword(passwordEncoder.encode(createDto.password()));
         
         save(account);
         
-        return convertToVO(account);
+        return account;
     }
 
     @Override
     @Transactional
-    public SysAccountVO updateAccount(SysAccountUpdateDto updateDto) {
+    public SysAccount updateAccount(SysAccountUpdateDto updateDto) {
         SysAccount existingAccount = getById(updateDto.id());
         if (existingAccount == null) {
             throw new BusinessException("账户不存在");
@@ -408,27 +367,20 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
             }
         }
         
-        // 更新账户信息
-        existingAccount.setLoginName(updateDto.loginName());
-        existingAccount.setPassword(updateDto.password());
-        existingAccount.setAccountType(updateDto.accountType());
-        existingAccount.setNickname(updateDto.nickname());
-        existingAccount.setMobile(updateDto.mobile());
-        existingAccount.setEmail(updateDto.email());
-        existingAccount.setAvatar(updateDto.avatar());
-        existingAccount.setDataScope(updateDto.dataScope());
-        existingAccount.setStatus(updateDto.status());
-        existingAccount.setRemark(updateDto.remark());
-        existingAccount.setActivationToken(updateDto.activationToken());
-        existingAccount.setActivationExpired(updateDto.activationExpired());
-        existingAccount.setActivationDate(updateDto.activationDate());
-        existingAccount.setDeptId(updateDto.deptId());
-        existingAccount.setPositionId(updateDto.positionId());
-        existingAccount.setRealName(updateDto.realName());
-        existingAccount.setIsDeptLeader(updateDto.isDeptLeader());
-        updateById(existingAccount);
+        // 使用BeanUtils复制属性，避免大量setter代码
+        BeanUtils.copyProperties(updateDto, existingAccount);
         
-        return convertToVO(existingAccount);
+        // 确保版本号正确设置（乐观锁必需）
+        existingAccount.setVersion(updateDto.version());
+        
+        // 使用updateById进行乐观锁更新
+        // MybatisFlexException（包括乐观锁异常）由全局异常处理器统一处理
+        boolean updateResult = updateById(existingAccount);
+        if (!updateResult) {
+            throw new BusinessException("更新失败");
+        }
+        
+        return existingAccount;
     }
 
     @Override
@@ -496,32 +448,9 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
         return true;
     }
 
-    /**
-     * 将SysAccount转换为SysAccountVO
-     *
-     * @param account 账户实体
-     * @return 账户VO
-     */
-    private SysAccountVO convertToVO(SysAccount account) {
-        return new SysAccountVO(
-            account.getId(),
-            account.getLoginName(),
-            account.getPassword(),
-            account.getAccountType(),
-            account.getNickname(),
-            account.getMobile(),
-            account.getEmail(),
-            account.getAvatar(),
-            account.getDataScope(),
-            account.getStatus(),
-            account.getRemark(),
-            account.getActivationToken(),
-            account.getActivationExpired(),
-            account.getActivationDate(),
-            account.getDeptId(),
-            account.getPositionId(),
-            account.getRealName(),
-            account.getIsDeptLeader()
-        );
+    @Override
+    public Class<SysAccount> getEntityClass() {
+        return SysAccount.class;
     }
+
 }

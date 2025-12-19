@@ -1,6 +1,6 @@
 package #(packageConfig.servicePackage);
 
-import #(serviceConfig.buildSuperClassImport());
+import com.ruanzh.service.BaseService;
 import #(packageConfig.entityPackage).#(table.buildEntityClassName());
 
 /**
@@ -13,6 +13,6 @@ import #(packageConfig.entityPackage).#(table.buildEntityClassName());
  * @since #(javadocConfig.getSince())
 #end
  */
-public interface #(table.buildServiceClassName()) extends #(serviceConfig.buildSuperClassName())<#(table.buildEntityClassName())> {
+public interface #(table.buildServiceClassName()) extends BaseService<#(table.buildEntityClassName())> {
 
 }

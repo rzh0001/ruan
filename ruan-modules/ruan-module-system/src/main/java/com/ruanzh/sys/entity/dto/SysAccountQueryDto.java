@@ -24,22 +24,12 @@ public record SysAccountQueryDto(
         @Size(max = 50)
         @Schema(description = "真实姓名")
         String realName,
-        /* 邮箱 */
-        @Size(max = 128)
-        @Schema(description = "邮箱")
-        String email,
-        /* 状态 */
-        @Schema(description = "状态：0-禁用 1-启用")
-        Integer status,
-        /* 部门ID */
-        @Schema(description = "部门ID")
-        Long deptId,
     
-        /* 分页参数 */
-        @Schema(description = "页码")
-        Integer pageNum,
+    /* 分页参数 */
+    @Schema(description = "页码")
+    Integer pageNum,
     
-        @Schema(description = "每页大小")
-        Integer pageSize
+    @Schema(description = "每页大小")
+    Integer pageSize
 ) {
 }

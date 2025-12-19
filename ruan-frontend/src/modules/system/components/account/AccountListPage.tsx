@@ -50,19 +50,18 @@ import {
 } from '@/components/ui/select'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 
-// 移除useUrlSearchParams，改用本地状态管理
 import { 
-  useAccountsQuery,
-  useCreateAccountMutation,
-  useUpdateAccountMutation,
-  useDeleteAccountMutation,
-  useBatchDeleteAccountsMutation
-} from '../../hooks/useAccountsQuery'
-import { PageLoading } from '@/modules/commons/components/Loading'
+  useAccounts,
+  useCreateAccount,
+  useUpdateAccount,
+  useDeleteAccount,
+  useBatchDeleteAccounts
+} from '../../hooks/useAccounts'
+import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 import { ColumnControl, type ColumnConfig } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import type { SysAccountQueryDto } from '../../types/account'
-import { type SysAccountVO, type SysAccountCreateDto, type SysAccountUpdateDto } from '../../api/accounts'
+import { type SysAccount, type SysAccountCreateDto, type SysAccountUpdateDto } from '../../api/accounts'
 import { toast } from 'sonner'
 
 // Zod 验证 schema
@@ -133,27 +132,33 @@ const defaultColumns: ColumnConfig[] = [
 ]
 
 export function AccountListPage() {
-  // 使用本地状态管理查询参数，避免URL变化导致页面刷新
-  const [queryParams, setQueryParams] = useState<SysAccountQueryDto>(defaultQuery)
-  const { data, isLoading, error, execute } = useAccountsQuery(queryParams)
+  // 使用URL查询参数管理，支持页面刷新和直接访问
+  const { params: queryParams, updateParams } = useUrlSearchParams<SysAccountQueryDto>(defaultQuery)
+  
+  // 使用TanStack Query（已禁用缓存）
+  const { data, isLoading, error, refetch } = useAccounts(queryParams)
   
   // 无缓存mutations
-  const createAccountMutation = useCreateAccountMutation()
-  const updateAccountMutation = useUpdateAccountMutation()
-  const deleteAccountMutation = useDeleteAccountMutation()
-  const batchDeleteAccountsMutation = useBatchDeleteAccountsMutation()
+  const createAccountMutation = useCreateAccount()
+  const updateAccountMutation = useUpdateAccount()
+  const deleteAccountMutation = useDeleteAccount()
+  const batchDeleteAccountsMutation = useBatchDeleteAccounts()
   
-  // 组件初始化时执行第一次查询
-  useEffect(() => {
-    execute(queryParams)
-  }, []) // 只在组件挂载时执行一次
-  
-  // 搜索表单状态
+  // 搜索表单状态 - 从URL参数初始化
   const [searchForm, setSearchForm] = useState({
-    loginName: '',
-    nickname: '',
-    realName: '',
+    loginName: queryParams.loginName || '',
+    nickname: queryParams.nickname || '',
+    realName: queryParams.realName || '',
   })
+
+  // 当URL参数变化时，同步更新搜索表单
+  useEffect(() => {
+    setSearchForm({
+      loginName: queryParams.loginName || '',
+      nickname: queryParams.nickname || '',
+      realName: queryParams.realName || '',
+    })
+  }, [queryParams.loginName, queryParams.nickname, queryParams.realName])
 
   // 列控制状态
   const [columns, setColumns] = useState<ColumnConfig[]>(defaultColumns)
@@ -164,7 +169,7 @@ export function AccountListPage() {
   // 弹窗状态
   const [dialogOpen, setDialogOpen] = useState(false)
   const [dialogMode, setDialogMode] = useState<'create' | 'edit' | 'detail'>('create')
-  const [currentAccount, setCurrentAccount] = useState<SysAccountVO | null>(null)
+  const [currentAccount, setCurrentAccount] = useState<SysAccount | null>(null)
   // React Hook Form 表单管理
   const createForm = useForm<AccountCreateFormData>({
     resolver: zodResolver(accountCreateSchema),
@@ -201,7 +206,7 @@ export function AccountListPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{
     type: 'single' | 'batch'
-    account?: SysAccountVO
+    account?: SysAccount
     ids?: number[]
   } | null>(null)
 
@@ -213,28 +218,31 @@ export function AccountListPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleSearch = () => {
-    // 直接更新查询参数，不修改URL，避免页面刷新
-    const newParams = {
-      ...queryParams,
+    // 更新URL查询参数，支持页面刷新和直接访问
+    updateParams({
       ...searchForm,
       pageNum: 1, // 重置到第一页
-    }
-    setQueryParams(newParams)
-    // 立即执行查询，确保发送新的请求
-    execute(newParams)
+    })
   }
 
   const handleReset = () => {
     const resetForm = { loginName: '', nickname: '', realName: '' }
     setSearchForm(resetForm)
+    // 重置URL参数
+    updateParams({
+      loginName: '',
+      nickname: '',
+      realName: '',
+      pageNum: 1,
+    })
   }
 
   const handlePageChange = (page: number) => {
-    setQueryParams(prev => ({ ...prev, pageNum: page }))
+    updateParams({ pageNum: page })
   }
 
   const handlePageSizeChange = (pageSize: number) => {
-    setQueryParams(prev => ({ ...prev, pageSize, pageNum: 1 }))
+    updateParams({ pageSize, pageNum: 1 })
   }
 
   // 处理全选
@@ -270,12 +278,11 @@ export function AccountListPage() {
     if (!deleteTarget?.ids) return
 
     try {
-      await batchDeleteAccountsMutation.mutate(deleteTarget.ids)
-      toast.success(`成功删除 ${deleteTarget.ids.length} 个账户`)
+      await batchDeleteAccountsMutation.mutateAsync(deleteTarget.ids)
       // 清空选中状态
       setSelectedIds([])
       // 刷新列表
-      execute(queryParams)
+      refetch()
     } finally {
       setDeleteDialogOpen(false)
       setDeleteTarget(null)
@@ -328,14 +335,14 @@ export function AccountListPage() {
     setDialogOpen(true)
   }
 
-  const handleDetail = (account: SysAccountVO) => {
+  const handleDetail = (account: SysAccount) => {
     setDialogMode('detail')
     setCurrentAccount(account)
     // 详情模式不需要表单，只是显示数据
     setDialogOpen(true)
   }
 
-  const handleEdit = (account: SysAccountVO) => {
+  const handleEdit = (account: SysAccount) => {
     setDialogMode('edit')
     setCurrentAccount(account)
     updateForm.reset({
@@ -376,11 +383,10 @@ export function AccountListPage() {
         isDeptLeader: 0,
       }
       
-      await createAccountMutation.mutate(createData)
-      toast.success('创建账户成功')
+      await createAccountMutation.mutateAsync(createData)
       setDialogOpen(false)
       // 刷新列表
-      execute(queryParams)
+      refetch()
     } catch (error) {
       console.error('创建失败:', error)
     } finally {
@@ -414,13 +420,13 @@ export function AccountListPage() {
         deptId: currentAccount.deptId,
         positionId: currentAccount.positionId,
         isDeptLeader: currentAccount.isDeptLeader,
+        version: currentAccount.version, // 传递版本号用于乐观锁
       }
       
-      await updateAccountMutation.mutate(updateData)
-      toast.success('更新账户成功')
+      await updateAccountMutation.mutateAsync(updateData)
       setDialogOpen(false)
       // 刷新列表
-      execute(queryParams)
+      refetch()
     } catch (error) {
       console.error('更新失败:', error)
     } finally {
@@ -428,7 +434,7 @@ export function AccountListPage() {
     }
   }
 
-  const handleDelete = (account: SysAccountVO) => {
+  const handleDelete = (account: SysAccount) => {
     setDeleteTarget({
       type: 'single',
       account: account
@@ -440,10 +446,9 @@ export function AccountListPage() {
     if (!deleteTarget?.account) return
 
     try {
-      await deleteAccountMutation.mutate(deleteTarget.account.id)
-      toast.success('删除账户成功')
+      await deleteAccountMutation.mutateAsync(deleteTarget.account.id)
       // 刷新列表
-      execute(queryParams)
+      refetch()
     } finally {
       setDeleteDialogOpen(false)
       setDeleteTarget(null)
@@ -467,10 +472,7 @@ export function AccountListPage() {
       <div className="text-center py-12">
         <p className="text-red-600">加载失败: {error.message}</p>
         <Button 
-          onClick={() => {
-            // 触发重新查询
-            execute(queryParams)
-          }} 
+          onClick={() => refetch()} 
           className="mt-4"
         >
           重新加载
@@ -479,10 +481,10 @@ export function AccountListPage() {
     )
   }
 
-  const accounts = data?.data?.records || []
+  const accounts: SysAccount[] = data?.data?.records || []
   const total = data?.data?.totalRow || 0
-  const currentPage = data?.data?.pageNumber || 1
-  const currentPageSize = data?.data?.pageSize || 10
+  const currentPage = queryParams.pageNum || 1
+  const currentPageSize = queryParams.pageSize || 10
 
   // 检查是否应该全选
   const shouldSelectAll = accounts.length > 0 && selectedIds.length === accounts.length
@@ -502,7 +504,7 @@ export function AccountListPage() {
           </Button>
           <Button 
             variant="outline" 
-            onClick={() => execute(queryParams)}
+            onClick={() => refetch()}
             disabled={isLoading}
           >
             <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />

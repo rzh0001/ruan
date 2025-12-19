@@ -1,42 +1,90 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, useCallback, useEffect } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { accountsApi, type SysAccountCreateDto, type SysAccountUpdateDto } from '../api/accounts'
 import type { SysAccountQueryDto } from '../types/account'
 import { toast } from 'sonner'
 
 /**
- * 账户列表查询 - 完全禁用缓存版本
+ * 账户列表查询 - 完全无缓存版本
  * 每次调用都会发送新的API请求，确保数据实时性
  */
 export function useAccounts(params: SysAccountQueryDto) {
-  return useQuery({
-    queryKey: ['accounts', params, Date.now(), Math.random()], // 添加时间戳和随机数确保每次都是新的查询
-    queryFn: () => accountsApi.getList(params),
-    staleTime: 0,                    // 数据立即过期
-    gcTime: 0,                       // 垃圾回收时间为0，立即清理
-    refetchOnMount: true,            // 组件挂载时重新获取
-    refetchOnWindowFocus: true,      // 窗口聚焦时重新获取
-    refetchOnReconnect: true,        // 网络重连时重新获取
-    retry: 1,                        // 失败重试1次
-    networkMode: 'always',           // 始终发送网络请求
-  })
+  const [data, setData] = useState<Awaited<ReturnType<typeof accountsApi.getList>> | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+
+  const refetch = useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+    
+    try {
+      console.log('🔄 发送账户列表查询请求 (无缓存):', params)
+      const result = await accountsApi.getList(params)
+      setData(result)
+      return result
+    } catch (err) {
+      const error = err as Error
+      setError(error)
+      throw error
+    } finally {
+      setIsLoading(false)
+    }
+  }, [params])
+
+  // 当参数变化时自动重新查询
+  useEffect(() => {
+    refetch()
+  }, [refetch])
+
+  return {
+    data,
+    isLoading,
+    error,
+    refetch,
+  }
 }
 
 /**
- * 账户详情查询 - 完全禁用缓存版本
+ * 账户详情查询 - 完全无缓存版本
  */
 export function useAccount(id: number) {
-  return useQuery({
-    queryKey: ['account', id, Date.now(), Math.random()], // 添加时间戳和随机数确保每次都是新的查询
-    queryFn: () => accountsApi.getById(id),
-    enabled: !!id,
-    staleTime: 0,                    // 数据立即过期
-    gcTime: 0,                       // 垃圾回收时间为0，立即清理
-    refetchOnMount: true,            // 组件挂载时重新获取
-    refetchOnWindowFocus: true,      // 窗口聚焦时重新获取
-    refetchOnReconnect: true,        // 网络重连时重新获取
-    retry: 1,                        // 失败重试1次
-    networkMode: 'always',           // 始终发送网络请求
-  })
+  const [data, setData] = useState<Awaited<ReturnType<typeof accountsApi.getById>> | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+
+  const refetch = useCallback(async () => {
+    if (!id) return
+    
+    setIsLoading(true)
+    setError(null)
+    
+    try {
+      console.log('🔄 发送账户详情查询请求 (无缓存):', id)
+      const result = await accountsApi.getById(id)
+      setData(result)
+      return result
+    } catch (err) {
+      const error = err as Error
+      setError(error)
+      throw error
+    } finally {
+      setIsLoading(false)
+    }
+  }, [id])
+
+  // 当ID变化时自动重新查询
+  useEffect(() => {
+    if (id) {
+      refetch()
+    }
+  }, [id, refetch])
+
+  return {
+    data,
+    isLoading,
+    error,
+    refetch,
+  }
 }
 
 /**

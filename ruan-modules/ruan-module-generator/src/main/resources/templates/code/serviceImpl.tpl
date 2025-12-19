@@ -38,6 +38,11 @@ import java.util.List;
 #end
 public class #(table.buildServiceImplClassName()) extends #(serviceImplConfig.buildSuperClassName())<#(table.buildMapperClassName()), #(table.buildEntityClassName())> #if(table.getGlobalConfig().isServiceGenerateEnable()) implements #(table.buildServiceClassName())#end {
 
+    @Override
+    public Class<#(table.buildEntityClassName())> getEntityClass() {
+        return #(table.buildEntityClassName()).class;
+    }
+
 #if(isCacheExample)
 
 #if(table.getGlobalConfig().isServiceGenerateEnable())

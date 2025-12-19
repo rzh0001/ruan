@@ -12,41 +12,41 @@ export const authApi = {
    * 用户名密码登录
    */
   login: (data: LoginByPasswordReq) => 
-    apiClient.post<LoginRes>('/api/auth/login', data),
+    apiClient.post<LoginRes>('/auth/login', data),
   
   /**
    * 邮箱验证码登录
    */
   loginByEmail: (data: LoginByEmailReq) => 
-    apiClient.post<LoginRes>('/api/auth/loginByEmail', data),
+    apiClient.post<LoginRes>('/auth/loginByEmail', data),
   
   /**
    * 用户注册
    */
   register: (data: RegisterReq) => 
-    apiClient.post<boolean>('/api/auth/register', data),
+    apiClient.post<boolean>('/auth/register', data),
   
   /**
    * 用户登出
    */
   logout: () => 
-    apiClient.post<string>('/api/auth/logout'),
+    apiClient.post<string>('/auth/logout'),
   
   /**
    * 获取当前用户信息
    */
   getUserInfo: () => 
-    apiClient.get<LoginAccount>('/api/auth/accountInfo'),
+    apiClient.get<LoginAccount>('/auth/accountInfo'),
   
   /**
    * 检查登录状态
    */
   checkLogin: () => 
-    apiClient.get<boolean>('/api/auth/check'),
+    apiClient.get<boolean>('/auth/check'),
   
   /**
    * 激活账户
    */
   activate: (token: string) => 
-    apiClient.get<string>(`/api/auth/activate/${token}`),
+    apiClient.get<string>(`/auth/activate/${token}`),
 }

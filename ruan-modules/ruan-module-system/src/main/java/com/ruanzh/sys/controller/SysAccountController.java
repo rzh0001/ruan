@@ -79,15 +79,15 @@ public class SysAccountController {
     /**
      * 更新用户表信息
      *
-     * @param updateDto 用户表更新参数
+     * @param updateDto 用户表更新参数（必须包含version字段用于乐观锁）
      * @return 更新结果
      */
     @PutMapping
     @Operation(summary = "更新用户表信息")
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "用户表更新参数") SysAccountUpdateDto updateDto) {
-
         SysAccount sysAccount = new SysAccount();
         BeanUtils.copyProperties(updateDto, sysAccount);
+        
         boolean success = sysAccountService.updateById(sysAccount);
         return success ? Result.success(true) : Result.error("更新失败");
     }

@@ -7,6 +7,10 @@ export const apiClient = axios.create({
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
+    // 全局禁用缓存的Headers
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    'Pragma': 'no-cache',
+    'Expires': '0',
   },
 })
 
@@ -41,6 +45,19 @@ apiClient.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`  // 标准 Bearer 格式
       config.headers.token = token                      // Sa-Token 默认格式
     }
+    
+    // 添加无缓存参数，确保每次请求都是唯一的
+    const timestamp = Date.now()
+    const random = Math.random()
+    
+    if (config.method === 'get') {
+      config.params = {
+        ...config.params,
+        _t: timestamp,
+        _r: random,
+      }
+    }
+    
     return config
   },
   (error) => {

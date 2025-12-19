@@ -89,8 +89,7 @@ public class AuthServiceImpl implements AuthService {
     public LoginRes login(LoginByPasswordReq loginReq) {
         SysAccount byLoginName = sysAccountService.findByLoginName(loginReq.getLoginName())
                                                   .orElseThrow(() -> new BusinessException("账户名或密码错误"));
-        String pass_hash = PasswordUtil.encryptPassword(loginReq.getPassword());
-        log.debug(pass_hash);
+        String pass_hash = PasswordUtil.encryptPassword(loginReq.getPassword());log.debug(pass_hash);
         return doLogin(byLoginName, pass_hash);
     }
 

@@ -42,4 +42,5 @@ export interface BaseEntity {
   updated?: string
   createdBy?: string
   updatedBy?: string
+  version?: number  // 乐观锁版本号
 }

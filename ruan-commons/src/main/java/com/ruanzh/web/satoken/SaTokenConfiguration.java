@@ -44,6 +44,10 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns("/api/auth/test-password/**")
                 .excludePathPatterns("/api/auth/fix-password/**")
                 .excludePathPatterns("/api/auth/health")
+                
+                // 临时测试端点（生产环境应移除）
+                .excludePathPatterns("/api/sysAccount/page")
+                
                 // Swagger相关路径放行
                 .excludePathPatterns("/swagger-ui.html")
                 .excludePathPatterns("/swagger-ui/**")

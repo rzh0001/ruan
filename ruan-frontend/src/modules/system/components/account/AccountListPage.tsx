@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Eye, Download, Upload } from 'lucide-react'
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Eye, Download, Upload, RefreshCw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -50,14 +50,14 @@ import {
 } from '@/components/ui/select'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 
-import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
+// 移除useUrlSearchParams，改用本地状态管理
 import { 
-  useAccounts, 
-  useCreateAccount, 
-  useUpdateAccount, 
-  useDeleteAccount, 
-  useBatchDeleteAccounts 
-} from '../../hooks/useAccounts'
+  useAccountsQuery,
+  useCreateAccountMutation,
+  useUpdateAccountMutation,
+  useDeleteAccountMutation,
+  useBatchDeleteAccountsMutation
+} from '../../hooks/useAccountsQuery'
 import { PageLoading } from '@/modules/commons/components/Loading'
 import { ColumnControl, type ColumnConfig } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
@@ -133,19 +133,26 @@ const defaultColumns: ColumnConfig[] = [
 ]
 
 export function AccountListPage() {
-  const { params, updateParams } = useUrlSearchParams(defaultQuery)
-  const { data, isLoading, error } = useAccounts(params)
+  // 使用本地状态管理查询参数，避免URL变化导致页面刷新
+  const [queryParams, setQueryParams] = useState<SysAccountQueryDto>(defaultQuery)
+  const { data, isLoading, error, execute } = useAccountsQuery(queryParams)
   
-  // TanStack Query mutations
-  const createAccountMutation = useCreateAccount()
-  const updateAccountMutation = useUpdateAccount()
-  const deleteAccountMutation = useDeleteAccount()
-  const batchDeleteAccountsMutation = useBatchDeleteAccounts()
+  // 无缓存mutations
+  const createAccountMutation = useCreateAccountMutation()
+  const updateAccountMutation = useUpdateAccountMutation()
+  const deleteAccountMutation = useDeleteAccountMutation()
+  const batchDeleteAccountsMutation = useBatchDeleteAccountsMutation()
   
+  // 组件初始化时执行第一次查询
+  useEffect(() => {
+    execute(queryParams)
+  }, []) // 只在组件挂载时执行一次
+  
+  // 搜索表单状态
   const [searchForm, setSearchForm] = useState({
-    loginName: params.loginName || '',
-    nickname: params.nickname || '',
-    realName: params.realName || '',
+    loginName: '',
+    nickname: '',
+    realName: '',
   })
 
   // 列控制状态
@@ -206,10 +213,15 @@ export function AccountListPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleSearch = () => {
-    updateParams({
+    // 直接更新查询参数，不修改URL，避免页面刷新
+    const newParams = {
+      ...queryParams,
       ...searchForm,
       pageNum: 1, // 重置到第一页
-    })
+    }
+    setQueryParams(newParams)
+    // 立即执行查询，确保发送新的请求
+    execute(newParams)
   }
 
   const handleReset = () => {
@@ -218,11 +230,11 @@ export function AccountListPage() {
   }
 
   const handlePageChange = (page: number) => {
-    updateParams({ pageNum: page })
+    setQueryParams(prev => ({ ...prev, pageNum: page }))
   }
 
   const handlePageSizeChange = (pageSize: number) => {
-    updateParams({ pageSize, pageNum: 1 })
+    setQueryParams(prev => ({ ...prev, pageSize, pageNum: 1 }))
   }
 
   // 处理全选
@@ -258,9 +270,12 @@ export function AccountListPage() {
     if (!deleteTarget?.ids) return
 
     try {
-      await batchDeleteAccountsMutation.mutateAsync(deleteTarget.ids)
+      await batchDeleteAccountsMutation.mutate(deleteTarget.ids)
+      toast.success(`成功删除 ${deleteTarget.ids.length} 个账户`)
       // 清空选中状态
       setSelectedIds([])
+      // 刷新列表
+      execute(queryParams)
     } finally {
       setDeleteDialogOpen(false)
       setDeleteTarget(null)
@@ -361,8 +376,11 @@ export function AccountListPage() {
         isDeptLeader: 0,
       }
       
-      await createAccountMutation.mutateAsync(createData)
+      await createAccountMutation.mutate(createData)
+      toast.success('创建账户成功')
       setDialogOpen(false)
+      // 刷新列表
+      execute(queryParams)
     } catch (error) {
       console.error('创建失败:', error)
     } finally {
@@ -398,8 +416,11 @@ export function AccountListPage() {
         isDeptLeader: currentAccount.isDeptLeader,
       }
       
-      await updateAccountMutation.mutateAsync(updateData)
+      await updateAccountMutation.mutate(updateData)
+      toast.success('更新账户成功')
       setDialogOpen(false)
+      // 刷新列表
+      execute(queryParams)
     } catch (error) {
       console.error('更新失败:', error)
     } finally {
@@ -419,7 +440,10 @@ export function AccountListPage() {
     if (!deleteTarget?.account) return
 
     try {
-      await deleteAccountMutation.mutateAsync(deleteTarget.account.id)
+      await deleteAccountMutation.mutate(deleteTarget.account.id)
+      toast.success('删除账户成功')
+      // 刷新列表
+      execute(queryParams)
     } finally {
       setDeleteDialogOpen(false)
       setDeleteTarget(null)
@@ -436,9 +460,7 @@ export function AccountListPage() {
 
 
 
-  if (isLoading) {
-    return <PageLoading text="加载账户列表..." />
-  }
+  // 移除全页面loading，改为局部loading
 
   if (error) {
     return (
@@ -446,8 +468,8 @@ export function AccountListPage() {
         <p className="text-red-600">加载失败: {error.message}</p>
         <Button 
           onClick={() => {
-            // 触发重新查询而不是刷新页面
-            updateParams({ ...params })
+            // 触发重新查询
+            execute(queryParams)
           }} 
           className="mt-4"
         >
@@ -477,6 +499,14 @@ export function AccountListPage() {
           <Button onClick={handleCreate}>
             <Plus className="mr-2 h-4 w-4" />
             新增
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={() => execute(queryParams)}
+            disabled={isLoading}
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            刷新
           </Button>
           <Button variant="outline" onClick={handleImport}>
             <Upload className="mr-2 h-4 w-4" />
@@ -510,12 +540,12 @@ export function AccountListPage() {
             onChange={(e) => setSearchForm(prev => ({ ...prev, realName: e.target.value }))}
             className="w-40 bg-white"
           />
-          <Button onClick={handleSearch}>
-            <Search className="mr-2 h-4 w-4" />
-            搜索
+          <Button onClick={handleSearch} disabled={isLoading}>
+            <Search className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            {isLoading ? '查询中...' : '搜索'}
           </Button>
           {hasSearchValues && (
-            <Button variant="outline" onClick={handleReset}>
+            <Button variant="outline" onClick={handleReset} disabled={isLoading}>
               重置
             </Button>
           )}
@@ -530,32 +560,43 @@ export function AccountListPage() {
       </div>
 
       {/* 数据表格 */}
-      <div className="border rounded-lg bg-white overflow-hidden">
-          <Table className="[&_tr]:h-12">
-            <TableHeader>
-              <TableRow className="h-10">
-                <TableHead className="w-12 pl-6 py-2">
-                  <Checkbox
-                    checked={shouldSelectAll}
-                    onCheckedChange={handleSelectAll}
-                  />
+      <div className="border rounded-lg bg-white overflow-hidden relative">
+        {/* Loading遮罩层 */}
+        {isLoading && (
+          <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-10">
+            <div className="flex items-center space-x-2">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+              <span className="text-gray-600">查询中...</span>
+            </div>
+          </div>
+        )}
+        
+        <Table className="[&_tr]:h-12">
+          <TableHeader>
+            <TableRow className="h-10">
+              <TableHead className="w-12 pl-6 py-2">
+                <Checkbox
+                  checked={shouldSelectAll}
+                  onCheckedChange={handleSelectAll}
+                  disabled={isLoading}
+                />
+              </TableHead>
+              {columns.filter(col => col.visible).map(column => (
+                <TableHead key={column.key} className="py-2">
+                  {column.label}
                 </TableHead>
-                {columns.filter(col => col.visible).map(column => (
-                  <TableHead key={column.key} className="py-2">
-                    {column.label}
-                  </TableHead>
-                ))}
-                <TableHead className="text-right pr-6 w-24 py-2">操作</TableHead>
+              ))}
+              <TableHead className="text-right pr-6 w-24 py-2">操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {!data || accounts.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={columns.filter(col => col.visible).length + 2} className="text-center py-8 text-gray-500">
+                  {isLoading ? '查询中...' : '暂无数据'}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {accounts.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={columns.filter(col => col.visible).length + 2} className="text-center py-8 text-gray-500">
-                    暂无数据
-                  </TableCell>
-                </TableRow>
-              ) : (
+            ) : (
                 accounts.map((account) => (
                   <TableRow key={account.id} className="h-12">
                     <TableCell className="pl-6 py-2">
@@ -617,7 +658,7 @@ export function AccountListPage() {
               )}
             </TableBody>
           </Table>
-      </div>
+        </div>
 
       {/* 分页器 */}
       <Pagination

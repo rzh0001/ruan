@@ -4,6 +4,14 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
   
+  // 全局禁用缓存配置
+  experimental: {
+    staleTimes: {
+      dynamic: 0,
+      static: 0,
+    },
+  },
+  
   // API代理配置 - 解决跨域问题的最佳实践
   async rewrites() {
     return [
@@ -14,12 +22,26 @@ const nextConfig: NextConfig = {
     ];
   },
   
-  // 开发环境配置
+  // 全局禁用缓存的Headers配置
   async headers() {
     return [
       {
+        // 对所有页面禁用缓存
+        source: '/(.*)',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Pragma', value: 'no-cache' },
+          { key: 'Expires', value: '0' },
+        ],
+      },
+      {
         source: '/api/:path*',
         headers: [
+          // API请求禁用缓存
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Pragma', value: 'no-cache' },
+          { key: 'Expires', value: '0' },
+          // CORS配置
           { key: 'Access-Control-Allow-Credentials', value: 'true' },
           { key: 'Access-Control-Allow-Origin', value: '*' },
           { key: 'Access-Control-Allow-Methods', value: 'GET,OPTIONS,PATCH,DELETE,POST,PUT' },

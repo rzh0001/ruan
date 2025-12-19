@@ -61,6 +61,22 @@ public class SysAccountController {
     }
 
     /**
+     * 批量删除用户表
+     *
+     * @param ids 用户表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除用户表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "用户表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = sysAccountService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新用户表信息
      *
      * @param updateDto 用户表更新参数
@@ -105,14 +121,25 @@ public class SysAccountController {
     /**
      * 分页查询用户表列表
      *
-     * @param page 分页对象
-     * @param queryDto 查询参数
+     * @param queryDto 查询参数（包含分页信息）
      * @return 分页结果
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询用户表列表")
-    public Result<Page<SysAccount>> page(@Parameter(description = "分页信息") Page<SysAccount> page, @Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
-        Page<SysAccount> pageResult = sysAccountService.page(page);
+    public Result<Page<SysAccount>> page(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
+        // 构建分页对象
+        int pageNum = queryDto.pageNum() != null ? queryDto.pageNum() : 1;
+        int pageSize = queryDto.pageSize() != null ? queryDto.pageSize() : 10;
+        Page<SysAccount> page = new Page<>(pageNum, pageSize);
+        
+        Page<SysAccount> pageResult = sysAccountService.pageWithConditions(
+            page, 
+            queryDto.loginName(), 
+            queryDto.nickname(), 
+            queryDto.email(), 
+            queryDto.status(), 
+            queryDto.deptId()
+        );
         return Result.success(pageResult);
     }
 

@@ -458,9 +458,9 @@ export function AccountListPage() {
   }
 
   const accounts = data?.data?.records || []
-  const total = data?.data?.total || 0
-  const currentPage = data?.data?.current || 1
-  const currentPageSize = data?.data?.size || 10
+  const total = data?.data?.totalRow || 0
+  const currentPage = data?.data?.pageNumber || 1
+  const currentPageSize = data?.data?.pageSize || 10
 
   // 检查是否应该全选
   const shouldSelectAll = accounts.length > 0 && selectedIds.length === accounts.length

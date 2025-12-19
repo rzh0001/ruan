@@ -61,6 +61,22 @@ public class SysAccountRoleController {
     }
 
     /**
+     * 批量删除账户角色关联表
+     *
+     * @param ids 账户角色关联表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除账户角色关联表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "账户角色关联表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = sysAccountRoleService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新账户角色关联表信息
      *
      * @param updateDto 账户角色关联表更新参数

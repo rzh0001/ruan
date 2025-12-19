@@ -14,6 +14,7 @@ import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.SysRoleService;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.enums.DataScopeEnum;
+import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
@@ -50,6 +51,8 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
         if (byLoginName.isPresent()) {
             throw new BusinessException("Login Name Duplicate");
         }
+
+        entity.setPassword(PasswordUtil.encryptPassword(entity.getPassword()));
 
         return super.save(entity);
     }

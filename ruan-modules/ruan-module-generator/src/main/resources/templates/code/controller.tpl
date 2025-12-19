@@ -112,6 +112,27 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     }
 
     /**
+     * 批量删除#(tableComment)
+     *
+     * @param ids #(tableComment)ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    #if(withSwagger && swaggerVersion.getName() == "FOX")
+    @ApiOperation("批量删除#(tableComment)")
+    #end
+    #if(withSwagger && swaggerVersion.getName() == "DOC")
+    @Operation(summary = "批量删除#(tableComment)")
+    #end
+    public Result<Boolean> removeBatch(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID列表") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID列表") #end List<#(primaryKeyType)> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = #(serviceVarName).removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新#(tableComment)信息
      *
 #if(enableDto)

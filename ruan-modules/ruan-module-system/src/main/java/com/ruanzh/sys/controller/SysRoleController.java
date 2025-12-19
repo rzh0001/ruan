@@ -61,6 +61,22 @@ public class SysRoleController {
     }
 
     /**
+     * 批量删除角色表
+     *
+     * @param ids 角色表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除角色表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "角色表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = sysRoleService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新角色表信息
      *
      * @param updateDto 角色表更新参数

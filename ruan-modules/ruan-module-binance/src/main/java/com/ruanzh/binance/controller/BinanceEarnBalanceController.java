@@ -61,6 +61,22 @@ public class BinanceEarnBalanceController {
     }
 
     /**
+     * 批量删除理财余额表
+     *
+     * @param ids 理财余额表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除理财余额表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "理财余额表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = binanceEarnBalanceService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新理财余额表信息
      *
      * @param updateDto 理财余额表更新参数

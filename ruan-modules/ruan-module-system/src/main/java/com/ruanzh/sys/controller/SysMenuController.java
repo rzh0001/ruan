@@ -61,6 +61,22 @@ public class SysMenuController {
     }
 
     /**
+     * 批量删除菜单表
+     *
+     * @param ids 菜单表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除菜单表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "菜单表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = sysMenuService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新菜单表信息
      *
      * @param updateDto 菜单表更新参数

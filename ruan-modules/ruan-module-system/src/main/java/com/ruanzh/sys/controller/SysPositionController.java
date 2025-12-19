@@ -61,6 +61,22 @@ public class SysPositionController {
     }
 
     /**
+     * 批量删除职位表
+     *
+     * @param ids 职位表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除职位表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "职位表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = sysPositionService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新职位表信息
      *
      * @param updateDto 职位表更新参数

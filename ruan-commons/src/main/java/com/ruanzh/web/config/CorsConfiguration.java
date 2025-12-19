@@ -14,7 +14,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * @author ruanzh
  * @since 1.0
  */
-@Configuration
+//@Configuration
 public class CorsConfiguration implements WebMvcConfigurer {
 
     /**

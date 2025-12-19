@@ -8,12 +8,13 @@ export interface ApiResponse<T = unknown> {
   data: T
 }
 
-// 分页响应类型
+// 分页响应类型 - 与MyBatis-Flex Page对象字段对应
 export interface PageResponse<T> {
   records: T[]
-  total: number
-  current: number
-  size: number
+  totalRow: number      // MyBatis-Flex使用totalRow
+  pageNumber: number    // MyBatis-Flex使用pageNumber
+  pageSize: number      // MyBatis-Flex使用pageSize
+  totalPage: number     // MyBatis-Flex使用totalPage
 }
 
 // 账户VO类型 - 与后端Record完全对应
@@ -84,25 +85,25 @@ export interface SysAccountUpdateDto {
 export const accountsApi = {
   // 分页查询账户列表
   getList: (params: SysAccountQueryDto) => 
-    apiClient.get<PageResponse<SysAccountVO>>('/api/sysAccount/page', { params }),
+    apiClient.get<PageResponse<SysAccountVO>>('/sysAccount/page', { params }),
   
   // 根据ID查询账户详情
   getById: (id: number) => 
-    apiClient.get<SysAccountVO>(`/api/sysAccount/${id}`),
+    apiClient.get<SysAccountVO>(`/sysAccount/${id}`),
   
   // 创建账户
   create: (data: SysAccountCreateDto) => 
-    apiClient.post<boolean>('/api/sysAccount', data),
+    apiClient.post<boolean>('/sysAccount', data),
   
   // 更新账户
   update: (data: SysAccountUpdateDto) => 
-    apiClient.put<boolean>('/api/sysAccount', data),
+    apiClient.put<boolean>('/sysAccount', data),
   
   // 删除账户
   delete: (id: number) => 
-    apiClient.delete<boolean>(`/api/sysAccount/${id}`),
+    apiClient.delete<boolean>(`/sysAccount/${id}`),
   
   // 批量删除账户
   batchDelete: (ids: number[]) => 
-    apiClient.delete<boolean>('/api/sysAccount/batch', { data: { ids } }),
+    apiClient.delete<boolean>('/sysAccount/batch', { data: ids }),
 }

@@ -61,6 +61,22 @@ public class BinanceTradeController {
     }
 
     /**
+     * 批量删除成交记录表
+     *
+     * @param ids 成交记录表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除成交记录表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "成交记录表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = binanceTradeService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新成交记录表信息
      *
      * @param updateDto 成交记录表更新参数

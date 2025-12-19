@@ -61,6 +61,22 @@ public class SysLoginLogController {
     }
 
     /**
+     * 批量删除登录日志表
+     *
+     * @param ids 登录日志表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除登录日志表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "登录日志表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = sysLoginLogService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新登录日志表信息
      *
      * @param updateDto 登录日志表更新参数

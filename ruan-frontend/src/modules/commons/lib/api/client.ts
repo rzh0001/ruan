@@ -2,7 +2,8 @@ import axios from 'axios'
 
 // 创建 axios 实例
 export const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080',
+  // 使用相对路径，通过Next.js代理解决跨域问题
+  baseURL: '/api',
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',

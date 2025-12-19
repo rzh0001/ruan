@@ -61,6 +61,22 @@ public class BinanceSymbolController {
     }
 
     /**
+     * 批量删除交易对信息表
+     *
+     * @param ids 交易对信息表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除交易对信息表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "交易对信息表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = binanceSymbolService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新交易对信息表信息
      *
      * @param updateDto 交易对信息表更新参数

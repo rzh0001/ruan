@@ -61,6 +61,22 @@ public class BinanceMarginBalanceController {
     }
 
     /**
+     * 批量删除杠杆余额表
+     *
+     * @param ids 杠杆余额表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除杠杆余额表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "杠杆余额表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = binanceMarginBalanceService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新杠杆余额表信息
      *
      * @param updateDto 杠杆余额表更新参数

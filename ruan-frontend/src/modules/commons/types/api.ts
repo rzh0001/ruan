@@ -8,14 +8,14 @@ export interface ApiResponse<T = any> {
 }
 
 /**
- * 分页响应类型
+ * 分页响应类型 - 与MyBatis-Flex Page对象字段对应
  */
 export interface Page<T> {
   records: T[]
-  total: number
-  current: number
-  size: number
-  pages: number
+  totalRow: number      // MyBatis-Flex使用totalRow
+  pageNumber: number    // MyBatis-Flex使用pageNumber  
+  pageSize: number      // MyBatis-Flex使用pageSize
+  totalPage: number     // MyBatis-Flex使用totalPage
 }
 
 /**

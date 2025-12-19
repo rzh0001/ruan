@@ -61,6 +61,22 @@ public class SysDeptController {
     }
 
     /**
+     * 批量删除部门表
+     *
+     * @param ids 部门表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除部门表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "部门表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = sysDeptService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新部门表信息
      *
      * @param updateDto 部门表更新参数

@@ -61,6 +61,22 @@ public class BinanceKlineConfigController {
     }
 
     /**
+     * 批量删除Binance K线同步配置表
+     *
+     * @param ids Binance K线同步配置表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除Binance K线同步配置表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "Binance K线同步配置表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = binanceKlineConfigService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新Binance K线同步配置表信息
      *
      * @param updateDto Binance K线同步配置表更新参数

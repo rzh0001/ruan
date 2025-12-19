@@ -61,6 +61,22 @@ public class BinanceFundingBalanceController {
     }
 
     /**
+     * 批量删除Binance资金账户余额表
+     *
+     * @param ids Binance资金账户余额表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除Binance资金账户余额表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "Binance资金账户余额表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = binanceFundingBalanceService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新Binance资金账户余额表信息
      *
      * @param updateDto Binance资金账户余额表更新参数

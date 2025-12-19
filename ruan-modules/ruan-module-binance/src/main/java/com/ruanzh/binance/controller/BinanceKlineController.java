@@ -61,6 +61,22 @@ public class BinanceKlineController {
     }
 
     /**
+     * 批量删除K线数据表
+     *
+     * @param ids K线数据表ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除K线数据表")
+    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "K线数据表ID列表") List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = binanceKlineService.removeByIds(ids);
+        return success ? Result.success(true) : Result.error("批量删除失败");
+    }
+
+    /**
      * 更新K线数据表信息
      *
      * @param updateDto K线数据表更新参数

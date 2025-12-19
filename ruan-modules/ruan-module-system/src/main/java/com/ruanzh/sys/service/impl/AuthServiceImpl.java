@@ -27,6 +27,7 @@ import com.ruanzh.util.RandomUtils;
 import com.ruanzh.web.exception.BusinessException;
 import com.ruanzh.web.exception.PasswordErrorEx;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -39,7 +40,7 @@ import java.time.LocalDateTime;
  * @author ruanzh
  * @since 1.0
  */
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -68,6 +69,7 @@ public class AuthServiceImpl implements AuthService {
         
         // 加密密码
         String encryptedPassword = PasswordUtil.encryptPassword(registerReq.getPassword());
+        log.debug(encryptedPassword);
         sysAccount.setPassword(encryptedPassword);
         
         // 直接设置为激活状态，用于测试
@@ -88,6 +90,7 @@ public class AuthServiceImpl implements AuthService {
         SysAccount byLoginName = sysAccountService.findByLoginName(loginReq.getLoginName())
                                                   .orElseThrow(() -> new BusinessException("账户名或密码错误"));
         String pass_hash = PasswordUtil.encryptPassword(loginReq.getPassword());
+        log.debug(pass_hash);
         return doLogin(byLoginName, pass_hash);
     }
 

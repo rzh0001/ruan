@@ -26,4 +26,32 @@ export const accountsApi = {
   // 批量删除账户
   batchDelete: (ids: number[]) => 
     apiClient.delete<boolean>('/api/sysAccount/batch', { data: ids }),
+
+  // 导出账户数据
+  export: (params: SysAccountQueryDto) => 
+    apiClient.get('/api/sysAccount/export', { 
+      params,
+      responseType: 'blob' // 用于下载文件
+    }),
+  
+  // 导入账户数据
+  import: (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return apiClient.post<{ successCount: number; failCount: number; errors?: string[] }>(
+      '/api/sysAccount/import', 
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      }
+    )
+  },
+
+  // 下载导入模板
+  downloadTemplate: () => 
+    apiClient.get('/api/sysAccount/template', { 
+      responseType: 'blob' 
+    }),
 }

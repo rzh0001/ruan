@@ -2,7 +2,6 @@ package com.ruanzh.sys.service;
 
 import com.mybatisflex.core.service.IService;
 import com.ruanzh.sys.entity.SysRole;
-import com.ruanzh.enums.DataScopeEnum;
 
 import java.util.List;
 
@@ -58,17 +57,17 @@ public interface SysRoleService extends IService<SysRole> {
      * 设置角色数据权限范围
      *
      * @param roleId 角色ID
-     * @param dataScope 数据权限范围
+     * @param dataScope 数据权限范围值
      */
-    void setRoleDataScope(Long roleId, DataScopeEnum dataScope);
+    void setRoleDataScope(Long roleId, Integer dataScope);
 
     /**
      * 获取用户的数据权限范围
      *
      * @param userId 用户ID
-     * @return 数据权限范围
+     * @return 数据权限范围值
      */
-    DataScopeEnum getUserDataScope(Long userId);
+    Integer getUserDataScope(Long userId);
 
     /**
      * 验证角色是否可以删除

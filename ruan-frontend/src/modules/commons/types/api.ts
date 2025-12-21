@@ -1,50 +1,57 @@
 /**
- * API 响应基础类型
+ * 基础查询参数接口
  */
-export interface ApiResponse<T = any> {
-  code: number
-  message: string
-  data: T
-}
-
-/**
- * 分页响应类型 - 与MyBatis-Flex Page对象字段对应
- */
-export interface Page<T> {
-  records: T[]
-  totalRow: number      // MyBatis-Flex实际使用totalRow
-  pageNumber: number    // MyBatis-Flex使用pageNumber  
-  pageSize: number      // MyBatis-Flex使用pageSize
-  totalPage: number     // MyBatis-Flex使用totalPage
-}
-
-/**
- * 分页查询参数
- */
-export interface PageQuery {
+export interface BaseQuery {
+  /** 页码 */
   pageNum?: number
+  /** 每页大小 */
   pageSize?: number
 }
 
 /**
- * 通用查询参数
+ * 基础实体接口
  */
-export interface BaseQuery extends PageQuery {
-  /** 排序字段 */
-  orderBy?: string
-  /** 排序方向: asc/desc */
-  orderDirection?: 'asc' | 'desc'
-  [key: string]: any
+export interface BaseEntity {
+  /** 主键 */
+  id: number
+  /** 创建时间 */
+  created?: string
+  /** 更新时间 */
+  updated?: string
+  /** 创建人 */
+  createdBy?: string
+  /** 更新人 */
+  updatedBy?: string
+  /** 乐观锁版本号 */
+  version?: number
 }
 
 /**
- * 通用实体基础字段
+ * 分页结果接口
  */
-export interface BaseEntity {
-  id: number
-  created?: string
-  updated?: string
-  createdBy?: string
-  updatedBy?: string
-  version?: number  // 乐观锁版本号
+export interface Page<T> {
+  /** 记录列表 */
+  records: T[]
+  /** 总记录数 */
+  totalRow: number
+  /** 当前页码 */
+  current?: number
+  /** 每页大小 */
+  size?: number
+  /** 总页数 */
+  pages?: number
+}
+
+/**
+ * API 响应结果接口
+ */
+export interface ApiResponse<T = any> {
+  /** 响应码 */
+  code: number
+  /** 响应消息 */
+  message: string
+  /** 响应数据 */
+  data: T
+  /** 时间戳 */
+  timestamp?: number
 }

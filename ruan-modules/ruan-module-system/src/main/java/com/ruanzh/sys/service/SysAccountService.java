@@ -3,7 +3,6 @@ package com.ruanzh.sys.service;
 import com.ruanzh.service.BaseService;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.dto.*;
-import com.ruanzh.enums.DataScopeEnum;
 
 import java.util.List;
 import java.util.Optional;
@@ -44,9 +43,9 @@ public interface SysAccountService extends BaseService<SysAccount> {
      * 获取用户数据权限范围
      *
      * @param userId 用户ID
-     * @return 数据权限范围
+     * @return 数据权限范围值
      */
-    DataScopeEnum getUserDataScope(Long userId);
+    Integer getUserDataScope(Long userId);
 
     /**
      * 获取用户可访问的部门ID列表

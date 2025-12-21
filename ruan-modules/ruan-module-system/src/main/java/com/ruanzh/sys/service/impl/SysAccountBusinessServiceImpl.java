@@ -1,6 +1,5 @@
 package com.ruanzh.sys.service.impl;
 
-import com.ruanzh.enums.DataScopeEnum;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.service.SysAccountBusinessService;
 import org.springframework.stereotype.Service;
@@ -32,13 +31,13 @@ public class SysAccountBusinessServiceImpl implements SysAccountBusinessService 
     }
 
     @Override
-    public DataScopeEnum getDataScopeEnum(SysAccount account) {
-        return DataScopeEnum.valueOf(account.getDataScope());
+    public Integer getDataScope(SysAccount account) {
+        return account.getDataScope();
     }
 
     @Override
-    public void setDataScopeEnum(SysAccount account, DataScopeEnum dataScopeEnum) {
-        account.setDataScope(dataScopeEnum != null ? dataScopeEnum.getValue() : null);
+    public void setDataScope(SysAccount account, Integer dataScope) {
+        account.setDataScope(dataScope);
     }
 
     @Override

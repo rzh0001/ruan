@@ -1,11 +1,9 @@
-import { Suspense } from 'react'
-import { AccountListPage } from '@/modules/system/account'
-import { PageLoading } from '@/modules/commons/components/Loading'
+import { AccountListPageV5 } from '@/modules/system/account/components/AccountListPageV5'
 
-export default function SystemAccountsPage() {
-  return (
-    <Suspense fallback={<PageLoading text="加载账户管理..." />}>
-      <AccountListPage />
-    </Suspense>
-  )
+/**
+ * 最终版本的账户管理页面路由
+ * 使用完整的通用组件套件
+ */
+export default function SystemAccountsV5Page() {
+  return <AccountListPageV5 />
 }

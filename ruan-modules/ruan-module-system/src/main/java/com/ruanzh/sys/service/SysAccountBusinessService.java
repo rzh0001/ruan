@@ -1,6 +1,5 @@
 package com.ruanzh.sys.service;
 
-import com.ruanzh.enums.DataScopeEnum;
 import com.ruanzh.sys.entity.SysAccount;
 
 import java.time.LocalDateTime;
@@ -34,18 +33,18 @@ public interface SysAccountBusinessService {
     void removeFromDeptLeader(SysAccount account);
 
     /**
-     * 获取数据权限范围枚举
+     * 获取数据权限范围值
      * @param account 账户实体
-     * @return 数据权限范围枚举
+     * @return 数据权限范围值
      */
-    DataScopeEnum getDataScopeEnum(SysAccount account);
+    Integer getDataScope(SysAccount account);
 
     /**
      * 设置数据权限范围
      * @param account 账户实体
-     * @param dataScopeEnum 数据权限范围枚举
+     * @param dataScope 数据权限范围值
      */
-    void setDataScopeEnum(SysAccount account, DataScopeEnum dataScopeEnum);
+    void setDataScope(SysAccount account, Integer dataScope);
 
     /**
      * 判断账户是否已激活

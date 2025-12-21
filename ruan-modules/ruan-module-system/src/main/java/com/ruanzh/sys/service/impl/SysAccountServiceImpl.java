@@ -3,7 +3,6 @@ package com.ruanzh.sys.service.impl;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
-import com.ruanzh.annotation.DataScope;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.dao.SysAccountRoleMapper;
 import com.ruanzh.sys.entity.SysAccount;
@@ -12,7 +11,6 @@ import com.ruanzh.sys.entity.dto.*;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.SysRoleService;
 import com.ruanzh.sys.service.SysDeptService;
-import com.ruanzh.enums.DataScopeEnum;
 import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.web.exception.BusinessException;
 // import com.ruanzh.web.query.QueryBuilder; // TODO: 暂时注释掉，等待依赖问题解决
@@ -127,7 +125,7 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
     }
 
     @Override
-    public DataScopeEnum getUserDataScope(Long userId) {
+    public Integer getUserDataScope(Long userId) {
         return sysRoleService.getUserDataScope(userId);
     }
 
@@ -138,14 +136,15 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
             return new ArrayList<>();
         }
 
-        DataScopeEnum dataScope = getUserDataScope(userId);
+        Integer dataScope = getUserDataScope(userId);
         
+        // 数据权限范围：1-全部数据 2-本部门及下级部门 3-本部门数据权限 4-仅本人数据权限 5-自定义数据权限
         switch (dataScope) {
-            case ALL:
+            case 1: // ALL
                 // 全部数据权限 - 返回所有部门ID
                 return accountMapper.selectAllDeptIds();
                 
-            case DEPT_AND_CHILD:
+            case 2: // DEPT_AND_CHILD
                 // 本部门及下级部门 - 如果是部门主管，返回管辖部门；否则返回本部门及下级
                 if (isDeptLeader(userId)) {
                     return sysDeptService.getManagedDeptIds(userId);
@@ -154,7 +153,7 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
                 }
                 break;
                 
-            case DEPT_ONLY:
+            case 3: // DEPT_ONLY
                 // 本部门数据权限
                 if (user.getDeptId() != null) {
                     List<Long> deptIds = new ArrayList<>();
@@ -163,7 +162,7 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
                 }
                 break;
                 
-            case SELF_ONLY:
+            case 4: // SELF_ONLY
             default:
                 // 仅本人数据权限 - 返回空列表，由业务层处理
                 return new ArrayList<>();
@@ -202,7 +201,6 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
     }
 
     @Override
-    @DataScope(deptAlias = "dept_id", userAlias = "create_by")
     public List<SysAccount> getAccountsWithDataScope() {
         // 这个方法会自动应用数据权限过滤
         // 根据当前用户的权限范围，只返回有权限查看的用户数据
@@ -214,7 +212,6 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
     }
 
     @Override
-    @DataScope(deptAlias = "dept_id", userAlias = "create_by")
     public List<SysAccount> searchAccountsByKeyword(String keyword) {
         // 带数据权限的用户搜索
         QueryWrapper queryWrapper = QueryWrapper.create()
@@ -228,7 +225,6 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
     }
 
     @Override
-    @DataScope(deptAlias = "dept_id", userAlias = "create_by")
     public com.mybatisflex.core.paginate.Page<SysAccount> pageWithConditions(
             com.mybatisflex.core.paginate.Page<SysAccount> page,
             String loginName, String nickname, String email, Integer status, Long deptId) {
@@ -304,7 +300,6 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
     // ========== 新增的Controller支持方法实现 ==========
 
     @Override
-    @DataScope(deptAlias = "dept_id", userAlias = "created_by")
     public Page<SysAccount> getAccountList(SysAccountQueryDto queryDto) {
         Page<SysAccount> page = new Page<>(queryDto.getEffectivePageNum(), queryDto.getEffectivePageSize());
         

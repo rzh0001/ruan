@@ -14,7 +14,6 @@ import com.ruanzh.sys.service.SysPermissionService;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.sys.service.SysPositionService;
 import com.ruanzh.sys.service.SysAccountBusinessService;
-import com.ruanzh.enums.DataScopeEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;

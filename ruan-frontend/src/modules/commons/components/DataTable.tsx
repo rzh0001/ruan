@@ -1,0 +1,176 @@
+'use client'
+
+import { ReactNode } from 'react'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { TableDataState } from './DataState'
+
+/**
+ * 通用数据表格组件
+ * 
+ * 封装常见的表格功能：
+ * - 列显示控制
+ * - 行选择
+ * - 加载状态
+ * - 空数据状态
+ * - 错误状态
+ */
+
+export interface TableColumn {
+  key: string
+  label: string
+  visible: boolean
+  width?: string
+  align?: 'left' | 'center' | 'right'
+}
+
+interface DataTableProps<T> {
+  // 数据
+  data: T[]
+  columns: TableColumn[]
+  loading?: boolean
+  error?: Error | null
+  
+  // 选择功能
+  selectedIds?: number[]
+  onSelectAll?: (checked: boolean) => void
+  onSelectOne?: (id: number, checked: boolean) => void
+  getRowId: (item: T) => number
+  
+  // 渲染函数
+  renderCell: (item: T, columnKey: string) => ReactNode
+  renderActions?: (item: T) => ReactNode
+  
+  // 其他配置
+  showSelection?: boolean
+  showActions?: boolean
+  emptyText?: string
+  onRetry?: () => void
+}
+
+export function DataTable<T>({
+  data,
+  columns,
+  loading,
+  error,
+  selectedIds = [],
+  onSelectAll,
+  onSelectOne,
+  getRowId,
+  renderCell,
+  renderActions,
+  showSelection = true,
+  showActions = true,
+  emptyText = '暂无数据',
+  onRetry,
+}: DataTableProps<T>) {
+  const visibleColumns = columns.filter(col => col.visible)
+  const isAllSelected = data.length > 0 && selectedIds.length === data.length
+
+  // 计算总列数（选择列 + 数据列 + 操作列）
+  const totalColumns = (showSelection ? 1 : 0) + visibleColumns.length + (showActions ? 1 : 0)
+
+  return (
+    <div className="border rounded-lg bg-white overflow-hidden relative">
+      {/* 加载遮罩 */}
+      {loading && (
+        <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-10">
+          <div className="flex items-center space-x-2">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+            <span className="text-gray-600">查询中...</span>
+          </div>
+        </div>
+      )}
+      
+      <Table className="[&_tr]:h-12">
+        <TableHeader>
+          <TableRow className="h-10">
+            {/* 选择列 */}
+            {showSelection && (
+              <TableHead className="w-12 pl-6 py-2">
+                <Checkbox
+                  checked={isAllSelected}
+                  onCheckedChange={onSelectAll}
+                  disabled={loading || data.length === 0}
+                />
+              </TableHead>
+            )}
+            
+            {/* 数据列 */}
+            {visibleColumns.map(column => (
+              <TableHead 
+                key={column.key} 
+                className="py-2"
+                style={{ 
+                  width: column.width,
+                  textAlign: column.align || 'left'
+                }}
+              >
+                {column.label}
+              </TableHead>
+            ))}
+            
+            {/* 操作列 */}
+            {showActions && (
+              <TableHead className="text-right pr-6 w-24 py-2">
+                操作
+              </TableHead>
+            )}
+          </TableRow>
+        </TableHeader>
+        
+        <TableBody>
+          <TableDataState
+            colSpan={totalColumns}
+            loading={loading}
+            error={error}
+            empty={data.length === 0}
+            emptyText={emptyText}
+            onRetry={onRetry}
+          >
+            {data.map((item) => {
+              const rowId = getRowId(item)
+              return (
+                <TableRow key={rowId} className="h-12">
+                  {/* 选择列 */}
+                  {showSelection && (
+                    <TableCell className="pl-6 py-2">
+                      <Checkbox
+                        checked={selectedIds.includes(rowId)}
+                        onCheckedChange={(checked) => onSelectOne?.(rowId, checked as boolean)}
+                      />
+                    </TableCell>
+                  )}
+                  
+                  {/* 数据列 */}
+                  {visibleColumns.map(column => (
+                    <TableCell 
+                      key={column.key}
+                      style={{ textAlign: column.align || 'left' }}
+                    >
+                      {renderCell(item, column.key)}
+                    </TableCell>
+                  ))}
+                  
+                  {/* 操作列 */}
+                  {showActions && (
+                    <TableCell className="text-right pr-6 py-2">
+                      {renderActions?.(item)}
+                    </TableCell>
+                  )}
+                </TableRow>
+              )
+            })}
+          </TableDataState>
+        </TableBody>
+      </Table>
+    </div>
+  )
+}

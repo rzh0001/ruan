@@ -14,4 +14,4 @@ export * from './hooks/useAccounts'
 
 // 组件
 export { AccountForm } from './components/AccountForm'
-export { AccountListPage } from './components/AccountListPage'
+export { AccountListPageV5 as AccountListPage } from './components/AccountListPageV5'

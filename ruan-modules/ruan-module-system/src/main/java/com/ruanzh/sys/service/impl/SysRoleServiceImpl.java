@@ -9,7 +9,6 @@ import com.ruanzh.sys.dao.SysRoleMenuMapper;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
 import com.ruanzh.sys.dao.SysAccountRoleMapper;
 import com.ruanzh.sys.service.SysRoleService;
-import com.ruanzh.enums.DataScopeEnum;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -110,13 +109,13 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 
     @Override
     @Transactional
-    public void setRoleDataScope(Long roleId, DataScopeEnum dataScope) {
+    public void setRoleDataScope(Long roleId, Integer dataScope) {
         SysRole role = getById(roleId);
         if (role == null) {
             throw new BusinessException("角色不存在");
         }
 
-        role.setDataScope(dataScope.getValue());
+        role.setDataScope(dataScope);
         updateById(role);
 
         // 清除相关缓存
@@ -124,19 +123,19 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     @Override
-    public DataScopeEnum getUserDataScope(Long userId) {
+    public Integer getUserDataScope(Long userId) {
         List<SysRole> roles = getRolesByUserId(userId);
         
-        // 如果用户没有角色，默认只能查看自己的数据
+        // 如果用户没有角色，默认只能查看自己的数据（值为4）
         if (roles.isEmpty()) {
-            return DataScopeEnum.SELF_ONLY;
+            return 4; // SELF_ONLY
         }
 
-        // 取所有角色中权限最大的数据范围
-        DataScopeEnum maxScope = DataScopeEnum.SELF_ONLY;
+        // 取所有角色中权限最大的数据范围（值越小权限越大）
+        Integer maxScope = 4; // SELF_ONLY
         for (SysRole role : roles) {
-            DataScopeEnum roleScope = DataScopeEnum.valueOf(role.getDataScope());
-            if (roleScope != null && roleScope.getValue() < maxScope.getValue()) {
+            Integer roleScope = role.getDataScope();
+            if (roleScope != null && roleScope < maxScope) {
                 maxScope = roleScope;
             }
         }

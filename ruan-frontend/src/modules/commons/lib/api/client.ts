@@ -4,7 +4,7 @@ import { errorHandler } from '../../utils/error-handler'
 // 创建 axios 实例
 export const apiClient = axios.create({
   // 使用相对路径，通过Next.js代理解决跨域问题
-  baseURL: '/api',
+  baseURL: '',
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',

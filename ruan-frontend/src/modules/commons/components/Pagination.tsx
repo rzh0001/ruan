@@ -18,7 +18,6 @@ interface PaginationProps {
   onPageSizeChange?: (pageSize: number) => void
   showSizeChanger?: boolean
   pageSizeOptions?: number[]
-  selectedCount?: number
 }
 
 export function Pagination({
@@ -28,8 +27,7 @@ export function Pagination({
   onPageChange,
   onPageSizeChange,
   showSizeChanger = true,
-  pageSizeOptions = [10, 20, 50, 100],
-  selectedCount = 0
+  pageSizeOptions = [10, 20, 50, 100]
 }: PaginationProps) {
   const totalPages = Math.ceil(total / pageSize)
   const startRecord = (current - 1) * pageSize + 1
@@ -82,11 +80,6 @@ export function Pagination({
       <div className="flex items-center justify-between py-1 bg-white">
         <div className="flex items-center space-x-4 text-sm text-gray-700">
           <span>共 0 条记录</span>
-          {selectedCount > 0 && (
-            <span className="text-blue-600">
-              已选择 {selectedCount} 条
-            </span>
-          )}
           
           {showSizeChanger && onPageSizeChange && (
             <div className="flex items-center space-x-2">
@@ -169,11 +162,6 @@ export function Pagination({
         <div className="flex items-center space-x-4 text-sm text-gray-700">
           <span>
             显示第 {startRecord} 到 {endRecord} 条，共 {total} 条记录
-            {selectedCount > 0 && (
-              <span className="ml-2 text-blue-600">
-                已选择 {selectedCount} 条
-              </span>
-            )}
           </span>
           
           {showSizeChanger && onPageSizeChange && (
@@ -258,11 +246,6 @@ export function Pagination({
       <div className="flex items-center space-x-4 text-sm text-gray-700">
         <span>
           显示第 {startRecord} 到 {endRecord} 条，共 {total} 条记录
-          {selectedCount > 0 && (
-            <span className="ml-2 text-blue-600">
-              已选择 {selectedCount} 条
-            </span>
-          )}
         </span>
         
         {showSizeChanger && onPageSizeChange && (

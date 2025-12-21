@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Eye, Download, Upload, RefreshCw } from 'lucide-react'
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Eye, Download, Upload, RefreshCw, RotateCcw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +20,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Dialog,
   DialogContent,
@@ -58,16 +65,31 @@ const defaultQuery: SysAccountQueryDto = {
   loginName: '',
   nickname: '',
   realName: '',
+  email: '',
+  status: undefined,
+  deptId: undefined,
 }
 
-// 默认列配置
+// 默认列配置 - 包含所有可显示的字段
 const defaultColumns: ColumnConfig[] = [
+  { key: 'id', label: 'ID', visible: true },
   { key: 'loginName', label: '登录名', visible: true },
   { key: 'nickname', label: '昵称', visible: true },
   { key: 'realName', label: '真实姓名', visible: true },
   { key: 'email', label: '邮箱', visible: true },
   { key: 'mobile', label: '手机号', visible: true },
+  { key: 'accountType', label: '账户类型', visible: false },
+  { key: 'avatar', label: '头像', visible: false },
+  { key: 'dataScope', label: '数据权限', visible: false },
   { key: 'status', label: '状态', visible: true },
+  { key: 'remark', label: '备注', visible: false },
+  { key: 'deptId', label: '部门ID', visible: false },
+  { key: 'positionId', label: '职位ID', visible: false },
+  { key: 'isDeptLeader', label: '部门主管', visible: false },
+  { key: 'created', label: '创建时间', visible: true },
+  { key: 'updated', label: '更新时间', visible: false },
+  { key: 'createdBy', label: '创建人', visible: false },
+  { key: 'updatedBy', label: '更新人', visible: false },
 ]
 
 export function AccountListPage() {
@@ -95,6 +117,9 @@ export function AccountListPage() {
     loginName: queryParams.loginName || '',
     nickname: queryParams.nickname || '',
     realName: queryParams.realName || '',
+    email: queryParams.email || '',
+    status: queryParams.status?.[0] !== undefined ? queryParams.status[0] : undefined,
+    deptId: queryParams.deptId?.[0] !== undefined ? queryParams.deptId[0] : undefined,
   })
 
   // 当URL参数变化时，同步更新搜索表单
@@ -103,8 +128,11 @@ export function AccountListPage() {
       loginName: queryParams.loginName || '',
       nickname: queryParams.nickname || '',
       realName: queryParams.realName || '',
+      email: queryParams.email || '',
+      status: queryParams.status?.[0] !== undefined ? queryParams.status[0] : undefined,
+      deptId: queryParams.deptId?.[0] !== undefined ? queryParams.deptId[0] : undefined,
     })
-  }, [queryParams.loginName, queryParams.nickname, queryParams.realName])
+  }, [queryParams.loginName, queryParams.nickname, queryParams.realName, queryParams.email, queryParams.status, queryParams.deptId])
 
   // 列控制状态
   const [columns, setColumns] = useState<ColumnConfig[]>(defaultColumns)
@@ -134,23 +162,30 @@ export function AccountListPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleSearch = () => {
-    // 更新URL查询参数，支持页面刷新和直接访问
-    updateParams({
-      ...searchForm,
-      pageNum: 1, // 重置到第一页
-    })
+    const searchParams: any = { pageNum: 1 }
+    
+    if (searchForm.loginName?.trim()) searchParams.loginName = searchForm.loginName.trim()
+    if (searchForm.nickname?.trim()) searchParams.nickname = searchForm.nickname.trim()
+    if (searchForm.realName?.trim()) searchParams.realName = searchForm.realName.trim()
+    if (searchForm.email?.trim()) searchParams.email = searchForm.email.trim()
+    if (searchForm.status !== undefined) searchParams.status = [searchForm.status]
+    if (searchForm.deptId !== undefined) searchParams.deptId = [searchForm.deptId]
+    
+    updateParams(searchParams)
   }
 
   const handleReset = () => {
-    const resetForm = { loginName: '', nickname: '', realName: '' }
-    setSearchForm(resetForm)
-    // 重置URL参数
-    updateParams({
-      loginName: '',
-      nickname: '',
-      realName: '',
-      pageNum: 1,
+    setSearchForm({ 
+      loginName: '', 
+      nickname: '', 
+      realName: '', 
+      email: '', 
+      status: undefined, 
+      deptId: undefined 
     })
+    
+    // 直接跳转到清空参数的URL
+    window.location.href = window.location.pathname + '?pageNum=1&pageSize=' + (queryParams.pageSize || 10)
   }
 
   const handlePageChange = (page: number) => {
@@ -300,8 +335,79 @@ export function AccountListPage() {
     }
   }
 
+  // 渲染单元格内容的统一函数
+  const renderCellContent = (account: SysAccount, columnKey: string) => {
+    switch (columnKey) {
+      case 'id':
+        return account.id
+      case 'loginName':
+        return account.loginName
+      case 'nickname':
+        return account.nickname || '-'
+      case 'realName':
+        return account.realName || '-'
+      case 'email':
+        return account.email || '-'
+      case 'mobile':
+        return account.mobile || '-'
+      case 'accountType':
+        return (
+          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+            account.accountType === 1 
+              ? 'bg-purple-100 text-purple-800' 
+              : 'bg-blue-100 text-blue-800'
+          }`}>
+            {account.accountType === 1 ? '管理员' : '普通用户'}
+          </span>
+        )
+      case 'avatar':
+        return account.avatar ? (
+          <img src={account.avatar} alt="头像" className="w-8 h-8 rounded-full" />
+        ) : '-'
+      case 'dataScope':
+        return account.dataScope !== undefined ? (
+          account.dataScope === 1 ? '全部' : 
+          account.dataScope === 2 ? '部门及下级' : 
+          account.dataScope === 3 ? '仅本部门' : 
+          account.dataScope === 4 ? '仅本人' : '-'
+        ) : '-'
+      case 'status':
+        return (
+          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+            account.status === 1 
+              ? 'bg-green-100 text-green-800' 
+              : 'bg-red-100 text-red-800'
+          }`}>
+            {account.status === 1 ? '启用' : '禁用'}
+          </span>
+        )
+      case 'remark':
+        return (
+          <span className="max-w-xs truncate block" title={account.remark}>
+            {account.remark || '-'}
+          </span>
+        )
+      case 'deptId':
+        return account.deptId || '-'
+      case 'positionId':
+        return account.positionId || '-'
+      case 'isDeptLeader':
+        return account.isDeptLeader === 1 ? '是' : '否'
+      case 'created':
+        return account.created || '-'
+      case 'updated':
+        return account.updated || '-'
+      case 'createdBy':
+        return account.createdBy || '-'
+      case 'updatedBy':
+        return account.updatedBy || '-'
+      default:
+        return '-'
+    }
+  }
+
   const accounts: SysAccount[] = data?.data?.records || []
-  const total = data?.data?.total || 0
+  const total = data?.data?.totalRow || 0  // 使用totalRow字段
   const currentPage = queryParams.pageNum || 1
   const currentPageSize = queryParams.pageSize || 10
 
@@ -309,7 +415,8 @@ export function AccountListPage() {
   const shouldSelectAll = accounts.length > 0 && selectedIds.length === accounts.length
 
   // 检查是否有输入值（用于控制重置按钮显示）
-  const hasSearchValues = searchForm.loginName || searchForm.nickname || searchForm.realName
+  const hasSearchValues = searchForm.loginName || searchForm.nickname || searchForm.realName || 
+                          searchForm.email || searchForm.status !== undefined || searchForm.deptId !== undefined
 
   return (
     <div className="space-y-4 relative">
@@ -342,7 +449,17 @@ export function AccountListPage() {
 
       {/* 第二行：查询条件区 */}
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4 flex-wrap">
+        <form 
+          onSubmit={(e) => {
+            e.preventDefault()
+            handleSearch()
+          }}
+          onReset={(e) => {
+            e.preventDefault()
+            handleReset()
+          }}
+          className="flex items-center gap-4 flex-wrap"
+        >
           <Input
             placeholder="登录名"
             value={searchForm.loginName}
@@ -361,16 +478,53 @@ export function AccountListPage() {
             onChange={(e) => setSearchForm(prev => ({ ...prev, realName: e.target.value }))}
             className="w-40 bg-white"
           />
-          <Button onClick={handleSearch} disabled={isLoading}>
+          <Input
+            placeholder="邮箱"
+            value={searchForm.email}
+            onChange={(e) => setSearchForm(prev => ({ ...prev, email: e.target.value }))}
+            className="w-40 bg-white"
+          />
+          <Select
+            value={searchForm.status !== undefined ? searchForm.status.toString() : 'all'}
+            onValueChange={(value) => setSearchForm(prev => ({ 
+              ...prev, 
+              status: value === 'all' ? undefined : Number(value) 
+            }))}
+          >
+            <SelectTrigger className="w-32 bg-white">
+              <SelectValue>
+                {searchForm.status === undefined ? '全部状态' : 
+                 searchForm.status === 0 ? '禁用' : 
+                 searchForm.status === 1 ? '启用' : '全部状态'}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部状态</SelectItem>
+              <SelectItem value="0">禁用</SelectItem>
+              <SelectItem value="1">启用</SelectItem>
+            </SelectContent>
+          </Select>
+          <Input
+            type="number"
+            placeholder="部门ID"
+            value={searchForm.deptId !== undefined ? searchForm.deptId : ''}
+            onChange={(e) => setSearchForm(prev => ({ 
+              ...prev, 
+              deptId: e.target.value === '' ? undefined : Number(e.target.value) 
+            }))}
+            className="w-32 bg-white"
+          />
+          <Button type="submit" disabled={isLoading}>
             <Search className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
             {isLoading ? '查询中...' : error ? '重试' : '搜索'}
           </Button>
           {hasSearchValues && (
-            <Button variant="outline" onClick={handleReset} disabled={isLoading}>
+            <Button type="reset" variant="outline" disabled={isLoading}>
+              <RotateCcw className="mr-2 h-4 w-4" />
               重置
             </Button>
           )}
-        </div>
+        </form>
         
         <div className="flex items-center gap-2">
           <ColumnControl 
@@ -428,23 +582,8 @@ export function AccountListPage() {
                   </TableCell>
                   
                   {columns.filter(col => col.visible).map(column => (
-                    <TableCell key={column.key} className="py-2">
-                      {column.key === 'loginName' && (
-                        <span className="font-medium">{account.loginName}</span>
-                      )}
-                      {column.key === 'nickname' && (account.nickname || '-')}
-                      {column.key === 'realName' && (account.realName || '-')}
-                      {column.key === 'email' && (account.email || '-')}
-                      {column.key === 'mobile' && (account.mobile || '-')}
-                      {column.key === 'status' && (
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          account.status === 1 
-                            ? 'bg-green-100 text-green-800' 
-                            : 'bg-red-100 text-red-800'
-                        }`}>
-                          {account.status === 1 ? '启用' : '禁用'}
-                        </span>
-                      )}
+                    <TableCell key={column.key}>
+                      {renderCellContent(account, column.key)}
                     </TableCell>
                   ))}
                   
@@ -489,7 +628,6 @@ export function AccountListPage() {
           pageSize={currentPageSize}
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
-          selectedCount={selectedIds.length}
         />
       )}
 

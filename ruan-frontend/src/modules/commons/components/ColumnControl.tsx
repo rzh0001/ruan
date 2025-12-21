@@ -1,7 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import { Settings, Eye, EyeOff } from 'lucide-react'
+import { Settings, Eye, EyeOff, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -11,7 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu'
-import { Checkbox } from '@/components/ui/checkbox'
 
 export interface ColumnConfig {
   key: string
@@ -54,40 +52,47 @@ export function ColumnControl({ columns, onColumnChange }: ColumnControlProps) {
         <DropdownMenuLabel>显示列</DropdownMenuLabel>
         <DropdownMenuSeparator />
         
-        <div className="flex items-center justify-between px-2 py-1">
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={handleShowAll}
-            className="h-6 px-2 text-xs"
-          >
-            <Eye className="h-3 w-3 mr-1" />
-            全选
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={handleHideAll}
-            className="h-6 px-2 text-xs"
-          >
-            <EyeOff className="h-3 w-3 mr-1" />
-            全不选
-          </Button>
-        </div>
+        <DropdownMenuItem 
+          onClick={(e) => {
+            e.preventDefault()
+            handleShowAll()
+          }}
+          className="cursor-pointer"
+        >
+          <Eye className="h-4 w-4 mr-2" />
+          全选
+        </DropdownMenuItem>
+        
+        <DropdownMenuItem 
+          onClick={(e) => {
+            e.preventDefault()
+            handleHideAll()
+          }}
+          className="cursor-pointer"
+        >
+          <EyeOff className="h-4 w-4 mr-2" />
+          全不选
+        </DropdownMenuItem>
         
         <DropdownMenuSeparator />
         
         {columns.map((column) => (
           <DropdownMenuItem 
             key={column.key}
-            className="flex items-center space-x-2 cursor-pointer"
-            onClick={() => handleToggleColumn(column.key)}
+            onClick={(e) => {
+              e.preventDefault()
+              handleToggleColumn(column.key)
+            }}
+            className="cursor-pointer"
           >
-            <Checkbox 
-              checked={column.visible}
-              onChange={() => handleToggleColumn(column.key)}
-            />
-            <span className="flex-1">{column.label}</span>
+            <div className="flex items-center w-full">
+              <div className="w-4 h-4 mr-2 flex items-center justify-center">
+                {column.visible && (
+                  <Check className="h-4 w-4 text-blue-600" />
+                )}
+              </div>
+              {column.label}
+            </div>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

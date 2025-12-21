@@ -12,7 +12,7 @@ export interface ApiResponse<T = any> {
  */
 export interface Page<T> {
   records: T[]
-  total: number         // MyBatis-Flex使用total
+  totalRow: number      // MyBatis-Flex实际使用totalRow
   pageNumber: number    // MyBatis-Flex使用pageNumber  
   pageSize: number      // MyBatis-Flex使用pageSize
   totalPage: number     // MyBatis-Flex使用totalPage

@@ -17,19 +17,41 @@ export function useUrlSearchParams<T extends Record<string, any>>(
     
     // 从 URL 中读取参数
     Object.keys(defaultParams).forEach(key => {
-      const value = searchParams.get(key)
-      if (value !== null) {
-        // 尝试转换类型
-        const defaultValue = defaultParams[key]
-        if (typeof defaultValue === 'number') {
-          const numValue = Number(value)
-          if (!isNaN(numValue)) {
-            (result as any)[key] = numValue
+      const defaultValue = defaultParams[key]
+      
+      // 处理数组类型参数
+      if (Array.isArray(defaultValue)) {
+        const values = searchParams.getAll(key)
+        if (values.length > 0) {
+          // 根据默认值的类型转换数组元素
+          if (defaultValue.length > 0) {
+            const firstDefault = defaultValue[0]
+            if (typeof firstDefault === 'number') {
+              (result as any)[key] = values.map(v => Number(v)).filter(v => !isNaN(v))
+            } else if (typeof firstDefault === 'boolean') {
+              (result as any)[key] = values.map(v => v === 'true')
+            } else {
+              (result as any)[key] = values
+            }
+          } else {
+            (result as any)[key] = values
           }
-        } else if (typeof defaultValue === 'boolean') {
-          (result as any)[key] = value === 'true'
-        } else {
-          (result as any)[key] = value
+        }
+      } else {
+        // 处理单值参数
+        const value = searchParams.get(key)
+        if (value !== null) {
+          // 尝试转换类型
+          if (typeof defaultValue === 'number') {
+            const numValue = Number(value)
+            if (!isNaN(numValue)) {
+              (result as any)[key] = numValue
+            }
+          } else if (typeof defaultValue === 'boolean') {
+            (result as any)[key] = value === 'true'
+          } else {
+            (result as any)[key] = value
+          }
         }
       }
     })
@@ -70,6 +92,5 @@ export function useUrlSearchParams<T extends Record<string, any>>(
     params,
     updateParams,
     resetParams,
-    setParams: updateParams, // 别名，保持向后兼容
   }
 }

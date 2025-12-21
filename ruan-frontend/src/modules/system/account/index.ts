@@ -4,14 +4,14 @@
  */
 
 // 类型定义
-export * from './types/account'
+export * from './account.types'
 
 // API 接口
-export * from './api/accounts'
+export * from './account.api'
 
 // Hooks
-export * from './hooks/useAccounts'
+export * from './account.hooks'
 
 // 组件
-export { AccountForm } from './components/AccountForm'
-export { AccountListPageV5 as AccountListPage } from './components/AccountListPageV5'
+export { AccountForm } from './AccountForm'
+export { AccountListPage } from './AccountListPage'

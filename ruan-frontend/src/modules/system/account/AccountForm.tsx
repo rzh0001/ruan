@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import type { SysAccount, SysAccountCreateDto, SysAccountUpdateDto } from '../types/account'
+import type { SysAccount, SysAccountCreateDto, SysAccountUpdateDto } from './account.types'
 
 // 统一的表单数据类型（密码始终可选，在提交时处理必需性）
 const accountFormSchema = z.object({

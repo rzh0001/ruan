@@ -1,5 +1,5 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { SysAccount, SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from '../types/account'
+import type { SysAccount, SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from './account.types'
 import type { Page } from '@/modules/commons/types/api'
 
 export const accountsApi = {

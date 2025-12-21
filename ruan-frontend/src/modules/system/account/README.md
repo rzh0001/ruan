@@ -1,154 +1,198 @@
-# Account 账户管理模块
+# Account 模块
 
-## 目录结构
+账户管理模块，提供完整的账户 CRUD 功能和导入导出功能。
+
+## 文件结构
 
 ```
 account/
-├── api/                    # API 接口层
-│   └── accounts.ts         # 账户相关的API接口
-├── components/             # 组件层
-│   ├── AccountForm.tsx     # 账户表单组件（新增/编辑/详情）
-│   └── AccountListPage.tsx # 账户列表页面组件
-├── hooks/                  # 自定义Hooks
-│   └── useAccounts.ts      # 账户相关的数据管理hooks
-├── types/                  # 类型定义
-│   └── account.ts          # 账户相关的TypeScript类型定义
-├── index.ts               # 模块统一导出
-└── README.md              # 模块说明文档
+├── account.types.ts        # 类型定义（DTO、VO、查询参数等）
+├── account.api.ts          # API 接口（增删改查、导入导出）
+├── account.hooks.ts        # 自定义 Hooks（数据查询、状态管理）
+├── AccountForm.tsx         # 账户表单组件
+├── AccountListPage.tsx     # 账户列表页面
+├── index.ts                # 模块统一导出
+└── README.md               # 模块说明文档
 ```
 
-## 功能特性
+## 设计理念
 
-### 🔧 API 接口 (api/accounts.ts)
-- `getList()` - 分页查询账户列表
-- `getById()` - 根据ID查询账户详情
-- `create()` - 创建新账户
-- `update()` - 更新账户信息
-- `delete()` - 删除账户
-- `batchDelete()` - 批量删除账户
+采用扁平化的文件结构，所有文件都在模块根目录下，通过文件名前缀和后缀来标识文件类型：
 
-### 🎯 自定义Hooks (hooks/useAccounts.ts)
-- `useAccounts()` - 账户列表查询（支持无缓存实时查询）
-- `useAccount()` - 账户详情查询
-- `useCreateAccount()` - 创建账户
-- `useUpdateAccount()` - 更新账户
-- `useDeleteAccount()` - 删除账户
-- `useBatchDeleteAccounts()` - 批量删除账户
+- **类型文件**：`account.types.ts` - 包含所有 TypeScript 类型定义
+- **API 文件**：`account.api.ts` - 包含所有后端接口调用
+- **Hooks 文件**：`account.hooks.ts` - 包含自定义 React Hooks
+- **组件文件**：`AccountXxx.tsx` - 使用 PascalCase 命名的 React 组件
 
-### 🎨 组件 (components/)
-- `AccountForm` - 多模式表单组件
-  - 创建模式：新增账户
-  - 编辑模式：修改账户信息
-  - 详情模式：只读查看账户信息
-- `AccountListPage` - 完整的账户管理页面
-  - 搜索筛选
-  - 分页展示
-  - 批量操作
-  - 列控制
-  - 导入导出
+这种结构的优势：
+- ✅ 文件层级少，导入路径简单
+- ✅ 文件名有标志性，一目了然
+- ✅ 避免过度嵌套，减少目录切换
+- ✅ 适合小到中型模块（5-10 个文件）
 
-### 📝 类型定义 (types/account.ts)
-- `SysAccount` - 账户实体类型
-- `SysAccountQueryDto` - 查询参数类型
-- `SysAccountCreateDto` - 创建参数类型
-- `SysAccountUpdateDto` - 更新参数类型
-- `SysAccountVO` - 视图对象类型
+## 主要功能
 
-## 使用方式
+### 1. 账户列表管理
+- 分页查询
+- 条件搜索
+- 批量操作
+- 列显示控制
 
-### 1. 导入整个模块
+### 2. 账户表单
+- 新增账户
+- 编辑账户
+- 查看详情
+- 表单验证
+
+### 3. 导入导出
+- Excel 数据导出
+- Excel 数据导入
+- 模板下载
+- 导入结果展示
+
+## 使用示例
+
+### 导入模块
+
 ```typescript
-import { AccountListPage, useAccounts, accountsApi } from '@/modules/system/account'
-```
+// 导入所有内容
+import { 
+  AccountListPage,
+  AccountForm,
+  accountsApi,
+  useAccounts,
+  type SysAccount,
+  type SysAccountQueryDto 
+} from '@/modules/system/account'
 
-### 2. 导入特定功能
-```typescript
-// 只导入组件
-import { AccountForm } from '@/modules/system/account/components/AccountForm'
-
-// 只导入hooks
-import { useAccounts } from '@/modules/system/account/hooks/useAccounts'
-
-// 只导入API
-import { accountsApi } from '@/modules/system/account/api/accounts'
-
-// 只导入类型
-import type { SysAccount } from '@/modules/system/account/types/account'
-```
-
-### 3. 在路由中使用
-```typescript
-// app/(dashboard)/system/accounts/page.tsx
+// 或者按需导入
 import { AccountListPage } from '@/modules/system/account'
+```
 
+### 使用页面组件
+
+```typescript
+// 在路由页面中使用
 export default function SystemAccountsPage() {
   return <AccountListPage />
 }
 ```
 
-## 设计原则
+### 使用 API
 
-### 📁 按功能模块组织
-- 所有账户相关的代码都在 `account/` 目录下
-- 便于查找和维护相关功能
-- 模块间职责清晰，耦合度低
+```typescript
+import { accountsApi } from '@/modules/system/account'
 
-### 🔄 统一导出
-- 通过 `index.ts` 统一导出所有功能
-- 支持按需导入，减少打包体积
-- 提供清晰的模块API
+// 查询列表
+const result = await accountsApi.getList({ pageNum: 1, pageSize: 10 })
 
-### 🛡️ 类型安全
-- 完整的TypeScript类型定义
-- 前后端类型完全对应
-- 编译时类型检查
+// 创建账户
+const account = await accountsApi.create(createDto)
 
-### 🚀 性能优化
-- 无缓存数据查询，确保数据实时性
-- 组件懒加载支持
-- 优化的错误处理机制
+// 导出数据
+const blob = await accountsApi.export(queryParams)
+```
 
-### 🎯 用户体验
-- 友好的错误提示
-- 完善的加载状态
-- 响应式设计
-- 无障碍访问支持
+### 使用 Hooks
+
+```typescript
+import { useAccounts } from '@/modules/system/account'
+
+function MyComponent() {
+  const { data, loading, error, loadData } = useAccounts(queryParams)
+  
+  // 使用数据...
+}
+```
+
+## 类型定义
+
+### SysAccount
+账户实体类型，对应后端 Entity
+
+### SysAccountCreateDto
+创建账户的数据传输对象
+
+### SysAccountUpdateDto
+更新账户的数据传输对象
+
+### SysAccountQueryDto
+查询账户的参数对象
+
+## API 接口
+
+### accountsApi
+包含所有账户相关的 API 接口：
+- `getList(params)` - 分页查询
+- `getById(id)` - 根据 ID 查询
+- `create(data)` - 创建账户
+- `update(data)` - 更新账户
+- `delete(id)` - 删除账户
+- `batchDelete(ids)` - 批量删除
+- `export(params)` - 导出数据
+- `import(file)` - 导入数据
+- `downloadTemplate()` - 下载模板
+
+## 技术栈
+
+- React 19
+- TypeScript
+- TanStack Query
+- React Hook Form
+- Zod
+- shadcn/ui
+
+## 开发规范
+
+1. **类型优先**：所有数据结构都要定义 TypeScript 类型
+2. **组件复用**：使用 commons 模块的通用组件
+3. **错误处理**：使用 toast 提示用户操作结果
+4. **代码简洁**：避免重复代码，提取通用逻辑
 
 ## 扩展指南
 
-### 添加新功能
-1. 在对应的目录下添加新文件
-2. 在 `index.ts` 中导出新功能
-3. 更新类型定义（如需要）
-4. 添加相应的测试
+如果需要添加新功能：
 
-### 添加新组件
-```typescript
-// components/AccountCard.tsx
-export function AccountCard({ account }: { account: SysAccount }) {
-  // 组件实现
-}
+1. **添加类型**：在 `account.types.ts` 中定义新的类型
+2. **添加 API**：在 `account.api.ts` 中添加新的接口
+3. **添加 Hook**：在 `account.hooks.ts` 中添加新的 Hook（如需要）
+4. **添加组件**：创建新的组件文件，如 `AccountDetail.tsx`
+5. **更新导出**：在 `index.ts` 中导出新的内容
 
-// 在 index.ts 中导出
-export { AccountCard } from './components/AccountCard'
+## 参考
+
+这个模块可以作为其他业务模块的参考模板，复制并修改即可快速创建新模块。
+
+## 对比传统结构
+
+### 传统结构（多层嵌套）
+```
+account/
+├── api/
+│   └── accounts.ts
+├── components/
+│   ├── AccountForm.tsx
+│   └── AccountListPage.tsx
+├── hooks/
+│   └── useAccounts.ts
+└── types/
+    └── account.ts
 ```
 
-### 添加新Hook
-```typescript
-// hooks/useAccountStats.ts
-export function useAccountStats() {
-  // Hook实现
-}
-
-// 在 index.ts 中导出
-export { useAccountStats } from './hooks/useAccountStats'
+### 新结构（扁平化）
+```
+account/
+├── account.types.ts
+├── account.api.ts
+├── account.hooks.ts
+├── AccountForm.tsx
+└── AccountListPage.tsx
 ```
 
-## 最佳实践
+**优势对比**：
+- 导入路径：`./account.api` vs `../api/accounts`
+- 文件查找：直接在根目录 vs 需要进入子目录
+- 文件识别：文件名即类型 vs 需要看目录结构
+- 维护成本：更低 vs 更高
 
-1. **保持模块独立性** - 避免与其他模块产生强耦合
-2. **统一错误处理** - 使用统一的错误处理机制
-3. **类型优先** - 优先定义类型，确保类型安全
-4. **组件复用** - 设计可复用的组件，避免重复代码
-5. **性能考虑** - 合理使用缓存和懒加载
-6. **用户体验** - 提供友好的交互反馈
+这种扁平化结构特别适合中小型模块，让开发更加高效。

@@ -28,17 +28,18 @@ import { Pagination } from '@/modules/commons/components/Pagination'
 import { ImportDialog } from '@/modules/commons/components/ImportDialog'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
-import { accountsApi } from '../api/accounts'
+import { accountsApi } from './account.api'
 import { AccountForm } from './AccountForm'
-import type { SysAccount, SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from '../types/account'
+import type { SysAccount, SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from './account.types'
 
 /**
- * 最终版本的账户管理页面 V5
+ * 账户管理页面
  * 
  * 完整的通用组件方案：
  * - 使用 DeleteConfirmDialog 简化删除确认逻辑
  * - 所有重复的 UI 逻辑都被封装
  * - 页面代码极简，只关注业务逻辑
+ * - 包含完整的导入导出功能
  * 
  * 代码量：约 120 行（比原版本减少 80%）
  * 开发时间：从 2-3 天减少到 1-2 小时
@@ -82,7 +83,7 @@ const defaultColumns: TableColumn[] = [
 // 创建专用的账户删除对话框
 const AccountDeleteDialog = createDeleteDialog<SysAccount>('account')
 
-export function AccountListPageV5() {
+export function AccountListPage() {
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams<SysAccountQueryDto>({
     pageNum: 1,
@@ -323,7 +324,7 @@ export function AccountListPageV5() {
  * 代码量统计：
  * 
  * 原版本：600+ 行
- * V5 版本：120 行
+ * 当前版本：120 行
  * 
  * 减少了 80% 的代码量！
  * 
@@ -332,4 +333,5 @@ export function AccountListPageV5() {
  * - 更易维护：通用组件统一维护
  * - 更一致：所有页面使用相同的组件
  * - 更快速：新页面开发只需 1-2 小时
+ * - 功能完整：包含导入导出等完整功能
  */

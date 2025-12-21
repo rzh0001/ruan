@@ -2,8 +2,8 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { accountsApi } from '../api/accounts'
-import type { SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from '../types/account'
+import { accountsApi } from './account.api'
+import type { SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from './account.types'
 import { toast } from 'sonner'
 
 /**

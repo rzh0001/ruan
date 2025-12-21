@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { AccountListPage } from '@/modules/system/components/account/AccountListPage'
+import { AccountListPage } from '@/modules/system/account'
 import { PageLoading } from '@/modules/commons/components/Loading'
 
 export default function SystemAccountsPage() {

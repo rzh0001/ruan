@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { Toaster } from 'sonner'
 import { useState } from 'react'
+import { ErrorBoundary } from './ErrorBoundary'
 
 interface ProvidersProps {
   children: React.ReactNode
@@ -30,19 +31,21 @@ export function Providers({ children }: ProvidersProps) {
   }))
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-      {/* Toast 通知组件 */}
-      <Toaster 
-        position="top-center"
-        richColors
-        closeButton
-        duration={3000}
-        className="toast-center"
-      />
-      {process.env.NODE_ENV === 'development' && (
-        <ReactQueryDevtools initialIsOpen={false} />
-      )}
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        {children}
+        {/* Toast 通知组件 */}
+        <Toaster 
+          position="top-center"
+          richColors
+          closeButton
+          duration={3000}
+          className="toast-center"
+        />
+        {process.env.NODE_ENV === 'development' && (
+          <ReactQueryDevtools initialIsOpen={false} />
+        )}
+      </QueryClientProvider>
+    </ErrorBoundary>
   )
 }

@@ -12,7 +12,7 @@ export interface ApiResponse<T = any> {
  */
 export interface Page<T> {
   records: T[]
-  totalRow: number      // MyBatis-Flex使用totalRow
+  total: number         // MyBatis-Flex使用total
   pageNumber: number    // MyBatis-Flex使用pageNumber  
   pageSize: number      // MyBatis-Flex使用pageSize
   totalPage: number     // MyBatis-Flex使用totalPage
@@ -30,6 +30,10 @@ export interface PageQuery {
  * 通用查询参数
  */
 export interface BaseQuery extends PageQuery {
+  /** 排序字段 */
+  orderBy?: string
+  /** 排序方向: asc/desc */
+  orderDirection?: 'asc' | 'desc'
   [key: string]: any
 }
 

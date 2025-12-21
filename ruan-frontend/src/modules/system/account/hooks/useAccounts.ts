@@ -1,7 +1,9 @@
+'use client'
+
 import { useState, useCallback, useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { accountsApi, type SysAccountCreateDto, type SysAccountUpdateDto } from '../api/accounts'
-import type { SysAccountQueryDto } from '../types/account'
+import { accountsApi } from '../api/accounts'
+import type { SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from '../types/account'
 import { toast } from 'sonner'
 
 /**
@@ -24,8 +26,10 @@ export function useAccounts(params: SysAccountQueryDto) {
       return result
     } catch (err) {
       const error = err as Error
+      console.error('❌ 账户列表查询失败:', error)
       setError(error)
-      throw error
+      // 不再抛出错误，让页面正常渲染
+      return null
     } finally {
       setIsLoading(false)
     }
@@ -65,8 +69,10 @@ export function useAccount(id: number) {
       return result
     } catch (err) {
       const error = err as Error
+      console.error('❌ 账户详情查询失败:', error)
       setError(error)
-      throw error
+      // 不再抛出错误，让页面正常渲染
+      return null
     } finally {
       setIsLoading(false)
     }
@@ -166,34 +172,3 @@ export function useBatchDeleteAccounts() {
     },
   })
 }
-
-// TODO: 待实现的API方法
-// /**
-//  * 重置密码
-//  */
-// export function useResetPassword() {
-//   const queryClient = useQueryClient()
-//   
-//   return useMutation({
-//     mutationFn: ({ id, password }: { id: number; password: string }) => 
-//       accountsApi.resetPassword(id, password),
-//     onSuccess: () => {
-//       queryClient.invalidateQueries({ queryKey: ['accounts'] })
-//     },
-//   })
-// }
-
-// /**
-//  * 更新账户状态
-//  */
-// export function useUpdateAccountStatus() {
-//   const queryClient = useQueryClient()
-//   
-//   return useMutation({
-//     mutationFn: ({ id, status }: { id: number; status: number }) => 
-//       accountsApi.updateStatus(id, status),
-//     onSuccess: () => {
-//       queryClient.invalidateQueries({ queryKey: ['accounts'] })
-//     },
-//   })
-// }

@@ -129,12 +129,12 @@ public class SysAccountController {
     @Operation(summary = "分页查询用户表列表")
     public Result<Page<SysAccount>> page(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
         // 构建分页对象
-        int pageNum = queryDto.pageNum() != null ? queryDto.pageNum() : 1;
-        int pageSize = queryDto.pageSize() != null ? queryDto.pageSize() : 10;
+        int pageNum = queryDto.getPageNum() != null ? queryDto.getPageNum() : 1;
+        int pageSize = queryDto.getPageSize() != null ? queryDto.getPageSize() : 10;
         Page<SysAccount> page = new Page<>(pageNum, pageSize);
         
         // 使用通用分页查询方法，自动根据queryDto构建查询条件
-        Page<SysAccount> pageResult = sysAccountService.pageWithQuery(page, queryDto);
+        Page<SysAccount> pageResult = sysAccountService.getAccountList(queryDto);
         return Result.success(pageResult);
     }
 

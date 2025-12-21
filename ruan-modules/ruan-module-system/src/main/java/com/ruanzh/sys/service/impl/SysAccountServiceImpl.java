@@ -15,6 +15,7 @@ import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.enums.DataScopeEnum;
 import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.web.exception.BusinessException;
+// import com.ruanzh.web.query.QueryBuilder; // TODO: 暂时注释掉，等待依赖问题解决
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -305,10 +306,34 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
     @Override
     @DataScope(deptAlias = "dept_id", userAlias = "created_by")
     public Page<SysAccount> getAccountList(SysAccountQueryDto queryDto) {
-        Page<SysAccount> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysAccount> page = new Page<>(queryDto.getEffectivePageNum(), queryDto.getEffectivePageSize());
         
-        // 使用通用分页查询方法 - 现在使用QueryColumn实现
-        return pageWithQuery(page, queryDto);
+        // 使用注解处理器构建查询条件
+        // TODO: 暂时注释掉，等待依赖问题解决
+        // QueryBuilder queryBuilder = new QueryBuilder();
+        // QueryWrapper queryWrapper = queryBuilder.processQuery(queryDto, SysAccount.class);
+        
+        // 临时使用手动构建查询条件
+        QueryWrapper queryWrapper = QueryWrapper.create();
+        
+        // 手动添加查询条件（临时方案）
+        if (queryDto.getLoginName() != null && !queryDto.getLoginName().trim().isEmpty()) {
+            queryWrapper.and(SYS_ACCOUNT.LOGIN_NAME.like(queryDto.getLoginName()));
+        }
+        if (queryDto.getNickname() != null && !queryDto.getNickname().trim().isEmpty()) {
+            queryWrapper.and(SYS_ACCOUNT.NICKNAME.like(queryDto.getNickname()));
+        }
+        if (queryDto.getRealName() != null && !queryDto.getRealName().trim().isEmpty()) {
+            queryWrapper.and(SYS_ACCOUNT.REAL_NAME.like(queryDto.getRealName()));
+        }
+        if (queryDto.getEmail() != null && !queryDto.getEmail().trim().isEmpty()) {
+            queryWrapper.and(SYS_ACCOUNT.EMAIL.like(queryDto.getEmail()));
+        }
+        
+        // 默认排序 - 创建时间倒序
+        queryWrapper.orderBy(SYS_ACCOUNT.CREATED.desc());
+        
+        return accountMapper.paginate(page, queryWrapper);
     }
 
     @Override

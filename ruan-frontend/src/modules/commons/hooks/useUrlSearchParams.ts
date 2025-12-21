@@ -29,7 +29,7 @@ export function useUrlSearchParams<T extends Record<string, any>>(
         } else if (typeof defaultValue === 'boolean') {
           (result as any)[key] = value === 'true'
         } else {
-          (result as unknown)[key] = value
+          (result as any)[key] = value
         }
       }
     })

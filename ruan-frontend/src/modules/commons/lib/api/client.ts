@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { errorHandler } from '../../utils/error-handler'
 
 // 创建 axios 实例
 export const apiClient = axios.create({
@@ -61,6 +62,7 @@ apiClient.interceptors.request.use(
     return config
   },
   (error) => {
+    console.error('Request interceptor error:', error)
     return Promise.reject(error)
   }
 )
@@ -73,10 +75,15 @@ apiClient.interceptors.response.use(
     if (code === 200) {
       return { ...response, data }
     }
-    throw new Error(message || '请求失败')
+    
+    // 创建错误对象，包含更多信息
+    const error = new Error(message || '请求失败') as any
+    error.code = code
+    error.response = response
+    throw error
   },
   (error) => {
-    // 统一处理错误
+    // 统一处理错误，但不显示toast（由具体的hook或组件处理）
     if (error.response?.status === 401) {
       // 清除本地存储的认证信息
       if (typeof window !== 'undefined') {
@@ -87,8 +94,23 @@ apiClient.interceptors.response.use(
       }
     }
     
-    const message = error.response?.data?.message || error.message || '网络错误'
-    return Promise.reject(new Error(message))
+    // 增强错误对象
+    const enhancedError = new Error(
+      error.response?.data?.message || error.message || '网络错误'
+    ) as any
+    enhancedError.code = error.response?.data?.code
+    enhancedError.status = error.response?.status
+    enhancedError.response = error.response
+    
+    console.error('API Error:', {
+      url: error.config?.url,
+      method: error.config?.method,
+      status: error.response?.status,
+      message: enhancedError.message,
+      data: error.response?.data
+    })
+    
+    return Promise.reject(enhancedError)
   }
 )
 

@@ -367,9 +367,8 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
         
         // 使用BeanUtils复制属性，避免大量setter代码
         BeanUtils.copyProperties(createDto, account);
-        
-        // TODO: 密码加密处理
-        // account.setPassword(passwordEncoder.encode(createDto.password()));
+
+         account.setPassword(PasswordUtil.encryptPassword(createDto.password()));
         
         save(account);
         

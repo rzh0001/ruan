@@ -104,15 +104,19 @@ public class SysAccountCreateDto {
 
 ## API接口返回值规范
 
-### 1. 直接返回业务数据
-- **规则**：Controller方法直接返回具体的业务数据对象，不返回`Result<>`包装类
-- **原因**：统一由全局响应包装器处理，简化Controller代码
+### 1. 统一使用Result包装返回值
+- **规则**：Controller方法必须返回`Result<T>`包装类型，手动包装业务数据
+- **原因**：
+  - 统一的响应格式，便于前端处理
+  - 明确的成功/失败状态标识
+  - 可携带错误消息和业务代码
+  - 避免全局包装器的复杂性和潜在问题
 
-### 2. 统一响应包装器处理
-- **实现方式**：通过`@RestControllerAdvice`和`ResponseBodyAdvice`自动包装返回结果
-- **包装规则**：
-  - 成功响应：自动包装为`Result.success(data)`
-  - 异常响应：由全局异常处理器包装为`Result.error(message)`
+### 2. Result包装规范
+- **成功响应**：使用`Result.success(data)`包装业务数据
+- **失败响应**：使用`Result.error(message)`返回错误信息
+- **空数据**：使用`Result.success()`或`Result.success(null)`
+- **布尔结果**：使用`Result.success(true/false)`
 
 **正确示例：**
 ```java
@@ -121,33 +125,83 @@ public class SysAccountCreateDto {
 public class SysAccountController {
     
     /**
+     * 创建账户
+     * @param createDto 账户创建参数
+     * @return 创建的账户信息
+     */
+    @PostMapping
+    public Result<SysAccount> add(@Valid @RequestBody SysAccountCreateDto createDto) {
+        SysAccount account = sysAccountService.createAccount(createDto);
+        return Result.success(account);
+    }
+    
+    /**
      * 获取账户详情
      * @param id 账户ID
-     * @return 账户详情 - 直接返回VO对象，不包装Result
+     * @return 账户详情
      */
     @GetMapping("/{id}")
-    public SysAccountVO getAccount(@PathVariable Long id) {
-        return accountService.getAccountById(id);
+    public Result<SysAccount> getInfo(@PathVariable Long id) {
+        SysAccount account = sysAccountService.getAccountById(id);
+        return Result.success(account);
     }
     
     /**
      * 获取账户列表
      * @param queryDto 查询参数
-     * @return 账户列表 - 直接返回List，不包装Result
+     * @return 账户列表
      */
     @GetMapping
-    public List<SysAccountVO> getAccountList(@Valid SysAccountQueryDto queryDto) {
-        return accountService.getAccountList(queryDto);
+    public Result<List<SysAccount>> list(@Valid SysAccountQueryDto queryDto) {
+        List<SysAccount> list = sysAccountService.getAccountsWithDataScope();
+        return Result.success(list);
+    }
+    
+    /**
+     * 分页查询账户列表
+     * @param queryDto 查询参数
+     * @return 分页结果
+     */
+    @GetMapping("/page")
+    public Result<Page<SysAccount>> page(@Valid SysAccountQueryDto queryDto) {
+        Page<SysAccount> pageResult = sysAccountService.getAccountList(queryDto);
+        return Result.success(pageResult);
+    }
+    
+    /**
+     * 更新账户
+     * @param updateDto 账户更新参数
+     * @return 更新后的账户信息
+     */
+    @PutMapping
+    public Result<SysAccount> update(@Valid @RequestBody SysAccountUpdateDto updateDto) {
+        SysAccount account = sysAccountService.updateAccount(updateDto);
+        return Result.success(account);
     }
     
     /**
      * 删除账户
      * @param id 账户ID
-     * @return 删除成功标识 - 直接返回boolean，不包装Result
+     * @return 删除结果
      */
     @DeleteMapping("/{id}")
-    public boolean deleteAccount(@PathVariable Long id) {
-        return accountService.deleteAccount(id);
+    public Result<Boolean> remove(@PathVariable Long id) {
+        boolean success = sysAccountService.deleteAccount(id);
+        return Result.success(success);
+    }
+    
+    /**
+     * 批量删除账户
+     * @param ids 账户ID列表
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    public Result<Boolean> removeBatch(@RequestBody List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error("请选择要删除的数据");
+        }
+        boolean success = sysAccountService.batchDeleteAccount(ids);
+        return Result.success(success);
     }
 }
 ```
@@ -156,50 +210,161 @@ public class SysAccountController {
 ```java
 // ❌ 错误：直接使用Entity作为参数
 @PostMapping
-public Result<SysAccountVO> createAccount(@RequestBody SysAccount account) {
+public Result<SysAccount> createAccount(@RequestBody SysAccount account) {
     // ...
 }
 
-// ❌ 错误：手动包装Result返回
+// ❌ 错误：不包装Result直接返回
 @GetMapping("/{id}")
-public Result<SysAccountVO> getAccount(@PathVariable Long id) {
-    SysAccountVO account = accountService.getAccountById(id);
-    return Result.success(account);
+public SysAccount getAccount(@PathVariable Long id) {
+    return accountService.getAccountById(id);
 }
 
 // ❌ 错误：缺少@Valid验证
 @PostMapping
-public SysAccountVO createAccount(@RequestBody SysAccountCreateDto createDto) {
+public Result<SysAccount> createAccount(@RequestBody SysAccountCreateDto createDto) {
     // ...
+}
+
+// ❌ 错误：使用三元运算符判断成功失败
+@PostMapping
+public Result<Boolean> add(@Valid @RequestBody SysAccountCreateDto createDto) {
+    boolean success = sysAccountService.save(account);
+    return success ? Result.success(true) : Result.error("创建失败");
 }
 ```
 
-## 全局响应包装器配置
+### 3. Result类设计规范
 
-**响应包装器实现：**
+**Result类结构：**
 ```java
 /**
- * 全局响应结果包装器
- * 自动将Controller返回的数据包装为统一的Result格式
+ * 统一响应结果包装类
  */
-@RestControllerAdvice
-public class GlobalResponseHandler implements ResponseBodyAdvice<Object> {
+@Data
+public class Result<T> {
+    /** 响应码：200-成功，其他-失败 */
+    private Integer code;
     
-    @Override
-    public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
-        // 判断是否需要包装（排除已经是Result类型的返回值）
-        return !returnType.getParameterType().equals(Result.class);
+    /** 响应消息 */
+    private String message;
+    
+    /** 响应数据 */
+    private T data;
+    
+    /** 时间戳 */
+    private Long timestamp;
+    
+    /**
+     * 成功响应（带数据）
+     */
+    public static <T> Result<T> success(T data) {
+        Result<T> result = new Result<>();
+        result.setCode(200);
+        result.setMessage("操作成功");
+        result.setData(data);
+        result.setTimestamp(System.currentTimeMillis());
+        return result;
     }
     
-    @Override
-    public Object beforeBodyWrite(Object body, MethodParameter returnType, 
-                                MediaType selectedContentType, 
-                                Class<? extends HttpMessageConverter<?>> selectedConverterType, 
-                                ServerHttpRequest request, 
-                                ServerHttpResponse response) {
-        // 自动包装为Result.success
-        return Result.success(body);
+    /**
+     * 成功响应（无数据）
+     */
+    public static <T> Result<T> success() {
+        return success(null);
     }
+    
+    /**
+     * 失败响应
+     */
+    public static <T> Result<T> error(String message) {
+        Result<T> result = new Result<>();
+        result.setCode(500);
+        result.setMessage(message);
+        result.setTimestamp(System.currentTimeMillis());
+        return result;
+    }
+    
+    /**
+     * 失败响应（自定义错误码）
+     */
+    public static <T> Result<T> error(Integer code, String message) {
+        Result<T> result = new Result<>();
+        result.setCode(code);
+        result.setMessage(message);
+        result.setTimestamp(System.currentTimeMillis());
+        return result;
+    }
+}
+```
+
+### 4. Service层异常处理
+- **规则**：Service层抛出业务异常，由Controller层捕获并转换为Result
+- **推荐做法**：使用try-catch包装Service调用，或依赖全局异常处理器
+
+**Controller异常处理示例：**
+```java
+@RestController
+@RequestMapping("/api/sysAccount")
+public class SysAccountController {
+    
+    /**
+     * 创建账户 - 手动异常处理
+     */
+    @PostMapping
+    public Result<SysAccount> add(@Valid @RequestBody SysAccountCreateDto createDto) {
+        try {
+            SysAccount account = sysAccountService.createAccount(createDto);
+            return Result.success(account);
+        } catch (BusinessException e) {
+            return Result.error(e.getMessage());
+        } catch (Exception e) {
+            log.error("创建账户失败", e);
+            return Result.error("系统异常，请稍后重试");
+        }
+    }
+    
+    /**
+     * 创建账户 - 依赖全局异常处理器（推荐）
+     */
+    @PostMapping("/v2")
+    public Result<SysAccount> addV2(@Valid @RequestBody SysAccountCreateDto createDto) {
+        // Service层抛出的异常会被全局异常处理器捕获并转换为Result
+        SysAccount account = sysAccountService.createAccount(createDto);
+        return Result.success(account);
+    }
+}
+```
+
+### 5. 分页和列表查询规范
+
+**分页查询示例：**
+```java
+/**
+ * 分页查询 - 返回Page对象
+ */
+@GetMapping("/page")
+public Result<Page<SysAccount>> page(@Valid SysAccountQueryDto queryDto) {
+    Page<SysAccount> pageResult = sysAccountService.getAccountList(queryDto);
+    return Result.success(pageResult);
+}
+
+/**
+ * 列表查询 - 返回List对象
+ */
+@GetMapping("/list")
+public Result<List<SysAccount>> list(@Valid SysAccountQueryDto queryDto) {
+    List<SysAccount> list = sysAccountService.getAccountsWithDataScope();
+    return Result.success(list);
+}
+
+/**
+ * 空结果处理
+ */
+@GetMapping("/empty")
+public Result<List<SysAccount>> emptyList() {
+    // 空列表也要包装
+    return Result.success(Collections.emptyList());
 }
 ```
 

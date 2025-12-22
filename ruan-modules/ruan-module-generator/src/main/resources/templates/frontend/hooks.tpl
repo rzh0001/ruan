@@ -3,15 +3,15 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { #(entityName)Api } from './#(entityName).api'
-import type { #(entityClassName)QueryDto, #(entityClassName)CreateDto, #(entityClassName)UpdateDto } from './#(entityName).types'
+import type { #(entityClassName), #(entityClassName)QueryDto, #(entityClassName)CreateDto, #(entityClassName)UpdateDto } from './#(entityName).types'
+import type { Page } from '@/modules/commons/types/api'
 import { toast } from 'sonner'
 
 /**
- * #(tableComment)列表查询 - 完全无缓存版本
- * 每次调用都会发送新的API请求，确保数据实时性
+ * #(tableComment)列表查询
  */
 export function use#(entityClassName)s(params: #(entityClassName)QueryDto) {
-  const [data, setData] = useState<Awaited<ReturnType<typeof #(entityName)Api.getList>> | null>(null)
+  const [data, setData] = useState<Page<#(entityClassName)> | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
 
@@ -22,8 +22,8 @@ export function use#(entityClassName)s(params: #(entityClassName)QueryDto) {
     try {
       console.log('🔄 发送#(tableComment)列表查询请求 (无缓存):', params)
       const result = await #(entityName)Api.getList(params)
-      setData(result)
-      return result
+      setData(result.data)
+      return result.data
     } catch (err) {
       const error = err as Error
       console.error('❌ #(tableComment)列表查询失败:', error)
@@ -49,10 +49,10 @@ export function use#(entityClassName)s(params: #(entityClassName)QueryDto) {
 }
 
 /**
- * #(tableComment)详情查询 - 完全无缓存版本
+ * #(tableComment)详情查询
  */
 export function use#(entityClassName)(id: number) {
-  const [data, setData] = useState<Awaited<ReturnType<typeof #(entityName)Api.getById>> | null>(null)
+  const [data, setData] = useState<#(entityClassName) | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
 
@@ -63,10 +63,9 @@ export function use#(entityClassName)(id: number) {
     setError(null)
     
     try {
-      console.log('🔄 发送#(tableComment)详情查询请求 (无缓存):', id)
       const result = await #(entityName)Api.getById(id)
-      setData(result)
-      return result
+      setData(result.data)
+      return result.data
     } catch (err) {
       const error = err as Error
       console.error('❌ #(tableComment)详情查询失败:', error)
@@ -182,10 +181,11 @@ export function useImport#(entityClassName)s() {
   return useMutation({
     mutationFn: (file: File) => #(entityName)Api.import(file),
     onSuccess: (result) => {
-      if (result.failCount > 0) {
-        toast.warning(`导入完成：成功 ${result.successCount} 条，失败 ${result.failCount} 条`)
+      const data = result.data
+      if (data.failCount > 0) {
+        toast.warning(`导入完成：成功 ${data.successCount} 条，失败 ${data.failCount} 条`)
       } else {
-        toast.success(`导入成功：${result.successCount} 条数据`)
+        toast.success(`导入成功：${data.successCount} 条数据`)
       }
       queryClient.invalidateQueries({ queryKey: ['#(entityName)s'] })
     },

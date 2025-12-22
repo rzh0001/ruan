@@ -25,7 +25,7 @@ import type { SysRole, SysRoleCreateDto, SysRoleUpdateDto } from './sysRole.type
 
 // 表单验证Schema
 const sysRoleSchema = z.object({
-  roleName: z.string().min(1, '角色名称不能为空').max(50, '角色名称长度不能超过50个字符'),
+  roleName: z.string().max(50, '角色名称长度不能超过50个字符').min(1, '角色名称不能为空'),
   roleCode: z.string().max(50, '角色编码长度不能超过50个字符').optional(),
   description: z.string().max(200, '角色描述长度不能超过200个字符').optional(),
   dataScope: z.number().optional(),

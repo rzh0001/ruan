@@ -102,7 +102,7 @@ export function #(entityClassName)ListPage() {
   // 表格操作
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedIds(data?.records?.map(item => item.id) || [])
+      setSelectedIds(data?.records?.map((item: #(entityClassName)) => item.id) || [])
     } else {
       setSelectedIds([])
     }
@@ -178,8 +178,8 @@ export function #(entityClassName)ListPage() {
 
   const handleImport = async (file: File): Promise<ImportResult> => {
     try {
-      const response = await importMutation.mutateAsync(file)
-      return response.data
+      const result = await importMutation.mutateAsync(file)
+      return result.data
     } catch (error) {
       throw error
     }
@@ -203,7 +203,7 @@ export function #(entityClassName)ListPage() {
   #end
 #end
       default:
-        return (record as any)[columnKey] || '-'
+        return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
   }
 
@@ -306,8 +306,11 @@ export function #(entityClassName)ListPage() {
         current={queryParams.pageNum || 1}
         pageSize={queryParams.pageSize || 10}
         total={data?.total || 0}
-        onChange={(pageNum: number, pageSize: number) => 
-          updateParams({ pageNum, pageSize })
+        onPageChange={(pageNum: number) => 
+          updateParams({ pageNum })
+        }
+        onPageSizeChange={(pageSize: number) => 
+          updateParams({ pageNum: 1, pageSize })
         }
       />
 

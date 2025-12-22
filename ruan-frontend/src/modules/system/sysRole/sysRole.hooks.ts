@@ -22,11 +22,9 @@ export function useSysRoles(params: SysRoleQueryDto) {
     
     try {
       console.log('🔄 发送角色列表查询请求 (无缓存):', params)
-      const response = await sysRoleApi.getList(params)
-      console.log('✅ 角色列表查询成功:', response)
-      // API 客户端已经处理了 Result 包装，直接使用 response.data
-      setData(response.data)
-      return response.data
+      const result = await sysRoleApi.getList(params)
+      setData(result.data)
+      return result.data
     } catch (err) {
       const error = err as Error
       console.error('❌ 角色列表查询失败:', error)
@@ -67,9 +65,9 @@ export function useSysRole(id: number) {
     
     try {
       console.log('🔄 发送角色详情查询请求 (无缓存):', id)
-      const response = await sysRoleApi.getById(id)
-      setData(response.data)
-      return response.data
+      const result = await sysRoleApi.getById(id)
+      setData(result.data)
+      return result.data
     } catch (err) {
       const error = err as Error
       console.error('❌ 角色详情查询失败:', error)
@@ -184,12 +182,12 @@ export function useImportSysRoles() {
   
   return useMutation({
     mutationFn: (file: File) => sysRoleApi.import(file),
-    onSuccess: (response) => {
-      const result = response.data
-      if (result.failCount > 0) {
-        toast.warning(`导入完成：成功 ${result.successCount} 条，失败 ${result.failCount} 条`)
+    onSuccess: (result) => {
+      const data = result.data
+      if (data.failCount > 0) {
+        toast.warning(`导入完成：成功 ${data.successCount} 条，失败 ${data.failCount} 条`)
       } else {
-        toast.success(`导入成功：${result.successCount} 条数据`)
+        toast.success(`导入成功：${data.successCount} 条数据`)
       }
       queryClient.invalidateQueries({ queryKey: ['sysRoles'] })
     },

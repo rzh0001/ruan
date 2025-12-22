@@ -33,7 +33,7 @@ import { SysRoleForm } from './SysRoleForm'
 import type { SysRole, SysRoleQueryDto, SysRoleCreateDto, SysRoleUpdateDto } from './sysRole.types'
 
 /**
- * 角色表管理页面
+ * 角色管理页面
  */
 
 // 搜索字段配置
@@ -84,16 +84,6 @@ export function SysRoleListPage() {
   // 数据查询
   const { data, isLoading, error, refetch } = useSysRoles(queryParams)
 
-  // 添加调试日志
-  console.log('📊 角色列表页面数据状态:', {
-    data,
-    isLoading,
-    error,
-    queryParams,
-    records: data?.records,
-    total: data?.total
-  })
-
   // CRUD 操作
   const createMutation = useCreateSysRole()
   const updateMutation = useUpdateSysRole()
@@ -117,7 +107,7 @@ export function SysRoleListPage() {
   // 表格操作
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedIds(data?.records?.map(item => item.id) || [])
+      setSelectedIds(data?.records?.map((item: SysRole) => item.id) || [])
     } else {
       setSelectedIds([])
     }
@@ -193,8 +183,8 @@ export function SysRoleListPage() {
 
   const handleImport = async (file: File): Promise<ImportResult> => {
     try {
-      const response = await importMutation.mutateAsync(file)
-      return response.data
+      const result = await importMutation.mutateAsync(file)
+      return result.data
     } catch (error) {
       throw error
     }
@@ -215,7 +205,7 @@ export function SysRoleListPage() {
       case 'updated':
         return record.updated ? new Date(record.updated).toLocaleString() : '-'
       default:
-        return (record as unknown)[columnKey] || '-'
+        return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
   }
 
@@ -233,7 +223,7 @@ export function SysRoleListPage() {
   const handleExport = async () => {
     try {
       const response = await sysRoleApi.export(queryParams)
-      const filename = generateTimestampFilename('角色表数据', 'xlsx')
+      const filename = generateTimestampFilename('角色数据', 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
     } catch (error) {
@@ -245,7 +235,7 @@ export function SysRoleListPage() {
   const handleDownloadTemplate = async () => {
     try {
       const response = await sysRoleApi.downloadTemplate()
-      downloadExcel(response.data, '角色表导入模板.xlsx')
+      downloadExcel(response.data, '角色导入模板.xlsx')
       toast.success('模板下载成功')
     } catch (error) {
       toast.error('模板下载失败')
@@ -256,7 +246,7 @@ export function SysRoleListPage() {
     <div className="space-y-4">
       {/* 页面标题和操作按钮 */}
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">角色表管理</h1>
+        <h1 className="text-2xl font-bold text-gray-900">角色管理</h1>
         
         <ActionButtons
           onAdd={openCreateDialog}
@@ -318,8 +308,11 @@ export function SysRoleListPage() {
         current={queryParams.pageNum || 1}
         pageSize={queryParams.pageSize || 10}
         total={data?.total || 0}
-        onChange={(pageNum: number, pageSize: number) => 
-          updateParams({ pageNum, pageSize })
+        onPageChange={(pageNum: number) => 
+          updateParams({ pageNum })
+        }
+        onPageSizeChange={(pageSize: number) => 
+          updateParams({ pageNum: 1, pageSize })
         }
       />
 
@@ -328,7 +321,7 @@ export function SysRoleListPage() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {editingItem ? '编辑角色表' : '新增角色表'}
+              {editingItem ? '编辑角色' : '新增角色'}
             </DialogTitle>
           </DialogHeader>
           
@@ -353,18 +346,36 @@ export function SysRoleListPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium text-gray-500">角色ID</label>
-                  <p className="mt-1 text-sm text-gray-900">{detailItem.id}</p>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.id || '-'}
+                  </p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-500">角色名称</label>
-                  <p className="mt-1 text-sm text-gray-900">{detailItem.roleName}</p>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.roleName || '-'}
+                  </p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-500">角色编码</label>
-                  <p className="mt-1 text-sm text-gray-900">{detailItem.roleCode || '-'}</p>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.roleCode || '-'}
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <label className="text-sm font-medium text-gray-500">角色描述</label>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.description || '-'}
+                  </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">状态</label>
+                  <label className="text-sm font-medium text-gray-500">数据权限范围：1全部，2本部门及下级，3本部门，4仅本人</label>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.dataScope || '-'}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">状态：1正常，0停用</label>
                   <p className="mt-1 text-sm text-gray-900">
                     <StatusBadge 
                       status={detailItem.status || 0} 
@@ -373,26 +384,21 @@ export function SysRoleListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">数据权限范围</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.dataScope === 1 ? '全部数据' : 
-                     detailItem.dataScope === 2 ? '本部门及下级' :
-                     detailItem.dataScope === 3 ? '本部门' :
-                     detailItem.dataScope === 4 ? '仅本人' : '-'}
-                  </p>
-                </div>
-                <div>
                   <label className="text-sm font-medium text-gray-500">显示顺序</label>
-                  <p className="mt-1 text-sm text-gray-900">{detailItem.sortOrder || '-'}</p>
-                </div>
-                <div className="col-span-2">
-                  <label className="text-sm font-medium text-gray-500">角色描述</label>
-                  <p className="mt-1 text-sm text-gray-900">{detailItem.description || '-'}</p>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.sortOrder || '-'}
+                  </p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-500">创建时间</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.created ? new Date(detailItem.created).toLocaleString() : '-'}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">创建人</label>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.createdBy || '-'}
                   </p>
                 </div>
                 <div>
@@ -419,7 +425,7 @@ export function SysRoleListPage() {
         onOpenChange={setIsImportOpen}
         onImport={handleImport}
         onDownloadTemplate={handleDownloadTemplate}
-        title="导入角色表"
+        title="导入角色"
         description="请选择要导入的Excel文件"
       />
 

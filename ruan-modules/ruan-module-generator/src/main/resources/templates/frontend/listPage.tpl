@@ -15,7 +15,7 @@ import {
 } from '@/modules/commons/utils/import-export'
 
 // 使用#(tableComment)专用的 hooks
-import { use#(entityClassName)s, useCreate#(entityClassName), useUpdate#(entityClassName), useDelete#(entityClassName), useBatchDelete#(entityClassName)s, useImport#(entityClassName)s } from './#(entityName).hooks'
+import { use#(entityClassName)TableData, useCreate#(entityClassName), useUpdate#(entityClassName), useDelete#(entityClassName), useBatchDelete#(entityClassName)s, useImport#(entityClassName)s } from './#(entityName).hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
@@ -42,9 +42,9 @@ const searchFields: SearchField[] = [
   #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property.contains("code") || column.property.contains("Code") || column.property.contains("title") || column.property.contains("Title")))
   {
     key: '#(column.property)',
-    label: '#(column.comment)',
+    label: '#(processColumnComment(column.comment))',
     type: 'text',
-    placeholder: '请输入#(column.comment)',
+    placeholder: '请输入#(processColumnComment(column.comment))',
   },
   #end
 #end
@@ -61,7 +61,7 @@ const searchFields: SearchField[] = [
 const defaultColumns: TableColumn[] = [
 #for(column : table.columns)
   #if(for.index < 8)
-  { key: '#(column.property)', label: '#(column.comment)', visible: true, width: '#if(column.property == "id")80px#elseif(column.propertySimpleType == "LocalDateTime")160px#elseif(column.property.contains("description") || column.property.contains("remark"))200px#else120px#end'#if(column.property == "status"), align: 'center'#end },
+  { key: '#(column.property)', label: '#(processColumnComment(column.comment))', visible: true, width: '#if(column.property == "id")80px#elseif(column.propertySimpleType == "LocalDateTime")160px#elseif(column.property.contains("description") || column.property.contains("remark"))200px#else120px#end'#if(column.property == "status"), align: 'center'#end },
   #end
 #end
 ]
@@ -76,8 +76,26 @@ export function #(entityClassName)ListPage() {
     pageSize: 10,
   })
 
-  // 数据查询
-  const { data, isLoading, error, refetch } = use#(entityClassName)s(queryParams)
+  // 表格数据管理
+  const {
+    data,
+    total,
+    loading,
+    error,
+    selectedIds,
+    isAllSelected,
+    loadData,
+    updateParams: updateTableParams,
+    selectAll,
+    selectOne,
+    clearSelection,
+  } = use#(entityClassName)TableData(queryParams)
+
+  // 同步URL参数和表格参数
+  const handleParamsUpdate = (newParams: Partial<#(entityClassName)QueryDto>) => {
+    updateParams(newParams)
+    updateTableParams(newParams)
+  }
 
   // CRUD 操作
   const createMutation = useCreate#(entityClassName)()
@@ -92,7 +110,6 @@ export function #(entityClassName)ListPage() {
   const [isImportOpen, setIsImportOpen] = useState(false)
 
   // 选择状态
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
 
   // 详情查看状态
@@ -101,19 +118,11 @@ export function #(entityClassName)ListPage() {
 
   // 表格操作
   const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedIds(data?.records?.map((item: #(entityClassName)) => item.id) || [])
-    } else {
-      setSelectedIds([])
-    }
+    selectAll(checked)
   }
 
   const handleSelectOne = (id: number, checked: boolean) => {
-    if (checked) {
-      setSelectedIds(prev => [...prev, id])
-    } else {
-      setSelectedIds(prev => prev.filter(item => item !== id))
-    }
+    selectOne(id, checked)
   }
 
   // CRUD 操作处理
@@ -141,7 +150,7 @@ export function #(entityClassName)ListPage() {
       }
       setIsFormOpen(false)
       setEditingItem(null)
-      refetch()
+      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -155,7 +164,7 @@ export function #(entityClassName)ListPage() {
   const handleDelete = async (record: #(entityClassName)) => {
     try {
       await deleteMutation.mutateAsync(record.id)
-      refetch()
+      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -169,8 +178,8 @@ export function #(entityClassName)ListPage() {
     
     try {
       await batchDeleteMutation.mutateAsync(selectedIds)
-      setSelectedIds([])
-      refetch()
+      clearSelection()
+      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -255,20 +264,13 @@ export function #(entityClassName)ListPage() {
         />
       </div>
 
-      {/* 搜索表单 */}
-      <SearchForm
-        fields={searchFields}
-        onSearch={updateParams}
-        onReset={() => updateParams({ pageNum: 1, pageSize: queryParams.pageSize })}
-        loading={isLoading}
-      />
-
-      {/* 批量操作和列控制 */}
-      <div className="flex items-center justify-between">
-        <BatchActions
-          selectedCount={selectedIds.length}
-          onBatchDelete={handleBatchDelete}
-          onClearSelection={() => setSelectedIds([])}
+      {/* 搜索表单和列控制 */}
+      <div className="flex items-center justify-between gap-4">
+        <SearchForm
+          fields={searchFields}
+          onSearch={handleParamsUpdate}
+          onReset={() => handleParamsUpdate({ pageNum: 1, pageSize: queryParams.pageSize })}
+          loading={loading}
         />
         
         <ColumnControl
@@ -287,11 +289,18 @@ export function #(entityClassName)ListPage() {
         />
       </div>
 
+      {/* 批量操作 */}
+      <BatchActions
+        selectedCount={selectedIds.length}
+        onBatchDelete={handleBatchDelete}
+        onClearSelection={clearSelection}
+      />
+
       {/* 数据表格 */}
       <DataTable
-        data={data?.records || []}
+        data={data || []}
         columns={visibleColumns}
-        loading={isLoading}
+        loading={loading}
         error={error}
         selectedIds={selectedIds}
         onSelectAll={handleSelectAll}
@@ -305,12 +314,12 @@ export function #(entityClassName)ListPage() {
       <Pagination
         current={queryParams.pageNum || 1}
         pageSize={queryParams.pageSize || 10}
-        total={data?.total || 0}
+        total={total}
         onPageChange={(pageNum: number) => 
-          updateParams({ pageNum })
+          handleParamsUpdate({ pageNum })
         }
         onPageSizeChange={(pageSize: number) => 
-          updateParams({ pageNum: 1, pageSize })
+          handleParamsUpdate({ pageNum: 1, pageSize })
         }
       />
 
@@ -345,7 +354,7 @@ export function #(entityClassName)ListPage() {
 #for(column : table.columns)
   #if(for.index < 10)
                 <div#if(column.property.contains("description") || column.property.contains("remark") || column.property.contains("content")) className="col-span-2"#end>
-                  <label className="text-sm font-medium text-gray-500">#(column.comment)</label>
+                  <label className="text-sm font-medium text-gray-500">#(processColumnComment(column.comment))</label>
                   <p className="mt-1 text-sm text-gray-900">
     #if(column.property == "status")
                     <StatusBadge 

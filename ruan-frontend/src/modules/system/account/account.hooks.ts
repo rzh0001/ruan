@@ -3,7 +3,8 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { accountsApi } from './account.api'
-import type { SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from './account.types'
+import type { SysAccount, SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from './account.types'
+import type { Page } from '@/modules/commons/types/api'
 import { toast } from 'sonner'
 
 /**
@@ -11,7 +12,7 @@ import { toast } from 'sonner'
  * 每次调用都会发送新的API请求，确保数据实时性
  */
 export function useAccounts(params: SysAccountQueryDto) {
-  const [data, setData] = useState<Awaited<ReturnType<typeof accountsApi.getList>> | null>(null)
+  const [data, setData] = useState<Page<SysAccount> | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
 
@@ -22,8 +23,9 @@ export function useAccounts(params: SysAccountQueryDto) {
     try {
       console.log('🔄 发送账户列表查询请求 (无缓存):', params)
       const result = await accountsApi.getList(params)
-      setData(result)
-      return result
+      // API客户端的响应拦截器已经处理了Result包装，直接使用data
+      setData(result.data)
+      return result.data
     } catch (err) {
       const error = err as Error
       console.error('❌ 账户列表查询失败:', error)
@@ -52,7 +54,7 @@ export function useAccounts(params: SysAccountQueryDto) {
  * 账户详情查询 - 完全无缓存版本
  */
 export function useAccount(id: number) {
-  const [data, setData] = useState<Awaited<ReturnType<typeof accountsApi.getById>> | null>(null)
+  const [data, setData] = useState<SysAccount | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
 
@@ -65,8 +67,9 @@ export function useAccount(id: number) {
     try {
       console.log('🔄 发送账户详情查询请求 (无缓存):', id)
       const result = await accountsApi.getById(id)
-      setData(result)
-      return result
+      // API客户端的响应拦截器已经处理了Result包装，直接使用data
+      setData(result.data)
+      return result.data
     } catch (err) {
       const error = err as Error
       console.error('❌ 账户详情查询失败:', error)

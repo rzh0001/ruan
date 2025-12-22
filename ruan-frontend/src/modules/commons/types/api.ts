@@ -27,19 +27,19 @@ export interface BaseEntity {
 }
 
 /**
- * 分页结果接口 - 与 MyBatis-Flex Page 类保持一致
+ * 分页结果接口 - 与后端实际返回结构保持一致
  */
 export interface Page<T> {
   /** 记录列表 */
   records: T[]
   /** 总记录数 */
-  total: number
+  totalRow: number
   /** 当前页码 */
-  current: number
+  pageNumber: number
   /** 每页大小 */
-  size: number
+  pageSize: number
   /** 总页数 */
-  pages: number
+  totalPage: number
 }
 
 /**

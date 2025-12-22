@@ -27,7 +27,7 @@ import type { #(entityClassName), #(entityClassName)CreateDto, #(entityClassName
 const #(entityName)Schema = z.object({
 #for(column : table.columns)
   #if(column.property != "id" && column.property != "created" && column.property != "updated" && column.property != "createdBy" && column.property != "updatedBy" && column.property != "version")
-  #(column.property): #if(column.propertySimpleType == "String")z.string()#if(column.rawLength).max(#(column.rawLength), '#(column.comment)长度不能超过#(column.rawLength)个字符')#end#if(column.nullable == 0).min(1, '#(column.comment)不能为空')#else.optional()#end#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")z.number()#if(column.nullable == 0).min(1, '#(column.comment)不能为空')#else.optional()#end#else#if(column.nullable == 0)z.string().min(1, '#(column.comment)不能为空')#else.string().optional()#end#end,
+  #(column.property): #if(column.propertySimpleType == "String")z.string()#if(column.rawLength).max(#(column.rawLength), '#(processColumnComment(column.comment))长度不能超过#(column.rawLength)个字符')#end#if(column.nullable == 0).min(1, '#(processColumnComment(column.comment))不能为空')#else.optional()#end#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")z.number()#if(column.nullable == 0).min(1, '#(processColumnComment(column.comment))不能为空')#else.optional()#end#else#if(column.nullable == 0)z.string().min(1, '#(processColumnComment(column.comment))不能为空')#else.string().optional()#end#end,
   #end
 #end
 })
@@ -82,7 +82,7 @@ export function #(entityClassName)Form({
           name="#(column.property)"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>#(column.comment)</FormLabel>
+              <FormLabel>#(processColumnComment(column.comment))</FormLabel>
               <FormControl>
     #if(column.property == "status")
                 <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
@@ -97,7 +97,7 @@ export function #(entityClassName)Form({
     #elseif(column.property.endsWith("Type") || column.property.endsWith("Status"))
                 <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="请选择#(column.comment)" />
+                    <SelectValue placeholder="请选择#(processColumnComment(column.comment))" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="0">选项1</SelectItem>
@@ -106,19 +106,19 @@ export function #(entityClassName)Form({
                 </Select>
     #elseif(column.property.contains("remark") || column.property.contains("description"))
                 <Textarea 
-                  placeholder="请输入#(column.comment)"
+                  placeholder="请输入#(processColumnComment(column.comment))"
                   {...field}
                 />
     #elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")
                 <Input 
                   type="number"
-                  placeholder="请输入#(column.comment)"
+                  placeholder="请输入#(processColumnComment(column.comment))"
                   {...field}
                   onChange={(e) => field.onChange(Number(e.target.value))}
                 />
     #else
                 <Input 
-                  placeholder="请输入#(column.comment)"
+                  placeholder="请输入#(processColumnComment(column.comment))"
                   {...field}
                 />
     #end

@@ -15,7 +15,7 @@ import {
 } from '@/modules/commons/utils/import-export'
 
 // 使用角色专用的 hooks
-import { useSysRoles, useCreateSysRole, useUpdateSysRole, useDeleteSysRole, useBatchDeleteSysRoles, useImportSysRoles } from './sysRole.hooks'
+import { useSysRoleTableData, useCreateSysRole, useUpdateSysRole, useDeleteSysRole, useBatchDeleteSysRoles, useImportSysRoles } from './sysRole.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
@@ -81,8 +81,26 @@ export function SysRoleListPage() {
     pageSize: 10,
   })
 
-  // 数据查询
-  const { data, isLoading, error, refetch } = useSysRoles(queryParams)
+  // 表格数据管理
+  const {
+    data,
+    total,
+    loading,
+    error,
+    selectedIds,
+    isAllSelected,
+    loadData,
+    updateParams: updateTableParams,
+    selectAll,
+    selectOne,
+    clearSelection,
+  } = useSysRoleTableData(queryParams)
+
+  // 同步URL参数和表格参数
+  const handleParamsUpdate = (newParams: Partial<SysRoleQueryDto>) => {
+    updateParams(newParams)
+    updateTableParams(newParams)
+  }
 
   // CRUD 操作
   const createMutation = useCreateSysRole()
@@ -97,7 +115,6 @@ export function SysRoleListPage() {
   const [isImportOpen, setIsImportOpen] = useState(false)
 
   // 选择状态
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
 
   // 详情查看状态
@@ -106,19 +123,11 @@ export function SysRoleListPage() {
 
   // 表格操作
   const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedIds(data?.records?.map((item: SysRole) => item.id) || [])
-    } else {
-      setSelectedIds([])
-    }
+    selectAll(checked)
   }
 
   const handleSelectOne = (id: number, checked: boolean) => {
-    if (checked) {
-      setSelectedIds(prev => [...prev, id])
-    } else {
-      setSelectedIds(prev => prev.filter(item => item !== id))
-    }
+    selectOne(id, checked)
   }
 
   // CRUD 操作处理
@@ -146,7 +155,7 @@ export function SysRoleListPage() {
       }
       setIsFormOpen(false)
       setEditingItem(null)
-      refetch()
+      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -160,7 +169,7 @@ export function SysRoleListPage() {
   const handleDelete = async (record: SysRole) => {
     try {
       await deleteMutation.mutateAsync(record.id)
-      refetch()
+      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -174,8 +183,8 @@ export function SysRoleListPage() {
     
     try {
       await batchDeleteMutation.mutateAsync(selectedIds)
-      setSelectedIds([])
-      refetch()
+      clearSelection()
+      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -257,20 +266,13 @@ export function SysRoleListPage() {
         />
       </div>
 
-      {/* 搜索表单 */}
-      <SearchForm
-        fields={searchFields}
-        onSearch={updateParams}
-        onReset={() => updateParams({ pageNum: 1, pageSize: queryParams.pageSize })}
-        loading={isLoading}
-      />
-
-      {/* 批量操作和列控制 */}
-      <div className="flex items-center justify-between">
-        <BatchActions
-          selectedCount={selectedIds.length}
-          onBatchDelete={handleBatchDelete}
-          onClearSelection={() => setSelectedIds([])}
+      {/* 搜索表单和列控制 */}
+      <div className="flex items-center justify-between gap-4">
+        <SearchForm
+          fields={searchFields}
+          onSearch={handleParamsUpdate}
+          onReset={() => handleParamsUpdate({ pageNum: 1, pageSize: queryParams.pageSize })}
+          loading={loading}
         />
         
         <ColumnControl
@@ -289,11 +291,18 @@ export function SysRoleListPage() {
         />
       </div>
 
+      {/* 批量操作 */}
+      <BatchActions
+        selectedCount={selectedIds.length}
+        onBatchDelete={handleBatchDelete}
+        onClearSelection={clearSelection}
+      />
+
       {/* 数据表格 */}
       <DataTable
-        data={data?.records || []}
+        data={data || []}
         columns={visibleColumns}
-        loading={isLoading}
+        loading={loading}
         error={error}
         selectedIds={selectedIds}
         onSelectAll={handleSelectAll}
@@ -307,12 +316,12 @@ export function SysRoleListPage() {
       <Pagination
         current={queryParams.pageNum || 1}
         pageSize={queryParams.pageSize || 10}
-        total={data?.total || 0}
+        total={total}
         onPageChange={(pageNum: number) => 
-          updateParams({ pageNum })
+          handleParamsUpdate({ pageNum })
         }
         onPageSizeChange={(pageSize: number) => 
-          updateParams({ pageNum: 1, pageSize })
+          handleParamsUpdate({ pageNum: 1, pageSize })
         }
       />
 

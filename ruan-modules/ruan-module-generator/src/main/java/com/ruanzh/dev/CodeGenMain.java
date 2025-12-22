@@ -14,6 +14,8 @@ import com.ruanzh.dev.generator.DtoCreateGenerator;
 import com.ruanzh.dev.generator.DtoUpdateGenerator;
 import com.ruanzh.dev.generator.DtoQueryGenerator;
 import com.ruanzh.dev.generator.FrontendCodeGenerator;
+import com.ruanzh.dev.template.TemplateUtils;
+import com.ruanzh.dev.template.CustomEnjoyTemplate;
 
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.Data;
@@ -161,8 +163,9 @@ public class CodeGenMain {
             globalConfig.getStrategyConfig()
                         .setGenerateTables(moduleTables.stream().map(Table::getName).collect(Collectors.toSet()));
 
-            // 原生成器使用自定义模板
+            // 使用自定义模板引擎
             globalConfig.getTemplateConfig()
+                        .setTemplate(new CustomEnjoyTemplate())
                         .setController("/templates/code/controller.tpl")
                         .setEntity("/templates/code/entity.tpl")
                         .setService("/templates/code/service.tpl")

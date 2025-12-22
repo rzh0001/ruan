@@ -224,7 +224,7 @@ export function AccountListPage() {
         />
       </div>
 
-      {/* 搜索区域 */}
+      {/* 搜索区域和列控制 */}
       <div className="flex items-center justify-between gap-4">
         <SearchForm
           fields={searchFields}

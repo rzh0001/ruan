@@ -5,7 +5,7 @@ import { BaseQuery, BaseEntity } from '@/modules/commons/types/api'
  */
 export interface #(entityClassName) extends BaseEntity {
 #for(column : table.columns)
-  /** #(column.comment) */
+  /** #(processColumnComment(column.comment)) */
   #(column.property)#if(column.nullable == 1)?#end: #if(column.propertySimpleType == "String")string#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")number#elseif(column.propertySimpleType == "LocalDateTime")string#else#(column.propertySimpleType.toLowerCase())#end
 #end
 }
@@ -16,7 +16,7 @@ export interface #(entityClassName) extends BaseEntity {
 export interface #(entityClassName)CreateDto {
 #for(column : table.columns)
   #if(column.property != "id" && column.property != "created" && column.property != "updated" && column.property != "createdBy" && column.property != "updatedBy" && column.property != "version")
-  /** #(column.comment) */
+  /** #(processColumnComment(column.comment)) */
   #(column.property)#if(column.nullable == 1)?#end: #if(column.propertySimpleType == "String")string#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")number#elseif(column.propertySimpleType == "LocalDateTime")string#else#(column.propertySimpleType.toLowerCase())#end
   #end
 #end
@@ -38,7 +38,7 @@ export interface #(entityClassName)UpdateDto extends #(entityClassName)CreateDto
 export interface #(entityClassName)QueryDto extends BaseQuery {
 #for(column : table.columns)
   #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property.contains("code") || column.property.contains("Code") || column.property.contains("title") || column.property.contains("Title")))
-  /** #(column.comment) */
+  /** #(processColumnComment(column.comment)) */
   #(column.property)?: string
   #end
 #end

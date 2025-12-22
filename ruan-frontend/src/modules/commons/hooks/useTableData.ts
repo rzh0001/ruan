@@ -29,8 +29,8 @@ export function useTableData<T extends { id: number }>(
     
     try {
       const result = await fetchData(params)
-      setData(result.data.records)
-      setTotal(result.data.totalRow)
+      setData(result.data.records || [])
+      setTotal(result.data.totalRow || 0)
     } catch (err) {
       const error = err as Error
       setError(error)

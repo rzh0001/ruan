@@ -7,6 +7,7 @@ import com.mybatisflex.codegen.entity.Column;
 import com.mybatisflex.codegen.entity.Table;
 import com.mybatisflex.codegen.generator.IGenerator;
 import com.ruanzh.dev.config.FrontendConfig;
+import com.ruanzh.dev.template.CustomEnjoyTemplate;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
@@ -70,12 +71,18 @@ public class FrontendCodeGenerator implements IGenerator {
         String entityName = StrUtil.lowerFirst(entityClassName);
         String entityNameKebab = StrUtil.toSymbolCase(entityClassName, '-');
         
+        // 处理表注释，去掉"表"字
+        String tableComment = table.getComment();
+        if (tableComment != null && tableComment.endsWith("表")) {
+            tableComment = tableComment.substring(0, tableComment.length() - 1);
+        }
+        
         // 基础信息
         params.put("table", table);
         params.put("entityClassName", entityClassName);
         params.put("entityName", entityName);
         params.put("entityNameKebab", entityNameKebab);
-        params.put("tableComment", table.getComment());
+        params.put("tableComment", tableComment);
         params.put("moduleName", frontendConfig.getModuleName());
         params.put("apiBasePath", frontendConfig.getApiBasePath());
         
@@ -181,8 +188,9 @@ public class FrontendCodeGenerator implements IGenerator {
             // 确保目录存在
             FileUtil.mkdir(file.getParentFile());
             
-            // 使用MyBatis-Flex的模板引擎生成文件
-            globalConfig.getTemplateConfig().getTemplate().generate(params, templatePath, file);
+            // 使用自定义模板引擎生成文件
+            CustomEnjoyTemplate template = new CustomEnjoyTemplate();
+            template.generate(params, templatePath, file);
             log.info("生成文件：{}", filePath);
         } catch (Exception e) {
             log.error("生成文件失败：{}", filePath, e);

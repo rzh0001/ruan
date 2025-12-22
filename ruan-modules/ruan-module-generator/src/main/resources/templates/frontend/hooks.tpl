@@ -1,95 +1,19 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useTableData } from '@/modules/commons/hooks/useTableData'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { #(entityName)Api } from './#(entityName).api'
 import type { #(entityClassName), #(entityClassName)QueryDto, #(entityClassName)CreateDto, #(entityClassName)UpdateDto } from './#(entityName).types'
-import type { Page } from '@/modules/commons/types/api'
 import { toast } from 'sonner'
 
 /**
- * #(tableComment)列表查询
+ * #(tableComment)表格数据管理
  */
-export function use#(entityClassName)s(params: #(entityClassName)QueryDto) {
-  const [data, setData] = useState<Page<#(entityClassName)> | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<Error | null>(null)
-
-  const refetch = useCallback(async () => {
-    setIsLoading(true)
-    setError(null)
-    
-    try {
-      console.log('🔄 发送#(tableComment)列表查询请求 (无缓存):', params)
-      const result = await #(entityName)Api.getList(params)
-      setData(result.data)
-      return result.data
-    } catch (err) {
-      const error = err as Error
-      console.error('❌ #(tableComment)列表查询失败:', error)
-      setError(error)
-      // 不再抛出错误，让页面正常渲染
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }, [params])
-
-  // 当参数变化时自动重新查询
-  useEffect(() => {
-    refetch()
-  }, [refetch])
-
-  return {
-    data,
-    isLoading,
-    error,
-    refetch,
-  }
-}
-
-/**
- * #(tableComment)详情查询
- */
-export function use#(entityClassName)(id: number) {
-  const [data, setData] = useState<#(entityClassName) | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<Error | null>(null)
-
-  const refetch = useCallback(async () => {
-    if (!id) return
-    
-    setIsLoading(true)
-    setError(null)
-    
-    try {
-      const result = await #(entityName)Api.getById(id)
-      setData(result.data)
-      return result.data
-    } catch (err) {
-      const error = err as Error
-      console.error('❌ #(tableComment)详情查询失败:', error)
-      setError(error)
-      // 不再抛出错误，让页面正常渲染
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }, [id])
-
-  // 当ID变化时自动重新查询
-  useEffect(() => {
-    if (id) {
-      refetch()
-    }
-  }, [id, refetch])
-
-  return {
-    data,
-    isLoading,
-    error,
-    refetch,
-  }
+export function use#(entityClassName)TableData(defaultParams: #(entityClassName)QueryDto) {
+  return useTableData<#(entityClassName)>(
+    (params) => #(entityName)Api.getList(params),
+    defaultParams
+  )
 }
 
 /**
@@ -102,8 +26,6 @@ export function useCreate#(entityClassName)() {
     mutationFn: (data: #(entityClassName)CreateDto) => #(entityName)Api.create(data),
     onSuccess: () => {
       toast.success('创建#(tableComment)成功')
-      // 清除所有#(tableComment)相关的缓存
-      queryClient.removeQueries({ queryKey: ['#(entityName)s'] })
       queryClient.invalidateQueries({ queryKey: ['#(entityName)s'] })
     },
     onError: (error: Error) => {
@@ -120,13 +42,9 @@ export function useUpdate#(entityClassName)() {
   
   return useMutation({
     mutationFn: (data: #(entityClassName)UpdateDto) => #(entityName)Api.update(data),
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       toast.success('更新#(tableComment)成功')
-      // 清除所有相关缓存
-      queryClient.removeQueries({ queryKey: ['#(entityName)s'] })
-      queryClient.removeQueries({ queryKey: ['#(entityName)', variables.id] })
       queryClient.invalidateQueries({ queryKey: ['#(entityName)s'] })
-      queryClient.invalidateQueries({ queryKey: ['#(entityName)', variables.id] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新#(tableComment)失败')
@@ -144,8 +62,6 @@ export function useDelete#(entityClassName)() {
     mutationFn: (id: number) => #(entityName)Api.delete(id),
     onSuccess: () => {
       toast.success('删除#(tableComment)成功')
-      // 清除所有#(tableComment)相关的缓存
-      queryClient.removeQueries({ queryKey: ['#(entityName)s'] })
       queryClient.invalidateQueries({ queryKey: ['#(entityName)s'] })
     },
     onError: (error: Error) => {

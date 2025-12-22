@@ -65,8 +65,8 @@ const defaultColumns: TableColumn[] = [
   { key: 'roleName', label: '角色名称', visible: true, width: ''},
   { key: 'roleCode', label: '角色编码', visible: true, width: ''},
   { key: 'description', label: '角色描述', visible: true, width: '200px#else120px'},
-  { key: 'dataScope', label: '数据权限范围：1全部，2本部门及下级，3本部门，4仅本人', visible: true, width: ''},
-  { key: 'status', label: '状态：1正常，0停用', visible: true, width: '', align: 'center'},
+  { key: 'dataScope', label: '数据权限范围', visible: true, width: ''},
+  { key: 'status', label: '状态', visible: true, width: '', align: 'center'},
   { key: 'sortOrder', label: '显示顺序', visible: true, width: ''},
   { key: 'created', label: '创建时间', visible: true, width: '160px'},
 ]
@@ -378,13 +378,13 @@ export function SysRoleListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">数据权限范围：1全部，2本部门及下级，3本部门，4仅本人</label>
+                  <label className="text-sm font-medium text-gray-500">数据权限范围</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.dataScope || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">状态：1正常，0停用</label>
+                  <label className="text-sm font-medium text-gray-500">状态</label>
                   <p className="mt-1 text-sm text-gray-900">
                     <StatusBadge 
                       status={detailItem.status || 0} 

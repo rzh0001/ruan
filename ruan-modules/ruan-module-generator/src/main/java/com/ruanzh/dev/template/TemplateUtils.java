@@ -16,11 +16,16 @@ public class TemplateUtils {
      * @return 处理后的注释
      */
     public static String processColumnComment(String comment) {
-        if (comment != null && comment.contains(":")) {
-            comment = comment.substring(0, comment.indexOf(":"));
-        }
-        // 转义单引号，避免在JavaScript字符串中出现语法错误
         if (comment != null) {
+            // 处理中文冒号
+            if (comment.contains("：")) {
+                comment = comment.substring(0, comment.indexOf("："));
+            }
+            // 处理英文冒号
+            if (comment.contains(":")) {
+                comment = comment.substring(0, comment.indexOf(":"));
+            }
+            // 转义单引号，避免在JavaScript字符串中出现语法错误
             comment = comment.replace("'", "\\'");
         }
         return comment;

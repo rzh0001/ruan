@@ -130,11 +130,11 @@ export function SysRoleForm({
           name="dataScope"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>数据权限范围：1全部，2本部门及下级，3本部门，4仅本人</FormLabel>
+              <FormLabel>数据权限范围</FormLabel>
               <FormControl>
                 <Input 
                   type="number"
-                  placeholder="请输入数据权限范围：1全部，2本部门及下级，3本部门，4仅本人"
+                  placeholder="请输入数据权限范围"
                   {...field}
                   onChange={(e) => field.onChange(Number(e.target.value))}
                 />
@@ -148,7 +148,7 @@ export function SysRoleForm({
           name="status"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>状态：1正常，0停用</FormLabel>
+              <FormLabel>状态</FormLabel>
               <FormControl>
                 <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
                   <SelectTrigger>

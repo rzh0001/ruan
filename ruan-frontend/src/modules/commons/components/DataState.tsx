@@ -100,12 +100,18 @@ export function TableDataState({
   emptyText = '暂无数据',
   children
 }: TableDataStateProps) {
-  if (loading || error || empty) {
+  // 如果正在加载，直接显示子内容（数据行），不显示加载状态
+  // 加载状态通过外层的遮罩层来显示，避免表格结构变化
+  if (loading) {
+    return <>{children}</>
+  }
+
+  if (error || empty) {
     return (
       <tr>
         <td colSpan={colSpan} className="text-center py-8">
           <DataState
-            loading={loading}
+            loading={false}
             error={error}
             empty={empty}
             onRetry={onRetry}

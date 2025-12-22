@@ -8,8 +8,8 @@ export interface SysRole extends BaseEntity {
   id: number  /** 角色名称 */
   roleName: string  /** 角色编码 */
   roleCode?: string  /** 角色描述 */
-  description?: string  /** 数据权限范围：1全部，2本部门及下级，3本部门，4仅本人 */
-  dataScope?: number  /** 状态：1正常，0停用 */
+  description?: string  /** 数据权限范围 */
+  dataScope?: number  /** 状态 */
   status?: number  /** 显示顺序 */
   sortOrder?: number  /** 创建时间 */
   created?: string  /** 创建人 */
@@ -25,8 +25,8 @@ export interface SysRoleCreateDto {
   /** 角色名称 */
   roleName: string  /** 角色编码 */
   roleCode?: string  /** 角色描述 */
-  description?: string  /** 数据权限范围：1全部，2本部门及下级，3本部门，4仅本人 */
-  dataScope?: number  /** 状态：1正常，0停用 */
+  description?: string  /** 数据权限范围 */
+  dataScope?: number  /** 状态 */
   status?: number  /** 显示顺序 */
   sortOrder?: number}
 

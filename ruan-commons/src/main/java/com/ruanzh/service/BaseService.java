@@ -1,19 +1,164 @@
 package com.ruanzh.service;
 
+import java.io.Serializable;
+import java.util.Collection;
+import java.util.List;
+
+import com.mybatisflex.core.BaseMapper;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
-import com.mybatisflex.core.service.IService;
 import com.ruanzh.util.QueryUtils;
 
 /**
  * 通用Service基类
- * 提供通用的分页查询方法
+ * 直接使用BaseMapper，不继承IService
  * 
  * @param <T> 实体类型
  * @author ruanzh
  * @since 1.0
  */
-public interface BaseService<T> extends IService<T> {
+public interface BaseService<T> {
+
+    /**
+     * 获取Mapper实例
+     * 子类需要实现此方法
+     * 
+     * @return Mapper实例
+     */
+    BaseMapper<T> getMapper();
+
+    /**
+     * 获取实体类Class
+     * 子类需要实现此方法
+     * 
+     * @return 实体类Class
+     */
+    Class<T> getEntityClass();
+
+    // ========== 基础CRUD操作 ==========
+
+    /**
+     * 插入实体并返回实体（包含生成的主键）
+     * 
+     * @param entity 实体对象
+     * @return 插入后的实体（包含主键）
+     */
+    default T save(T entity) {
+        getMapper().insert(entity);
+        return entity;
+    }
+
+    /**
+     * 批量插入
+     * 
+     * @param entities 实体列表
+     * @return 插入成功的数量
+     */
+    default int saveBatch(Collection<T> entities) {
+        return getMapper().insertBatch(entities);
+    }
+
+    /**
+     * 根据ID删除
+     * 
+     * @param id 主键ID
+     * @return 删除成功标识
+     */
+    default boolean removeById(Serializable id) {
+        return getMapper().deleteById(id) > 0;
+    }
+
+    /**
+     * 根据ID列表批量删除
+     * 
+     * @param ids ID列表
+     * @return 删除成功标识
+     */
+    default boolean removeByIds(Collection<? extends Serializable> ids) {
+        return getMapper().deleteBatchByIds(ids) > 0;
+    }
+
+    /**
+     * 更新实体并返回实体
+     * 
+     * @param entity 实体对象
+     * @return 更新后的实体
+     */
+    default T updateById(T entity) {
+        getMapper().update(entity);
+        return entity;
+    }
+
+    /**
+     * 根据ID查询
+     * 
+     * @param id 主键ID
+     * @return 实体对象
+     */
+    default T getById(Serializable id) {
+        return getMapper().selectOneById(id);
+    }
+
+    /**
+     * 根据ID列表查询
+     * 
+     * @param ids ID列表
+     * @return 实体列表
+     */
+    default List<T> listByIds(Collection<? extends Serializable> ids) {
+        return getMapper().selectListByIds(ids);
+    }
+
+    /**
+     * 根据条件查询列表
+     * 
+     * @param queryWrapper 查询条件
+     * @return 实体列表
+     */
+    default List<T> list(QueryWrapper queryWrapper) {
+        return getMapper().selectListByQuery(queryWrapper);
+    }
+
+    /**
+     * 查询所有
+     * 
+     * @return 实体列表
+     */
+    default List<T> list() {
+        return getMapper().selectAll();
+    }
+
+    /**
+     * 根据条件统计数量
+     * 
+     * @param queryWrapper 查询条件
+     * @return 数量
+     */
+    default long count(QueryWrapper queryWrapper) {
+        return getMapper().selectCountByQuery(queryWrapper);
+    }
+
+    /**
+     * 统计总数
+     * 
+     * @return 总数
+     */
+    default long count() {
+        return getMapper().selectCountByQuery(QueryWrapper.create());
+    }
+
+    /**
+     * 分页查询
+     * 
+     * @param page 分页对象
+     * @param queryWrapper 查询条件
+     * @return 分页结果
+     */
+    default Page<T> page(Page<T> page, QueryWrapper queryWrapper) {
+        return getMapper().paginate(page, queryWrapper);
+    }
+
+    // ========== 业务方法 ==========
 
     /**
      * 通用分页查询方法
@@ -38,10 +183,188 @@ public interface BaseService<T> extends IService<T> {
     }
 
     /**
-     * 获取实体类Class
-     * 子类需要实现此方法
+     * 根据条件查询列表
      * 
-     * @return 实体类Class
+     * @param queryDto 查询DTO
+     * @return 实体列表
      */
-    Class<T> getEntityClass();
+    default List<T> listWithQuery(Object queryDto) {
+        // 获取实体类型
+        Class<T> entityClass = getEntityClass();
+        
+        // 构建查询条件
+        QueryWrapper queryWrapper = QueryUtils.buildQueryWrapper(queryDto, entityClass);
+        
+        // 添加默认排序
+        QueryUtils.addDefaultOrder(queryWrapper, entityClass);
+        
+        // 执行查询
+        return list(queryWrapper);
+    }
+
+    /**
+     * 统计查询结果数量
+     * 
+     * @param queryDto 查询DTO
+     * @return 数量
+     */
+    default long countWithQuery(Object queryDto) {
+        // 获取实体类型
+        Class<T> entityClass = getEntityClass();
+        
+        // 构建查询条件
+        QueryWrapper queryWrapper = QueryUtils.buildQueryWrapper(queryDto, entityClass);
+        
+        // 执行统计查询
+        return count(queryWrapper);
+    }
+
+    /**
+     * 检查实体是否存在
+     * 
+     * @param id 实体ID
+     * @return 是否存在
+     */
+    default boolean existsById(Serializable id) {
+        return getById(id) != null;
+    }
+
+    /**
+     * 获取实体详情（带异常处理）
+     * 
+     * @param id 实体ID
+     * @return 实体详情
+     * @throws RuntimeException 实体不存在时抛出异常
+     */
+    default T getEntityById(Serializable id) {
+        T entity = getById(id);
+        if (entity == null) {
+            throw new RuntimeException("实体不存在，ID: " + id);
+        }
+        return entity;
+    }
+
+    /**
+     * 批量删除实体
+     * 
+     * @param ids ID列表
+     * @return 删除成功标识
+     */
+    default boolean batchDelete(List<? extends Serializable> ids) {
+        return removeByIds(ids);
+    }
+
+    // ========== 三步式业务方法 ==========
+
+    /**
+     * 创建实体（三步式）
+     * 1. createCheck() - 创建前检查，返回处理后的实体
+     * 2. save() - 插入实体并返回（包含主键）
+     * 3. createSuccess() - 创建后处理
+     * 
+     * @param entity 实体对象
+     * @return 创建的实体（包含主键）
+     */
+    default T createEntity(T entity) {
+        // 第一步：创建前检查，返回处理后的实体
+        T checkedEntity = createCheck(entity);
+        
+        // 第二步：插入实体并返回（包含主键）
+        T savedEntity = save(checkedEntity);
+        
+        // 第三步：创建后处理
+        createSuccess(savedEntity);
+        
+        return savedEntity;
+    }
+
+    /**
+     * 创建前检查
+     * 子类可以重写此方法实现创建前的业务检查和数据处理
+     * 
+     * @param entity 实体对象
+     * @return 处理后的实体
+     */
+    default T createCheck(T entity) {
+        // 默认直接返回实体，子类可以重写
+        return entity;
+    }
+
+    /**
+     * 创建成功后处理
+     * 子类可以重写此方法实现创建后的业务处理
+     * 
+     * @param entity 已创建的实体（包含主键）
+     */
+    default void createSuccess(T entity) {
+        // 默认空实现，子类可以重写
+    }
+
+    /**
+     * 更新实体（三步式）
+     * 1. updateCheck() - 更新前检查，返回处理后的实体
+     * 2. updateById() - 更新实体并返回
+     * 3. updateSuccess() - 更新后处理
+     * 
+     * @param entity 实体对象
+     * @return 更新后的实体
+     */
+    default T updateEntity(T entity) {
+        // 第一步：更新前检查，返回处理后的实体
+        T checkedEntity = updateCheck(entity);
+        
+        // 第二步：更新实体并返回
+        T updatedEntity = updateById(checkedEntity);
+        
+        // 第三步：更新后处理
+        updateSuccess(updatedEntity);
+        
+        return updatedEntity;
+    }
+
+    /**
+     * 更新前检查
+     * 子类可以重写此方法实现更新前的业务检查和数据处理
+     * 
+     * @param entity 实体对象
+     * @return 处理后的实体
+     */
+    default T updateCheck(T entity) {
+        // 默认直接返回实体，子类可以重写
+        return entity;
+    }
+
+    /**
+     * 更新成功后处理
+     * 子类可以重写此方法实现更新后的业务处理
+     * 
+     * @param entity 已更新的实体
+     */
+    default void updateSuccess(T entity) {
+        // 默认空实现，子类可以重写
+    }
+
+    // ========== 导入导出方法 ==========
+
+    /**
+     * 导出数据（基础实现）
+     * 子类可以重写此方法实现具体的导出逻辑
+     * 
+     * @param queryDto 查询条件
+     * @return 导出的数据列表
+     */
+    default List<T> exportData(Object queryDto) {
+        return listWithQuery(queryDto);
+    }
+
+    /**
+     * 导入数据（基础实现）
+     * 子类可以重写此方法实现具体的导入逻辑
+     * 
+     * @param dataList 要导入的数据列表
+     * @return 导入成功的数量
+     */
+    default int importData(List<T> dataList) {
+        return saveBatch(dataList);
+    }
 }

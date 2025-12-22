@@ -78,4 +78,31 @@ public record SysAccountCreateDto(
         @Schema(description = "是否部门主管：1是，0否")
         Integer isDeptLeader
 ) {
+    
+    /**
+     * 转换为实体对象
+     * 
+     * @return SysAccount实体
+     */
+    public com.ruanzh.sys.entity.SysAccount toEntity() {
+        com.ruanzh.sys.entity.SysAccount entity = new com.ruanzh.sys.entity.SysAccount();
+        entity.setLoginName(this.loginName);
+        entity.setPassword(this.password);
+        entity.setAccountType(this.accountType);
+        entity.setNickname(this.nickname);
+        entity.setMobile(this.mobile);
+        entity.setEmail(this.email);
+        entity.setAvatar(this.avatar);
+        entity.setDataScope(this.dataScope);
+        entity.setStatus(this.status);
+        entity.setRemark(this.remark);
+        entity.setActivationToken(this.activationToken);
+        entity.setActivationExpired(this.activationExpired);
+        entity.setActivationDate(this.activationDate);
+        entity.setDeptId(this.deptId);
+        entity.setPositionId(this.positionId);
+        entity.setRealName(this.realName);
+        entity.setIsDeptLeader(this.isDeptLeader);
+        return entity;
+    }
 }

@@ -86,4 +86,33 @@ public record SysAccountUpdateDto(
         @Schema(description = "乐观锁版本号")
         Long version
 ) {
+    
+    /**
+     * 转换为实体对象
+     * 
+     * @param existingEntity 现有实体（用于保留不更新的字段）
+     * @return SysAccount实体
+     */
+    public com.ruanzh.sys.entity.SysAccount toEntity(com.ruanzh.sys.entity.SysAccount existingEntity) {
+        existingEntity.setId(this.id);
+        existingEntity.setLoginName(this.loginName);
+        existingEntity.setPassword(this.password);
+        existingEntity.setAccountType(this.accountType);
+        existingEntity.setNickname(this.nickname);
+        existingEntity.setMobile(this.mobile);
+        existingEntity.setEmail(this.email);
+        existingEntity.setAvatar(this.avatar);
+        existingEntity.setDataScope(this.dataScope);
+        existingEntity.setStatus(this.status);
+        existingEntity.setRemark(this.remark);
+        existingEntity.setActivationToken(this.activationToken);
+        existingEntity.setActivationExpired(this.activationExpired);
+        existingEntity.setActivationDate(this.activationDate);
+        existingEntity.setDeptId(this.deptId);
+        existingEntity.setPositionId(this.positionId);
+        existingEntity.setRealName(this.realName);
+        existingEntity.setIsDeptLeader(this.isDeptLeader);
+        existingEntity.setVersion(this.version);
+        return existingEntity;
+    }
 }

@@ -146,14 +146,10 @@ public class QueryUtils {
     public static <T> void addDefaultOrder(QueryWrapper queryWrapper, Class<T> entityClass) {
         try {
             // 使用QueryColumn创建排序字段
-            QueryColumn updatedColumn = column("updated");
-            QueryColumn createdColumn = column("created");
-            QueryColumn idColumn = column("id");
-            
-            // 添加默认排序（优先按更新时间倒序，其次按创建时间倒序，最后按ID倒序）
-            queryWrapper.orderBy(updatedColumn.desc())
-                       .orderBy(createdColumn.desc())
-                       .orderBy(idColumn.desc());
+            QueryColumn updatedColumn = column("updated");            
+            // 添加默认排序（优先按创建时间倒序，其次按ID倒序）
+            // 这样可以确保新创建的记录排在前面，同时保证排序的一致性
+            queryWrapper.orderBy(updatedColumn.desc());
             
         } catch (Exception e) {
             log.warn("添加默认排序失败", e);

@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import #(packageConfig.entityPackage).#(entityClassName);
 import #(packageConfig.servicePackage).#(table.buildServiceClassName());
-import org.springframework.beans.BeanUtils;
+import com.ruanzh.web.domain.Result;
 
 #if(controllerConfig.superClass != null)
 import #(controllerConfig.buildSuperClassImport());
@@ -74,11 +74,13 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(summary = "创建#(tableComment)")
     #end
-    public #(entityClassName) create(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)创建参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)创建参数")#end #(entityClassName)CreateDto createDto) {
-        #(entityClassName) #(entityVarName) = new #(entityClassName)();
-        BeanUtils.copyProperties(createDto, #(entityVarName));
-        #(serviceVarName).save(#(entityVarName));
-        return #(entityVarName);
+    public Result<#(entityClassName)> create(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)创建参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)创建参数")#end #(entityClassName)CreateDto createDto) {
+        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+        #(entityClassName) #(entityVarName) = createDto.toEntity();
+        
+        // 使用BaseService的createEntity方法
+        #(entityClassName) result = #(serviceVarName).createEntity(#(entityVarName));
+        return Result.success(result);
     }
 
     /**
@@ -94,8 +96,9 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(summary = "删除#(tableComment)")
     #end
-    public boolean remove(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID") #end #(primaryKeyType) id) {
-        return #(serviceVarName).removeById(id);
+    public Result<Boolean> remove(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID") #end #(primaryKeyType) id) {
+        boolean success = #(serviceVarName).removeById(id);
+        return Result.success(success);
     }
 
     /**
@@ -111,8 +114,9 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(summary = "批量删除#(tableComment)")
     #end
-    public boolean removeBatch(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID列表") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID列表") #end List<#(primaryKeyType)> ids) {
-        return #(serviceVarName).removeByIds(ids);
+    public Result<Boolean> removeBatch(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID列表") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID列表") #end List<#(primaryKeyType)> ids) {
+        boolean success = #(serviceVarName).batchDelete(ids);
+        return Result.success(success);
     }
 
     /**
@@ -128,13 +132,18 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(summary = "更新#(tableComment)信息")
     #end
-    public #(entityClassName) update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)更新参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)更新参数")#end #(entityClassName)UpdateDto updateDto) {
-        #(entityClassName) #(entityVarName) = #(serviceVarName).getById(updateDto.id());
-        BeanUtils.copyProperties(updateDto, #(entityVarName));
-        // 确保版本号正确设置（乐观锁必需）
-        #(entityVarName).setVersion(updateDto.version());
-        #(serviceVarName).updateById(#(entityVarName));
-        return #(entityVarName);
+    public Result<#(entityClassName)> update(#if(enableValidate)@Valid #end@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)更新参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)更新参数")#end #(entityClassName)UpdateDto updateDto) {
+        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+        #(entityClassName) existing#(entityClassName) = #(serviceVarName).getById(updateDto.id());
+        if (existing#(entityClassName) == null) {
+            return Result.error("#(tableComment)不存在");
+        }
+        
+        #(entityClassName) #(entityVarName) = updateDto.toEntity(existing#(entityClassName));
+        
+        // 使用BaseService的updateEntity方法
+        #(entityClassName) result = #(serviceVarName).updateEntity(#(entityVarName));
+        return Result.success(result);
     }
 
     /**
@@ -150,9 +159,10 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(summary = "分页查询#(tableComment)列表")
     #end
-    public Page<#(entityClassName)> page(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("查询参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "查询参数") #end #(entityClassName)QueryDto queryDto) {
+    public Result<Page<#(entityClassName)>> page(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("查询参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "查询参数") #end #(entityClassName)QueryDto queryDto) {
         Page<#(entityClassName)> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        return #(serviceVarName).pageWithQuery(page, queryDto);
+        Page<#(entityClassName)> result = #(serviceVarName).pageWithQuery(page, queryDto);
+        return Result.success(result);
     }
 
     /**
@@ -168,8 +178,63 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Operation(summary = "根据ID获取#(tableComment)详情")
     #end
-    public #(entityClassName) getInfo(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID") #end #(primaryKeyType) id) {
-        return #(serviceVarName).getById(id);
+    public Result<#(entityClassName)> getInfo(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID") #end #(primaryKeyType) id) {
+        #(entityClassName) #(entityVarName) = #(serviceVarName).getEntityById(id);
+        return Result.success(#(entityVarName));
+    }
+
+    /**
+     * 获取#(tableComment)列表（不分页）
+     *
+     * @param queryDto 查询参数
+     * @return #(tableComment)列表
+     */
+    @GetMapping("/list")
+    #if(withSwagger && swaggerVersion.getName() == "FOX")
+    @ApiOperation("获取#(tableComment)列表")
+    #end
+    #if(withSwagger && swaggerVersion.getName() == "DOC")
+    @Operation(summary = "获取#(tableComment)列表")
+    #end
+    public Result<List<#(entityClassName)>> list(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("查询参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "查询参数") #end #(entityClassName)QueryDto queryDto) {
+        List<#(entityClassName)> list = #(serviceVarName).listWithQuery(queryDto);
+        return Result.success(list);
+    }
+
+    /**
+     * 导出#(tableComment)数据
+     *
+     * @param queryDto 查询参数
+     * @return 导出的数据列表
+     */
+    @GetMapping("/export")
+    #if(withSwagger && swaggerVersion.getName() == "FOX")
+    @ApiOperation("导出#(tableComment)数据")
+    #end
+    #if(withSwagger && swaggerVersion.getName() == "DOC")
+    @Operation(summary = "导出#(tableComment)数据")
+    #end
+    public Result<List<#(entityClassName)>> export(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("查询参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "查询参数") #end #(entityClassName)QueryDto queryDto) {
+        List<#(entityClassName)> data = #(serviceVarName).exportData(queryDto);
+        return Result.success(data);
+    }
+
+    /**
+     * 统计#(tableComment)数量
+     *
+     * @param queryDto 查询参数
+     * @return 统计数量
+     */
+    @GetMapping("/count")
+    #if(withSwagger && swaggerVersion.getName() == "FOX")
+    @ApiOperation("统计#(tableComment)数量")
+    #end
+    #if(withSwagger && swaggerVersion.getName() == "DOC")
+    @Operation(summary = "统计#(tableComment)数量")
+    #end
+    public Result<Long> count(#if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("查询参数") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "查询参数") #end #(entityClassName)QueryDto queryDto) {
+        long count = #(serviceVarName).countWithQuery(queryDto);
+        return Result.success(count);
     }
 
 }

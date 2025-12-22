@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import org.springframework.beans.BeanUtils;
 import com.ruanzh.sys.entity.dto.SysAccountCreateDto;
 import com.ruanzh.sys.entity.dto.SysAccountUpdateDto;
 import com.ruanzh.sys.entity.dto.SysAccountQueryDto;
@@ -41,8 +40,12 @@ public class SysAccountController {
     @PostMapping
     @Operation(summary = "创建账户")
     public Result<SysAccount> add(@Valid @RequestBody @Parameter(description = "账户创建参数") SysAccountCreateDto createDto) {
-        SysAccount account = sysAccountService.createAccount(createDto);
-        return Result.success(account);
+        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+        SysAccount account = createDto.toEntity();
+        
+        // 使用BaseService的createEntity方法
+        SysAccount result = sysAccountService.createEntity(account);
+        return Result.success(result);
     }
 
     /**
@@ -54,7 +57,8 @@ public class SysAccountController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除账户")
     public Result<Boolean> remove(@PathVariable @Parameter(description = "账户ID") Long id) {
-        boolean success = sysAccountService.deleteAccount(id);
+        // 使用BaseService的removeById方法
+        boolean success = sysAccountService.removeById(id);
         return Result.success(success);
     }
 
@@ -70,7 +74,8 @@ public class SysAccountController {
         if (ids == null || ids.isEmpty()) {
             return Result.error("请选择要删除的数据");
         }
-        boolean success = sysAccountService.batchDeleteAccount(ids);
+        // 使用BaseService的batchDelete方法
+        boolean success = sysAccountService.batchDelete(ids);
         return Result.success(success);
     }
 
@@ -83,8 +88,17 @@ public class SysAccountController {
     @PutMapping
     @Operation(summary = "更新账户信息")
     public Result<SysAccount> update(@Valid @RequestBody @Parameter(description = "账户更新参数") SysAccountUpdateDto updateDto) {
-        SysAccount account = sysAccountService.updateAccount(updateDto);
-        return Result.success(account);
+        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+        SysAccount existingAccount = sysAccountService.getById(updateDto.id());
+        if (existingAccount == null) {
+            return Result.error("账户不存在");
+        }
+        
+        SysAccount account = updateDto.toEntity(existingAccount);
+        
+        // 使用BaseService的updateEntity方法
+        SysAccount result = sysAccountService.updateEntity(account);
+        return Result.success(result);
     }
 
     /**
@@ -109,7 +123,11 @@ public class SysAccountController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取账户详情")
     public Result<SysAccount> getInfo(@PathVariable @Parameter(description = "账户ID") Long id) {
-        SysAccount account = sysAccountService.getAccountById(id);
+        // 使用BaseService的getById方法
+        SysAccount account = sysAccountService.getById(id);
+        if (account == null) {
+            return Result.error("账户不存在");
+        }
         return Result.success(account);
     }
 
@@ -122,7 +140,9 @@ public class SysAccountController {
     @GetMapping("/page")
     @Operation(summary = "分页查询账户列表")
     public Result<Page<SysAccount>> page(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
-        Page<SysAccount> pageResult = sysAccountService.getAccountList(queryDto);
+        // 使用BaseService的pageWithQuery方法
+        Page<SysAccount> page = new Page<>(queryDto.getEffectivePageNum(), queryDto.getEffectivePageSize());
+        Page<SysAccount> pageResult = sysAccountService.pageWithQuery(page, queryDto);
         return Result.success(pageResult);
     }
 

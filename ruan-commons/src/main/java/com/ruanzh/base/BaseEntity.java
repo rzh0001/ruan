@@ -21,7 +21,7 @@ public class BaseEntity {
     /**
      * 更新时间
      */
-    @Column(onUpdateValue = "now()")
+    @Column(onInsertValue = "now()", onUpdateValue = "now()")
     private LocalDateTime updated;
 
     /**

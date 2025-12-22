@@ -1,8 +1,8 @@
 package com.ruanzh.sys.service;
 
+import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.service.BaseService;
 import com.ruanzh.sys.entity.SysAccount;
-import com.ruanzh.sys.entity.dto.*;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +14,8 @@ import java.util.Optional;
  * @since 1.0
  */
 public interface SysAccountService extends BaseService<SysAccount> {
+
+    // ========== 业务特有方法 ==========
 
     Optional<SysAccount> findByLoginName(String loginName);
 
@@ -120,7 +122,7 @@ public interface SysAccountService extends BaseService<SysAccount> {
      * @return 分页结果
      */
     com.mybatisflex.core.paginate.Page<SysAccount> pageWithConditions(
-            com.mybatisflex.core.paginate.Page<SysAccount> page,
+            Page<SysAccount> page,
             String loginName, String nickname, String email, Integer status, Long deptId);
 
     /**
@@ -140,88 +142,4 @@ public interface SysAccountService extends BaseService<SysAccount> {
      * @return 操作结果
      */
     boolean changeStatus(Long id, Integer status);
-
-    /**
-     * 获取账户的角色ID列表
-     *
-     * @param id 账户ID
-     * @return 角色ID列表
-     */
-    List<Long> getAccountRoleIds(Long id);
-
-    // ========== 新增的Controller支持方法 ==========
-
-    /**
-     * 分页查询账户列表
-     *
-     * @param queryDto 查询参数
-     * @return 分页结果
-     */
-    com.mybatisflex.core.paginate.Page<SysAccount> getAccountList(SysAccountQueryDto queryDto);
-
-    /**
-     * 根据ID获取账户详情
-     *
-     * @param id 账户ID
-     * @return 账户详情
-     */
-    SysAccount getAccountById(Long id);
-
-    /**
-     * 创建账户
-     *
-     * @param createDto 创建参数
-     * @return 创建的账户
-     */
-    SysAccount createAccount(SysAccountCreateDto createDto);
-
-    /**
-     * 更新账户
-     *
-     * @param updateDto 更新参数
-     * @return 更新后的账户
-     */
-    SysAccount updateAccount(SysAccountUpdateDto updateDto);
-
-    /**
-     * 删除账户
-     *
-     * @param id 账户ID
-     * @return 删除成功标识
-     */
-    boolean deleteAccount(Long id);
-
-    /**
-     * 批量删除账户
-     *
-     * @param ids 账户ID列表
-     * @return 删除成功标识
-     */
-    boolean batchDeleteAccount(List<Long> ids);
-
-    /**
-     * 启用/禁用账户
-     *
-     * @param id 账户ID
-     * @param status 状态：1-启用 0-禁用
-     * @return 操作成功标识
-     */
-    boolean changeAccountStatus(Long id, Integer status);
-
-    /**
-     * 获取账户的角色列表
-     *
-     * @param id 账户ID
-     * @return 角色ID列表
-     */
-    List<Long> getAccountRoles(Long id);
-
-    /**
-     * 分配账户角色
-     *
-     * @param id 账户ID
-     * @param roleIds 角色ID列表
-     * @return 分配成功标识
-     */
-    boolean assignAccountRoles(Long id, List<Long> roleIds);
 }

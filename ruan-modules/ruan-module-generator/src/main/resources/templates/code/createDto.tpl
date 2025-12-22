@@ -66,4 +66,19 @@ public record #(className)(
     #end
 #end
 ) {
+    
+    /**
+     * 转换为实体对象
+     * 
+     * @return #(entityClassName)实体
+     */
+    public #(packageConfig.entityPackage).#(entityClassName) toEntity() {
+        #(packageConfig.entityPackage).#(entityClassName) entity = new #(packageConfig.entityPackage).#(entityClassName)();
+#for(column : table.columns)
+    #if(column.getName() != "id")
+        entity.set#(firstCharToUpperCase(column.property))(this.#(column.property)());
+    #end
+#end
+        return entity;
+    }
 }

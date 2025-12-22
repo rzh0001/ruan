@@ -1,21 +1,18 @@
 package com.ruanzh.sys.service.impl;
 
-import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.paginate.Page;
-import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.mybatisflex.core.query.QueryWrapper;
+import com.mybatisflex.core.BaseMapper;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.dao.SysAccountRoleMapper;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysAccountRole;
-import com.ruanzh.sys.entity.dto.*;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.SysRoleService;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.web.exception.BusinessException;
-// import com.ruanzh.web.query.QueryBuilder; // TODO: 暂时注释掉，等待依赖问题解决
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,7 +32,7 @@ import static com.ruanzh.sys.entity.table.SysAccountTableDef.SYS_ACCOUNT;
  */
 @Service
 @RequiredArgsConstructor
-public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount> implements SysAccountService {
+public class SysAccountServiceImpl implements SysAccountService {
 
     private final AccountMapper accountMapper;
     private final SysAccountRoleMapper sysAccountRoleMapper;
@@ -43,17 +40,54 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
     private final SysDeptService sysDeptService;
 
     @Override
-    public boolean save(SysAccount entity) {
-        // 安全检查
-        Optional<SysAccount> byLoginName = findByLoginName(entity.getLoginName());
-        if (byLoginName.isPresent()) {
-            throw new BusinessException("Login Name Duplicate");
-        }
-
-        entity.setPassword(PasswordUtil.encryptPassword(entity.getPassword()));
-
-        return super.save(entity);
+    public BaseMapper<SysAccount> getMapper() {
+        return accountMapper;
     }
+
+    @Override
+    public Class<SysAccount> getEntityClass() {
+        return SysAccount.class;
+    }
+
+    // ========== 三步式业务方法重写 ==========
+
+    @Override
+    public SysAccount createCheck(SysAccount entity) {
+        // 检查登录名是否重复
+        Optional<SysAccount> existingAccount = findByLoginName(entity.getLoginName());
+        if (existingAccount.isPresent()) {
+            throw new BusinessException("登录名已存在");
+        }
+        
+        // 检查邮箱是否重复
+        if (entity.getEmail() != null && !entity.getEmail().trim().isEmpty()) {
+            Optional<SysAccount> existingByEmail = findByEmail(entity.getEmail());
+            if (existingByEmail.isPresent()) {
+                throw new BusinessException("邮箱已存在");
+            }
+        }
+        
+        // 密码加密
+        entity.setPassword(PasswordUtil.encryptPassword(entity.getPassword()));
+        
+        return entity;
+    }
+
+    @Override
+    public SysAccount updateCheck(SysAccount entity) {
+        // 检查邮箱是否重复（排除自己）
+        if (entity.getEmail() != null && !entity.getEmail().trim().isEmpty()) {
+            Optional<SysAccount> existingByEmail = findByEmail(entity.getEmail());
+            if (existingByEmail.isPresent() && !existingByEmail.get().getId().equals(entity.getId())) {
+                throw new BusinessException("邮箱已存在");
+            }
+        }
+        
+        return entity;
+    }
+
+    // ========== 业务特有方法实现 ==========
+
 
     @Override
     public Optional<SysAccount> findByLoginName(String loginName) {
@@ -82,11 +116,15 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
 
     @Override
     public void blockAccount(Long id) {
-        updateChain().set(SYS_ACCOUNT.STATUS, STATUS_BLOCKED)
-                     .where(SYS_ACCOUNT.ID.eq(id)).update();
-        
-        // 清除用户权限缓存
-        clearUserPermissionCache(id);
+        // 使用BaseService的updateById方法
+        SysAccount account = getById(id);
+        if (account != null) {
+            account.setStatus(STATUS_BLOCKED);
+            updateById(account);
+            
+            // 清除用户权限缓存
+            clearUserPermissionCache(id);
+        }
     }
 
     @Override
@@ -206,9 +244,9 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
         // 根据当前用户的权限范围，只返回有权限查看的用户数据
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED));
-        queryWrapper.orderBy(SYS_ACCOUNT.CREATED.desc());
+        // 移除手动排序，使用BaseService的默认排序
         
-        return accountMapper.selectListByQuery(queryWrapper);
+        return list(queryWrapper);
     }
 
     @Override
@@ -219,14 +257,14 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
                 .and(SYS_ACCOUNT.LOGIN_NAME.like(keyword)
                      .or(SYS_ACCOUNT.NICKNAME.like(keyword))
                      .or(SYS_ACCOUNT.EMAIL.like(keyword)));
-        queryWrapper.orderBy(SYS_ACCOUNT.CREATED.desc());
+        // 移除手动排序，使用BaseService的默认排序
         
-        return accountMapper.selectListByQuery(queryWrapper);
+        return list(queryWrapper);
     }
 
     @Override
     public com.mybatisflex.core.paginate.Page<SysAccount> pageWithConditions(
-            com.mybatisflex.core.paginate.Page<SysAccount> page,
+            Page<SysAccount> page,
             String loginName, String nickname, String email, Integer status, Long deptId) {
         
         QueryWrapper queryWrapper = QueryWrapper.create();
@@ -248,10 +286,9 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
             queryWrapper.and(SYS_ACCOUNT.DEPT_ID.eq(deptId));
         }
         
-        // 排序
-        queryWrapper.orderBy(SYS_ACCOUNT.CREATED.desc());
+        // 移除手动排序，使用BaseService的默认排序
         
-        return accountMapper.paginate(page, queryWrapper);
+        return page(page, queryWrapper);
     }
 
     @Override
@@ -264,11 +301,10 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
         
         // 这里应该对密码进行加密处理
         // String encryptedPassword = passwordEncoder.encode(newPassword);
+        user.setPassword(newPassword); // 实际应该使用加密后的密码
         
-        return updateChain()
-                .set(SYS_ACCOUNT.PASSWORD, newPassword) // 实际应该使用加密后的密码
-                .where(SYS_ACCOUNT.ID.eq(id))
-                .update();
+        updateById(user);
+        return true;
     }
 
     @Override
@@ -279,197 +315,14 @@ public class SysAccountServiceImpl extends ServiceImpl<AccountMapper, SysAccount
             throw new BusinessException("用户不存在");
         }
         
-        boolean result = updateChain()
-                .set(SYS_ACCOUNT.STATUS, status)
-                .where(SYS_ACCOUNT.ID.eq(id))
-                .update();
+        user.setStatus(status);
+        updateById(user);
         
         // 如果是禁用用户，清除权限缓存
-        if (result && Integer.valueOf(0).equals(status)) {
+        if (Integer.valueOf(0).equals(status)) {
             clearUserPermissionCache(id);
         }
         
-        return result;
-    }
-
-    @Override
-    public List<Long> getAccountRoleIds(Long id) {
-        return getUserRoleIds(id);
-    }
-
-    // ========== 新增的Controller支持方法实现 ==========
-
-    @Override
-    public Page<SysAccount> getAccountList(SysAccountQueryDto queryDto) {
-        Page<SysAccount> page = new Page<>(queryDto.getEffectivePageNum(), queryDto.getEffectivePageSize());
-        
-        // 使用注解处理器构建查询条件
-        // TODO: 暂时注释掉，等待依赖问题解决
-        // QueryBuilder queryBuilder = new QueryBuilder();
-        // QueryWrapper queryWrapper = queryBuilder.processQuery(queryDto, SysAccount.class);
-        
-        // 临时使用手动构建查询条件
-        QueryWrapper queryWrapper = QueryWrapper.create();
-        
-        // 手动添加查询条件（临时方案）
-        if (queryDto.getLoginName() != null && !queryDto.getLoginName().trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.LOGIN_NAME.like(queryDto.getLoginName()));
-        }
-        if (queryDto.getNickname() != null && !queryDto.getNickname().trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.NICKNAME.like(queryDto.getNickname()));
-        }
-        if (queryDto.getRealName() != null && !queryDto.getRealName().trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.REAL_NAME.like(queryDto.getRealName()));
-        }
-        if (queryDto.getEmail() != null && !queryDto.getEmail().trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.EMAIL.like(queryDto.getEmail()));
-        }
-        
-        // 默认排序 - 创建时间倒序
-        queryWrapper.orderBy(SYS_ACCOUNT.CREATED.desc());
-        
-        return accountMapper.paginate(page, queryWrapper);
-    }
-
-    @Override
-    public SysAccount getAccountById(Long id) {
-        SysAccount account = getById(id);
-        if (account == null) {
-            throw new BusinessException("账户不存在");
-        }
-        return account;
-    }
-
-    @Override
-    @Transactional
-    public SysAccount createAccount(SysAccountCreateDto createDto) {
-        // 检查登录名是否重复
-        Optional<SysAccount> existingAccount = findByLoginName(createDto.loginName());
-        if (existingAccount.isPresent()) {
-            throw new BusinessException("登录名已存在");
-        }
-        
-        // 检查邮箱是否重复
-        if (createDto.email() != null && !createDto.email().trim().isEmpty()) {
-            Optional<SysAccount> existingByEmail = findByEmail(createDto.email());
-            if (existingByEmail.isPresent()) {
-                throw new BusinessException("邮箱已存在");
-            }
-        }
-        
-        // 创建账户
-        SysAccount account = new SysAccount();
-        
-        // 使用BeanUtils复制属性，避免大量setter代码
-        BeanUtils.copyProperties(createDto, account);
-
-         account.setPassword(PasswordUtil.encryptPassword(createDto.password()));
-        
-        save(account);
-        
-        return account;
-    }
-
-    @Override
-    @Transactional
-    public SysAccount updateAccount(SysAccountUpdateDto updateDto) {
-        SysAccount existingAccount = getById(updateDto.id());
-        if (existingAccount == null) {
-            throw new BusinessException("账户不存在");
-        }
-        
-        // 检查邮箱是否重复（排除自己）
-        if (updateDto.email() != null && !updateDto.email().trim().isEmpty()) {
-            Optional<SysAccount> existingByEmail = findByEmail(updateDto.email());
-            if (existingByEmail.isPresent() && !existingByEmail.get().getId().equals(updateDto.id())) {
-                throw new BusinessException("邮箱已存在");
-            }
-        }
-        
-        // 使用BeanUtils复制属性，避免大量setter代码
-        BeanUtils.copyProperties(updateDto, existingAccount);
-        
-        // 确保版本号正确设置（乐观锁必需）
-        existingAccount.setVersion(updateDto.version());
-        
-        // 使用updateById进行乐观锁更新
-        // MybatisFlexException（包括乐观锁异常）由全局异常处理器统一处理
-        boolean updateResult = updateById(existingAccount);
-        if (!updateResult) {
-            throw new BusinessException("更新失败");
-        }
-        
-        return existingAccount;
-    }
-
-    @Override
-    @Transactional
-    public boolean deleteAccount(Long id) {
-        SysAccount account = getById(id);
-        if (account == null) {
-            throw new BusinessException("账户不存在");
-        }
-        
-        // 删除账户角色关联
-        sysAccountRoleMapper.deleteByAccountId(id);
-        
-        // 删除账户
-        boolean result = removeById(id);
-        
-        if (result) {
-            // 清除权限缓存
-            clearUserPermissionCache(id);
-        }
-        
-        return result;
-    }
-
-    @Override
-    @Transactional
-    public boolean batchDeleteAccount(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return true;
-        }
-        
-        // 批量删除账户角色关联
-        for (Long id : ids) {
-            sysAccountRoleMapper.deleteByAccountId(id);
-        }
-        
-        // 批量删除账户
-        boolean result = removeByIds(ids);
-        
-        if (result) {
-            // 清除权限缓存
-            for (Long id : ids) {
-                clearUserPermissionCache(id);
-            }
-        }
-        
-        return result;
-    }
-
-    @Override
-    @Transactional
-    public boolean changeAccountStatus(Long id, Integer status) {
-        return changeStatus(id, status);
-    }
-
-    @Override
-    public List<Long> getAccountRoles(Long id) {
-        return getAccountRoleIds(id);
-    }
-
-    @Override
-    @Transactional
-    public boolean assignAccountRoles(Long id, List<Long> roleIds) {
-        assignRoles(id, roleIds);
         return true;
     }
-
-    @Override
-    public Class<SysAccount> getEntityClass() {
-        return SysAccount.class;
-    }
-
 }

@@ -38,11 +38,11 @@ const menuItems: MenuItem[] = [
         href: '/system/accounts',
         icon: Users,
       },
-      // {
-      //   title: '角色管理',
-      //   href: '/system/roles',
-      //   icon: Shield,
-      // },
+      {
+        title: '角色管理',
+        href: '/system/roles',
+        icon: Shield,
+      },
       {
         title: '部门管理',
         href: '/system/departments',

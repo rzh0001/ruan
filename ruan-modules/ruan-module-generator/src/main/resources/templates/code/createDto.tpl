@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 #end
+import #(packageConfig.entityPackage).#(entityClassName);
 
 #for(importClass : imports)
 import #(importClass);
@@ -72,8 +73,8 @@ public record #(className)(
      * 
      * @return #(entityClassName)实体
      */
-    public #(packageConfig.entityPackage).#(entityClassName) toEntity() {
-        #(packageConfig.entityPackage).#(entityClassName) entity = new #(packageConfig.entityPackage).#(entityClassName)();
+    public #(entityClassName) toEntity() {
+        #(entityClassName) entity = new #(entityClassName)();
 #for(column : table.columns)
     #if(column.getName() != "id")
         entity.set#(firstCharToUpperCase(column.property))(this.#(column.property)());

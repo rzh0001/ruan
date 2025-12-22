@@ -5,3 +5,6 @@
 
 // Account 账户管理模块
 export * from './account'
+
+// SysRole 角色管理模块
+export * from './sysRole'

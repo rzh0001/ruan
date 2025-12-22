@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import com.ruanzh.sys.entity.SysRole;
 
 
 /**
@@ -40,4 +41,21 @@ public record SysRoleUpdateDto(
         @Schema(description = "显示顺序")
         Integer sortOrder
 ) {
+    
+    /**
+     * 转换为实体对象
+     * 
+     * @param existingEntity 现有实体（用于保留不更新的字段）
+     * @return SysRole实体
+     */
+    public SysRole toEntity(SysRole existingEntity) {
+        existingEntity.setId(this.id());
+        existingEntity.setRoleName(this.roleName());
+        existingEntity.setRoleCode(this.roleCode());
+        existingEntity.setDescription(this.description());
+        existingEntity.setDataScope(this.dataScope());
+        existingEntity.setStatus(this.status());
+        existingEntity.setSortOrder(this.sortOrder());
+        return existingEntity;
+    }
 }

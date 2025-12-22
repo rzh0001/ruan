@@ -7,15 +7,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { 
   downloadExcel, 
   generateTimestampFilename,
 } from '@/modules/commons/utils/import-export'
 
-// 使用完整的通用组件套件
-import { useTableData } from '@/modules/commons/hooks/useTableData'
-import { useCrudActions } from '@/modules/commons/hooks/useCrudActions'
+// 使用#(tableComment)专用的 hooks
+import { use#(entityClassName)s, useCreate#(entityClassName), useUpdate#(entityClassName), useDelete#(entityClassName), useBatchDelete#(entityClassName)s, useImport#(entityClassName)s } from './#(entityName).hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
@@ -25,7 +25,7 @@ import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/S
 import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
-import { ImportDialog } from '@/modules/commons/components/ImportDialog'
+import { ImportDialog, type ImportResult } from '@/modules/commons/components/ImportDialog'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
 import { #(entityName)Api } from './#(entityName).api'
@@ -34,12 +34,6 @@ import type { #(entityClassName), #(entityClassName)QueryDto, #(entityClassName)
 
 /**
  * #(tableComment)管理页面
- * 
- * 完整的通用组件方案：
- * - 使用 DeleteConfirmDialog 简化删除确认逻辑
- * - 所有重复的 UI 逻辑都被封装
- * - 页面代码极简，只关注业务逻辑
- * - 包含完整的导入导出功能
  */
 
 // 搜索字段配置
@@ -82,19 +76,114 @@ export function #(entityClassName)ListPage() {
     pageSize: 10,
   })
 
-  // 表格数据管理
-  const tableData = useTableData(#(entityName)Api.getList, queryParams)
+  // 数据查询
+  const { data, isLoading, error, refetch } = use#(entityClassName)s(queryParams)
 
-  // CRUD 操作管理
-  const crudActions = useCrudActions(
-    {
-      create: #(entityName)Api.create,
-      update: #(entityName)Api.update,
-      delete: #(entityName)Api.delete,
-      batchDelete: #(entityName)Api.batchDelete,
-    },
-    tableData.refetch
-  )
+  // CRUD 操作
+  const createMutation = useCreate#(entityClassName)()
+  const updateMutation = useUpdate#(entityClassName)()
+  const deleteMutation = useDelete#(entityClassName)()
+  const batchDeleteMutation = useBatchDelete#(entityClassName)s()
+  const importMutation = useImport#(entityClassName)s()
+
+  // 表单状态
+  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [editingItem, setEditingItem] = useState<#(entityClassName) | null>(null)
+  const [isImportOpen, setIsImportOpen] = useState(false)
+
+  // 选择状态
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
+
+  // 详情查看状态
+  const [isDetailOpen, setIsDetailOpen] = useState(false)
+  const [detailItem, setDetailItem] = useState<#(entityClassName) | null>(null)
+
+  // 表格操作
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(data?.records?.map(item => item.id) || [])
+    } else {
+      setSelectedIds([])
+    }
+  }
+
+  const handleSelectOne = (id: number, checked: boolean) => {
+    if (checked) {
+      setSelectedIds(prev => [...prev, id])
+    } else {
+      setSelectedIds(prev => prev.filter(item => item !== id))
+    }
+  }
+
+  // CRUD 操作处理
+  const openCreateDialog = () => {
+    setEditingItem(null)
+    setIsFormOpen(true)
+  }
+
+  const openEditDialog = (record: #(entityClassName)) => {
+    setEditingItem(record)
+    setIsFormOpen(true)
+  }
+
+  const openDetailDialog = (record: #(entityClassName)) => {
+    setDetailItem(record)
+    setIsDetailOpen(true)
+  }
+
+  const handleFormSubmit = async (data: #(entityClassName)CreateDto | #(entityClassName)UpdateDto) => {
+    try {
+      if (editingItem) {
+        await updateMutation.mutateAsync(data as #(entityClassName)UpdateDto)
+      } else {
+        await createMutation.mutateAsync(data as #(entityClassName)CreateDto)
+      }
+      setIsFormOpen(false)
+      setEditingItem(null)
+      refetch()
+    } catch (error) {
+      // 错误已在 mutation 中处理
+    }
+  }
+
+  const handleFormCancel = () => {
+    setIsFormOpen(false)
+    setEditingItem(null)
+  }
+
+  const handleDelete = async (record: #(entityClassName)) => {
+    try {
+      await deleteMutation.mutateAsync(record.id)
+      refetch()
+    } catch (error) {
+      // 错误已在 mutation 中处理
+    }
+  }
+
+  const handleBatchDelete = async () => {
+    if (selectedIds.length === 0) {
+      toast.warning('请选择要删除的数据')
+      return
+    }
+    
+    try {
+      await batchDeleteMutation.mutateAsync(selectedIds)
+      setSelectedIds([])
+      refetch()
+    } catch (error) {
+      // 错误已在 mutation 中处理
+    }
+  }
+
+  const handleImport = async (file: File): Promise<ImportResult> => {
+    try {
+      const response = await importMutation.mutateAsync(file)
+      return response.data
+    } catch (error) {
+      throw error
+    }
+  }
 
   // 渲染单元格内容
   const renderCell = (record: #(entityClassName), columnKey: string) => {
@@ -104,7 +193,7 @@ export function #(entityClassName)ListPage() {
       case 'status':
         return (
           <StatusBadge 
-            status={record.status} 
+            status={record.status || 0} 
             options={commonStatusOptions.enableDisable}
           />
         )
@@ -121,8 +210,10 @@ export function #(entityClassName)ListPage() {
   // 渲染操作菜单
   const renderActions = (record: #(entityClassName)) => (
     <ActionMenu
-      onEdit={() => crudActions.openEditDialog(record)}
-      onDelete={() => crudActions.openDeleteDialog(record)}
+      record={record}
+      onView={() => openDetailDialog(record)}
+      onEdit={() => openEditDialog(record)}
+      onDelete={() => handleDelete(record)}
     />
   )
 
@@ -156,45 +247,55 @@ export function #(entityClassName)ListPage() {
         <h1 className="text-2xl font-bold text-gray-900">#(tableComment)管理</h1>
         
         <ActionButtons
-          onAdd={crudActions.openCreateDialog}
+          onAdd={openCreateDialog}
           onExport={handleExport}
-          onImport={crudActions.openImportDialog}
-          onDownloadTemplate={handleDownloadTemplate}
+          onImport={() => setIsImportOpen(true)}
+          showImport={true}
+          showExport={true}
         />
       </div>
 
       {/* 搜索表单 */}
       <SearchForm
         fields={searchFields}
-        values={queryParams}
         onSearch={updateParams}
-        loading={tableData.loading}
+        onReset={() => updateParams({ pageNum: 1, pageSize: queryParams.pageSize })}
+        loading={isLoading}
       />
 
       {/* 批量操作和列控制 */}
       <div className="flex items-center justify-between">
         <BatchActions
-          selectedCount={tableData.selectedIds.length}
-          onBatchDelete={() => crudActions.openBatchDeleteDialog(tableData.selectedIds)}
-          loading={crudActions.batchDeleteMutation.isPending}
+          selectedCount={selectedIds.length}
+          onBatchDelete={handleBatchDelete}
+          onClearSelection={() => setSelectedIds([])}
         />
         
         <ColumnControl
-          columns={defaultColumns}
-          visibleColumns={tableData.visibleColumns}
-          onVisibleColumnsChange={tableData.setVisibleColumns}
+          columns={visibleColumns.map(col => ({
+            key: col.key,
+            label: col.label,
+            visible: col.visible
+          }))}
+          onColumnChange={(updatedColumns) => {
+            const newVisibleColumns = visibleColumns.map(col => {
+              const updated = updatedColumns.find(c => c.key === col.key)
+              return updated ? { ...col, visible: updated.visible } : col
+            })
+            setVisibleColumns(newVisibleColumns)
+          }}
         />
       </div>
 
       {/* 数据表格 */}
       <DataTable
-        data={tableData.data?.records || []}
-        columns={tableData.visibleColumns}
-        loading={tableData.loading}
-        error={tableData.error}
-        selectedIds={tableData.selectedIds}
-        onSelectAll={tableData.handleSelectAll}
-        onSelectOne={tableData.handleSelectOne}
+        data={data?.records || []}
+        columns={visibleColumns}
+        loading={isLoading}
+        error={error}
+        selectedIds={selectedIds}
+        onSelectAll={handleSelectAll}
+        onSelectOne={handleSelectOne}
         getRowId={(record) => record.id}
         renderCell={renderCell}
         renderActions={renderActions}
@@ -202,44 +303,90 @@ export function #(entityClassName)ListPage() {
 
       {/* 分页 */}
       <Pagination
-        current={queryParams.pageNum}
-        pageSize={queryParams.pageSize}
-        total={tableData.data?.total || 0}
-        onChange={(pageNum, pageSize) => 
+        current={queryParams.pageNum || 1}
+        pageSize={queryParams.pageSize || 10}
+        total={data?.total || 0}
+        onChange={(pageNum: number, pageSize: number) => 
           updateParams({ pageNum, pageSize })
         }
       />
 
       {/* 表单对话框 */}
-      <Dialog open={crudActions.isFormOpen} onOpenChange={crudActions.setIsFormOpen}>
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {crudActions.editingItem ? '编辑#(tableComment)' : '新增#(tableComment)'}
+              {editingItem ? '编辑#(tableComment)' : '新增#(tableComment)'}
             </DialogTitle>
           </DialogHeader>
           
           <#(entityClassName)Form
-            initialData={crudActions.editingItem}
-            onSubmit={crudActions.handleFormSubmit}
-            onCancel={crudActions.handleFormCancel}
-            loading={crudActions.createMutation.isPending || crudActions.updateMutation.isPending}
+            initialData={editingItem || undefined}
+            onSubmit={handleFormSubmit}
+            onCancel={handleFormCancel}
+            loading={createMutation.isPending || updateMutation.isPending}
           />
+        </DialogContent>
+      </Dialog>
+
+      {/* 详情查看对话框 */}
+      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>#(tableComment)详情</DialogTitle>
+          </DialogHeader>
+          
+          {detailItem && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+#for(column : table.columns)
+  #if(for.index < 10)
+                <div#if(column.property.contains("description") || column.property.contains("remark") || column.property.contains("content")) className="col-span-2"#end>
+                  <label className="text-sm font-medium text-gray-500">#(column.comment)</label>
+                  <p className="mt-1 text-sm text-gray-900">
+    #if(column.property == "status")
+                    <StatusBadge 
+                      status={detailItem.status || 0} 
+                      options={commonStatusOptions.enableDisable}
+                    />
+    #elseif(column.propertySimpleType == "LocalDateTime")
+                    {detailItem.#(column.property) ? new Date(detailItem.#(column.property)).toLocaleString() : '-'}
+    #else
+                    {detailItem.#(column.property) || '-'}
+    #end
+                  </p>
+                </div>
+  #end
+#end
+              </div>
+              
+              <div className="flex justify-end pt-4">
+                <Button variant="outline" onClick={() => setIsDetailOpen(false)}>
+                  关闭
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
       {/* 导入对话框 */}
       <ImportDialog
-        open={crudActions.isImportOpen}
-        onOpenChange={crudActions.setIsImportOpen}
-        onImport={crudActions.handleImport}
-        loading={crudActions.importMutation.isPending}
+        open={isImportOpen}
+        onOpenChange={setIsImportOpen}
+        onImport={handleImport}
+        onDownloadTemplate={handleDownloadTemplate}
         title="导入#(tableComment)"
         description="请选择要导入的Excel文件"
       />
 
       {/* 删除确认对话框 */}
-      <#(entityClassName)DeleteDialog />
+      <#(entityClassName)DeleteDialog
+        open={false}
+        onOpenChange={() => {}}
+        target={null}
+        onConfirm={() => {}}
+      />
     </div>
   )
 }

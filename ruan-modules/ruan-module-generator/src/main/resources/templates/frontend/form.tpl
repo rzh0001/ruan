@@ -27,7 +27,7 @@ import type { #(entityClassName), #(entityClassName)CreateDto, #(entityClassName
 const #(entityName)Schema = z.object({
 #for(column : table.columns)
   #if(column.property != "id" && column.property != "created" && column.property != "updated" && column.property != "createdBy" && column.property != "updatedBy" && column.property != "version")
-  #(column.property): #if(column.propertySimpleType == "String")z.string()#if(column.nullable == 0).min(1, '#(column.comment)不能为空')#else.optional()#end#if(column.rawLength).max(#(column.rawLength), '#(column.comment)长度不能超过#(column.rawLength)个字符')#end#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")z.number()#if(column.nullable == 0).min(1, '#(column.comment)不能为空')#else.optional()#end#else#if(column.nullable == 0)z.string().min(1, '#(column.comment)不能为空')#else.string().optional()#end#end,
+  #(column.property): #if(column.propertySimpleType == "String")z.string()#if(column.rawLength).max(#(column.rawLength), '#(column.comment)长度不能超过#(column.rawLength)个字符')#end#if(column.nullable == 0).min(1, '#(column.comment)不能为空')#else.optional()#end#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")z.number()#if(column.nullable == 0).min(1, '#(column.comment)不能为空')#else.optional()#end#else#if(column.nullable == 0)z.string().min(1, '#(column.comment)不能为空')#else.string().optional()#end#end,
   #end
 #end
 })

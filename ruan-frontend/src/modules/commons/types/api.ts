@@ -19,27 +19,27 @@ export interface BaseEntity {
   /** 更新时间 */
   updated?: string
   /** 创建人 */
-  createdBy?: string
+  createdBy?: number
   /** 更新人 */
-  updatedBy?: string
+  updatedBy?: number
   /** 乐观锁版本号 */
   version?: number
 }
 
 /**
- * 分页结果接口
+ * 分页结果接口 - 与 MyBatis-Flex Page 类保持一致
  */
 export interface Page<T> {
   /** 记录列表 */
   records: T[]
   /** 总记录数 */
-  totalRow: number
+  total: number
   /** 当前页码 */
-  current?: number
+  current: number
   /** 每页大小 */
-  size?: number
+  size: number
   /** 总页数 */
-  pages?: number
+  pages: number
 }
 
 /**

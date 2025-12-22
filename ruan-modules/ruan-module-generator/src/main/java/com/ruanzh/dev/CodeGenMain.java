@@ -84,31 +84,44 @@ public class CodeGenMain {
 
         list.forEach((module) -> {
             if (!module.isEnabled()) {
+                log.info("跳过禁用的模块: {}", module.getModuleName());
                 return;
             }
 
+            log.info("开始处理模块: {} (表前缀: {})", module.getModuleName(), module.getTablePrefix());
+            
             List<Table> moduleTables = new ArrayList<>();
             boolean allGood = true;
-            // 必要的检查
+            
+            // 获取所有表并进行筛选
             for (Table table : new Generator(dataSource, new GlobalConfig()).getTables()) {
+                // 跳过 Quartz 系统表，这些表不应该生成业务代码
+                if (table.getName().startsWith("qrtz_")) {
+                    log.debug("跳过 Quartz 系统表: {}", table.getName());
+                    continue;
+                }
+                
+                // 检查表是否属于当前模块
                 if (!table.getName().startsWith(module.getTablePrefix())) {
                     continue;
                 }
 
-                if (targetTable.isBlank()) {
-                    moduleTables.add(table);
-                } else {
-                    if (table.getName().equals(targetTable)) {
-                        moduleTables.add(table);
-                    }
+                // 如果指定了特定表名，只处理该表
+                if (!targetTable.isBlank() && !table.getName().equals(targetTable)) {
+                    continue;
                 }
+                
+                // 找到匹配的表
+                moduleTables.add(table);
+                log.info("添加表到生成列表: {} -> {}", table.getName(), module.getModuleName());
 
-                // 检查表名
+                // 检查表注释
                 if (table.getComment() == null) {
                     log.error("表 {} 没有注释", table.getName());
                     allGood = false;
                 }
-                // 检查字段名
+                
+                // 检查字段注释
                 for (Column column : table.getColumns()) {
                     if (column.getComment() == null) {
                         log.error("表 {} - {} 字段没有注释", table.getName(), column.getName());
@@ -121,6 +134,16 @@ public class CodeGenMain {
                 log.error("请根据检查出的问题修改表结构");
                 return;
             }
+
+            if (moduleTables.isEmpty()) {
+                log.info("模块 {} 没有找到匹配的表，跳过生成", module.getModuleName());
+                return;
+            }
+
+            log.info("模块 {} 将生成 {} 个表的代码: {}", 
+                module.getModuleName(), 
+                moduleTables.size(), 
+                moduleTables.stream().map(Table::getName).collect(Collectors.joining(", ")));
 
             GlobalConfig globalConfig = new GlobalConfig();
             globalConfig.getJavadocConfig()
@@ -142,6 +165,8 @@ public class CodeGenMain {
             globalConfig.getTemplateConfig()
                         .setController("/templates/code/controller.tpl")
                         .setEntity("/templates/code/entity.tpl")
+                        .setService("/templates/code/service.tpl")
+                        .setServiceImpl("/templates/code/serviceImpl.tpl")
             ;
 
             globalConfig.enableEntity()

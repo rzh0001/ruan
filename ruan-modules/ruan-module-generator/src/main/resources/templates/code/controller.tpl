@@ -152,7 +152,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
      * @param queryDto 查询参数
      * @return 分页结果
      */
-    @GetMapping
+    @GetMapping("/page")
     #if(withSwagger && swaggerVersion.getName() == "FOX")
     @ApiOperation("分页查询#(tableComment)列表")
     #end

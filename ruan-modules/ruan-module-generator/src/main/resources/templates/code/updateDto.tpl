@@ -16,6 +16,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 #end
+import #(packageConfig.entityPackage).#(entityClassName);
 
 #for(importClass : imports)
 import #(importClass);
@@ -71,7 +72,7 @@ public record #(className)(
      * @param existingEntity 现有实体（用于保留不更新的字段）
      * @return #(entityClassName)实体
      */
-    public #(packageConfig.entityPackage).#(entityClassName) toEntity(#(packageConfig.entityPackage).#(entityClassName) existingEntity) {
+    public #(entityClassName) toEntity(#(entityClassName) existingEntity) {
 #for(column : table.columns)
         existingEntity.set#(firstCharToUpperCase(column.property))(this.#(column.property)());
 #end

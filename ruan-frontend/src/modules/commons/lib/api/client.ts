@@ -72,6 +72,14 @@ apiClient.interceptors.response.use(
   (response) => {
     // 统一处理响应数据
     const { code, data, message } = response.data
+    console.log('🔍 API 响应拦截器:', {
+      url: response.config?.url,
+      code,
+      message,
+      data,
+      originalResponse: response.data
+    })
+    
     if (code === 200) {
       return { ...response, data }
     }
@@ -97,7 +105,7 @@ apiClient.interceptors.response.use(
     // 增强错误对象
     const enhancedError = new Error(
       error.response?.data?.message || error.message || '网络错误'
-    ) as any
+    ) as unknown
     enhancedError.code = error.response?.data?.code
     enhancedError.status = error.response?.status
     enhancedError.response = error.response

@@ -1,6 +1,5 @@
 package com.ruanzh.sys.service;
 
-import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.service.BaseService;
 import com.ruanzh.sys.entity.SysAccount;
 
@@ -66,29 +65,6 @@ public interface SysAccountService extends BaseService<SysAccount> {
     boolean isDeptLeader(Long userId);
 
     /**
-     * 获取用户详细信息（包含部门、职位信息）
-     *
-     * @param userId 用户ID
-     * @return 用户详细信息
-     */
-    SysAccount getUserDetailInfo(Long userId);
-
-    /**
-     * 根据部门路径获取用户列表
-     *
-     * @param deptPath 部门路径
-     * @return 用户列表
-     */
-    List<SysAccount> getUsersByDeptPath(String deptPath);
-
-    /**
-     * 获取所有部门主管
-     *
-     * @return 部门主管列表
-     */
-    List<SysAccount> getDeptLeaders();
-
-    /**
      * 清除用户权限缓存
      *
      * @param userId 用户ID
@@ -101,29 +77,6 @@ public interface SysAccountService extends BaseService<SysAccount> {
      * @return 用户列表
      */
     List<SysAccount> getAccountsWithDataScope();
-
-    /**
-     * 带数据权限的用户搜索
-     *
-     * @param keyword 搜索关键词
-     * @return 用户列表
-     */
-    List<SysAccount> searchAccountsByKeyword(String keyword);
-
-    /**
-     * 分页查询系统账户（带条件）
-     *
-     * @param page 分页对象
-     * @param loginName 登录名
-     * @param nickname 昵称
-     * @param email 邮箱
-     * @param status 状态
-     * @param deptId 部门ID
-     * @return 分页结果
-     */
-    com.mybatisflex.core.paginate.Page<SysAccount> pageWithConditions(
-            Page<SysAccount> page,
-            String loginName, String nickname, String email, Integer status, Long deptId);
 
     /**
      * 重置账户密码

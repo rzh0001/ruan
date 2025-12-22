@@ -1,6 +1,5 @@
 package com.ruanzh.sys.service.impl;
 
-import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.BaseMapper;
 import com.ruanzh.sys.dao.AccountMapper;
@@ -58,7 +57,7 @@ public class SysAccountServiceImpl implements SysAccountService {
         if (existingAccount.isPresent()) {
             throw new BusinessException("登录名已存在");
         }
-        
+
         // 检查邮箱是否重复
         if (entity.getEmail() != null && !entity.getEmail().trim().isEmpty()) {
             Optional<SysAccount> existingByEmail = findByEmail(entity.getEmail());
@@ -66,10 +65,10 @@ public class SysAccountServiceImpl implements SysAccountService {
                 throw new BusinessException("邮箱已存在");
             }
         }
-        
+
         // 密码加密
         entity.setPassword(PasswordUtil.encryptPassword(entity.getPassword()));
-        
+
         return entity;
     }
 
@@ -82,7 +81,7 @@ public class SysAccountServiceImpl implements SysAccountService {
                 throw new BusinessException("邮箱已存在");
             }
         }
-        
+
         return entity;
     }
 
@@ -93,7 +92,8 @@ public class SysAccountServiceImpl implements SysAccountService {
     public Optional<SysAccount> findByLoginName(String loginName) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                                                 .from(SYS_ACCOUNT)
-                                                .where(SYS_ACCOUNT.LOGIN_NAME.eq(loginName));
+                                                .where(SYS_ACCOUNT.LOGIN_NAME.eq(loginName))
+                ;
         SysAccount sysAccount = accountMapper.selectOneByQuery(queryWrapper);
         return Optional.ofNullable(sysAccount);
     }
@@ -121,7 +121,7 @@ public class SysAccountServiceImpl implements SysAccountService {
         if (account != null) {
             account.setStatus(STATUS_BLOCKED);
             updateById(account);
-            
+
             // 清除用户权限缓存
             clearUserPermissionCache(id);
         }
@@ -129,7 +129,8 @@ public class SysAccountServiceImpl implements SysAccountService {
 
     @Override
     @Transactional
-    public void assignRoles(Long userId, List<Long> roleIds) {
+    public void assignRoles(Long userId,
+                            List<Long> roleIds) {
         // 验证用户是否存在
         SysAccount user = getById(userId);
         if (user == null) {
@@ -142,14 +143,15 @@ public class SysAccountServiceImpl implements SysAccountService {
         // 添加新的角色关联
         if (roleIds != null && !roleIds.isEmpty()) {
             List<SysAccountRole> accountRoles = roleIds.stream()
-                    .map(roleId -> {
-                        SysAccountRole accountRole = new SysAccountRole();
-                        accountRole.setAccountId(userId);
-                        accountRole.setRoleId(roleId);
-                        return accountRole;
-                    })
-                    .collect(Collectors.toList());
-            
+                                                       .map(roleId -> {
+                                                           SysAccountRole accountRole = new SysAccountRole();
+                                                           accountRole.setAccountId(userId);
+                                                           accountRole.setRoleId(roleId);
+                                                           return accountRole;
+                                                       })
+                                                       .collect(Collectors.toList())
+                    ;
+
             sysAccountRoleMapper.insertBatch(accountRoles);
         }
 
@@ -175,13 +177,13 @@ public class SysAccountServiceImpl implements SysAccountService {
         }
 
         Integer dataScope = getUserDataScope(userId);
-        
+
         // 数据权限范围：1-全部数据 2-本部门及下级部门 3-本部门数据权限 4-仅本人数据权限 5-自定义数据权限
         switch (dataScope) {
             case 1: // ALL
                 // 全部数据权限 - 返回所有部门ID
                 return accountMapper.selectAllDeptIds();
-                
+
             case 2: // DEPT_AND_CHILD
                 // 本部门及下级部门 - 如果是部门主管，返回管辖部门；否则返回本部门及下级
                 if (isDeptLeader(userId)) {
@@ -190,7 +192,7 @@ public class SysAccountServiceImpl implements SysAccountService {
                     return accountMapper.selectDeptAndChildIds(user.getDeptId());
                 }
                 break;
-                
+
             case 3: // DEPT_ONLY
                 // 本部门数据权限
                 if (user.getDeptId() != null) {
@@ -199,13 +201,13 @@ public class SysAccountServiceImpl implements SysAccountService {
                     return deptIds;
                 }
                 break;
-                
+
             case 4: // SELF_ONLY
             default:
                 // 仅本人数据权限 - 返回空列表，由业务层处理
                 return new ArrayList<>();
         }
-        
+
         return new ArrayList<>();
     }
 
@@ -213,21 +215,6 @@ public class SysAccountServiceImpl implements SysAccountService {
     public boolean isDeptLeader(Long userId) {
         SysAccount user = getById(userId);
         return user != null && user.getIsDeptLeader() != null && Integer.valueOf(1).equals(user.getIsDeptLeader());
-    }
-
-    @Override
-    public SysAccount getUserDetailInfo(Long userId) {
-        return accountMapper.selectUserDetailInfo(userId);
-    }
-
-    @Override
-    public List<SysAccount> getUsersByDeptPath(String deptPath) {
-        return accountMapper.selectByDeptPath(deptPath);
-    }
-
-    @Override
-    public List<SysAccount> getDeptLeaders() {
-        return accountMapper.selectDeptLeaders();
     }
 
     @Override
@@ -243,86 +230,45 @@ public class SysAccountServiceImpl implements SysAccountService {
         // 这个方法会自动应用数据权限过滤
         // 根据当前用户的权限范围，只返回有权限查看的用户数据
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED));
+                                                .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED));
         // 移除手动排序，使用BaseService的默认排序
-        
-        return list(queryWrapper);
-    }
 
-    @Override
-    public List<SysAccount> searchAccountsByKeyword(String keyword) {
-        // 带数据权限的用户搜索
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED))
-                .and(SYS_ACCOUNT.LOGIN_NAME.like(keyword)
-                     .or(SYS_ACCOUNT.NICKNAME.like(keyword))
-                     .or(SYS_ACCOUNT.EMAIL.like(keyword)));
-        // 移除手动排序，使用BaseService的默认排序
-        
         return list(queryWrapper);
-    }
-
-    @Override
-    public com.mybatisflex.core.paginate.Page<SysAccount> pageWithConditions(
-            Page<SysAccount> page,
-            String loginName, String nickname, String email, Integer status, Long deptId) {
-        
-        QueryWrapper queryWrapper = QueryWrapper.create();
-        
-        // 添加查询条件
-        if (loginName != null && !loginName.trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.LOGIN_NAME.like(loginName));
-        }
-        if (nickname != null && !nickname.trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.NICKNAME.like(nickname));
-        }
-        if (email != null && !email.trim().isEmpty()) {
-            queryWrapper.and(SYS_ACCOUNT.EMAIL.like(email));
-        }
-        if (status != null) {
-            queryWrapper.and(SYS_ACCOUNT.STATUS.eq(status));
-        }
-        if (deptId != null) {
-            queryWrapper.and(SYS_ACCOUNT.DEPT_ID.eq(deptId));
-        }
-        
-        // 移除手动排序，使用BaseService的默认排序
-        
-        return page(page, queryWrapper);
     }
 
     @Override
     @Transactional
-    public boolean resetPassword(Long id, String newPassword) {
+    public boolean resetPassword(Long id,
+                                 String newPassword) {
         SysAccount user = getById(id);
         if (user == null) {
             throw new BusinessException("用户不存在");
         }
-        
-        // 这里应该对密码进行加密处理
-        // String encryptedPassword = passwordEncoder.encode(newPassword);
-        user.setPassword(newPassword); // 实际应该使用加密后的密码
-        
+
+        String encryptedPassword = PasswordUtil.encryptPassword(newPassword);
+        user.setPassword(encryptedPassword); // 实际应该使用加密后的密码
+
         updateById(user);
         return true;
     }
 
     @Override
     @Transactional
-    public boolean changeStatus(Long id, Integer status) {
+    public boolean changeStatus(Long id,
+                                Integer status) {
         SysAccount user = getById(id);
         if (user == null) {
             throw new BusinessException("用户不存在");
         }
-        
+
         user.setStatus(status);
         updateById(user);
-        
+
         // 如果是禁用用户，清除权限缓存
         if (Integer.valueOf(0).equals(status)) {
             clearUserPermissionCache(id);
         }
-        
+
         return true;
     }
 }

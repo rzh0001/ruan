@@ -19,13 +19,8 @@ public class MybatisInsertListener implements InsertListener {
                     // 后台任务使用系统用户ID
                     entity.setCreatedBy(-1L);
                 } else {
-                    try {
-                        // Web请求尝试获取登录用户ID
-                        entity.setCreatedBy(StpUtil.getLoginIdAsLong());
-                    } catch (Exception e) {
-                        // 如果获取失败（如@SaIgnore接口），也使用系统用户ID
-                        entity.setCreatedBy(-1L);
-                    }
+                    // Web请求尝试获取登录用户ID
+                    entity.setCreatedBy(StpUtil.getLoginIdAsLong());
                 }
         }
     }

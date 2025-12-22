@@ -9,9 +9,11 @@ import com.mybatisflex.codegen.entity.Table;
 import com.mybatisflex.codegen.generator.GeneratorFactory;
 import com.ruanzh.base.BaseEntity;
 import com.ruanzh.dev.config.DtoConfig;
+import com.ruanzh.dev.config.FrontendConfig;
 import com.ruanzh.dev.generator.DtoCreateGenerator;
 import com.ruanzh.dev.generator.DtoUpdateGenerator;
 import com.ruanzh.dev.generator.DtoQueryGenerator;
+import com.ruanzh.dev.generator.FrontendCodeGenerator;
 
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.Data;
@@ -51,6 +53,18 @@ public class CodeGenMain {
         GeneratorFactory.registerGenerator(DevConstants.QUERY_DTO,
                 new DtoQueryGenerator("/templates/code/queryDto.tpl"));
 
+        // 前端代码生成配置
+        FrontendConfig frontendConfig = new FrontendConfig();
+        frontendConfig.setFrontendDir("ruan-frontend");
+        frontendConfig.setModuleName("system");
+        frontendConfig.setOverwriteEnable(true);
+        frontendConfig.setGenerateRoute(true);
+        frontendConfig.setGenerateReadme(false);
+
+        // 注册前端代码生成器
+        GeneratorFactory.registerGenerator(DevConstants.FRONTEND_CODE,
+                new FrontendCodeGenerator(frontendConfig));
+
 
         // 模块配置
         List<Module> list = new ArrayList<>();
@@ -62,8 +76,11 @@ public class CodeGenMain {
         String version = "1.0";
 
         // 只生成特定表时的配置
-        String targetTable = "";
-//        String targetTable = "sys_role";
+        String targetTable = "sys_role";
+//        String targetTable = "";
+
+        // 是否生成前端代码
+        boolean generateFrontend = true;
 
         list.forEach((module) -> {
             if (!module.isEnabled()) {
@@ -167,11 +184,23 @@ public class CodeGenMain {
             customConfig.put("enableDto", true);
             customConfig.put("dtoConfig", dtoConfig);
             customConfig.put("enableValidate", true);
+            customConfig.put("generateFrontend", generateFrontend);
 
             // 创建代码生成器
             Generator generator = new Generator(dataSource, globalConfig);
             // 生成代码
             generator.generate();
+            
+            // 生成前端代码
+            if (generateFrontend) {
+                log.info("开始生成前端代码...");
+                FrontendCodeGenerator frontendGenerator = new FrontendCodeGenerator(frontendConfig);
+                for (Table table : moduleTables) {
+                    frontendGenerator.generate(table, globalConfig);
+                }
+                log.info("前端代码生成完成！");
+            }
+            
             log.info("模块[ {} ]代码生成完成！", module.getModuleName());
         });
 

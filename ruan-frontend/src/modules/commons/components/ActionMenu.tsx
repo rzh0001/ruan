@@ -132,7 +132,7 @@ export function createActionMenu<T>(config: {
   onView?: (record: T) => void
   onEdit?: (record: T) => void
   onDelete?: (record: T) => void
-  customActions?: Omit<ActionMenuItem, 'onClick'>[] & { onClick: (record: T) => void }[]
+  customActions?: Array<Omit<ActionMenuItem, 'onClick'> & { onClick: (record: T) => void }>
 }) {
   return function ActionMenuComponent({ record }: { record: T }) {
     const customActions = config.customActions?.map(action => ({

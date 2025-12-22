@@ -1,0 +1,228 @@
+package com.ruanzh.dev.generator;
+
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.StrUtil;
+import com.mybatisflex.codegen.config.GlobalConfig;
+import com.mybatisflex.codegen.entity.Column;
+import com.mybatisflex.codegen.entity.Table;
+import com.mybatisflex.codegen.generator.IGenerator;
+import com.ruanzh.dev.config.FrontendConfig;
+import lombok.extern.slf4j.Slf4j;
+
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * 前端代码生成器
+ * 生成完整的前端模块代码，包括类型定义、API、组件、页面等
+ *
+ * @author ruanzh
+ * @since 1.0
+ */
+@Slf4j
+public class FrontendCodeGenerator implements IGenerator {
+    
+    private final FrontendConfig frontendConfig;
+    
+    public FrontendCodeGenerator(FrontendConfig frontendConfig) {
+        this.frontendConfig = frontendConfig;
+    }
+    
+    @Override
+    public void generate(Table table, GlobalConfig globalConfig) {
+        String entityClassName = table.buildEntityClassName();
+        String entityName = StrUtil.lowerFirst(entityClassName);
+        
+        // 设置实体名称
+        frontendConfig.setEntityName(entityName);
+        
+        // 构建模板变量
+        Map<String, Object> params = buildTemplateParams(table, globalConfig);
+        
+        // 生成前端文件
+        generateTypeDefinitions(params, globalConfig);
+        generateApiFile(params, globalConfig);
+        generateHooksFile(params, globalConfig);
+        generateFormComponent(params, globalConfig);
+        generateListPageComponent(params, globalConfig);
+        generateIndexFile(params, globalConfig);
+        generateRoutePage(params, globalConfig);
+        
+        if (frontendConfig.isGenerateReadme()) {
+            generateReadmeFile(params, globalConfig);
+        }
+        
+        log.info("前端代码生成完成：{}", entityClassName);
+    }
+    
+    /**
+     * 构建模板参数
+     */
+    private Map<String, Object> buildTemplateParams(Table table, GlobalConfig globalConfig) {
+        Map<String, Object> params = new HashMap<>();
+        
+        String entityClassName = table.buildEntityClassName();
+        String entityName = StrUtil.lowerFirst(entityClassName);
+        String entityNameKebab = StrUtil.toSymbolCase(entityClassName, '-');
+        
+        // 基础信息
+        params.put("table", table);
+        params.put("entityClassName", entityClassName);
+        params.put("entityName", entityName);
+        params.put("entityNameKebab", entityNameKebab);
+        params.put("tableComment", table.getComment());
+        params.put("moduleName", frontendConfig.getModuleName());
+        params.put("apiBasePath", frontendConfig.getApiBasePath());
+        
+        // 添加全局配置
+        params.put("javadocConfig", globalConfig.getJavadocConfig());
+        params.put("entityConfig", globalConfig.getEntityConfig());
+        params.put("packageConfig", globalConfig.getPackageConfig());
+        
+        // 添加工具函数
+        params.put("firstCharToLowerCase", (java.util.function.Function<String, String>) StrUtil::lowerFirst);
+        params.put("hasText", (java.util.function.Function<String, Boolean>) StrUtil::isNotBlank);
+        params.put("date", (java.util.function.Supplier<String>) () -> java.time.LocalDateTime.now().toString());
+        
+        return params;
+    }
+
+    
+    /**
+     * 生成类型定义文件
+     */
+    private void generateTypeDefinitions(Map<String, Object> params, GlobalConfig globalConfig) {
+        String fileName = params.get("entityName") + ".types.ts";
+        Path filePath = buildModuleFilePath(fileName);
+        generateFile(params, "/templates/frontend/types.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成API文件
+     */
+    private void generateApiFile(Map<String, Object> params, GlobalConfig globalConfig) {
+        String fileName = params.get("entityName") + ".api.ts";
+        Path filePath = buildModuleFilePath(fileName);
+        generateFile(params, "/templates/frontend/api.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成Hooks文件
+     */
+    private void generateHooksFile(Map<String, Object> params, GlobalConfig globalConfig) {
+        String fileName = params.get("entityName") + ".hooks.ts";
+        Path filePath = buildModuleFilePath(fileName);
+        generateFile(params, "/templates/frontend/hooks.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成表单组件
+     */
+    private void generateFormComponent(Map<String, Object> params, GlobalConfig globalConfig) {
+        String fileName = params.get("entityClassName") + "Form.tsx";
+        Path filePath = buildModuleFilePath(fileName);
+        generateFile(params, "/templates/frontend/form.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成列表页面组件
+     */
+    private void generateListPageComponent(Map<String, Object> params, GlobalConfig globalConfig) {
+        String fileName = params.get("entityClassName") + "ListPage.tsx";
+        Path filePath = buildModuleFilePath(fileName);
+        generateFile(params, "/templates/frontend/listPage.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成模块导出文件
+     */
+    private void generateIndexFile(Map<String, Object> params, GlobalConfig globalConfig) {
+        Path filePath = buildModuleFilePath("index.ts");
+        generateFile(params, "/templates/frontend/index.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成路由页面
+     */
+    private void generateRoutePage(Map<String, Object> params, GlobalConfig globalConfig) {
+        if (!frontendConfig.isGenerateRoute()) {
+            return;
+        }
+        
+        Path filePath = buildRouteFilePath(params);
+        generateFile(params, "/templates/frontend/routePage.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成README文件
+     */
+    private void generateReadmeFile(Map<String, Object> params, GlobalConfig globalConfig) {
+        Path filePath = buildModuleFilePath("README.md");
+        generateFile(params, "/templates/frontend/readme.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成文件的通用方法
+     */
+    private void generateFile(Map<String, Object> params, String templatePath, Path filePath, GlobalConfig globalConfig) {
+        File file = filePath.toFile();
+        
+        if (file.exists() && !frontendConfig.isOverwriteEnable()) {
+            log.warn("文件已存在，跳过生成：{}", filePath);
+            return;
+        }
+        
+        try {
+            // 确保目录存在
+            FileUtil.mkdir(file.getParentFile());
+            
+            // 使用MyBatis-Flex的模板引擎生成文件
+            globalConfig.getTemplateConfig().getTemplate().generate(params, templatePath, file);
+            log.info("生成文件：{}", filePath);
+        } catch (Exception e) {
+            log.error("生成文件失败：{}", filePath, e);
+        }
+    }
+    
+    /**
+     * 构建模块文件路径
+     */
+    private Path buildModuleFilePath(String fileName) {
+        return Paths.get(
+                frontendConfig.getFrontendDir(),
+                frontendConfig.getModulesDir(),
+                frontendConfig.getModuleName(),
+                frontendConfig.getEntityName(),
+                fileName
+        );
+    }
+    
+    /**
+     * 构建路由文件路径
+     */
+    private Path buildRouteFilePath(Map<String, Object> params) {
+        String entityNameKebab = (String) params.get("entityNameKebab");
+        return Paths.get(
+                frontendConfig.getFrontendDir(),
+                frontendConfig.getPagesDir(),
+                frontendConfig.getModuleName(),
+                entityNameKebab,
+                "page.tsx"
+        );
+    }
+    
+    @Override
+    public String getTemplatePath() {
+        return "/templates/frontend/";
+    }
+    
+    @Override
+    public void setTemplatePath(String templatePath) {
+        // 前端生成器使用多个模板，不需要设置单一模板路径
+    }
+}

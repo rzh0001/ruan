@@ -35,4 +35,4 @@ export * from './utils/import-export'
 export * from './stores/auth'
 
 // 提供者
-export * from './providers/Providers'
+export * from './components/Providers'

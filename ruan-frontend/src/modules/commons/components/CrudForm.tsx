@@ -129,8 +129,8 @@ export function CrudForm<T, TCreate, TUpdate>({
     return defaults
   }
 
-  const form = useForm({
-    resolver: zodResolver(schema),
+  const form = useForm<any>({
+    resolver: zodResolver(schema as any),
     defaultValues: getDefaultValues(),
   })
 

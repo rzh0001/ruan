@@ -45,7 +45,7 @@ const menuItems: MenuItem[] = [
       },
       {
         title: '部门管理',
-        href: '/system/departments',
+        href: '/system/sys-dept',
         icon: Building,
       },
       {

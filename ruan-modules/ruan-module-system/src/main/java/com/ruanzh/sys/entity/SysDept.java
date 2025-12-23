@@ -43,9 +43,9 @@ public class SysDept extends BaseEntity {
     private String deptName;
 
     /**
-     * 父部门ID，0表示顶级部门
+     * 父部门ID：0表示顶级部门
      */
-    @Schema(description = "父部门ID，0表示顶级部门")
+    @Schema(description = "父部门ID：0表示顶级部门")
     private Long parentId;
 
     /**
@@ -55,15 +55,15 @@ public class SysDept extends BaseEntity {
     private String deptCode;
 
     /**
-     * 部门层级，1为顶级
+     * 部门层级：1为顶级
      */
-    @Schema(description = "部门层级，1为顶级")
+    @Schema(description = "部门层级：1为顶级")
     private Integer deptLevel;
 
     /**
-     * 部门路径，如：1,2,3
+     * 部门路径：如：1,2,3
      */
-    @Schema(description = "部门路径，如：1,2,3")
+    @Schema(description = "部门路径：如：1,2,3")
     private String deptPath;
 
     /**

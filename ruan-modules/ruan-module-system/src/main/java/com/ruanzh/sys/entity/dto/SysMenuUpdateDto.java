@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import com.ruanzh.sys.entity.SysMenu;
 
 
 /**
@@ -72,4 +73,30 @@ public record SysMenuUpdateDto(
         @Schema(description = "状态：1正常，0停用")
         Integer status
 ) {
+    
+    /**
+     * 转换为实体对象
+     * 
+     * @param existingEntity 现有实体（用于保留不更新的字段）
+     * @return SysMenu实体
+     */
+    public SysMenu toEntity(SysMenu existingEntity) {
+        existingEntity.setId(this.id());
+        existingEntity.setMenuName(this.menuName());
+        existingEntity.setMenuCode(this.menuCode());
+        existingEntity.setParentId(this.parentId());
+        existingEntity.setMenuType(this.menuType());
+        existingEntity.setPath(this.path());
+        existingEntity.setComponent(this.component());
+        existingEntity.setRedirect(this.redirect());
+        existingEntity.setIcon(this.icon());
+        existingEntity.setTitle(this.title());
+        existingEntity.setIsHidden(this.isHidden());
+        existingEntity.setIsCache(this.isCache());
+        existingEntity.setIsAffix(this.isAffix());
+        existingEntity.setPermissionCode(this.permissionCode());
+        existingEntity.setSortOrder(this.sortOrder());
+        existingEntity.setStatus(this.status());
+        return existingEntity;
+    }
 }

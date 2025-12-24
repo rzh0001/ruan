@@ -81,13 +81,15 @@ interface SysDeptListPageProps {
   onEdit?: (dept: SysDept) => void
   onDelete?: (dept: SysDept) => void
   onAdd?: (parentId?: number) => void
+  onClearSelection?: () => void // 添加清除选择的回调
 }
 
 export function SysDeptListPage({ 
   selectedDeptId, 
   onEdit, 
   onDelete, 
-  onAdd 
+  onAdd,
+  onClearSelection
 }: SysDeptListPageProps) {
   // URL 参数管理 - 根据selectedDeptId自动设置parentId过滤
   const { params: queryParams, updateParams } = useUrlSearchParams<SysDeptQueryDto>({
@@ -352,11 +354,11 @@ export function SysDeptListPage({
   }
 
   return (
-    <div className="space-y-4 h-full flex flex-col">
+    <div className="h-full flex flex-col">
       {/* 过滤状态提示 */}
       {selectedDeptId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-          <div className="flex items-center justify-between">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-1 mb-4">
+          <div className="flex items-center justify-between ml-2">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-blue-800">
                 当前查看：{getSelectedDeptName()} 下的子部门
@@ -366,10 +368,10 @@ export function SysDeptListPage({
               variant="ghost"
               size="sm"
               onClick={() => {
-                // 清除过滤，显示所有部门，并通知父组件清除选择
+                // 清除过滤，显示所有部门
                 handleParamsUpdate({ pageNum: 1, parentId: undefined })
-                // 如果有父组件的选择回调，也要清除
-                // 这里暂时不处理，因为这个逻辑应该在父组件中处理
+                // 通知父组件清除选择状态
+                onClearSelection?.()
               }}
               className="text-blue-600 hover:text-blue-800"
             >
@@ -380,7 +382,7 @@ export function SysDeptListPage({
       )}
 
       {/* 搜索表单和列控制 */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 mb-4">
         <SearchForm
           fields={searchFields}
           onSearch={handleParamsUpdate}
@@ -403,32 +405,14 @@ export function SysDeptListPage({
               setVisibleColumns(newVisibleColumns)
             }}
           />
-          
-          <ActionButtons
-            onAdd={() => {
-              if (onAdd) {
-                onAdd(0)
-              } else {
-                openCreateDialog()
-              }
-            }}
-            onExport={handleExport}
-            onImport={() => setIsImportOpen(true)}
-            showImport={true}
-            showExport={true}
-          />
         </div>
       </div>
 
-      {/* 批量操作 */}
-      <BatchActions
-        selectedCount={selectedIds.length}
-        onBatchDelete={handleBatchDelete}
-        onClearSelection={clearSelection}
-      />
+
+
 
       {/* 数据表格 */}
-      <div className="flex-1 min-h-0">
+      <div className="flex-1">
         <DataTable
           data={data || []}
           columns={visibleColumns}
@@ -444,17 +428,26 @@ export function SysDeptListPage({
       </div>
 
       {/* 分页 */}
-      <Pagination
-        current={queryParams.pageNum || 1}
-        pageSize={queryParams.pageSize || 10}
-        total={total}
-        onPageChange={(pageNum: number) => 
-          handleParamsUpdate({ pageNum })
-        }
-        onPageSizeChange={(pageSize: number) => 
-          handleParamsUpdate({ pageNum: 1, pageSize })
-        }
-      />
+      <div className="mt-4 flex-shrink-0">
+        <Pagination
+          current={queryParams.pageNum || 1}
+          pageSize={queryParams.pageSize || 10}
+          total={total}
+          onPageChange={(pageNum: number) => 
+            handleParamsUpdate({ pageNum })
+          }
+          onPageSizeChange={(pageSize: number) => 
+            handleParamsUpdate({ pageNum: 1, pageSize })
+          }
+        />
+      </div>
+
+            {/* 批量操作 */}
+        <BatchActions
+          selectedCount={selectedIds.length}
+          onBatchDelete={handleBatchDelete}
+          onClearSelection={clearSelection}
+        />
 
       {/* 表单对话框 */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>

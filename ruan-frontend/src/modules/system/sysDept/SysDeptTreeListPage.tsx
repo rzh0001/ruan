@@ -149,12 +149,13 @@ export function SysDeptTreeListPage() {
           </div>
 
           {/* 右侧部门列表 */}
-          <div className="flex-1 pl-6">
+          <div className="flex-1 min-h-0">
             <SysDeptListPage
               selectedDeptId={selectedDeptId}
               onEdit={openEditDialog}
               onDelete={handleDelete}
               onAdd={openCreateDialog}
+              onClearSelection={() => setSelectedDeptId(null)}
             />
           </div>
         </div>

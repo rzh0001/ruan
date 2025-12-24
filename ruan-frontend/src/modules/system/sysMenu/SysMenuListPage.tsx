@@ -87,11 +87,8 @@ const defaultColumns: TableColumn[] = [
 const SysMenuDeleteDialog = createDeleteDialog<SysMenu>('default')
 
 export function SysMenuListPage() {
-  // URL 参数管理
-  const { params: queryParams, updateParams } = useUrlSearchParams<SysMenuQueryDto>({
-    pageNum: 1,
-    pageSize: 10,
-  })
+  // URL 参数管理 - 自动从搜索字段生成默认参数
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 表格数据管理
   const {
@@ -282,8 +279,15 @@ export function SysMenuListPage() {
       <div className="flex items-center justify-between gap-4">
         <SearchForm
           fields={searchFields}
+          initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleParamsUpdate}
-          onReset={() => handleParamsUpdate({ pageNum: 1, pageSize: queryParams.pageSize })}
+          onReset={() => {
+            // 重置时只保留分页参数
+            handleParamsUpdate({
+              pageNum: 1,
+              pageSize: queryParams.pageSize
+            })
+          }}
           loading={loading}
         />
         

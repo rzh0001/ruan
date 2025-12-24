@@ -14,10 +14,8 @@ import {
   generateTimestampFilename,
 } from '@/modules/commons/utils/import-export'
 
-// 使用部门专用的 hooks
 import { useSysDeptTableData, useCreateSysDept, useUpdateSysDept, useDeleteSysDept, useBatchDeleteSysDepts, useImportSysDepts, useDeptTree } from './sysDept.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
-import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
@@ -38,6 +36,12 @@ import type { SysDept, SysDeptQueryDto, SysDeptCreateDto, SysDeptUpdateDto } fro
 
 // 搜索字段配置
 const searchFields: SearchField[] = [
+  {
+    key: 'parentId',
+    label: '上级部门',
+    type: 'text',
+    placeholder: '',
+  },
   {
     key: 'deptName',
     label: '部门名称',
@@ -91,19 +95,17 @@ export function SysDeptListPage({
   onAdd,
   onClearSelection
 }: SysDeptListPageProps) {
-  // URL 参数管理 - 根据selectedDeptId自动设置parentId过滤
-  const { params: queryParams, updateParams } = useUrlSearchParams<SysDeptQueryDto>({
-    pageNum: 1,
-    pageSize: 10,
-    parentId: selectedDeptId || undefined, // 根据选中的部门ID过滤
-  })
+  // URL 参数管理 - 自动从搜索字段生成默认参数
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
-  // 当selectedDeptId变化时，自动更新查询参数
+  // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
-    handleParamsUpdate({
-      pageNum: 1, // 重置到第一页
-      parentId: selectedDeptId || undefined,
-    })
+    if (selectedDeptId !== undefined) {
+      handleParamsUpdate({
+        pageNum: 1, // 重置到第一页
+        parentId: selectedDeptId || undefined,
+      })
+    }
   }, [selectedDeptId])
 
   // 表格数据管理
@@ -385,8 +387,17 @@ export function SysDeptListPage({
       <div className="flex items-center justify-between gap-4 mb-4">
         <SearchForm
           fields={searchFields}
+          initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleParamsUpdate}
-          onReset={() => handleParamsUpdate({ pageNum: 1, pageSize: queryParams.pageSize })}
+          onReset={() => {
+            // 重置时只保留分页参数和parentId（如果有选中的部门）
+            const resetParams = {
+              pageNum: 1,
+              pageSize: queryParams.pageSize,
+              ...(selectedDeptId && { parentId: selectedDeptId })
+            }
+            handleParamsUpdate(resetParams)
+          }}
           loading={loading}
         />
         

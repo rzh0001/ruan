@@ -1,5 +1,17 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+
+/**
+ * 搜索字段接口（从SearchForm导入）
+ */
+export interface SearchField {
+  key: string
+  label: string
+  type: 'text' | 'select' | 'number'
+  placeholder?: string
+  options?: { label: string; value: any }[]
+  width?: string
+}
 
 /**
  * URL 查询参数管理 Hook
@@ -7,90 +19,127 @@ import { useRouter, useSearchParams } from 'next/navigation'
  */
 export function useUrlSearchParams<T extends Record<string, any>>(
   defaultParams: T
+): {
+  params: T
+  updateParams: (newParams: Partial<T>) => void
+  resetParams: () => void
+}
+
+export function useUrlSearchParams(
+  searchFields: SearchField[]
+): {
+  params: Record<string, any>
+  updateParams: (newParams: Record<string, any>) => void
+  resetParams: () => void
+}
+
+export function useUrlSearchParams<T extends Record<string, any>>(
+  input: T | SearchField[]
 ) {
   const router = useRouter()
   const searchParams = useSearchParams()
   
-  // 初始化参数状态
-  const [params, setParams] = useState<T>(() => {
-    const result = { ...defaultParams } as T
+  // 生成默认参数
+  const defaultParams = Array.isArray(input) 
+    ? generateDefaultParamsFromFields(input)
+    : input
+
+  // 直接在初始化时读取URL参数
+  const [params, setParams] = useState(() => {
+    const result = { ...defaultParams } as any
     
-    // 从 URL 中读取参数
-    Object.keys(defaultParams).forEach(key => {
-      const defaultValue = defaultParams[key]
-      
-      // 处理数组类型参数
-      if (Array.isArray(defaultValue)) {
-        const values = searchParams.getAll(key)
-        if (values.length > 0) {
-          // 根据默认值的类型转换数组元素
-          if (defaultValue.length > 0) {
-            const firstDefault = defaultValue[0]
-            if (typeof firstDefault === 'number') {
-              (result as any)[key] = values.map(v => Number(v)).filter(v => !isNaN(v))
-            } else if (typeof firstDefault === 'boolean') {
-              (result as any)[key] = values.map(v => v === 'true')
-            } else {
-              (result as any)[key] = values
-            }
-          } else {
-            (result as any)[key] = values
+    // 从URL中读取参数并转换类型
+    for (const key of Object.keys(defaultParams)) {
+      const urlValue = searchParams.get(key)
+      if (urlValue !== null) {
+        const defaultValue = defaultParams[key]
+        
+        if (typeof defaultValue === 'number') {
+          const numValue = Number(urlValue)
+          if (!isNaN(numValue)) {
+            result[key] = numValue
           }
-        }
-      } else {
-        // 处理单值参数
-        const value = searchParams.get(key)
-        if (value !== null) {
-          // 尝试转换类型
-          if (typeof defaultValue === 'number') {
-            const numValue = Number(value)
-            if (!isNaN(numValue)) {
-              (result as any)[key] = numValue
-            }
-          } else if (typeof defaultValue === 'boolean') {
-            (result as any)[key] = value === 'true'
-          } else {
-            (result as any)[key] = value
-          }
+        } else if (typeof defaultValue === 'boolean') {
+          result[key] = urlValue === 'true'
+        } else {
+          result[key] = urlValue
         }
       }
-    })
+    }
     
     return result
   })
 
-  // 更新参数并同步到 URL
-  const updateParams = useCallback((newParams: Partial<T>) => {
-    const updatedParams = { ...params, ...newParams }
+  // 更新参数并同步到URL
+  const updateParams = useCallback((newParams: any) => {
+    // 如果是重置操作（只包含分页参数），则完全替换而不是合并
+    const isReset = Object.keys(newParams).length <= 2 && 
+                   newParams.pageNum !== undefined && 
+                   newParams.pageSize !== undefined
+    
+    const updatedParams = isReset ? newParams : { ...params, ...newParams }
     setParams(updatedParams)
     
-    // 构建新的 URL 参数
+    // 构建URL参数
     const urlParams = new URLSearchParams()
     Object.entries(updatedParams).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') {
-        // 对于数组类型，需要特殊处理
-        if (Array.isArray(value)) {
-          value.forEach(item => urlParams.append(key, String(item)))
-        } else {
-          urlParams.set(key, String(value))
-        }
+        urlParams.set(key, String(value))
       }
     })
-    
-    // 更新 URL
+
+    // 更新URL
     const newUrl = `${window.location.pathname}?${urlParams.toString()}`
     router.replace(newUrl)
   }, [params, router])
 
   // 重置参数
   const resetParams = useCallback(() => {
-    setParams(defaultParams)
-    router.replace(window.location.pathname)
-  }, [defaultParams, router])
+    // 重置时只保留分页参数
+    const resetValues = {
+      pageNum: 1,
+      pageSize: params.pageSize || 10,
+    }
+    setParams(resetValues)
+    
+    // 清空URL参数，只保留基本的分页
+    const urlParams = new URLSearchParams()
+    urlParams.set('pageNum', '1')
+    urlParams.set('pageSize', String(resetValues.pageSize))
+    
+    const newUrl = `${window.location.pathname}?${urlParams.toString()}`
+    router.replace(newUrl)
+  }, [params.pageSize, router])
 
   return {
     params,
     updateParams,
     resetParams,
   }
+}
+
+/**
+ * 从搜索字段生成默认参数
+ */
+function generateDefaultParamsFromFields(fields: SearchField[]) {
+  const defaultParams: Record<string, any> = {
+    pageNum: 1,
+    pageSize: 10,
+  }
+  
+  fields.forEach(field => {
+    switch (field.type) {
+      case 'number':
+        defaultParams[field.key] = undefined
+        break
+      case 'select':
+        defaultParams[field.key] = undefined
+        break
+      default:
+        defaultParams[field.key] = ''
+        break
+    }
+  })
+  
+  return defaultParams
 }

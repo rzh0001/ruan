@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { Search, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,13 +32,19 @@ export interface SearchField {
 
 interface SearchFormProps {
   fields: SearchField[]
+  initialValues?: Record<string, any> // 新增：初始值
   onSearch: (values: Record<string, any>) => void
   onReset: () => void
   loading?: boolean
 }
 
-export function SearchForm({ fields, onSearch, onReset, loading }: SearchFormProps) {
-  const [values, setValues] = useState<Record<string, any>>({})
+export function SearchForm({ fields, initialValues = {}, onSearch, onReset, loading }: SearchFormProps) {
+  const [values, setValues] = useState<Record<string, any>>(initialValues)
+
+  // 当初始值变化时，更新表单值
+  React.useEffect(() => {
+    setValues(initialValues)
+  }, [initialValues])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -46,7 +52,14 @@ export function SearchForm({ fields, onSearch, onReset, loading }: SearchFormPro
   }
 
   const handleReset = () => {
-    setValues({})
+    // 直接清空所有搜索字段，只保留分页参数
+    const resetValues: Record<string, any> = {}
+    
+    // 保留分页参数
+    if (initialValues.pageNum !== undefined) resetValues.pageNum = 1
+    if (initialValues.pageSize !== undefined) resetValues.pageSize = initialValues.pageSize
+    
+    setValues(resetValues)
     onReset()
   }
 
@@ -62,7 +75,7 @@ export function SearchForm({ fields, onSearch, onReset, loading }: SearchFormPro
         return (
           <Select
             key={field.key}
-            value={value !== undefined ? value.toString() : '__all__'}
+            value={value !== undefined && value !== null && value !== '' ? value.toString() : '__all__'}
             onValueChange={(newValue) => 
               setValues(prev => ({ ...prev, [field.key]: newValue === '__all__' ? undefined : newValue }))
             }
@@ -87,7 +100,7 @@ export function SearchForm({ fields, onSearch, onReset, loading }: SearchFormPro
             key={field.key}
             type="number"
             placeholder={field.placeholder || field.label}
-            value={value || ''}
+            value={value !== undefined && value !== null ? value.toString() : ''}
             onChange={(e) => 
               setValues(prev => ({ 
                 ...prev, 
@@ -104,7 +117,7 @@ export function SearchForm({ fields, onSearch, onReset, loading }: SearchFormPro
           <Input
             key={field.key}
             placeholder={field.placeholder || field.label}
-            value={value || ''}
+            value={value !== undefined && value !== null ? value.toString() : ''}
             onChange={(e) => 
               setValues(prev => ({ ...prev, [field.key]: e.target.value || undefined }))
             }

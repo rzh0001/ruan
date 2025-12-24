@@ -85,10 +85,8 @@ const AccountDeleteDialog = createDeleteDialog<SysAccount>('account')
 
 export function AccountListPage() {
   // URL 参数管理
-  const { params: queryParams, updateParams } = useUrlSearchParams<SysAccountQueryDto>({
-    pageNum: 1,
-    pageSize: 10,
-  })
+  // URL 参数管理 - 自动从搜索字段生成默认参数
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 表格数据管理
   const tableData = useTableData(accountsApi.getList, queryParams)
@@ -116,7 +114,12 @@ export function AccountListPage() {
   }
 
   const handleReset = () => {
-    updateParams({ pageNum: 1, pageSize: queryParams.pageSize })
+    // 重置时完全替换参数，只保留分页
+    const resetParams = {
+      pageNum: 1,
+      pageSize: queryParams.pageSize || 10
+    }
+    updateParams(resetParams)
   }
 
   // 分页处理
@@ -228,6 +231,7 @@ export function AccountListPage() {
       <div className="flex items-center justify-between gap-4">
         <SearchForm
           fields={searchFields}
+          initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleSearch}
           onReset={handleReset}
           loading={tableData.loading}

@@ -49,9 +49,9 @@ public class SysMenu extends BaseEntity {
     private String menuCode;
 
     /**
-     * 父菜单ID，0表示顶级菜单
+     * 父菜单ID:0表示顶级菜单
      */
-    @Schema(description = "父菜单ID，0表示顶级菜单")
+    @Schema(description = "父菜单ID:0表示顶级菜单")
     private Long parentId;
 
     /**

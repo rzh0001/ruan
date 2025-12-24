@@ -2,16 +2,16 @@
 
 import { useTableData } from '@/modules/commons/hooks/useTableData'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { #(entityName)Api } from './#(entityName).api'
-import type { #(entityClassName), #(entityClassName)QueryDto, #(entityClassName)CreateDto, #(entityClassName)UpdateDto } from './#(entityName).types'
+import { #(frontendEntityName)Api } from './#(frontendEntityName).api'
+import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'
 import { toast } from 'sonner'
 
 /**
  * #(tableComment)表格数据管理
  */
-export function use#(entityClassName)TableData(defaultParams: #(entityClassName)QueryDto) {
+export function use#(frontendComponentName)TableData(defaultParams: #(frontendComponentName)QueryDto) {
   return useTableData<#(entityClassName)>(
-    (params) => #(entityName)Api.getList(params),
+    (params) => #(frontendEntityName)Api.getList(params),
     defaultParams
   )
 }
@@ -19,14 +19,14 @@ export function use#(entityClassName)TableData(defaultParams: #(entityClassName)
 /**
  * 创建#(tableComment)
  */
-export function useCreate#(entityClassName)() {
+export function useCreate#(frontendComponentName)() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (data: #(entityClassName)CreateDto) => #(entityName)Api.create(data),
+    mutationFn: (data: #(frontendComponentName)CreateDto) => #(frontendEntityName)Api.create(data),
     onSuccess: () => {
       toast.success('创建#(tableComment)成功')
-      queryClient.invalidateQueries({ queryKey: ['#(entityName)s'] })
+      queryClient.invalidateQueries({ queryKey: ['#(frontendEntityName)s'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '创建#(tableComment)失败')
@@ -37,14 +37,14 @@ export function useCreate#(entityClassName)() {
 /**
  * 更新#(tableComment)
  */
-export function useUpdate#(entityClassName)() {
+export function useUpdate#(frontendComponentName)() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (data: #(entityClassName)UpdateDto) => #(entityName)Api.update(data),
+    mutationFn: (data: #(frontendComponentName)UpdateDto) => #(frontendEntityName)Api.update(data),
     onSuccess: () => {
       toast.success('更新#(tableComment)成功')
-      queryClient.invalidateQueries({ queryKey: ['#(entityName)s'] })
+      queryClient.invalidateQueries({ queryKey: ['#(frontendEntityName)s'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新#(tableComment)失败')
@@ -55,14 +55,14 @@ export function useUpdate#(entityClassName)() {
 /**
  * 删除#(tableComment)
  */
-export function useDelete#(entityClassName)() {
+export function useDelete#(frontendComponentName)() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (id: number) => #(entityName)Api.delete(id),
+    mutationFn: (id: number) => #(frontendEntityName)Api.delete(id),
     onSuccess: () => {
       toast.success('删除#(tableComment)成功')
-      queryClient.invalidateQueries({ queryKey: ['#(entityName)s'] })
+      queryClient.invalidateQueries({ queryKey: ['#(frontendEntityName)s'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '删除#(tableComment)失败')
@@ -73,14 +73,14 @@ export function useDelete#(entityClassName)() {
 /**
  * 批量删除#(tableComment)
  */
-export function useBatchDelete#(entityClassName)s() {
+export function useBatchDelete#(frontendComponentName)s() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (ids: number[]) => #(entityName)Api.batchDelete(ids),
+    mutationFn: (ids: number[]) => #(frontendEntityName)Api.batchDelete(ids),
     onSuccess: (_, variables) => {
       toast.success(`成功删除 ${variables.length} 个#(tableComment)`)
-      queryClient.invalidateQueries({ queryKey: ['#(entityName)s'] })
+      queryClient.invalidateQueries({ queryKey: ['#(frontendEntityName)s'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')
@@ -91,11 +91,11 @@ export function useBatchDelete#(entityClassName)s() {
 /**
  * 导入#(tableComment)
  */
-export function useImport#(entityClassName)s() {
+export function useImport#(frontendComponentName)s() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (file: File) => #(entityName)Api.import(file),
+    mutationFn: (file: File) => #(frontendEntityName)Api.import(file),
     onSuccess: (result) => {
       const data = result.data
       if (data.failCount > 0) {
@@ -103,7 +103,7 @@ export function useImport#(entityClassName)s() {
       } else {
         toast.success(`导入成功：${data.successCount} 条数据`)
       }
-      queryClient.invalidateQueries({ queryKey: ['#(entityName)s'] })
+      queryClient.invalidateQueries({ queryKey: ['#(frontendEntityName)s'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '导入失败')

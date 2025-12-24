@@ -7,7 +7,7 @@ export interface SysMenu extends BaseEntity {
   /** 菜单ID */
   id: number  /** 菜单名称 */
   menuName: string  /** 菜单编码 */
-  menuCode?: string  /** 父菜单ID，0表示顶级菜单 */
+  menuCode?: string  /** 父菜单ID */
   parentId?: number  /** 菜单类型 */
   menuType?: number  /** 路由路径 */
   path?: string  /** 组件路径 */
@@ -30,10 +30,10 @@ export interface SysMenu extends BaseEntity {
 /**
  * 菜单创建DTO
  */
-export interface SysMenuCreateDto {
+export interface MenuCreateDto {
   /** 菜单名称 */
   menuName: string  /** 菜单编码 */
-  menuCode?: string  /** 父菜单ID，0表示顶级菜单 */
+  menuCode?: string  /** 父菜单ID */
   parentId?: number  /** 菜单类型 */
   menuType?: number  /** 路由路径 */
   path?: string  /** 组件路径 */
@@ -51,7 +51,7 @@ export interface SysMenuCreateDto {
 /**
  * 菜单更新DTO
  */
-export interface SysMenuUpdateDto extends SysMenuCreateDto {
+export interface MenuUpdateDto extends MenuCreateDto {
   /** ID */
   id: number
   /** 版本号 */
@@ -61,7 +61,7 @@ export interface SysMenuUpdateDto extends SysMenuCreateDto {
 /**
  * 菜单查询DTO
  */
-export interface SysMenuQueryDto extends BaseQuery {
+export interface MenuQueryDto extends BaseQuery {
   /** 菜单名称 */
   menuName?: string
   /** 菜单编码 */
@@ -77,6 +77,6 @@ export interface SysMenuQueryDto extends BaseQuery {
 /**
  * 菜单视图对象
  */
-export interface SysMenuVO extends SysMenu {
+export interface MenuVO extends SysMenu {
   // 可以在这里添加额外的显示字段
 }

@@ -1,10 +1,10 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { SysMenu, SysMenuQueryDto, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
+import type { SysMenu, MenuQueryDto, MenuCreateDto, MenuUpdateDto } from './menu.types'
 import type { Page } from '@/modules/commons/types/api'
 
-export const sysMenuApi = {
+export const menuApi = {
   // 分页查询菜单列表
-  getList: (params: SysMenuQueryDto) => 
+  getList: (params: MenuQueryDto) => 
     apiClient.get<Page<SysMenu>>('/api/sysMenu/page', { params }),
   
   // 根据ID查询菜单详情
@@ -12,11 +12,11 @@ export const sysMenuApi = {
     apiClient.get<SysMenu>(`/api/sysMenu/${id}`),
   
   // 创建菜单
-  create: (data: SysMenuCreateDto) => 
+  create: (data: MenuCreateDto) => 
     apiClient.post<SysMenu>('/api/sysMenu', data),
   
   // 更新菜单
-  update: (data: SysMenuUpdateDto) => 
+  update: (data: MenuUpdateDto) => 
     apiClient.put<SysMenu>('/api/sysMenu', data),
   
   // 删除菜单
@@ -28,7 +28,7 @@ export const sysMenuApi = {
     apiClient.delete<boolean>('/api/sysMenu/batch', { data: ids }),
 
   // 导出菜单数据
-  export: (params: SysMenuQueryDto) =>
+  export: (params: MenuQueryDto) =>
     apiClient.get('/api/sysMenu/export', { 
       params, 
       responseType: 'blob' 

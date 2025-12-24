@@ -1,10 +1,10 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { #(entityClassName), #(entityClassName)QueryDto, #(entityClassName)CreateDto, #(entityClassName)UpdateDto } from './#(entityName).types'
+import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'
 import type { Page } from '@/modules/commons/types/api'
 
-export const #(entityName)Api = {
+export const #(frontendEntityName)Api = {
   // 分页查询#(tableComment)列表
-  getList: (params: #(entityClassName)QueryDto) => 
+  getList: (params: #(frontendComponentName)QueryDto) => 
     apiClient.get<Page<#(entityClassName)>>('#(apiBasePath)/#(entityName)/page', { params }),
   
   // 根据ID查询#(tableComment)详情
@@ -12,11 +12,11 @@ export const #(entityName)Api = {
     apiClient.get<#(entityClassName)>(`#(apiBasePath)/#(entityName)/${id}`),
   
   // 创建#(tableComment)
-  create: (data: #(entityClassName)CreateDto) => 
+  create: (data: #(frontendComponentName)CreateDto) => 
     apiClient.post<#(entityClassName)>('#(apiBasePath)/#(entityName)', data),
   
   // 更新#(tableComment)
-  update: (data: #(entityClassName)UpdateDto) => 
+  update: (data: #(frontendComponentName)UpdateDto) => 
     apiClient.put<#(entityClassName)>('#(apiBasePath)/#(entityName)', data),
   
   // 删除#(tableComment)
@@ -28,7 +28,7 @@ export const #(entityName)Api = {
     apiClient.delete<boolean>('#(apiBasePath)/#(entityName)/batch', { data: ids }),
 
   // 导出#(tableComment)数据
-  export: (params: #(entityClassName)QueryDto) =>
+  export: (params: #(frontendComponentName)QueryDto) =>
     apiClient.get('#(apiBasePath)/#(entityName)/export', { 
       params, 
       responseType: 'blob' 

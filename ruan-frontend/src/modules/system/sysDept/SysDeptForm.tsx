@@ -125,48 +125,61 @@ export function SysDeptForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="deptName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>部门名称 <span className="text-red-500">*</span></FormLabel>
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-2">
+        <FormField
+          control={form.control}
+          name="deptName"
+          render={({ field }) => (
+            <FormItem className="grid grid-cols-4 items-center gap-4">
+              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+                部门名称
+                <span className="text-red-500 text-xs">●</span>
+              </FormLabel>
+              <div className="col-span-3">
                 <FormControl>
                   <Input 
                     placeholder="请输入部门名称"
                     {...field}
+                    disabled={loading}
                   />
                 </FormControl>
                 <FormMessage />
-              </FormItem>
-            )}
-          />
+              </div>
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="deptCode"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>部门编码</FormLabel>
+        <FormField
+          control={form.control}
+          name="deptCode"
+          render={({ field }) => (
+            <FormItem className="grid grid-cols-4 items-center gap-4">
+              <FormLabel className="flex items-center justify-center text-sm font-medium">
+                部门编码
+              </FormLabel>
+              <div className="col-span-3">
                 <FormControl>
                   <Input 
                     placeholder="请输入部门编码"
                     {...field}
+                    disabled={loading}
                   />
                 </FormControl>
                 <FormMessage />
-              </FormItem>
-            )}
-          />
+              </div>
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="parentId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>上级部门</FormLabel>
+        <FormField
+          control={form.control}
+          name="parentId"
+          render={({ field }) => (
+            <FormItem className="grid grid-cols-4 items-center gap-4">
+              <FormLabel className="flex items-center justify-center text-sm font-medium">
+                上级部门
+              </FormLabel>
+              <div className="col-span-3">
                 <FormControl>
                   <TreeSelect
                     data={treeSelectData}
@@ -175,98 +188,122 @@ export function SysDeptForm({
                       console.log('🔄 TreeSelect onChange:', value)
                       field.onChange(value)
                     }}
-                    placeholder=""
-                    disabled={treeLoading}
+                    placeholder="请选择上级部门"
+                    disabled={treeLoading || loading}
                     allowClear={true} // 允许清空选择
                   />
                 </FormControl>
                 <FormMessage />
-              </FormItem>
-            )}
-          />
+              </div>
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>状态</FormLabel>
-                <FormControl>
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 1)}>
+        <FormField
+          control={form.control}
+          name="status"
+          render={({ field }) => (
+            <FormItem className="grid grid-cols-4 items-center gap-4">
+              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+                状态
+                <span className="text-red-500 text-xs">●</span>
+              </FormLabel>
+              <div className="col-span-3">
+                <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 1)}>
+                  <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="请选择状态" />
                     </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">启用</SelectItem>
-                      <SelectItem value="0">禁用</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormControl>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="1">启用</SelectItem>
+                    <SelectItem value="0">禁用</SelectItem>
+                  </SelectContent>
+                </Select>
                 <FormMessage />
-              </FormItem>
-            )}
-          />
+              </div>
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="phone"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>联系电话</FormLabel>
+        <FormField
+          control={form.control}
+          name="phone"
+          render={({ field }) => (
+            <FormItem className="grid grid-cols-4 items-center gap-4">
+              <FormLabel className="flex items-center justify-center text-sm font-medium">
+                联系电话
+              </FormLabel>
+              <div className="col-span-3">
                 <FormControl>
                   <Input 
                     placeholder="请输入联系电话"
                     {...field}
+                    disabled={loading}
                   />
                 </FormControl>
                 <FormMessage />
-              </FormItem>
-            )}
-          />
+              </div>
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>邮箱</FormLabel>
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem className="grid grid-cols-4 items-center gap-4">
+              <FormLabel className="flex items-center justify-center text-sm font-medium">
+                邮箱
+              </FormLabel>
+              <div className="col-span-3">
                 <FormControl>
                   <Input 
                     type="email"
                     placeholder="请输入邮箱"
                     {...field}
+                    disabled={loading}
                   />
                 </FormControl>
                 <FormMessage />
-              </FormItem>
-            )}
-          />
+              </div>
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="sortOrder"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>显示顺序</FormLabel>
+        <FormField
+          control={form.control}
+          name="sortOrder"
+          render={({ field }) => (
+            <FormItem className="grid grid-cols-4 items-center gap-4">
+              <FormLabel className="flex items-center justify-center text-sm font-medium">
+                显示顺序
+              </FormLabel>
+              <div className="col-span-3">
                 <FormControl>
                   <Input 
                     type="number"
                     placeholder="请输入显示顺序"
                     {...field}
                     onChange={(e) => field.onChange(Number(e.target.value) || 0)}
+                    disabled={loading}
                   />
                 </FormControl>
                 <FormMessage />
-              </FormItem>
-            )}
-          />
+              </div>
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="leaderAccountId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>部门主管</FormLabel>
+        <FormField
+          control={form.control}
+          name="leaderAccountId"
+          render={({ field }) => (
+            <FormItem className="grid grid-cols-4 items-center gap-4">
+              <FormLabel className="flex items-center justify-center text-sm font-medium">
+                部门主管
+              </FormLabel>
+              <div className="col-span-3">
                 <FormControl>
                   <Input 
                     type="number"
@@ -276,15 +313,16 @@ export function SysDeptForm({
                     onBlur={field.onBlur}
                     name={field.name}
                     ref={field.ref}
+                    disabled={loading}
                   />
                 </FormControl>
                 <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+              </div>
+            </FormItem>
+          )}
+        />
 
-        <div className="flex justify-end space-x-2 pt-4">
+        <div className="flex justify-end gap-2 pt-4">
           <Button type="button" variant="outline" onClick={onCancel}>
             取消
           </Button>

@@ -50,7 +50,7 @@ const menuItems: MenuItem[] = [
       },
       {
         title: '菜单管理',
-        href: '/system/menus',
+        href: '/system/menu',
         icon: MenuIcon,
       },
     ],

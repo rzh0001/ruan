@@ -15,7 +15,7 @@ import {
 } from '@/modules/commons/utils/import-export'
 
 // 使用#(tableComment)专用的 hooks
-import { use#(entityClassName)TableData, useCreate#(entityClassName), useUpdate#(entityClassName), useDelete#(entityClassName), useBatchDelete#(entityClassName)s, useImport#(entityClassName)s } from './#(entityName).hooks'
+import { use#(frontendComponentName)TableData, useCreate#(frontendComponentName), useUpdate#(frontendComponentName), useDelete#(frontendComponentName), useBatchDelete#(frontendComponentName)s, useImport#(frontendComponentName)s } from './#(frontendEntityName).hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
@@ -28,9 +28,9 @@ import { Pagination } from '@/modules/commons/components/Pagination'
 import { ImportDialog, type ImportResult } from '@/modules/commons/components/ImportDialog'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
-import { #(entityName)Api } from './#(entityName).api'
-import { #(entityClassName)Form } from './#(entityClassName)Form'
-import type { #(entityClassName), #(entityClassName)QueryDto, #(entityClassName)CreateDto, #(entityClassName)UpdateDto } from './#(entityName).types'
+import { #(frontendEntityName)Api } from './#(frontendEntityName).api'
+import { #(frontendComponentName)Form } from './#(frontendComponentName)Form'
+import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'
 
 /**
  * #(tableComment)管理页面
@@ -67,11 +67,23 @@ const defaultColumns: TableColumn[] = [
 ]
 
 // 创建专用的删除对话框
-const #(entityClassName)DeleteDialog = createDeleteDialog<#(entityClassName)>('default')
+const #(frontendComponentName)DeleteDialog = createDeleteDialog<#(entityClassName)>('default')
 
-export function #(entityClassName)ListPage() {
-  // URL 参数管理 - 自动从搜索字段生成默认参数
-  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+export function #(frontendComponentName)ListPage() {
+  // 定义默认查询参数
+  const defaultQueryParams: #(frontendComponentName)QueryDto = {
+    pageNum: 1,
+    pageSize: 10,
+#for(column : table.columns)
+  #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property.contains("code") || column.property.contains("Code") || column.property.contains("title") || column.property.contains("Title")))
+    #(column.property): '',
+  #end
+#end
+    status: undefined,
+  }
+
+  // URL 参数管理
+  const { params: queryParams, updateParams } = useUrlSearchParams(defaultQueryParams)
 
   // 表格数据管理
   const {
@@ -86,20 +98,20 @@ export function #(entityClassName)ListPage() {
     selectAll,
     selectOne,
     clearSelection,
-  } = use#(entityClassName)TableData(queryParams)
+  } = use#(frontendComponentName)TableData(queryParams)
 
   // 同步URL参数和表格参数
-  const handleParamsUpdate = (newParams: Partial<#(entityClassName)QueryDto>) => {
+  const handleParamsUpdate = (newParams: Partial<#(frontendComponentName)QueryDto>) => {
     updateParams(newParams)
     updateTableParams(newParams)
   }
 
   // CRUD 操作
-  const createMutation = useCreate#(entityClassName)()
-  const updateMutation = useUpdate#(entityClassName)()
-  const deleteMutation = useDelete#(entityClassName)()
-  const batchDeleteMutation = useBatchDelete#(entityClassName)s()
-  const importMutation = useImport#(entityClassName)s()
+  const createMutation = useCreate#(frontendComponentName)()
+  const updateMutation = useUpdate#(frontendComponentName)()
+  const deleteMutation = useDelete#(frontendComponentName)()
+  const batchDeleteMutation = useBatchDelete#(frontendComponentName)s()
+  const importMutation = useImport#(frontendComponentName)s()
 
   // 表单状态
   const [isFormOpen, setIsFormOpen] = useState(false)
@@ -138,12 +150,12 @@ export function #(entityClassName)ListPage() {
     setIsDetailOpen(true)
   }
 
-  const handleFormSubmit = async (data: #(entityClassName)CreateDto | #(entityClassName)UpdateDto) => {
+  const handleFormSubmit = async (data: #(frontendComponentName)CreateDto | #(frontendComponentName)UpdateDto) => {
     try {
       if (editingItem) {
-        await updateMutation.mutateAsync(data as #(entityClassName)UpdateDto)
+        await updateMutation.mutateAsync(data as #(frontendComponentName)UpdateDto)
       } else {
-        await createMutation.mutateAsync(data as #(entityClassName)CreateDto)
+        await createMutation.mutateAsync(data as #(frontendComponentName)CreateDto)
       }
       setIsFormOpen(false)
       setEditingItem(null)
@@ -226,7 +238,7 @@ export function #(entityClassName)ListPage() {
   // 导出功能
   const handleExport = async () => {
     try {
-      const response = await #(entityName)Api.export(queryParams)
+      const response = await #(frontendEntityName)Api.export(queryParams)
       const filename = generateTimestampFilename('#(tableComment)数据', 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
@@ -238,7 +250,7 @@ export function #(entityClassName)ListPage() {
   // 下载模板
   const handleDownloadTemplate = async () => {
     try {
-      const response = await #(entityName)Api.downloadTemplate()
+      const response = await #(frontendEntityName)Api.downloadTemplate()
       downloadExcel(response.data, '#(tableComment)导入模板.xlsx')
       toast.success('模板下载成功')
     } catch (error) {
@@ -268,10 +280,16 @@ export function #(entityClassName)ListPage() {
           initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时只保留分页参数
+            // 重置时清空所有搜索字段，只保留分页参数
             handleParamsUpdate({
               pageNum: 1,
-              pageSize: queryParams.pageSize
+              pageSize: queryParams.pageSize,
+#for(column : table.columns)
+  #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property.contains("code") || column.property.contains("Code") || column.property.contains("title") || column.property.contains("Title")))
+              #(column.property): '',
+  #end
+#end
+              status: undefined,
             })
           }}
           loading={loading}
@@ -336,7 +354,7 @@ export function #(entityClassName)ListPage() {
             </DialogTitle>
           </DialogHeader>
           
-          <#(entityClassName)Form
+          <#(frontendComponentName)Form
             initialData={editingItem || undefined}
             onSubmit={handleFormSubmit}
             onCancel={handleFormCancel}
@@ -397,7 +415,7 @@ export function #(entityClassName)ListPage() {
       />
 
       {/* 删除确认对话框 */}
-      <#(entityClassName)DeleteDialog
+      <#(frontendComponentName)DeleteDialog
         open={false}
         onOpenChange={() => {}}
         target={null}

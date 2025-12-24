@@ -23,8 +23,8 @@ public record SysMenuCreateDto(
         @Size(max = 100)
         @Schema(description = "菜单编码")
         String menuCode,
-        /* 父菜单ID，0表示顶级菜单 */
-        @Schema(description = "父菜单ID，0表示顶级菜单")
+        /* 父菜单ID:0表示顶级菜单 */
+        @Schema(description = "父菜单ID:0表示顶级菜单")
         Long parentId,
         /* 菜单类型：1目录，2菜单，3按钮 */
         @Schema(description = "菜单类型：1目录，2菜单，3按钮")

@@ -13,7 +13,7 @@ export interface #(entityClassName) extends BaseEntity {
 /**
  * #(tableComment)创建DTO
  */
-export interface #(entityClassName)CreateDto {
+export interface #(frontendComponentName)CreateDto {
 #for(column : table.columns)
   #if(column.property != "id" && column.property != "created" && column.property != "updated" && column.property != "createdBy" && column.property != "updatedBy" && column.property != "version")
   /** #(processColumnComment(column.comment)) */
@@ -25,7 +25,7 @@ export interface #(entityClassName)CreateDto {
 /**
  * #(tableComment)更新DTO
  */
-export interface #(entityClassName)UpdateDto extends #(entityClassName)CreateDto {
+export interface #(frontendComponentName)UpdateDto extends #(frontendComponentName)CreateDto {
   /** ID */
   id: number
   /** 版本号 */
@@ -35,7 +35,7 @@ export interface #(entityClassName)UpdateDto extends #(entityClassName)CreateDto
 /**
  * #(tableComment)查询DTO
  */
-export interface #(entityClassName)QueryDto extends BaseQuery {
+export interface #(frontendComponentName)QueryDto extends BaseQuery {
 #for(column : table.columns)
   #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property.contains("code") || column.property.contains("Code") || column.property.contains("title") || column.property.contains("Title")))
   /** #(processColumnComment(column.comment)) */
@@ -49,6 +49,6 @@ export interface #(entityClassName)QueryDto extends BaseQuery {
 /**
  * #(tableComment)视图对象
  */
-export interface #(entityClassName)VO extends #(entityClassName) {
+export interface #(frontendComponentName)VO extends #(entityClassName) {
   // 可以在这里添加额外的显示字段
 }

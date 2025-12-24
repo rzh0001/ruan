@@ -1,17 +1,6 @@
 import { useState, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-
-/**
- * 搜索字段接口（从SearchForm导入）
- */
-export interface SearchField {
-  key: string
-  label: string
-  type: 'text' | 'select' | 'number'
-  placeholder?: string
-  options?: { label: string; value: any }[]
-  width?: string
-}
+import type { SearchField } from '../components/SearchForm'
 
 /**
  * URL 查询参数管理 Hook

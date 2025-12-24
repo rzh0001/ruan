@@ -2,16 +2,16 @@
 
 import { useTableData } from '@/modules/commons/hooks/useTableData'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { sysMenuApi } from './sysMenu.api'
-import type { SysMenu, SysMenuQueryDto, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
+import { menuApi } from './menu.api'
+import type { SysMenu, MenuQueryDto, MenuCreateDto, MenuUpdateDto } from './menu.types'
 import { toast } from 'sonner'
 
 /**
  * 菜单表格数据管理
  */
-export function useSysMenuTableData(defaultParams: SysMenuQueryDto) {
+export function useMenuTableData(defaultParams: MenuQueryDto) {
   return useTableData<SysMenu>(
-    (params) => sysMenuApi.getList(params),
+    (params) => menuApi.getList(params),
     defaultParams
   )
 }
@@ -19,14 +19,14 @@ export function useSysMenuTableData(defaultParams: SysMenuQueryDto) {
 /**
  * 创建菜单
  */
-export function useCreateSysMenu() {
+export function useCreateMenu() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (data: SysMenuCreateDto) => sysMenuApi.create(data),
+    mutationFn: (data: MenuCreateDto) => menuApi.create(data),
     onSuccess: () => {
       toast.success('创建菜单成功')
-      queryClient.invalidateQueries({ queryKey: ['sysMenus'] })
+      queryClient.invalidateQueries({ queryKey: ['menus'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '创建菜单失败')
@@ -37,14 +37,14 @@ export function useCreateSysMenu() {
 /**
  * 更新菜单
  */
-export function useUpdateSysMenu() {
+export function useUpdateMenu() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (data: SysMenuUpdateDto) => sysMenuApi.update(data),
+    mutationFn: (data: MenuUpdateDto) => menuApi.update(data),
     onSuccess: () => {
       toast.success('更新菜单成功')
-      queryClient.invalidateQueries({ queryKey: ['sysMenus'] })
+      queryClient.invalidateQueries({ queryKey: ['menus'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新菜单失败')
@@ -55,14 +55,14 @@ export function useUpdateSysMenu() {
 /**
  * 删除菜单
  */
-export function useDeleteSysMenu() {
+export function useDeleteMenu() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (id: number) => sysMenuApi.delete(id),
+    mutationFn: (id: number) => menuApi.delete(id),
     onSuccess: () => {
       toast.success('删除菜单成功')
-      queryClient.invalidateQueries({ queryKey: ['sysMenus'] })
+      queryClient.invalidateQueries({ queryKey: ['menus'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '删除菜单失败')
@@ -73,14 +73,14 @@ export function useDeleteSysMenu() {
 /**
  * 批量删除菜单
  */
-export function useBatchDeleteSysMenus() {
+export function useBatchDeleteMenus() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (ids: number[]) => sysMenuApi.batchDelete(ids),
+    mutationFn: (ids: number[]) => menuApi.batchDelete(ids),
     onSuccess: (_, variables) => {
       toast.success(`成功删除 ${variables.length} 个菜单`)
-      queryClient.invalidateQueries({ queryKey: ['sysMenus'] })
+      queryClient.invalidateQueries({ queryKey: ['menus'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')
@@ -91,11 +91,11 @@ export function useBatchDeleteSysMenus() {
 /**
  * 导入菜单
  */
-export function useImportSysMenus() {
+export function useImportMenus() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (file: File) => sysMenuApi.import(file),
+    mutationFn: (file: File) => menuApi.import(file),
     onSuccess: (result) => {
       const data = result.data
       if (data.failCount > 0) {
@@ -103,7 +103,7 @@ export function useImportSysMenus() {
       } else {
         toast.success(`导入成功：${data.successCount} 条数据`)
       }
-      queryClient.invalidateQueries({ queryKey: ['sysMenus'] })
+      queryClient.invalidateQueries({ queryKey: ['menus'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '导入失败')

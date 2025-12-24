@@ -75,8 +75,17 @@ const defaultColumns: TableColumn[] = [
 const SysRoleDeleteDialog = createDeleteDialog<SysRole>('default')
 
 export function SysRoleListPage() {
-  // URL 参数管理 - 自动从搜索字段生成默认参数
-  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+  // 定义默认查询参数
+  const defaultQueryParams: SysRoleQueryDto = {
+    pageNum: 1,
+    pageSize: 10,
+    roleName: '',
+    roleCode: '',
+    status: undefined,
+  }
+
+  // URL 参数管理
+  const { params: queryParams, updateParams } = useUrlSearchParams(defaultQueryParams)
 
   // 表格数据管理
   const {
@@ -270,10 +279,13 @@ export function SysRoleListPage() {
           initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时只保留分页参数
+            // 重置时清空所有搜索字段，只保留分页参数
             handleParamsUpdate({
               pageNum: 1,
-              pageSize: queryParams.pageSize
+              pageSize: queryParams.pageSize,
+              roleName: '',
+              roleCode: '',
+              status: undefined,
             })
           }}
           loading={loading}

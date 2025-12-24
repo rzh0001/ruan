@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
-import { #(entityClassName)ListPage } from '@/modules/#(moduleName)/#(entityName)'
+import { #(frontendComponentName)ListPage } from '@/modules/#(moduleName)/#(frontendEntityName)'
 
-export default function #(entityClassName)Page() {
+export default function #(frontendComponentName)Page() {
   return (
     <Suspense fallback={<div>加载中...</div>}>
-      <#(entityClassName)ListPage />
+      <#(frontendComponentName)ListPage />
     </Suspense>
   )
 }

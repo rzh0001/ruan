@@ -13,4 +13,4 @@ export * from './sysRole'
 export * from './sysDept'
 
 // SysMenu 菜单管理模块
-export * from './sysMenu'
+export * from './menu'

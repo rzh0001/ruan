@@ -34,13 +34,55 @@ public class FrontendCodeGenerator implements IGenerator {
         this.frontendConfig = frontendConfig;
     }
     
+    /**
+     * 将后端实体名转换为前端友好的名称
+     * 根据表名去掉表前缀后转换为小写
+     * 例如：sys_account -> account, binance_order -> order
+     */
+    private String convertToFrontendName(Table table) {
+        String tableName = table.getName();
+        
+        // 查找第一个下划线的位置
+        int underscoreIndex = tableName.indexOf('_');
+        if (underscoreIndex > 0) {
+            // 去掉表前缀（包括下划线）
+            String nameWithoutPrefix = tableName.substring(underscoreIndex + 1);
+            // 转换为驼峰命名，然后首字母小写
+            return StrUtil.toCamelCase(nameWithoutPrefix);
+        }
+        
+        // 如果没有下划线，直接转换为驼峰命名
+        return StrUtil.toCamelCase(tableName);
+    }
+    
+    /**
+     * 将后端实体名转换为前端组件名
+     * 根据表名去掉表前缀后转换为首字母大写的驼峰命名
+     * 例如：sys_account -> Account, binance_order -> Order
+     */
+    private String convertToFrontendComponentName(Table table) {
+        String tableName = table.getName();
+        
+        // 查找第一个下划线的位置
+        int underscoreIndex = tableName.indexOf('_');
+        if (underscoreIndex > 0) {
+            // 去掉表前缀（包括下划线）
+            String nameWithoutPrefix = tableName.substring(underscoreIndex + 1);
+            // 转换为驼峰命名，首字母大写
+            return StrUtil.upperFirst(StrUtil.toCamelCase(nameWithoutPrefix));
+        }
+        
+        // 如果没有下划线，直接转换为驼峰命名，首字母大写
+        return StrUtil.upperFirst(StrUtil.toCamelCase(tableName));
+    }
+    
     @Override
     public void generate(Table table, GlobalConfig globalConfig) {
         String entityClassName = table.buildEntityClassName();
-        String entityName = StrUtil.lowerFirst(entityClassName);
+        String frontendEntityName = convertToFrontendName(table);
         
-        // 设置实体名称
-        frontendConfig.setEntityName(entityName);
+        // 设置实体名称为前端友好的名称
+        frontendConfig.setEntityName(frontendEntityName);
         
         // 构建模板变量
         Map<String, Object> params = buildTemplateParams(table, globalConfig);
@@ -58,7 +100,7 @@ public class FrontendCodeGenerator implements IGenerator {
             generateReadmeFile(params, globalConfig);
         }
         
-        log.info("前端代码生成完成：{}", entityClassName);
+        log.info("前端代码生成完成：{} ({}) -> {}", entityClassName, table.getName(), frontendEntityName);
     }
     
     /**
@@ -71,6 +113,10 @@ public class FrontendCodeGenerator implements IGenerator {
         String entityName = StrUtil.lowerFirst(entityClassName);
         String entityNameKebab = StrUtil.toSymbolCase(entityClassName, '-');
         
+        // 前端友好的命名转换 - 基于表名而不是实体类名
+        String frontendEntityName = convertToFrontendName(table);
+        String frontendComponentName = convertToFrontendComponentName(table);
+        
         // 处理表注释，去掉"表"字
         String tableComment = table.getComment();
         if (tableComment != null && tableComment.endsWith("表")) {
@@ -82,6 +128,8 @@ public class FrontendCodeGenerator implements IGenerator {
         params.put("entityClassName", entityClassName);
         params.put("entityName", entityName);
         params.put("entityNameKebab", entityNameKebab);
+        params.put("frontendEntityName", frontendEntityName);
+        params.put("frontendComponentName", frontendComponentName);
         params.put("tableComment", tableComment);
         params.put("moduleName", frontendConfig.getModuleName());
         params.put("apiBasePath", frontendConfig.getApiBasePath());
@@ -104,7 +152,7 @@ public class FrontendCodeGenerator implements IGenerator {
      * 生成类型定义文件
      */
     private void generateTypeDefinitions(Map<String, Object> params, GlobalConfig globalConfig) {
-        String fileName = params.get("entityName") + ".types.ts";
+        String fileName = params.get("frontendEntityName") + ".types.ts";
         Path filePath = buildModuleFilePath(fileName);
         generateFile(params, "/templates/frontend/types.tpl", filePath, globalConfig);
     }
@@ -113,7 +161,7 @@ public class FrontendCodeGenerator implements IGenerator {
      * 生成API文件
      */
     private void generateApiFile(Map<String, Object> params, GlobalConfig globalConfig) {
-        String fileName = params.get("entityName") + ".api.ts";
+        String fileName = params.get("frontendEntityName") + ".api.ts";
         Path filePath = buildModuleFilePath(fileName);
         generateFile(params, "/templates/frontend/api.tpl", filePath, globalConfig);
     }
@@ -122,7 +170,7 @@ public class FrontendCodeGenerator implements IGenerator {
      * 生成Hooks文件
      */
     private void generateHooksFile(Map<String, Object> params, GlobalConfig globalConfig) {
-        String fileName = params.get("entityName") + ".hooks.ts";
+        String fileName = params.get("frontendEntityName") + ".hooks.ts";
         Path filePath = buildModuleFilePath(fileName);
         generateFile(params, "/templates/frontend/hooks.tpl", filePath, globalConfig);
     }
@@ -131,7 +179,7 @@ public class FrontendCodeGenerator implements IGenerator {
      * 生成表单组件
      */
     private void generateFormComponent(Map<String, Object> params, GlobalConfig globalConfig) {
-        String fileName = params.get("entityClassName") + "Form.tsx";
+        String fileName = params.get("frontendComponentName") + "Form.tsx";
         Path filePath = buildModuleFilePath(fileName);
         generateFile(params, "/templates/frontend/form.tpl", filePath, globalConfig);
     }
@@ -140,7 +188,7 @@ public class FrontendCodeGenerator implements IGenerator {
      * 生成列表页面组件
      */
     private void generateListPageComponent(Map<String, Object> params, GlobalConfig globalConfig) {
-        String fileName = params.get("entityClassName") + "ListPage.tsx";
+        String fileName = params.get("frontendComponentName") + "ListPage.tsx";
         Path filePath = buildModuleFilePath(fileName);
         generateFile(params, "/templates/frontend/listPage.tpl", filePath, globalConfig);
     }
@@ -205,7 +253,7 @@ public class FrontendCodeGenerator implements IGenerator {
                 frontendConfig.getFrontendDir(),
                 frontendConfig.getModulesDir(),
                 frontendConfig.getModuleName(),
-                frontendConfig.getEntityName(),
+                frontendConfig.getEntityName(), // 这里已经是前端友好的名称
                 fileName
         );
     }
@@ -214,12 +262,12 @@ public class FrontendCodeGenerator implements IGenerator {
      * 构建路由文件路径
      */
     private Path buildRouteFilePath(Map<String, Object> params) {
-        String entityNameKebab = (String) params.get("entityNameKebab");
+        String frontendEntityName = (String) params.get("frontendEntityName");
         return Paths.get(
                 frontendConfig.getFrontendDir(),
                 frontendConfig.getPagesDir(),
                 frontendConfig.getModuleName(),
-                entityNameKebab,
+                frontendEntityName, // 使用前端友好的名称
                 "page.tsx"
         );
     }

@@ -95,8 +95,18 @@ export function SysDeptListPage({
   onAdd,
   onClearSelection
 }: SysDeptListPageProps) {
-  // URL 参数管理 - 自动从搜索字段生成默认参数
-  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+  // 定义默认查询参数
+  const defaultQueryParams: SysDeptQueryDto = {
+    pageNum: 1,
+    pageSize: 10,
+    parentId: undefined,
+    deptName: '',
+    deptCode: '',
+    status: undefined,
+  }
+
+  // URL 参数管理
+  const { params: queryParams, updateParams } = useUrlSearchParams(defaultQueryParams)
 
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
@@ -390,11 +400,14 @@ export function SysDeptListPage({
           initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时只保留分页参数和parentId（如果有选中的部门）
+            // 重置时清空所有搜索字段，只保留分页参数和parentId（如果有选中的部门）
             const resetParams = {
               pageNum: 1,
               pageSize: queryParams.pageSize,
-              ...(selectedDeptId && { parentId: selectedDeptId })
+              parentId: selectedDeptId || undefined,
+              deptName: '',
+              deptCode: '',
+              status: undefined,
             }
             handleParamsUpdate(resetParams)
           }}

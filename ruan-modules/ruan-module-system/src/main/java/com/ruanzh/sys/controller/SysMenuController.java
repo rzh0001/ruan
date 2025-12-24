@@ -2,13 +2,8 @@ package com.ruanzh.sys.controller;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.SysMenu;
-import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
 import com.ruanzh.sys.service.SysMenuService;
 import com.ruanzh.web.domain.Result;
 
@@ -16,8 +11,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
 
 import com.ruanzh.sys.entity.dto.SysMenuCreateDto;
 import com.ruanzh.sys.entity.dto.SysMenuUpdateDto;
@@ -144,94 +137,16 @@ public class SysMenuController {
     }
 
     /**
-     * 获取菜单树形结构
-     *
-     * @return 菜单树形结构
-     */
-    @GetMapping("/tree")
-    @Operation(summary = "获取菜单树形结构")
-    public Result<List<SysMenuTreeVO>> tree() {
-        List<SysMenuTreeVO> tree = sysMenuService.getMenuTree();
-        return Result.success(tree);
-    }
-
-    /**
      * 导出菜单表数据
      *
      * @param queryDto 查询参数
-     * @return 导出的Excel文件
+     * @return 导出的数据列表
      */
     @GetMapping("/export")
     @Operation(summary = "导出菜单表数据")
-    public ResponseEntity<byte[]> export(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
-        try {
-            // 获取数据
-            List<SysMenu> data = sysMenuService.exportData(queryDto);
-            
-            // TODO: 实现Excel导出逻辑
-            // 这里需要使用EasyExcel或POI来生成Excel文件
-            // 暂时返回空的Excel文件作为示例
-            byte[] excelData = generateExcelData(data);
-            
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-            headers.setContentDispositionFormData("attachment", "menu_export.xlsx");
-            
-            return ResponseEntity.ok()
-                    .headers(headers)
-                    .body(excelData);
-        } catch (Exception e) {
-            // 如果导出失败，返回错误信息
-            return ResponseEntity.internalServerError().build();
-        }
-    }
-
-    /**
-     * 下载菜单导入模板
-     *
-     * @return Excel模板文件
-     */
-    @GetMapping("/template")
-    @Operation(summary = "下载菜单导入模板")
-    public ResponseEntity<byte[]> downloadTemplate() {
-        try {
-            // TODO: 生成Excel模板
-            byte[] templateData = generateTemplateData();
-            
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-            headers.setContentDispositionFormData("attachment", "menu_import_template.xlsx");
-            
-            return ResponseEntity.ok()
-                    .headers(headers)
-                    .body(templateData);
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().build();
-        }
-    }
-
-    /**
-     * 导入菜单数据
-     *
-     * @param file Excel文件
-     * @return 导入结果
-     */
-    @PostMapping("/import")
-    @Operation(summary = "导入菜单数据")
-    public Result<Map<String, Object>> importData(@RequestParam("file") MultipartFile file) {
-        try {
-            if (file.isEmpty()) {
-                return Result.error("上传文件不能为空");
-            }
-
-            // TODO: 实现Excel导入逻辑
-            // 这里需要使用EasyExcel或POI来解析Excel文件
-            Map<String, Object> result = processImportFile(file);
-            
-            return Result.success(result);
-        } catch (Exception e) {
-            return Result.error("导入失败：" + e.getMessage());
-        }
+    public Result<List<SysMenu>> export(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
+        List<SysMenu> data = sysMenuService.exportData(queryDto);
+        return Result.success(data);
     }
 
     /**
@@ -247,38 +162,4 @@ public class SysMenuController {
         return Result.success(count);
     }
 
-    /**
-     * 生成Excel导出数据
-     * TODO: 实现具体的Excel生成逻辑
-     */
-    private byte[] generateExcelData(List<SysMenu> data) {
-        // 这里应该使用EasyExcel或POI来生成Excel文件
-        // 暂时返回空数组作为占位符
-        return new byte[0];
-    }
-
-    /**
-     * 生成Excel模板数据
-     * TODO: 实现具体的Excel模板生成逻辑
-     */
-    private byte[] generateTemplateData() {
-        // 这里应该生成包含表头的Excel模板
-        // 暂时返回空数组作为占位符
-        return new byte[0];
-    }
-
-    /**
-     * 处理导入文件
-     * TODO: 实现具体的Excel解析和数据导入逻辑
-     */
-    private Map<String, Object> processImportFile(MultipartFile file) {
-        Map<String, Object> result = new HashMap<>();
-        result.put("successCount", 0);
-        result.put("failCount", 0);
-        result.put("errors", new String[]{});
-        
-        // 这里应该解析Excel文件并导入数据
-        // 暂时返回空结果作为占位符
-        return result;
-    }
 }

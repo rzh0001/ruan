@@ -15,7 +15,7 @@ import {
 } from '@/modules/commons/utils/import-export'
 
 // 使用菜单专用的 hooks
-import { useSysMenuTableData, useCreateSysMenu, useUpdateSysMenu, useDeleteSysMenu, useBatchDeleteSysMenus, useImportSysMenus } from './sysMenu.hooks'
+import { useMenuTableData, useCreateMenu, useUpdateMenu, useDeleteMenu, useBatchDeleteMenus, useImportMenus } from './menu.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
@@ -28,9 +28,9 @@ import { Pagination } from '@/modules/commons/components/Pagination'
 import { ImportDialog, type ImportResult } from '@/modules/commons/components/ImportDialog'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
-import { sysMenuApi } from './sysMenu.api'
-import { SysMenuForm } from './SysMenuForm'
-import type { SysMenu, SysMenuQueryDto, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
+import { menuApi } from './menu.api'
+import { MenuForm } from './MenuForm'
+import type { SysMenu, MenuQueryDto, MenuCreateDto, MenuUpdateDto } from './menu.types'
 
 /**
  * 菜单管理页面
@@ -76,7 +76,7 @@ const defaultColumns: TableColumn[] = [
   { key: 'id', label: '菜单ID', visible: true, width: '80px'},
   { key: 'menuName', label: '菜单名称', visible: true, width: ''},
   { key: 'menuCode', label: '菜单编码', visible: true, width: ''},
-  { key: 'parentId', label: '父菜单ID，0表示顶级菜单', visible: true, width: ''},
+  { key: 'parentId', label: '父菜单ID', visible: true, width: ''},
   { key: 'menuType', label: '菜单类型', visible: true, width: ''},
   { key: 'path', label: '路由路径', visible: true, width: ''},
   { key: 'component', label: '组件路径', visible: true, width: ''},
@@ -84,11 +84,22 @@ const defaultColumns: TableColumn[] = [
 ]
 
 // 创建专用的删除对话框
-const SysMenuDeleteDialog = createDeleteDialog<SysMenu>('default')
+const MenuDeleteDialog = createDeleteDialog<SysMenu>('default')
 
-export function SysMenuListPage() {
-  // URL 参数管理 - 自动从搜索字段生成默认参数
-  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+export function MenuListPage() {
+  // 定义默认查询参数
+  const defaultQueryParams: MenuQueryDto = {
+    pageNum: 1,
+    pageSize: 10,
+    menuName: '',
+    menuCode: '',
+    title: '',
+    permissionCode: '',
+    status: undefined,
+  }
+
+  // URL 参数管理
+  const { params: queryParams, updateParams } = useUrlSearchParams(defaultQueryParams)
 
   // 表格数据管理
   const {
@@ -103,20 +114,20 @@ export function SysMenuListPage() {
     selectAll,
     selectOne,
     clearSelection,
-  } = useSysMenuTableData(queryParams)
+  } = useMenuTableData(queryParams)
 
   // 同步URL参数和表格参数
-  const handleParamsUpdate = (newParams: Partial<SysMenuQueryDto>) => {
+  const handleParamsUpdate = (newParams: Partial<MenuQueryDto>) => {
     updateParams(newParams)
     updateTableParams(newParams)
   }
 
   // CRUD 操作
-  const createMutation = useCreateSysMenu()
-  const updateMutation = useUpdateSysMenu()
-  const deleteMutation = useDeleteSysMenu()
-  const batchDeleteMutation = useBatchDeleteSysMenus()
-  const importMutation = useImportSysMenus()
+  const createMutation = useCreateMenu()
+  const updateMutation = useUpdateMenu()
+  const deleteMutation = useDeleteMenu()
+  const batchDeleteMutation = useBatchDeleteMenus()
+  const importMutation = useImportMenus()
 
   // 表单状态
   const [isFormOpen, setIsFormOpen] = useState(false)
@@ -155,12 +166,12 @@ export function SysMenuListPage() {
     setIsDetailOpen(true)
   }
 
-  const handleFormSubmit = async (data: SysMenuCreateDto | SysMenuUpdateDto) => {
+  const handleFormSubmit = async (data: MenuCreateDto | MenuUpdateDto) => {
     try {
       if (editingItem) {
-        await updateMutation.mutateAsync(data as SysMenuUpdateDto)
+        await updateMutation.mutateAsync(data as MenuUpdateDto)
       } else {
-        await createMutation.mutateAsync(data as SysMenuCreateDto)
+        await createMutation.mutateAsync(data as MenuCreateDto)
       }
       setIsFormOpen(false)
       setEditingItem(null)
@@ -240,7 +251,7 @@ export function SysMenuListPage() {
   // 导出功能
   const handleExport = async () => {
     try {
-      const response = await sysMenuApi.export(queryParams)
+      const response = await menuApi.export(queryParams)
       const filename = generateTimestampFilename('菜单数据', 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
@@ -252,7 +263,7 @@ export function SysMenuListPage() {
   // 下载模板
   const handleDownloadTemplate = async () => {
     try {
-      const response = await sysMenuApi.downloadTemplate()
+      const response = await menuApi.downloadTemplate()
       downloadExcel(response.data, '菜单导入模板.xlsx')
       toast.success('模板下载成功')
     } catch (error) {
@@ -282,10 +293,15 @@ export function SysMenuListPage() {
           initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时只保留分页参数
+            // 重置时清空所有搜索字段，只保留分页参数
             handleParamsUpdate({
               pageNum: 1,
-              pageSize: queryParams.pageSize
+              pageSize: queryParams.pageSize,
+              menuName: '',
+              menuCode: '',
+              title: '',
+              permissionCode: '',
+              status: undefined,
             })
           }}
           loading={loading}
@@ -350,7 +366,7 @@ export function SysMenuListPage() {
             </DialogTitle>
           </DialogHeader>
           
-          <SysMenuForm
+          <MenuForm
             initialData={editingItem || undefined}
             onSubmit={handleFormSubmit}
             onCancel={handleFormCancel}
@@ -388,7 +404,7 @@ export function SysMenuListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">父菜单ID，0表示顶级菜单</label>
+                  <label className="text-sm font-medium text-gray-500">父菜单ID</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.parentId || '-'}
                   </p>
@@ -452,7 +468,7 @@ export function SysMenuListPage() {
       />
 
       {/* 删除确认对话框 */}
-      <SysMenuDeleteDialog
+      <MenuDeleteDialog
         open={false}
         onOpenChange={() => {}}
         target={null}

@@ -303,13 +303,6 @@ export function SysMenuListPage() {
         />
       </div>
 
-      {/* 批量操作 */}
-      <BatchActions
-        selectedCount={selectedIds.length}
-        onBatchDelete={handleBatchDelete}
-        onClearSelection={clearSelection}
-      />
-
       {/* 数据表格 */}
       <DataTable
         data={data || []}
@@ -335,6 +328,13 @@ export function SysMenuListPage() {
         onPageSizeChange={(pageSize: number) => 
           handleParamsUpdate({ pageNum: 1, pageSize })
         }
+      />
+
+      {/* 批量操作 */}
+      <BatchActions
+        selectedCount={selectedIds.length}
+        onBatchDelete={handleBatchDelete}
+        onClearSelection={clearSelection}
       />
 
       {/* 表单对话框 */}

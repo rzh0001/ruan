@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -15,7 +15,7 @@ import {
 } from '@/modules/commons/utils/import-export'
 
 // 使用部门专用的 hooks
-import { useSysDeptTableData, useCreateSysDept, useUpdateSysDept, useDeleteSysDept, useBatchDeleteSysDepts, useImportSysDepts } from './sysDept.hooks'
+import { useSysDeptTableData, useCreateSysDept, useUpdateSysDept, useDeleteSysDept, useBatchDeleteSysDepts, useImportSysDepts, useDeptTree } from './sysDept.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
@@ -89,11 +89,20 @@ export function SysDeptListPage({
   onDelete, 
   onAdd 
 }: SysDeptListPageProps) {
-  // URL 参数管理
+  // URL 参数管理 - 根据selectedDeptId自动设置parentId过滤
   const { params: queryParams, updateParams } = useUrlSearchParams<SysDeptQueryDto>({
     pageNum: 1,
     pageSize: 10,
+    parentId: selectedDeptId || undefined, // 根据选中的部门ID过滤
   })
+
+  // 当selectedDeptId变化时，自动更新查询参数
+  React.useEffect(() => {
+    handleParamsUpdate({
+      pageNum: 1, // 重置到第一页
+      parentId: selectedDeptId || undefined,
+    })
+  }, [selectedDeptId])
 
   // 表格数据管理
   const {
@@ -103,6 +112,9 @@ export function SysDeptListPage({
     error,
     updateParams: updateTableParams,
   } = useSysDeptTableData(queryParams)
+
+  // 获取树数据用于查找部门名称
+  const { data: treeData } = useDeptTree()
 
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
@@ -318,8 +330,55 @@ export function SysDeptListPage({
     }
   }
 
+  // 获取当前选中部门的名称（用于显示过滤状态）
+  const getSelectedDeptName = () => {
+    if (!selectedDeptId || !treeData) return null
+    
+    // 从树数据中递归查找部门名称
+    const findDeptName = (depts: any[], targetId: number): string | null => {
+      for (const dept of depts) {
+        if (dept.id === targetId) {
+          return dept.deptName
+        }
+        if (dept.children && dept.children.length > 0) {
+          const childName = findDeptName(dept.children, targetId)
+          if (childName) return childName
+        }
+      }
+      return null
+    }
+    
+    return findDeptName(treeData, selectedDeptId) || `部门ID: ${selectedDeptId}`
+  }
+
   return (
     <div className="space-y-4 h-full flex flex-col">
+      {/* 过滤状态提示 */}
+      {selectedDeptId && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-blue-800">
+                当前查看：{getSelectedDeptName()} 下的子部门
+              </span>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                // 清除过滤，显示所有部门，并通知父组件清除选择
+                handleParamsUpdate({ pageNum: 1, parentId: undefined })
+                // 如果有父组件的选择回调，也要清除
+                // 这里暂时不处理，因为这个逻辑应该在父组件中处理
+              }}
+              className="text-blue-600 hover:text-blue-800"
+            >
+              显示所有部门
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* 搜索表单和列控制 */}
       <div className="flex items-center justify-between gap-4">
         <SearchForm

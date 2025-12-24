@@ -58,6 +58,8 @@ export interface SysDeptQueryDto extends BaseQuery {
   deptCode?: string
   /** 状态 */
   status?: number
+  /** 父部门ID - 用于查询指定部门下的子部门 */
+  parentId?: number
 }
 
 /**

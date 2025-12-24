@@ -97,7 +97,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     @Operation(summary = "删除#(tableComment)")
     #end
     public Result<Boolean> remove(@PathVariable #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID") #end #(primaryKeyType) id) {
-        boolean success = #(serviceVarName).removeById(id);
+        boolean success = #(serviceVarName).deleteEntity(id);
         return Result.success(success);
     }
 
@@ -115,7 +115,7 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
     @Operation(summary = "批量删除#(tableComment)")
     #end
     public Result<Boolean> removeBatch(@RequestBody #if(withSwagger && swaggerVersion.getName() == "FOX")@ApiParam("#(tableComment)ID列表") #end #if(withSwagger && swaggerVersion.getName() == "DOC")@Parameter(description = "#(tableComment)ID列表") #end List<#(primaryKeyType)> ids) {
-        boolean success = #(serviceVarName).batchDelete(ids);
+        boolean success = #(serviceVarName).batchDeleteEntity(ids);
         return Result.success(success);
     }
 

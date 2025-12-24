@@ -103,9 +103,15 @@ apiClient.interceptors.response.use(
     }
     
     // 增强错误对象
-    const enhancedError = new Error(
+    interface EnhancedError extends Error {
+      code?: number
+      status?: number
+      response?: any
+    }
+    
+    const enhancedError: EnhancedError = new Error(
       error.response?.data?.message || error.message || '网络错误'
-    ) as unknown
+    )
     enhancedError.code = error.response?.data?.code
     enhancedError.status = error.response?.status
     enhancedError.response = error.response

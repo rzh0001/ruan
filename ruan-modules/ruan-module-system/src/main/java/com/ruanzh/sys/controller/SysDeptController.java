@@ -4,6 +4,7 @@ import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.SysDept;
+import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.web.domain.Result;
 
@@ -57,7 +58,7 @@ public class SysDeptController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除部门表")
     public Result<Boolean> remove(@PathVariable @Parameter(description = "部门表ID") Long id) {
-        boolean success = sysDeptService.removeById(id);
+        boolean success = sysDeptService.deleteEntity(id);
         return Result.success(success);
     }
 
@@ -70,7 +71,7 @@ public class SysDeptController {
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除部门表")
     public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "部门表ID列表") List<Long> ids) {
-        boolean success = sysDeptService.batchDelete(ids);
+        boolean success = sysDeptService.batchDeleteEntity(ids);
         return Result.success(success);
     }
 
@@ -160,6 +161,31 @@ public class SysDeptController {
     public Result<Long> count(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         long count = sysDeptService.countWithQuery(queryDto);
         return Result.success(count);
+    }
+
+    /**
+     * 获取部门树形结构
+     *
+     * @return 部门树
+     */
+    @GetMapping("/tree")
+    @Operation(summary = "获取部门树形结构")
+    public Result<List<SysDeptTreeVO>> tree() {
+        List<SysDeptTreeVO> tree = sysDeptService.getDeptTree();
+        return Result.success(tree);
+    }
+
+    /**
+     * 获取指定部门的子部门ID列表
+     *
+     * @param deptId 部门ID
+     * @return 子部门ID列表
+     */
+    @GetMapping("/{deptId}/children")
+    @Operation(summary = "获取子部门ID列表")
+    public Result<List<Long>> getChildDeptIds(@PathVariable @Parameter(description = "部门ID") Long deptId) {
+        List<Long> childIds = sysDeptService.getChildDeptIds(deptId);
+        return Result.success(childIds);
     }
 
 }

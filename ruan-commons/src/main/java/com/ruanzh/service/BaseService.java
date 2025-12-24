@@ -258,23 +258,17 @@ public interface BaseService<T> {
 
     /**
      * 创建实体（三步式）
-     * 1. createCheck() - 创建前检查，返回处理后的实体
+     * 1. createCheck() - 创建前检查，一般只需要重写这个方法即可
      * 2. save() - 插入实体并返回（包含主键）
-     * 3. createSuccess() - 创建后处理
+     * 3. createSuccess() - 创建后处理，主要用于事件通知等事务
      * 
      * @param entity 实体对象
      * @return 创建的实体（包含主键）
      */
     default T createEntity(T entity) {
-        // 第一步：创建前检查，返回处理后的实体
         T checkedEntity = createCheck(entity);
-        
-        // 第二步：插入实体并返回（包含主键）
         T savedEntity = save(checkedEntity);
-        
-        // 第三步：创建后处理
         createSuccess(savedEntity);
-        
         return savedEntity;
     }
 
@@ -341,6 +335,116 @@ public interface BaseService<T> {
      * @param entity 已更新的实体
      */
     default void updateSuccess(T entity) {
+        // 默认空实现，子类可以重写
+    }
+
+    /**
+     * 删除实体（三步式）
+     * 1. deleteCheck() - 删除前检查，验证是否可以删除
+     * 2. removeById() - 执行删除操作
+     * 3. deleteSuccess() - 删除后处理，清理关联数据等
+     * 
+     * @param id 实体ID
+     * @return 删除成功标识
+     */
+    default boolean deleteEntity(Serializable id) {
+        // 第一步：删除前检查，获取要删除的实体并验证
+        T entity = deleteCheck(id);
+        
+        // 第二步：执行删除操作
+        boolean success = removeById(id);
+        
+        // 第三步：删除后处理（只有删除成功才执行）
+        if (success) {
+            deleteSuccess(entity);
+        }
+        
+        return success;
+    }
+
+    /**
+     * 删除前检查
+     * 子类可以重写此方法实现删除前的业务检查
+     * 
+     * @param id 实体ID
+     * @return 要删除的实体（用于删除后处理）
+     * @throws RuntimeException 当实体不存在或不允许删除时抛出异常
+     */
+    default T deleteCheck(Serializable id) {
+        // 检查实体是否存在
+        T entity = getById(id);
+        if (entity == null) {
+            throw new RuntimeException("实体不存在，无法删除，ID: " + id);
+        }
+        
+        // 默认允许删除，子类可以重写添加业务检查
+        return entity;
+    }
+
+    /**
+     * 删除成功后处理
+     * 子类可以重写此方法实现删除后的业务处理
+     * 
+     * @param entity 已删除的实体
+     */
+    default void deleteSuccess(T entity) {
+        // 默认空实现，子类可以重写
+    }
+
+    /**
+     * 批量删除实体（三步式）
+     * 1. batchDeleteCheck() - 批量删除前检查
+     * 2. removeByIds() - 执行批量删除
+     * 3. batchDeleteSuccess() - 批量删除后处理
+     * 
+     * @param ids ID列表
+     * @return 删除成功标识
+     */
+    default boolean batchDeleteEntity(List<? extends Serializable> ids) {
+        // 第一步：批量删除前检查，获取要删除的实体列表
+        List<T> entities = batchDeleteCheck(ids);
+        
+        // 第二步：执行批量删除
+        boolean success = removeByIds(ids);
+        
+        // 第三步：批量删除后处理（只有删除成功才执行）
+        if (success) {
+            batchDeleteSuccess(entities);
+        }
+        
+        return success;
+    }
+
+    /**
+     * 批量删除前检查
+     * 子类可以重写此方法实现批量删除前的业务检查
+     * 
+     * @param ids ID列表
+     * @return 要删除的实体列表（用于删除后处理）
+     * @throws RuntimeException 当有实体不存在或不允许删除时抛出异常
+     */
+    default List<T> batchDeleteCheck(List<? extends Serializable> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw new RuntimeException("删除ID列表不能为空");
+        }
+        
+        // 检查所有实体是否存在
+        List<T> entities = listByIds(ids);
+        if (entities.size() != ids.size()) {
+            throw new RuntimeException("部分实体不存在，无法批量删除");
+        }
+        
+        // 默认允许删除，子类可以重写添加业务检查
+        return entities;
+    }
+
+    /**
+     * 批量删除成功后处理
+     * 子类可以重写此方法实现批量删除后的业务处理
+     * 
+     * @param entities 已删除的实体列表
+     */
+    default void batchDeleteSuccess(List<T> entities) {
         // 默认空实现，子类可以重写
     }
 

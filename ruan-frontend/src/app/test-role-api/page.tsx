@@ -15,7 +15,7 @@ export default function TestRoleApiPage() {
       setResult(response)
     } catch (error) {
       console.error('❌ API 测试失败:', error)
-      setResult({ error: error.message })
+      setResult({ error: error instanceof Error ? error.message : String(error) })
     } finally {
       setLoading(false)
     }

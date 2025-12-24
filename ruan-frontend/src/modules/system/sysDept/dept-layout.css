@@ -1,0 +1,70 @@
+/* 部门管理页面样式优化 */
+
+/* 确保左右分栏布局在不同屏幕尺寸下的响应式表现 */
+.dept-tree-list-container {
+  height: calc(100vh - 200px); /* 减去头部和导航的高度 */
+  min-height: 600px;
+}
+
+/* 左侧树形面板样式 */
+.dept-tree-panel {
+  border-right: 1px solid #e5e7eb;
+  background: #fafafa;
+}
+
+.dept-tree-node {
+  transition: all 0.2s ease-in-out;
+}
+
+.dept-tree-node:hover {
+  background-color: #f3f4f6;
+}
+
+.dept-tree-node.selected {
+  background-color: #dbeafe;
+  border-color: #3b82f6;
+}
+
+/* 右侧列表面板样式 */
+.dept-list-panel {
+  background: white;
+}
+
+/* 表格行悬停效果 */
+.dept-table-row:hover {
+  background-color: #f9fafb;
+}
+
+/* 响应式设计 */
+@media (max-width: 1024px) {
+  .dept-tree-list-container {
+    flex-direction: column;
+    height: auto;
+  }
+  
+  .dept-tree-panel {
+    width: 100%;
+    max-height: 300px;
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
+  }
+}
+
+/* 滚动条样式优化 */
+.dept-scroll-area::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dept-scroll-area::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.dept-scroll-area::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.dept-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}

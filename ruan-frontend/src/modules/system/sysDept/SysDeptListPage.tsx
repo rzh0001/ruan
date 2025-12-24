@@ -63,18 +63,32 @@ const searchFields: SearchField[] = [
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: '部门ID', visible: true, width: '80px'},
   { key: 'deptName', label: '部门名称', visible: true, width: ''},
-  { key: 'parentId', label: '父部门ID', visible: true, width: ''},
   { key: 'deptCode', label: '部门编码', visible: true, width: ''},
-  { key: 'deptLevel', label: '部门层级', visible: true, width: ''},
-  { key: 'deptPath', label: '部门路径', visible: true, width: ''},
-  { key: 'leaderAccountId', label: '部门主管账户ID', visible: true, width: ''},
-  { key: 'phone', label: '联系电话', visible: true, width: ''},
+  { key: 'parentDeptName', label: '上级部门', visible: true, width: '150px'},
+  { key: 'deptLevel', label: '层级', visible: true, width: '80px'},
+  { key: 'status', label: '状态', visible: true, width: '', align: 'center'},
+  { key: 'sortOrder', label: '显示顺序', visible: true, width: ''},
+  { key: 'phone', label: '联系电话', visible: true, width: '120px'},
+  { key: 'email', label: '邮箱', visible: true, width: '150px'},
+  { key: 'created', label: '创建时间', visible: true, width: '160px'},
 ]
 
 // 创建专用的删除对话框
 const SysDeptDeleteDialog = createDeleteDialog<SysDept>('default')
 
-export function SysDeptListPage() {
+interface SysDeptListPageProps {
+  selectedDeptId?: number | null
+  onEdit?: (dept: SysDept) => void
+  onDelete?: (dept: SysDept) => void
+  onAdd?: (parentId?: number) => void
+}
+
+export function SysDeptListPage({ 
+  selectedDeptId, 
+  onEdit, 
+  onDelete, 
+  onAdd 
+}: SysDeptListPageProps) {
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams<SysDeptQueryDto>({
     pageNum: 1,
@@ -87,20 +101,34 @@ export function SysDeptListPage() {
     total,
     loading,
     error,
-    selectedIds,
-    isAllSelected,
-    loadData,
     updateParams: updateTableParams,
-    selectAll,
-    selectOne,
-    clearSelection,
   } = useSysDeptTableData(queryParams)
+
+  // 选择状态管理
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
 
   // 同步URL参数和表格参数
   const handleParamsUpdate = (newParams: Partial<SysDeptQueryDto>) => {
     updateParams(newParams)
     updateTableParams(newParams)
   }
+
+  // 选择操作
+  const selectAll = (checked: boolean) => {
+    setSelectedIds(checked ? data.map(item => item.id) : [])
+  }
+
+  const selectOne = (id: number, checked: boolean) => {
+    setSelectedIds(prev => 
+      checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
+    )
+  }
+
+  const clearSelection = () => {
+    setSelectedIds([])
+  }
+
+  const isAllSelected = data.length > 0 && selectedIds.length === data.length
 
   // CRUD 操作
   const createMutation = useCreateSysDept()
@@ -155,7 +183,6 @@ export function SysDeptListPage() {
       }
       setIsFormOpen(false)
       setEditingItem(null)
-      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -169,7 +196,6 @@ export function SysDeptListPage() {
   const handleDelete = async (record: SysDept) => {
     try {
       await deleteMutation.mutateAsync(record.id)
-      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -184,7 +210,6 @@ export function SysDeptListPage() {
     try {
       await batchDeleteMutation.mutateAsync(selectedIds)
       clearSelection()
-      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -199,9 +224,33 @@ export function SysDeptListPage() {
     }
   }
 
+  // 获取父部门名称
+  const getParentDeptName = (parentId: number | undefined) => {
+    if (!parentId || parentId === 0) return '顶级部门'
+    if (!data) return '-'
+    
+    const parent = data.find((dept: SysDept) => dept.id === parentId)
+    return parent ? parent.deptName : '-'
+  }
+
   // 渲染单元格内容
   const renderCell = (record: SysDept, columnKey: string) => {
     switch (columnKey) {
+      case 'id':
+        return <span className="font-mono text-sm">{record.id}</span>
+      case 'deptName':
+        return (
+          <div className="flex items-center space-x-2">
+            <span className="font-medium">{record.deptName}</span>
+            {record.deptCode && (
+              <span className="px-1.5 py-0.5 text-xs bg-gray-100 text-gray-600 rounded">
+                {record.deptCode}
+              </span>
+            )}
+          </div>
+        )
+      case 'parentDeptName':
+        return getParentDeptName(record.parentId)
       case 'status':
         return (
           <StatusBadge 
@@ -213,6 +262,12 @@ export function SysDeptListPage() {
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
         return record.updated ? new Date(record.updated).toLocaleString() : '-'
+      case 'email':
+        return (
+          <span className="max-w-[150px] truncate block" title={record.email}>
+            {record.email || '-'}
+          </span>
+        )
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -223,8 +278,20 @@ export function SysDeptListPage() {
     <ActionMenu
       record={record}
       onView={() => openDetailDialog(record)}
-      onEdit={() => openEditDialog(record)}
-      onDelete={() => handleDelete(record)}
+      onEdit={() => {
+        if (onEdit) {
+          onEdit(record)
+        } else {
+          openEditDialog(record)
+        }
+      }}
+      onDelete={() => {
+        if (onDelete) {
+          onDelete(record)
+        } else {
+          handleDelete(record)
+        }
+      }}
     />
   )
 
@@ -252,20 +319,7 @@ export function SysDeptListPage() {
   }
 
   return (
-    <div className="space-y-4">
-      {/* 页面标题和操作按钮 */}
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">部门管理</h1>
-        
-        <ActionButtons
-          onAdd={openCreateDialog}
-          onExport={handleExport}
-          onImport={() => setIsImportOpen(true)}
-          showImport={true}
-          showExport={true}
-        />
-      </div>
-
+    <div className="space-y-4 h-full flex flex-col">
       {/* 搜索表单和列控制 */}
       <div className="flex items-center justify-between gap-4">
         <SearchForm
@@ -275,20 +329,36 @@ export function SysDeptListPage() {
           loading={loading}
         />
         
-        <ColumnControl
-          columns={visibleColumns.map(col => ({
-            key: col.key,
-            label: col.label,
-            visible: col.visible
-          }))}
-          onColumnChange={(updatedColumns) => {
-            const newVisibleColumns = visibleColumns.map(col => {
-              const updated = updatedColumns.find(c => c.key === col.key)
-              return updated ? { ...col, visible: updated.visible } : col
-            })
-            setVisibleColumns(newVisibleColumns)
-          }}
-        />
+        <div className="flex items-center gap-2">
+          <ColumnControl
+            columns={visibleColumns.map(col => ({
+              key: col.key,
+              label: col.label,
+              visible: col.visible
+            }))}
+            onColumnChange={(updatedColumns) => {
+              const newVisibleColumns = visibleColumns.map(col => {
+                const updated = updatedColumns.find(c => c.key === col.key)
+                return updated ? { ...col, visible: updated.visible } : col
+              })
+              setVisibleColumns(newVisibleColumns)
+            }}
+          />
+          
+          <ActionButtons
+            onAdd={() => {
+              if (onAdd) {
+                onAdd(0)
+              } else {
+                openCreateDialog()
+              }
+            }}
+            onExport={handleExport}
+            onImport={() => setIsImportOpen(true)}
+            showImport={true}
+            showExport={true}
+          />
+        </div>
       </div>
 
       {/* 批量操作 */}
@@ -299,18 +369,20 @@ export function SysDeptListPage() {
       />
 
       {/* 数据表格 */}
-      <DataTable
-        data={data || []}
-        columns={visibleColumns}
-        loading={loading}
-        error={error}
-        selectedIds={selectedIds}
-        onSelectAll={handleSelectAll}
-        onSelectOne={handleSelectOne}
-        getRowId={(record) => record.id}
-        renderCell={renderCell}
-        renderActions={renderActions}
-      />
+      <div className="flex-1 min-h-0">
+        <DataTable
+          data={data || []}
+          columns={visibleColumns}
+          loading={loading}
+          error={error}
+          selectedIds={selectedIds}
+          onSelectAll={handleSelectAll}
+          onSelectOne={handleSelectOne}
+          getRowId={(record) => record.id}
+          renderCell={renderCell}
+          renderActions={renderActions}
+        />
+      </div>
 
       {/* 分页 */}
       <Pagination
@@ -366,15 +438,15 @@ export function SysDeptListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">父部门ID</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.parentId || '-'}
-                  </p>
-                </div>
-                <div>
                   <label className="text-sm font-medium text-gray-500">部门编码</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.deptCode || '-'}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">上级部门</label>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {getParentDeptName(detailItem.parentId)}
                   </p>
                 </div>
                 <div>
@@ -384,15 +456,18 @@ export function SysDeptListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">部门路径</label>
+                  <label className="text-sm font-medium text-gray-500">状态</label>
                   <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.deptPath || '-'}
+                    <StatusBadge 
+                      status={detailItem.status || 0} 
+                      options={commonStatusOptions.enableDisable}
+                    />
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">部门主管账户ID</label>
+                  <label className="text-sm font-medium text-gray-500">显示顺序</label>
                   <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.leaderAccountId || '-'}
+                    {detailItem.sortOrder || '-'}
                   </p>
                 </div>
                 <div>
@@ -401,19 +476,22 @@ export function SysDeptListPage() {
                     {detailItem.phone || '-'}
                   </p>
                 </div>
-                <div>
+                <div className="col-span-2">
                   <label className="text-sm font-medium text-gray-500">邮箱</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.email || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">状态</label>
+                  <label className="text-sm font-medium text-gray-500">创建时间</label>
                   <p className="mt-1 text-sm text-gray-900">
-                    <StatusBadge 
-                      status={detailItem.status || 0} 
-                      options={commonStatusOptions.enableDisable}
-                    />
+                    {detailItem.created ? new Date(detailItem.created).toLocaleString() : '-'}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">创建人</label>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.createdBy || '-'}
                   </p>
                 </div>
               </div>

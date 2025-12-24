@@ -8,3 +8,9 @@ export * from './account'
 
 // SysRole 角色管理模块
 export * from './sysRole'
+
+// SysDept 部门管理模块
+export * from './sysDept'
+
+// SysMenu 菜单管理模块
+export * from './sysMenu'

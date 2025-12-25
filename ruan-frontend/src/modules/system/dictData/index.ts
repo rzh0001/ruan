@@ -1,0 +1,5 @@
+export * from './dictData.types'
+export * from './dictData.api'
+export * from './dictData.hooks'
+export * from './DictDataForm'
+export * from './DictDataListPage'

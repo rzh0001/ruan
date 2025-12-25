@@ -78,7 +78,7 @@ public class CodeGenMain {
         String version = "1.0";
 
         // 只生成特定表时的配置
-        String targetTable = "sys_menu";
+        String targetTable = "sys_dict_data";
 //        String targetTable = "";
 
         // 是否生成前端代码
@@ -91,10 +91,10 @@ public class CodeGenMain {
             }
 
             log.info("开始处理模块: {} (表前缀: {})", module.getModuleName(), module.getTablePrefix());
-            
+
             List<Table> moduleTables = new ArrayList<>();
             boolean allGood = true;
-            
+
             // 获取所有表并进行筛选
             for (Table table : new Generator(dataSource, new GlobalConfig()).getTables()) {
                 // 跳过 Quartz 系统表，这些表不应该生成业务代码
@@ -102,7 +102,7 @@ public class CodeGenMain {
                     log.debug("跳过 Quartz 系统表: {}", table.getName());
                     continue;
                 }
-                
+
                 // 检查表是否属于当前模块
                 if (!table.getName().startsWith(module.getTablePrefix())) {
                     continue;
@@ -112,7 +112,7 @@ public class CodeGenMain {
                 if (!targetTable.isBlank() && !table.getName().equals(targetTable)) {
                     continue;
                 }
-                
+
                 // 找到匹配的表
                 moduleTables.add(table);
                 log.info("添加表到生成列表: {} -> {}", table.getName(), module.getModuleName());
@@ -122,7 +122,7 @@ public class CodeGenMain {
                     log.error("表 {} 没有注释", table.getName());
                     allGood = false;
                 }
-                
+
                 // 检查字段注释
                 for (Column column : table.getColumns()) {
                     if (column.getComment() == null) {
@@ -142,10 +142,10 @@ public class CodeGenMain {
                 return;
             }
 
-            log.info("模块 {} 将生成 {} 个表的代码: {}", 
-                module.getModuleName(), 
-                moduleTables.size(), 
-                moduleTables.stream().map(Table::getName).collect(Collectors.joining(", ")));
+            log.info("模块 {} 将生成 {} 个表的代码: {}",
+                    module.getModuleName(),
+                    moduleTables.size(),
+                    moduleTables.stream().map(Table::getName).collect(Collectors.joining(", ")));
 
             GlobalConfig globalConfig = new GlobalConfig();
             globalConfig.getJavadocConfig()
@@ -218,7 +218,7 @@ public class CodeGenMain {
             Generator generator = new Generator(dataSource, globalConfig);
             // 生成代码
             generator.generate();
-            
+
             // 生成前端代码
             if (generateFrontend) {
                 log.info("开始生成前端代码...");
@@ -228,7 +228,7 @@ public class CodeGenMain {
                 }
                 log.info("前端代码生成完成！");
             }
-            
+
             log.info("模块[ {} ]代码生成完成！", module.getModuleName());
         });
 

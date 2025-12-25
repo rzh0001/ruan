@@ -1,0 +1,112 @@
+'use client'
+
+import { useTableData } from '@/modules/commons/hooks/useTableData'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { dictDataApi } from './dictData.api'
+import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto } from './dictData.types'
+import { toast } from 'sonner'
+
+/**
+ * 字典数据表格数据管理
+ */
+export function useDictDataTableData(defaultParams: DictDataQueryDto) {
+  return useTableData<SysDictData>(
+    (params) => dictDataApi.getList(params),
+    defaultParams
+  )
+}
+
+/**
+ * 创建字典数据
+ */
+export function useCreateDictData() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (data: DictDataCreateDto) => dictDataApi.create(data),
+    onSuccess: () => {
+      toast.success('创建字典数据成功')
+      queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '创建字典数据失败')
+    },
+  })
+}
+
+/**
+ * 更新字典数据
+ */
+export function useUpdateDictData() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (data: DictDataUpdateDto) => dictDataApi.update(data),
+    onSuccess: () => {
+      toast.success('更新字典数据成功')
+      queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '更新字典数据失败')
+    },
+  })
+}
+
+/**
+ * 删除字典数据
+ */
+export function useDeleteDictData() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (id: number) => dictDataApi.delete(id),
+    onSuccess: () => {
+      toast.success('删除字典数据成功')
+      queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '删除字典数据失败')
+    },
+  })
+}
+
+/**
+ * 批量删除字典数据
+ */
+export function useBatchDeleteDictDatas() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (ids: number[]) => dictDataApi.batchDelete(ids),
+    onSuccess: (_, variables) => {
+      toast.success(`成功删除 ${variables.length} 个字典数据`)
+      queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '批量删除失败')
+    },
+  })
+}
+
+/**
+ * 导入字典数据
+ */
+export function useImportDictDatas() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (file: File) => dictDataApi.import(file),
+    onSuccess: (result) => {
+      const data = result.data
+      if (data.failCount > 0) {
+        toast.warning(`导入完成：成功 ${data.successCount} 条，失败 ${data.failCount} 条`)
+      } else {
+        toast.success(`导入成功：${data.successCount} 条数据`)
+      }
+      queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '导入失败')
+    },
+  })
+}

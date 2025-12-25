@@ -2,6 +2,7 @@ package com.ruanzh.sys.service;
 
 import com.ruanzh.service.BaseService;
 import com.ruanzh.sys.entity.SysMenu;
+import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
 
 import java.util.List;
 
@@ -35,4 +36,11 @@ public interface SysMenuService extends BaseService<SysMenu> {
      * @param userId 用户ID
      */
     void refreshUserMenuCache(Long userId);
+
+    /**
+     * 获取菜单树形结构
+     *
+     * @return 菜单树形结构
+     */
+    List<SysMenuTreeVO> getMenuTree();
 }

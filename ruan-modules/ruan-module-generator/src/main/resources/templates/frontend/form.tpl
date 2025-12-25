@@ -36,6 +36,7 @@ type #(frontendComponentName)FormData = z.infer<typeof #(frontendEntityName)Sche
 
 interface #(frontendComponentName)FormProps {
   initialData?: #(entityClassName)
+  defaultParentId?: number
   onSubmit: (data: #(frontendComponentName)CreateDto | #(frontendComponentName)UpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -43,6 +44,7 @@ interface #(frontendComponentName)FormProps {
 
 export function #(frontendComponentName)Form({ 
   initialData, 
+  defaultParentId,
   onSubmit, 
   onCancel, 
   loading = false 
@@ -52,7 +54,11 @@ export function #(frontendComponentName)Form({
     defaultValues: {
 #for(column : table.columns)
   #if(column.property != "id" && column.property != "created" && column.property != "updated" && column.property != "createdBy" && column.property != "updatedBy" && column.property != "version")
+    #if(column.property == "parentId")
+      #(column.property): initialData?.#(column.property) || defaultParentId || 0,
+    #else
       #(column.property): initialData?.#(column.property) #if(column.propertySimpleType == "String")|| ''#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")|| 0#else|| undefined#end,
+    #end
   #end
 #end
     },

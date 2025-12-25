@@ -80,3 +80,41 @@ export interface MenuQueryDto extends BaseQuery {
 export interface MenuVO extends SysMenu {
   // 可以在这里添加额外的显示字段
 }
+
+/**
+ * 菜单树形视图对象
+ */
+export interface SysMenuTreeVO {
+  /** 菜单ID */
+  id: number
+  /** 菜单名称 */
+  menuName: string
+  /** 菜单编码 */
+  menuCode?: string
+  /** 父菜单ID */
+  parentId?: number
+  /** 菜单类型 */
+  menuType?: number
+  /** 路由路径 */
+  path?: string
+  /** 组件路径 */
+  component?: string
+  /** 图标 */
+  icon?: string
+  /** 菜单标题 */
+  title?: string
+  /** 是否隐藏 */
+  isHidden?: number
+  /** 是否缓存 */
+  isCache?: number
+  /** 是否固定 */
+  isAffix?: number
+  /** 权限标识 */
+  permissionCode?: string
+  /** 显示顺序 */
+  sortOrder?: number
+  /** 状态 */
+  status?: number
+  /** 子菜单列表 */
+  children?: SysMenuTreeVO[]
+}

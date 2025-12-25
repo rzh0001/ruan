@@ -87,20 +87,37 @@ public class FrontendCodeGenerator implements IGenerator {
         // 构建模板变量
         Map<String, Object> params = buildTemplateParams(table, globalConfig);
         
-        // 生成前端文件
+        // 根据生成类型决定生成哪些文件
+        FrontendConfig.FrontendGenerationType generationType = frontendConfig.getGenerationType();
+        
+        // 基础文件（所有类型都需要）
         generateTypeDefinitions(params, globalConfig);
         generateApiFile(params, globalConfig);
         generateHooksFile(params, globalConfig);
         generateFormComponent(params, globalConfig);
-        generateListPageComponent(params, globalConfig);
         generateIndexFile(params, globalConfig);
+        
+        if (generationType == FrontendConfig.FrontendGenerationType.TREE) {
+            // 树形管理页面：生成主页面、列表面板、树形面板
+            generateMainPageComponent(params, globalConfig);
+            generateListPanelComponent(params, globalConfig);
+            generateTreePanelComponent(params, globalConfig);
+            log.info("生成树形管理页面：{} ({}) -> {}", entityClassName, table.getName(), frontendEntityName);
+        } else {
+            // 普通CRUD页面：生成主页面、列表面板（不生成树形面板）
+            generateMainPageComponent(params, globalConfig);
+            generateListPanelComponent(params, globalConfig);
+            log.info("生成CRUD页面：{} ({}) -> {}", entityClassName, table.getName(), frontendEntityName);
+        }
+        
+        // 可选文件
         generateRoutePage(params, globalConfig);
         
         if (frontendConfig.isGenerateReadme()) {
             generateReadmeFile(params, globalConfig);
         }
         
-        log.info("前端代码生成完成：{} ({}) -> {}", entityClassName, table.getName(), frontendEntityName);
+        log.info("前端代码生成完成：{} -> 类型: {}", frontendEntityName, generationType);
     }
     
     /**
@@ -133,6 +150,11 @@ public class FrontendCodeGenerator implements IGenerator {
         params.put("tableComment", tableComment);
         params.put("moduleName", frontendConfig.getModuleName());
         params.put("apiBasePath", frontendConfig.getApiBasePath());
+        
+        // 生成类型信息
+        params.put("generationType", frontendConfig.getGenerationType());
+        params.put("isTreeMode", frontendConfig.getGenerationType() == FrontendConfig.FrontendGenerationType.TREE);
+        params.put("isCrudMode", frontendConfig.getGenerationType() == FrontendConfig.FrontendGenerationType.CRUD);
         
         // 添加全局配置
         params.put("javadocConfig", globalConfig.getJavadocConfig());
@@ -185,12 +207,30 @@ public class FrontendCodeGenerator implements IGenerator {
     }
     
     /**
-     * 生成列表页面组件
+     * 生成主页面组件（包含页面标题、功能按钮、左右布局）
      */
-    private void generateListPageComponent(Map<String, Object> params, GlobalConfig globalConfig) {
-        String fileName = params.get("frontendComponentName") + "ListPage.tsx";
+    private void generateMainPageComponent(Map<String, Object> params, GlobalConfig globalConfig) {
+        String fileName = params.get("frontendComponentName") + "Page.tsx";
         Path filePath = buildModuleFilePath(fileName);
-        generateFile(params, "/templates/frontend/listPage.tpl", filePath, globalConfig);
+        generateFile(params, "/templates/frontend/mainPage.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成列表面板组件（右侧列表管理面板）
+     */
+    private void generateListPanelComponent(Map<String, Object> params, GlobalConfig globalConfig) {
+        String fileName = params.get("frontendComponentName") + "ListPanel.tsx";
+        Path filePath = buildModuleFilePath(fileName);
+        generateFile(params, "/templates/frontend/listPanel.tpl", filePath, globalConfig);
+    }
+    
+    /**
+     * 生成树形面板组件（左侧树形结构面板）
+     */
+    private void generateTreePanelComponent(Map<String, Object> params, GlobalConfig globalConfig) {
+        String fileName = params.get("frontendComponentName") + "TreePanel.tsx";
+        Path filePath = buildModuleFilePath(fileName);
+        generateFile(params, "/templates/frontend/treePanel.tpl", filePath, globalConfig);
     }
     
     /**

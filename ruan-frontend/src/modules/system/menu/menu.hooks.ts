@@ -1,9 +1,9 @@
 'use client'
 
 import { useTableData } from '@/modules/commons/hooks/useTableData'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { menuApi } from './menu.api'
-import type { SysMenu, MenuQueryDto, MenuCreateDto, MenuUpdateDto } from './menu.types'
+import type { SysMenu, MenuQueryDto, MenuCreateDto, MenuUpdateDto, SysMenuTreeVO } from './menu.types'
 import { toast } from 'sonner'
 
 /**
@@ -14,6 +14,17 @@ export function useMenuTableData(defaultParams: MenuQueryDto) {
     (params) => menuApi.getList(params),
     defaultParams
   )
+}
+
+/**
+ * 获取菜单树形结构
+ */
+export function useMenuTree() {
+  return useQuery({
+    queryKey: ['menu-tree'],
+    queryFn: () => menuApi.getTree(),
+    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+  })
 }
 
 /**
@@ -85,6 +96,17 @@ export function useBatchDeleteMenus() {
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')
     },
+  })
+}
+
+/**
+ * 获取菜单详情
+ */
+export function useMenuDetail(id?: number) {
+  return useQuery({
+    queryKey: ['menu-detail', id],
+    queryFn: () => menuApi.getById(id!),
+    enabled: !!id,
   })
 }
 

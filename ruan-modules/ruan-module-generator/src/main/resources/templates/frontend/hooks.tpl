@@ -1,9 +1,9 @@
 'use client'
 
 import { useTableData } from '@/modules/commons/hooks/useTableData'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { #(frontendEntityName)Api } from './#(frontendEntityName).api'
-import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'
+import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto, #(entityClassName)TreeVO } from './#(frontendEntityName).types'
 import { toast } from 'sonner'
 
 /**
@@ -14,6 +14,17 @@ export function use#(frontendComponentName)TableData(defaultParams: #(frontendCo
     (params) => #(frontendEntityName)Api.getList(params),
     defaultParams
   )
+}
+
+/**
+ * 获取#(tableComment)树形结构
+ */
+export function use#(frontendComponentName)Tree() {
+  return useQuery({
+    queryKey: ['#(frontendEntityName)-tree'],
+    queryFn: () => #(frontendEntityName)Api.getTree(),
+    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+  })
 }
 
 /**

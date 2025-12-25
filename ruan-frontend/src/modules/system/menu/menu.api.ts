@@ -1,5 +1,5 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { SysMenu, MenuQueryDto, MenuCreateDto, MenuUpdateDto } from './menu.types'
+import type { SysMenu, MenuQueryDto, MenuCreateDto, MenuUpdateDto, SysMenuTreeVO } from './menu.types'
 import type { Page } from '@/modules/commons/types/api'
 
 export const menuApi = {
@@ -26,6 +26,10 @@ export const menuApi = {
   // 批量删除菜单
   batchDelete: (ids: number[]) => 
     apiClient.delete<boolean>('/api/sysMenu/batch', { data: ids }),
+
+  // 获取菜单树形结构
+  getTree: () => 
+    apiClient.get<SysMenuTreeVO[]>('/api/sysMenu/tree'),
 
   // 导出菜单数据
   export: (params: MenuQueryDto) =>

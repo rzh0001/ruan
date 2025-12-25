@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useState, useEffect } from 'react'
+import { useMenuDetail } from './menu.hooks'
 import {
   Form,
   FormControl,
@@ -35,7 +36,7 @@ const MENU_TYPES = {
 const createMenuSchema = (menuType: number) => {
   const baseSchema = {
     menuName: z.string().max(50, '菜单名称长度不能超过50个字符').min(1, '菜单名称不能为空'),
-    menuCode: z.string().max(100, '菜单编码长度不能超过100个字符').optional(),
+    menuCode: z.string().max(100, '菜单编码长度不能超过100个字符').min(1, '菜单编码不能为空'),
     parentId: z.number().optional(),
     menuType: z.number().min(1, '请选择菜单类型').max(3, '菜单类型无效'),
     sortOrder: z.number().optional(),
@@ -98,6 +99,7 @@ type MenuFormData = {
 
 interface MenuFormProps {
   initialData?: SysMenu
+  defaultParentId?: number
   onSubmit: (data: MenuCreateDto | MenuUpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -105,18 +107,23 @@ interface MenuFormProps {
 
 export function MenuForm({ 
   initialData, 
+  defaultParentId,
   onSubmit, 
   onCancel, 
   loading = false 
 }: MenuFormProps) {
   const [currentMenuType, setCurrentMenuType] = useState<number>(initialData?.menuType || MENU_TYPES.DIRECTORY)
   
+  // 获取父菜单信息用于生成默认编码
+  const { data: parentMenuResponse } = useMenuDetail(defaultParentId)
+  const parentMenu = parentMenuResponse?.data
+  
   const form = useForm<MenuFormData>({
     resolver: zodResolver(createMenuSchema(currentMenuType)),
     defaultValues: {
       menuName: initialData?.menuName || '',
       menuCode: initialData?.menuCode || '',
-      parentId: initialData?.parentId || 0,
+      parentId: initialData?.parentId || defaultParentId || 0,
       menuType: initialData?.menuType || MENU_TYPES.DIRECTORY,
       path: initialData?.path || '',
       component: initialData?.component || '',
@@ -132,11 +139,35 @@ export function MenuForm({
     },
   })
 
-  // 监听菜单类型变化，重新设置验证规则
+  // 生成默认菜单编码
+  const generateDefaultMenuCode = (parentMenuCode?: string, menuType?: number) => {
+    if (!parentMenuCode) return ''
+    
+    // 根据菜单类型生成后缀
+    const suffix = menuType === MENU_TYPES.BUTTON ? 'btn' : 'menu'
+    return `${parentMenuCode}:${suffix}`
+  }
+
+  // 监听父菜单变化，自动生成默认编码
+  useEffect(() => {
+    if (!initialData && parentMenu?.menuCode && !form.getValues('menuCode')) {
+      const defaultCode = generateDefaultMenuCode(parentMenu.menuCode, currentMenuType)
+      form.setValue('menuCode', defaultCode)
+    }
+  }, [parentMenu, currentMenuType, form, initialData])
+
+  // 监听菜单类型变化，重新设置验证规则和默认编码
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
       if (name === 'menuType' && value.menuType !== currentMenuType) {
         setCurrentMenuType(value.menuType || MENU_TYPES.DIRECTORY)
+        
+        // 如果是新建模式且有父菜单，重新生成默认编码
+        if (!initialData && parentMenu?.menuCode) {
+          const defaultCode = generateDefaultMenuCode(parentMenu.menuCode, value.menuType)
+          form.setValue('menuCode', defaultCode)
+        }
+        
         // 清除不相关字段的值
         if (value.menuType === MENU_TYPES.BUTTON) {
           form.setValue('path', '')
@@ -158,7 +189,7 @@ export function MenuForm({
       }
     })
     return () => subscription.unsubscribe()
-  }, [form, currentMenuType])
+  }, [form, currentMenuType, parentMenu, initialData, generateDefaultMenuCode])
 
   const handleSubmit = (data: MenuFormData) => {
     if (initialData) {
@@ -258,7 +289,7 @@ export function MenuForm({
           )}
         />
 
-        {/* 菜单编码 */}
+        {/* 菜单编码 - 必填 */}
         <FormField
           control={form.control}
           name="menuCode"
@@ -266,6 +297,7 @@ export function MenuForm({
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
                 菜单编码
+                <span className="text-red-500 text-xs">●</span>
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>

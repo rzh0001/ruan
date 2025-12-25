@@ -56,3 +56,25 @@ export interface #(frontendComponentName)QueryDto extends BaseQuery {
 export interface #(frontendComponentName)VO extends #(entityClassName) {
   // 可以在这里添加额外的显示字段
 }
+
+/**
+ * #(tableComment)树形视图对象
+ */
+export interface #(entityClassName)TreeVO {
+  /** ID */
+  id: number
+  /** 名称 */
+  name: string
+  /** 父级ID */
+  parentId?: number
+  /** 状态 */
+  status?: number
+#for(column : table.columns)
+#if(column.name != 'id' && column.name != 'parent_id' && column.name != 'status' && column.name != 'created' && column.name != 'updated' && column.name != 'created_by' && column.name != 'updated_by' && column.name != 'version')
+  /** #(processColumnComment(column.comment)) */
+  #(column.property)?: #if(column.propertySimpleType == "String")string#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")number#elseif(column.propertySimpleType == "LocalDateTime")string#else#(column.propertySimpleType.toLowerCase())#end
+#end
+#end
+  /** 子#(tableComment)列表 */
+  children?: #(entityClassName)TreeVO[]
+}

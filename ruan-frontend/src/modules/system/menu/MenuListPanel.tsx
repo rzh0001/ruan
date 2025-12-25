@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -9,15 +9,9 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { 
-  downloadExcel, 
-  generateTimestampFilename,
-} from '@/modules/commons/utils/import-export'
 
-// 使用菜单专用的 hooks
-import { useMenuTableData, useCreateMenu, useUpdateMenu, useDeleteMenu, useBatchDeleteMenus, useImportMenus } from './menu.hooks'
+import { useMenuTableData, useCreateMenu, useUpdateMenu, useDeleteMenu, useBatchDeleteMenus } from './menu.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
-import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
@@ -25,19 +19,27 @@ import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/S
 import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
-import { ImportDialog, type ImportResult } from '@/modules/commons/components/ImportDialog'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
-import { menuApi } from './menu.api'
 import { MenuForm } from './MenuForm'
 import type { SysMenu, MenuQueryDto, MenuCreateDto, MenuUpdateDto } from './menu.types'
 
-/**
- * 菜单管理页面
- */
+interface MenuListPanelProps {
+  selectedMenuId?: number | null
+  onEdit?: (menu: SysMenu) => void
+  onDelete?: (menu: SysMenu) => void
+  onAdd?: (parentId?: number) => void
+  onClearSelection?: () => void
+}
 
 // 搜索字段配置
 const searchFields: SearchField[] = [
+  {
+    key: 'parentId',
+    label: '上级菜单',
+    type: 'text',
+    placeholder: '',
+  },
   {
     key: 'menuName',
     label: '菜单名称',
@@ -76,7 +78,7 @@ const defaultColumns: TableColumn[] = [
   { key: 'id', label: '菜单ID', visible: true, width: '80px'},
   { key: 'menuName', label: '菜单名称', visible: true, width: ''},
   { key: 'menuCode', label: '菜单编码', visible: true, width: ''},
-  { key: 'parentId', label: '父菜单ID', visible: false, width: ''},
+  { key: 'parentMenuName', label: '上级菜单', visible: true, width: '150px'},
   { key: 'menuType', label: '菜单类型', visible: true, width: '100px'},
   { key: 'path', label: '路由路径', visible: true, width: ''},
   { key: 'component', label: '组件路径', visible: false, width: ''},
@@ -91,19 +93,25 @@ const defaultColumns: TableColumn[] = [
 // 创建专用的删除对话框
 const MenuDeleteDialog = createDeleteDialog<SysMenu>('default')
 
-export function MenuListPage() {
-  // URL 参数管理 - 使用正确的默认参数类型
-  const defaultQueryParams: MenuQueryDto = {
-    pageNum: 1,
-    pageSize: 10,
-    menuName: '',
-    menuCode: '',
-    title: '',
-    permissionCode: '',
-    status: undefined,
-  }
-  
-  const { params: queryParams, updateParams } = useUrlSearchParams(defaultQueryParams)
+export function MenuListPanel({ 
+  selectedMenuId, 
+  onEdit, 
+  onDelete, 
+  onAdd,
+  onClearSelection
+}: MenuListPanelProps) {
+  // URL 参数管理
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+
+  // 添加额外的参数（不在搜索表单中的）
+  React.useEffect(() => {
+    if (selectedMenuId !== undefined) {
+      handleParamsUpdate({
+        pageNum: 1, // 重置到第一页
+        parentId: selectedMenuId || undefined,
+      })
+    }
+  }, [selectedMenuId])
 
   // 表格数据管理
   const {
@@ -111,32 +119,44 @@ export function MenuListPage() {
     total,
     loading,
     error,
-    selectedIds,
-    isAllSelected,
-    loadData,
     updateParams: updateTableParams,
-    selectAll,
-    selectOne,
-    clearSelection,
-  } = useMenuTableData(queryParams)
+  } = useMenuTableData(queryParams as any)
+
+  // 选择状态管理
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
 
   // 同步URL参数和表格参数
-  const handleParamsUpdate = (newParams: Partial<MenuQueryDto>) => {
-    updateParams(newParams)
-    updateTableParams(newParams)
+  const handleParamsUpdate = (newParams: Record<string, any>) => {
+    ;(updateParams as any)(newParams)
+    ;(updateTableParams as any)(newParams)
   }
+
+  // 选择操作
+  const selectAll = (checked: boolean) => {
+    setSelectedIds(checked ? data.map(item => item.id) : [])
+  }
+
+  const selectOne = (id: number, checked: boolean) => {
+    setSelectedIds(prev => 
+      checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
+    )
+  }
+
+  const clearSelection = () => {
+    setSelectedIds([])
+  }
+
+  const isAllSelected = data.length > 0 && selectedIds.length === data.length
 
   // CRUD 操作
   const createMutation = useCreateMenu()
   const updateMutation = useUpdateMenu()
   const deleteMutation = useDeleteMenu()
   const batchDeleteMutation = useBatchDeleteMenus()
-  const importMutation = useImportMenus()
 
-  // 表单状态
+  // 表单状态（仅在没有外部处理时使用）
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<SysMenu | null>(null)
-  const [isImportOpen, setIsImportOpen] = useState(false)
 
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
@@ -156,13 +176,21 @@ export function MenuListPage() {
 
   // CRUD 操作处理
   const openCreateDialog = () => {
-    setEditingItem(null)
-    setIsFormOpen(true)
+    if (onAdd) {
+      onAdd()
+    } else {
+      setEditingItem(null)
+      setIsFormOpen(true)
+    }
   }
 
   const openEditDialog = (record: SysMenu) => {
-    setEditingItem(record)
-    setIsFormOpen(true)
+    if (onEdit) {
+      onEdit(record)
+    } else {
+      setEditingItem(record)
+      setIsFormOpen(true)
+    }
   }
 
   const openDetailDialog = (record: SysMenu) => {
@@ -179,7 +207,6 @@ export function MenuListPage() {
       }
       setIsFormOpen(false)
       setEditingItem(null)
-      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -191,11 +218,14 @@ export function MenuListPage() {
   }
 
   const handleDelete = async (record: SysMenu) => {
-    try {
-      await deleteMutation.mutateAsync(record.id)
-      loadData()
-    } catch (error) {
-      // 错误已在 mutation 中处理
+    if (onDelete) {
+      onDelete(record)
+    } else {
+      try {
+        await deleteMutation.mutateAsync(record.id)
+      } catch (error) {
+        // 错误已在 mutation 中处理
+      }
     }
   }
 
@@ -208,19 +238,18 @@ export function MenuListPage() {
     try {
       await batchDeleteMutation.mutateAsync(selectedIds)
       clearSelection()
-      loadData()
     } catch (error) {
       // 错误已在 mutation 中处理
     }
   }
 
-  const handleImport = async (file: File): Promise<ImportResult> => {
-    try {
-      const result = await importMutation.mutateAsync(file)
-      return result.data
-    } catch (error) {
-      throw error
-    }
+  // 获取父菜单名称
+  const getParentMenuName = (parentId: number | undefined) => {
+    if (!parentId || parentId === 0) return '顶级菜单'
+    if (!data) return '-'
+    
+    const parent = data.find((menu: SysMenu) => menu.id === parentId)
+    return parent ? parent.menuName : '-'
   }
 
   // 渲染单元格内容
@@ -251,12 +280,8 @@ export function MenuListPage() {
             <span className="text-gray-500">{record.icon}</span>
           </div>
         ) : '-'
-      case 'isHidden':
-        return record.isHidden === 1 ? '隐藏' : '显示'
-      case 'isCache':
-        return record.isCache === 1 ? '缓存' : '不缓存'
-      case 'isAffix':
-        return record.isAffix === 1 ? '固定' : '不固定'
+      case 'parentMenuName':
+        return getParentMenuName(record.parentId)
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
@@ -271,112 +296,125 @@ export function MenuListPage() {
     <ActionMenu
       record={record}
       onView={() => openDetailDialog(record)}
-      onEdit={() => openEditDialog(record)}
-      onDelete={() => handleDelete(record)}
+      onEdit={() => {
+        if (onEdit) {
+          onEdit(record)
+        } else {
+          openEditDialog(record)
+        }
+      }}
+      onDelete={() => {
+        if (onDelete) {
+          onDelete(record)
+        } else {
+          handleDelete(record)
+        }
+      }}
     />
   )
 
-  // 导出功能
-  const handleExport = async () => {
-    try {
-      const response = await menuApi.export(queryParams)
-      const filename = generateTimestampFilename('菜单数据', 'xlsx')
-      downloadExcel(response.data, filename)
-      toast.success('导出成功')
-    } catch (error) {
-      toast.error('导出失败')
-    }
-  }
-
-  // 下载模板
-  const handleDownloadTemplate = async () => {
-    try {
-      const response = await menuApi.downloadTemplate()
-      downloadExcel(response.data, '菜单导入模板.xlsx')
-      toast.success('模板下载成功')
-    } catch (error) {
-      toast.error('模板下载失败')
-    }
+  // 获取当前选中菜单的名称（用于显示过滤状态）
+  const getSelectedMenuName = () => {
+    if (!selectedMenuId || !data) return null
+    
+    const selectedMenu = data.find((menu: SysMenu) => menu.id === selectedMenuId)
+    return selectedMenu ? selectedMenu.menuName : `菜单ID: ${selectedMenuId}`
   }
 
   return (
-    <div className="space-y-4">
-      {/* 页面标题和操作按钮 */}
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">菜单管理</h1>
-        
-        <ActionButtons
-          onAdd={openCreateDialog}
-          onExport={handleExport}
-          onImport={() => setIsImportOpen(true)}
-          showImport={true}
-          showExport={true}
-        />
-      </div>
+    <div className="h-full flex flex-col">
+      {/* 过滤状态提示 */}
+      {selectedMenuId && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-blue-800">
+                当前查看：{getSelectedMenuName()} 下的子菜单
+              </span>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                // 清除过滤，显示所有菜单
+                handleParamsUpdate({ pageNum: 1, parentId: undefined })
+                // 通知父组件清除选择状态
+                onClearSelection?.()
+              }}
+              className="text-blue-600 hover:text-blue-800"
+            >
+              显示所有菜单
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* 搜索表单和列控制 */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 mb-4">
         <SearchForm
           fields={searchFields}
-          initialValues={queryParams} // 传递URL参数作为初始值
+          initialValues={queryParams}
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时只保留分页参数
-            handleParamsUpdate({
+            // 重置时只保留分页参数和parentId（如果有选中的菜单）
+            const resetParams = {
               pageNum: 1,
-              pageSize: queryParams.pageSize || 10,
-              menuName: '',
-              menuCode: '',
-              title: '',
-              permissionCode: '',
-              status: undefined,
-            })
+              pageSize: (queryParams as any).pageSize,
+              ...(selectedMenuId && { parentId: selectedMenuId })
+            }
+            handleParamsUpdate(resetParams)
           }}
-          loading={false} // 搜索表单不应该显示数据加载状态
+          loading={false}
         />
         
-        <ColumnControl
-          columns={visibleColumns.map(col => ({
-            key: col.key,
-            label: col.label,
-            visible: col.visible
-          }))}
-          onColumnChange={(updatedColumns) => {
-            const newVisibleColumns = visibleColumns.map(col => {
-              const updated = updatedColumns.find(c => c.key === col.key)
-              return updated ? { ...col, visible: updated.visible } : col
-            })
-            setVisibleColumns(newVisibleColumns)
-          }}
-        />
+        <div className="flex items-center gap-2">
+          <ColumnControl
+            columns={visibleColumns.map(col => ({
+              key: col.key,
+              label: col.label,
+              visible: col.visible
+            }))}
+            onColumnChange={(updatedColumns) => {
+              const newVisibleColumns = visibleColumns.map(col => {
+                const updated = updatedColumns.find(c => c.key === col.key)
+                return updated ? { ...col, visible: updated.visible } : col
+              })
+              setVisibleColumns(newVisibleColumns)
+            }}
+          />
+        </div>
       </div>
 
       {/* 数据表格 */}
-      <DataTable
-        data={data || []}
-        columns={visibleColumns}
-        loading={loading}
-        error={error}
-        selectedIds={selectedIds}
-        onSelectAll={handleSelectAll}
-        onSelectOne={handleSelectOne}
-        getRowId={(record) => record.id}
-        renderCell={renderCell}
-        renderActions={renderActions}
-      />
+      <div className="flex-1">
+        <DataTable
+          data={data || []}
+          columns={visibleColumns}
+          loading={loading}
+          error={error}
+          selectedIds={selectedIds}
+          onSelectAll={handleSelectAll}
+          onSelectOne={handleSelectOne}
+          getRowId={(record) => record.id}
+          renderCell={renderCell}
+          renderActions={renderActions}
+        />
+      </div>
 
       {/* 分页 */}
-      <Pagination
-        current={queryParams.pageNum || 1}
-        pageSize={queryParams.pageSize || 10}
-        total={total}
-        onPageChange={(pageNum: number) => 
-          handleParamsUpdate({ pageNum })
-        }
-        onPageSizeChange={(pageSize: number) => 
-          handleParamsUpdate({ pageNum: 1, pageSize })
-        }
-      />
+      <div className="mt-4 flex-shrink-0">
+        <Pagination
+          current={(queryParams as any).pageNum || 1}
+          pageSize={(queryParams as any).pageSize || 10}
+          total={total}
+          onPageChange={(pageNum: number) => 
+            handleParamsUpdate({ pageNum })
+          }
+          onPageSizeChange={(pageSize: number) => 
+            handleParamsUpdate({ pageNum: 1, pageSize })
+          }
+        />
+      </div>
 
       {/* 批量操作 */}
       <BatchActions
@@ -385,23 +423,25 @@ export function MenuListPage() {
         onClearSelection={clearSelection}
       />
 
-      {/* 表单对话框 */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              {editingItem ? '编辑菜单' : '新增菜单'}
-            </DialogTitle>
-          </DialogHeader>
-          
-          <MenuForm
-            initialData={editingItem || undefined}
-            onSubmit={handleFormSubmit}
-            onCancel={handleFormCancel}
-            loading={createMutation.isPending || updateMutation.isPending}
-          />
-        </DialogContent>
-      </Dialog>
+      {/* 表单对话框 - 仅在没有外部处理时显示 */}
+      {!onEdit && !onAdd && (
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>
+                {editingItem ? '编辑菜单' : '新增菜单'}
+              </DialogTitle>
+            </DialogHeader>
+            
+            <MenuForm
+              initialData={editingItem || undefined}
+              onSubmit={handleFormSubmit}
+              onCancel={handleFormCancel}
+              loading={createMutation.isPending || updateMutation.isPending}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* 详情查看对话框 */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
@@ -458,12 +498,6 @@ export function MenuListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">重定向路径</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.redirect || '-'}
-                  </p>
-                </div>
-                <div>
                   <label className="text-sm font-medium text-gray-500">图标</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.icon || '-'}
@@ -488,24 +522,6 @@ export function MenuListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">是否隐藏</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.isHidden === 1 ? '隐藏' : '显示'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否缓存</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.isCache === 1 ? '缓存' : '不缓存'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否固定</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.isAffix === 1 ? '固定' : '不固定'}
-                  </p>
-                </div>
-                <div>
                   <label className="text-sm font-medium text-gray-500">状态</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.status === 1 ? '正常' : '停用'}
@@ -522,24 +538,6 @@ export function MenuListPage() {
           )}
         </DialogContent>
       </Dialog>
-
-      {/* 导入对话框 */}
-      <ImportDialog
-        open={isImportOpen}
-        onOpenChange={setIsImportOpen}
-        onImport={handleImport}
-        onDownloadTemplate={handleDownloadTemplate}
-        title="导入菜单"
-        description="请选择要导入的Excel文件"
-      />
-
-      {/* 删除确认对话框 */}
-      <MenuDeleteDialog
-        open={false}
-        onOpenChange={() => {}}
-        target={null}
-        onConfirm={() => {}}
-      />
     </div>
   )
 }

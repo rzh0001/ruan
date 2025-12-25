@@ -15,6 +15,7 @@ import java.util.List;
 import com.ruanzh.sys.entity.dto.SysMenuCreateDto;
 import com.ruanzh.sys.entity.dto.SysMenuUpdateDto;
 import com.ruanzh.sys.entity.dto.SysMenuQueryDto;
+import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
 import jakarta.validation.Valid;
 
 /**
@@ -160,6 +161,18 @@ public class SysMenuController {
     public Result<Long> count(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         long count = sysMenuService.countWithQuery(queryDto);
         return Result.success(count);
+    }
+
+    /**
+     * 获取菜单树形结构
+     *
+     * @return 菜单树形结构
+     */
+    @GetMapping("/tree")
+    @Operation(summary = "获取菜单树形结构")
+    public Result<List<SysMenuTreeVO>> getMenuTree() {
+        List<SysMenuTreeVO> tree = sysMenuService.getMenuTree();
+        return Result.success(tree);
     }
 
 }

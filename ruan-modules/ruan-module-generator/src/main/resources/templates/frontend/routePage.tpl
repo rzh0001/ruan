@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
-import { #(frontendComponentName)ListPage } from '@/modules/#(moduleName)/#(frontendEntityName)'
+import { #(frontendComponentName)Page } from '@/modules/#(moduleName)/#(frontendEntityName)'
 
-export default function #(frontendComponentName)Page() {
+export default function #(frontendComponentName)PageRoute() {
   return (
     <Suspense fallback={<div>加载中...</div>}>
-      <#(frontendComponentName)ListPage />
+      <#(frontendComponentName)Page />
     </Suspense>
   )
 }

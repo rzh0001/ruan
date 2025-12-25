@@ -62,4 +62,26 @@ public class FrontendConfig implements Serializable {
      * API基础路径（如：/api）
      */
     private String apiBasePath = "/api";
+    
+    /**
+     * 前端生成类型
+     */
+    private FrontendGenerationType generationType = FrontendGenerationType.CRUD;
+    
+    /**
+     * 前端生成类型枚举
+     */
+    public enum FrontendGenerationType {
+        /**
+         * 普通CRUD页面
+         * 生成：类型定义、API、Hooks、表单、列表页面
+         */
+        CRUD,
+        
+        /**
+         * 树形管理页面
+         * 生成：类型定义、API、Hooks、表单、主页面、列表面板、树形面板
+         */
+        TREE
+    }
 }

@@ -22,9 +22,13 @@ export function useUrlSearchParams(
   resetParams: () => void
 }
 
-export function useUrlSearchParams<T extends Record<string, any>>(
-  input: T | SearchField[]
-) {
+export function useUrlSearchParams(
+  input: any
+): {
+  params: any
+  updateParams: (newParams: any) => void
+  resetParams: () => void
+} {
   const router = useRouter()
   const searchParams = useSearchParams()
   

@@ -85,23 +85,17 @@ const AccountDeleteDialog = createDeleteDialog<SysAccount>('account')
 
 export function AccountListPage() {
   // URL 参数管理
-  // 定义默认查询参数
-  const defaultQueryParams: SysAccountQueryDto = {
-    pageNum: 1,
-    pageSize: 10,
-    loginName: '',
-    nickname: '',
-    realName: '',
-    email: '',
-    status: undefined,
-    deptId: undefined,
-  }
-
-  // URL 参数管理
-  const { params: queryParams, updateParams } = useUrlSearchParams(defaultQueryParams)
+  // URL 参数管理 - 自动从搜索字段生成默认参数
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 表格数据管理
   const tableData = useTableData(accountsApi.getList, queryParams)
+
+  // 同步URL参数和表格参数
+  const handleParamsUpdate = (newParams: Record<string, any>) => {
+    ;(updateParams as any)(newParams)
+    // 注意：useTableData hook 会自动响应 queryParams 的变化，无需手动调用 updateParams
+  }
 
   // CRUD 操作管理
   const crudActions = useCrudActions(
@@ -120,39 +114,28 @@ export function AccountListPage() {
   // 导入对话框状态
   const [importDialogOpen, setImportDialogOpen] = useState(false)
 
-  // 搜索处理
-  const handleSearch = (searchValues: Record<string, any>) => {
-    updateParams({ ...searchValues, pageNum: 1 })
-  }
-
   const handleReset = () => {
-    // 重置时清空所有搜索字段，只保留分页参数
+    // 重置时完全替换参数，只保留分页
     const resetParams = {
       pageNum: 1,
-      pageSize: queryParams.pageSize || 10,
-      loginName: '',
-      nickname: '',
-      realName: '',
-      email: '',
-      status: undefined,
-      deptId: undefined,
+      pageSize: (queryParams as any).pageSize || 10
     }
-    updateParams(resetParams)
+    handleParamsUpdate(resetParams)
   }
 
   // 分页处理
   const handlePageChange = (page: number) => {
-    updateParams({ pageNum: page })
+    handleParamsUpdate({ pageNum: page })
   }
 
   const handlePageSizeChange = (pageSize: number) => {
-    updateParams({ pageSize, pageNum: 1 })
+    handleParamsUpdate({ pageSize, pageNum: 1 })
   }
 
   // 导出功能
   const handleExport = async () => {
     try {
-      const response = await accountsApi.export(queryParams)
+      const response = await accountsApi.export(queryParams as any)
       const filename = generateTimestampFilename('账户数据')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
@@ -250,9 +233,9 @@ export function AccountListPage() {
         <SearchForm
           fields={searchFields}
           initialValues={queryParams} // 传递URL参数作为初始值
-          onSearch={handleSearch}
+          onSearch={handleParamsUpdate}
           onReset={handleReset}
-          loading={tableData.loading}
+          loading={false} // 搜索表单不应该显示数据加载状态
         />
         <ColumnControl columns={columns} onColumnChange={setColumns} />
       </div>
@@ -275,9 +258,9 @@ export function AccountListPage() {
       {/* 分页器 */}
       {!tableData.error && (
         <Pagination
-          current={queryParams.pageNum || 1}
+          current={(queryParams as any).pageNum || 1}
           total={tableData.total}
-          pageSize={queryParams.pageSize || 10}
+          pageSize={(queryParams as any).pageSize || 10}
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
         />

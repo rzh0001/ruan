@@ -70,20 +70,8 @@ const defaultColumns: TableColumn[] = [
 const #(frontendComponentName)DeleteDialog = createDeleteDialog<#(entityClassName)>('default')
 
 export function #(frontendComponentName)ListPage() {
-  // 定义默认查询参数
-  const defaultQueryParams: #(frontendComponentName)QueryDto = {
-    pageNum: 1,
-    pageSize: 10,
-#for(column : table.columns)
-  #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property.contains("code") || column.property.contains("Code") || column.property.contains("title") || column.property.contains("Title")))
-    #(column.property): '',
-  #end
-#end
-    status: undefined,
-  }
-
-  // URL 参数管理
-  const { params: queryParams, updateParams } = useUrlSearchParams(defaultQueryParams)
+  // URL 参数管理 - 自动从搜索字段生成默认参数
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 表格数据管理
   const {
@@ -280,19 +268,13 @@ export function #(frontendComponentName)ListPage() {
           initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时清空所有搜索字段，只保留分页参数
+            // 重置时只保留分页参数
             handleParamsUpdate({
               pageNum: 1,
-              pageSize: queryParams.pageSize,
-#for(column : table.columns)
-  #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property.contains("code") || column.property.contains("Code") || column.property.contains("title") || column.property.contains("Title")))
-              #(column.property): '',
-  #end
-#end
-              status: undefined,
+              pageSize: queryParams.pageSize
             })
           }}
-          loading={loading}
+          loading={false} // 搜索表单不应该显示数据加载状态
         />
         
         <ColumnControl

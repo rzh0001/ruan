@@ -95,18 +95,8 @@ export function SysDeptListPage({
   onAdd,
   onClearSelection
 }: SysDeptListPageProps) {
-  // 定义默认查询参数
-  const defaultQueryParams: SysDeptQueryDto = {
-    pageNum: 1,
-    pageSize: 10,
-    parentId: undefined,
-    deptName: '',
-    deptCode: '',
-    status: undefined,
-  }
-
-  // URL 参数管理
-  const { params: queryParams, updateParams } = useUrlSearchParams(defaultQueryParams)
+  // URL 参数管理 - 自动从搜索字段生成默认参数
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
@@ -125,7 +115,7 @@ export function SysDeptListPage({
     loading,
     error,
     updateParams: updateTableParams,
-  } = useSysDeptTableData(queryParams)
+  } = useSysDeptTableData(queryParams as any)
 
   // 获取树数据用于查找部门名称
   const { data: treeData } = useDeptTree()
@@ -134,9 +124,9 @@ export function SysDeptListPage({
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
   // 同步URL参数和表格参数
-  const handleParamsUpdate = (newParams: Partial<SysDeptQueryDto>) => {
-    updateParams(newParams)
-    updateTableParams(newParams)
+  const handleParamsUpdate = (newParams: Record<string, any>) => {
+    ;(updateParams as any)(newParams)
+    ;(updateTableParams as any)(newParams)
   }
 
   // 选择操作
@@ -324,7 +314,7 @@ export function SysDeptListPage({
   // 导出功能
   const handleExport = async () => {
     try {
-      const response = await sysDeptApi.export(queryParams)
+      const response = await sysDeptApi.export(queryParams as any)
       const filename = generateTimestampFilename('部门数据', 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
@@ -400,18 +390,15 @@ export function SysDeptListPage({
           initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时清空所有搜索字段，只保留分页参数和parentId（如果有选中的部门）
+            // 重置时只保留分页参数和parentId（如果有选中的部门）
             const resetParams = {
               pageNum: 1,
-              pageSize: queryParams.pageSize,
-              parentId: selectedDeptId || undefined,
-              deptName: '',
-              deptCode: '',
-              status: undefined,
+              pageSize: (queryParams as any).pageSize,
+              ...(selectedDeptId && { parentId: selectedDeptId })
             }
             handleParamsUpdate(resetParams)
           }}
-          loading={loading}
+          loading={false} // 搜索表单不应该显示数据加载状态
         />
         
         <div className="flex items-center gap-2">
@@ -454,8 +441,8 @@ export function SysDeptListPage({
       {/* 分页 */}
       <div className="mt-4 flex-shrink-0">
         <Pagination
-          current={queryParams.pageNum || 1}
-          pageSize={queryParams.pageSize || 10}
+          current={(queryParams as any).pageNum || 1}
+          pageSize={(queryParams as any).pageSize || 10}
           total={total}
           onPageChange={(pageNum: number) => 
             handleParamsUpdate({ pageNum })

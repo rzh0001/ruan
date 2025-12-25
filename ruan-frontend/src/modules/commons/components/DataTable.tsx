@@ -1,6 +1,6 @@
 'use client'
 
-import { ReactNode } from 'react'
+import React, { ReactNode, memo } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
@@ -31,12 +31,82 @@ export interface TableColumn {
   align?: 'left' | 'center' | 'right'
 }
 
+// 将表头提取为独立组件，使用memo防止重新渲染
+const DataTableHeader = memo(function DataTableHeader({
+  columns,
+  showSelection,
+  showActions,
+  isAllSelected,
+  onSelectAll,
+  loading,
+  dataLength
+}: {
+  columns: TableColumn[]
+  showSelection: boolean
+  showActions: boolean
+  isAllSelected: boolean
+  onSelectAll?: (checked: boolean) => void
+  loading: boolean
+  dataLength: number
+}) {
+  const visibleColumns = columns.filter(col => col.visible)
+  
+  return (
+    <TableHeader>
+      <TableRow className="h-10">
+        {/* 选择列 */}
+        {showSelection && (
+          <TableHead className="w-12 pl-6 py-2">
+            <Checkbox
+              checked={isAllSelected}
+              onCheckedChange={onSelectAll}
+              disabled={loading || dataLength === 0}
+            />
+          </TableHead>
+        )}
+        
+        {/* 数据列 */}
+        {visibleColumns.map(column => (
+          <TableHead 
+            key={column.key} 
+            className="py-2"
+            style={{ 
+              width: column.width,
+              textAlign: column.align || 'left'
+            }}
+          >
+            {column.label}
+          </TableHead>
+        ))}
+        
+        {/* 操作列 */}
+        {showActions && (
+          <TableHead className="text-right pr-6 w-24 py-2">
+            操作
+          </TableHead>
+        )}
+      </TableRow>
+    </TableHeader>
+  )
+}, (prevProps, nextProps) => {
+  // 自定义比较函数：只有当列配置真正改变时才重新渲染
+  // 忽略loading和dataLength的变化，避免因为数据加载导致表头重新渲染
+  return (
+    JSON.stringify(prevProps.columns) === JSON.stringify(nextProps.columns) &&
+    prevProps.showSelection === nextProps.showSelection &&
+    prevProps.showActions === nextProps.showActions &&
+    prevProps.isAllSelected === nextProps.isAllSelected &&
+    prevProps.onSelectAll === nextProps.onSelectAll
+  )
+})
+
 interface DataTableProps<T> {
   // 数据
   data: T[]
   columns: TableColumn[]
   loading?: boolean
   error?: Error | null
+  loadingText?: string // 新增：自定义loading文本
   
   // 选择功能
   selectedIds?: number[]
@@ -60,6 +130,7 @@ export function DataTable<T>({
   columns,
   loading,
   error,
+  loadingText = '加载中...', // 新增loadingText参数
   selectedIds = [],
   onSelectAll,
   onSelectOne,
@@ -72,7 +143,11 @@ export function DataTable<T>({
   onRetry,
 }: DataTableProps<T>) {
   const visibleColumns = columns.filter(col => col.visible)
-  const isAllSelected = data.length > 0 && selectedIds.length === data.length
+  
+  // 使用useMemo优化isAllSelected计算，避免不必要的重新渲染
+  const isAllSelected = React.useMemo(() => {
+    return data.length > 0 && selectedIds.length === data.length
+  }, [data.length, selectedIds.length])
 
   // 计算总列数（选择列 + 数据列 + 操作列）
   const totalColumns = (showSelection ? 1 : 0) + visibleColumns.length + (showActions ? 1 : 0)
@@ -84,47 +159,21 @@ export function DataTable<T>({
         <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-10">
           <div className="flex items-center space-x-2">
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-            <span className="text-gray-600">查询中...</span>
+            <span className="text-gray-600">{loadingText}</span>
           </div>
         </div>
       )}
       
       <Table className="[&_tr]:h-12">
-        <TableHeader>
-          <TableRow className="h-10">
-            {/* 选择列 */}
-            {showSelection && (
-              <TableHead className="w-12 pl-6 py-2">
-                <Checkbox
-                  checked={isAllSelected}
-                  onCheckedChange={onSelectAll}
-                  disabled={loading || data.length === 0}
-                />
-              </TableHead>
-            )}
-            
-            {/* 数据列 */}
-            {visibleColumns.map(column => (
-              <TableHead 
-                key={column.key} 
-                className="py-2"
-                style={{ 
-                  width: column.width,
-                  textAlign: column.align || 'left'
-                }}
-              >
-                {column.label}
-              </TableHead>
-            ))}
-            
-            {/* 操作列 */}
-            {showActions && (
-              <TableHead className="text-right pr-6 w-24 py-2">
-                操作
-              </TableHead>
-            )}
-          </TableRow>
-        </TableHeader>
+        <DataTableHeader
+          columns={columns}
+          showSelection={showSelection}
+          showActions={showActions}
+          isAllSelected={isAllSelected}
+          onSelectAll={onSelectAll}
+          loading={loading || false}
+          dataLength={data.length}
+        />
         
         <TableBody>
           <TableDataState
@@ -133,6 +182,7 @@ export function DataTable<T>({
             error={error}
             empty={data.length === 0}
             emptyText={emptyText}
+            loadingText={loadingText}
             onRetry={onRetry}
           >
             {data.map((item) => {

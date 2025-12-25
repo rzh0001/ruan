@@ -53,6 +53,11 @@ const menuItems: MenuItem[] = [
         href: '/system/menu',
         icon: MenuIcon,
       },
+      {
+        title: '字典管理',
+        href: '/system/dict',
+        icon: MenuIcon,
+      },
     ],
   },
   {

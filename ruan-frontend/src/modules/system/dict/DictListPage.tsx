@@ -61,7 +61,7 @@ const defaultColumns: TableColumn[] = [
   { key: 'description', label: '字典描述', visible: true, width: '200px#else120px'},
   { key: 'status', label: '状态', visible: true, width: '', align: 'center'},
   { key: 'created', label: '创建时间', visible: true, width: '160px'},
-  { key: 'createdBy', label: '创建人', visible: true, width: ''},
+  { key: 'createdBy', label: '创建人ID', visible: true, width: ''},
   { key: 'updated', label: '更新时间', visible: true, width: '160px'},
 ]
 
@@ -69,8 +69,15 @@ const defaultColumns: TableColumn[] = [
 const DictDeleteDialog = createDeleteDialog<SysDict>('default')
 
 export function DictListPage() {
-  // URL 参数管理 - 自动从搜索字段生成默认参数
-  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+  // URL 参数管理 - 使用明确的默认参数类型
+  const defaultParams: DictQueryDto = {
+    pageNum: 1,
+    pageSize: 10,
+    dictName: '',
+    status: undefined,
+  }
+  
+  const { params: queryParams, updateParams } = useUrlSearchParams(defaultParams)
 
   // 表格数据管理
   const {
@@ -391,7 +398,7 @@ export function DictListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">创建人</label>
+                  <label className="text-sm font-medium text-gray-500">创建人ID</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.createdBy || '-'}
                   </p>
@@ -403,13 +410,13 @@ export function DictListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">更新人</label>
+                  <label className="text-sm font-medium text-gray-500">更新人ID</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.updatedBy || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">乐观锁</label>
+                  <label className="text-sm font-medium text-gray-500">乐观锁版本号</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.version || '-'}
                   </p>

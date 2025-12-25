@@ -63,8 +63,14 @@ const defaultColumns: TableColumn[] = [
 const DictDataDeleteDialog = createDeleteDialog<SysDictData>('default')
 
 export function DictDataListPage() {
-  // URL 参数管理 - 自动从搜索字段生成默认参数
-  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+  // URL 参数管理 - 使用明确的默认参数类型
+  const defaultParams: DictDataQueryDto = {
+    pageNum: 1,
+    pageSize: 10,
+    status: undefined,
+  }
+  
+  const { params: queryParams, updateParams } = useUrlSearchParams(defaultParams)
 
   // 表格数据管理
   const {

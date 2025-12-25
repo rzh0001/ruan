@@ -7,6 +7,7 @@ export interface #(entityClassName) extends BaseEntity {
 #for(column : table.columns)
   /** #(processColumnComment(column.comment)) */
   #(column.property)#if(column.nullable == 1)?#end: #if(column.propertySimpleType == "String")string#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")number#elseif(column.propertySimpleType == "LocalDateTime")string#else#(column.propertySimpleType.toLowerCase())#end
+
 #end
 }
 
@@ -18,6 +19,7 @@ export interface #(frontendComponentName)CreateDto {
   #if(column.property != "id" && column.property != "created" && column.property != "updated" && column.property != "createdBy" && column.property != "updatedBy" && column.property != "version")
   /** #(processColumnComment(column.comment)) */
   #(column.property)#if(column.nullable == 1)?#end: #if(column.propertySimpleType == "String")string#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")number#elseif(column.propertySimpleType == "LocalDateTime")string#else#(column.propertySimpleType.toLowerCase())#end
+
   #end
 #end
 }
@@ -28,6 +30,7 @@ export interface #(frontendComponentName)CreateDto {
 export interface #(frontendComponentName)UpdateDto extends #(frontendComponentName)CreateDto {
   /** ID */
   id: number
+  
   /** 版本号 */
   version?: number
 }
@@ -40,6 +43,7 @@ export interface #(frontendComponentName)QueryDto extends BaseQuery {
   #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property.contains("code") || column.property.contains("Code") || column.property.contains("title") || column.property.contains("Title")))
   /** #(processColumnComment(column.comment)) */
   #(column.property)?: string
+
   #end
 #end
   /** 状态 */

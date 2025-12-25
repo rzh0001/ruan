@@ -17,10 +17,10 @@ export interface SysDictData extends BaseEntity {
   isDefault: number  /** 状态 */
   status: number  /** 备注 */
   remark?: string  /** 创建时间 */
-  created: string  /** 创建人 */
-  createdBy?: string  /** 更新时间 */
-  updated: string  /** 更新人 */
-  updatedBy?: string  /** 乐观锁 */
+  created: string  /** 创建人ID */
+  createdBy?: number  /** 更新时间 */
+  updated: string  /** 更新人ID */
+  updatedBy?: number  /** 乐观锁版本号 */
   version: number}
 
 /**

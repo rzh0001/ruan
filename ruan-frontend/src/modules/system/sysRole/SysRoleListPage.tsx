@@ -75,17 +75,8 @@ const defaultColumns: TableColumn[] = [
 const SysRoleDeleteDialog = createDeleteDialog<SysRole>('default')
 
 export function SysRoleListPage() {
-  // 定义默认查询参数
-  const defaultQueryParams: SysRoleQueryDto = {
-    pageNum: 1,
-    pageSize: 10,
-    roleName: '',
-    roleCode: '',
-    status: undefined,
-  }
-
-  // URL 参数管理
-  const { params: queryParams, updateParams } = useUrlSearchParams(defaultQueryParams)
+  // URL 参数管理 - 自动从搜索字段生成默认参数
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 表格数据管理
   const {
@@ -100,12 +91,12 @@ export function SysRoleListPage() {
     selectAll,
     selectOne,
     clearSelection,
-  } = useSysRoleTableData(queryParams)
+  } = useSysRoleTableData(queryParams as any)
 
   // 同步URL参数和表格参数
-  const handleParamsUpdate = (newParams: Partial<SysRoleQueryDto>) => {
-    updateParams(newParams)
-    updateTableParams(newParams)
+  const handleParamsUpdate = (newParams: Record<string, any>) => {
+    ;(updateParams as any)(newParams)
+    ;(updateTableParams as any)(newParams)
   }
 
   // CRUD 操作
@@ -237,7 +228,7 @@ export function SysRoleListPage() {
   // 导出功能
   const handleExport = async () => {
     try {
-      const response = await sysRoleApi.export(queryParams)
+      const response = await sysRoleApi.export(queryParams as any)
       const filename = generateTimestampFilename('角色数据', 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
@@ -279,16 +270,13 @@ export function SysRoleListPage() {
           initialValues={queryParams} // 传递URL参数作为初始值
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时清空所有搜索字段，只保留分页参数
+            // 重置时只保留分页参数
             handleParamsUpdate({
               pageNum: 1,
-              pageSize: queryParams.pageSize,
-              roleName: '',
-              roleCode: '',
-              status: undefined,
+              pageSize: (queryParams as any).pageSize
             })
           }}
-          loading={loading}
+          loading={false} // 搜索表单不应该显示数据加载状态
         />
         
         <ColumnControl
@@ -330,8 +318,8 @@ export function SysRoleListPage() {
 
       {/* 分页 */}
       <Pagination
-        current={queryParams.pageNum || 1}
-        pageSize={queryParams.pageSize || 10}
+        current={(queryParams as any).pageNum || 1}
+        pageSize={(queryParams as any).pageSize || 10}
         total={total}
         onPageChange={(pageNum: number) => 
           handleParamsUpdate({ pageNum })

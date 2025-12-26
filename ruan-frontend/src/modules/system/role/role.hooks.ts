@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { roleApi } from './role.api'
-import type { SysRole, RoleQueryDto, RoleCreateDto, RoleUpdateDto } from './role.types'
+import type { SysRole, RoleQueryDto, RoleCreateDto, RoleUpdateDto} from './role.types'
 import { toast } from 'sonner'
 
 /**
@@ -10,7 +10,7 @@ import { toast } from 'sonner'
  */
 export function useRoleTableData(queryParams: RoleQueryDto) {
   return useQuery({
-    queryKey: ['roles', queryParams],
+    queryKey: ['role', queryParams],
     queryFn: () => roleApi.getList(queryParams),
     staleTime: 30 * 1000, // 30秒内不重新获取
   })
@@ -26,7 +26,7 @@ export function useCreateRole() {
     mutationFn: (data: RoleCreateDto) => roleApi.create(data),
     onSuccess: () => {
       toast.success('创建角色成功')
-      queryClient.invalidateQueries({ queryKey: ['roles'] })
+      queryClient.invalidateQueries({ queryKey: ['role'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '创建角色失败')
@@ -44,7 +44,7 @@ export function useUpdateRole() {
     mutationFn: (data: RoleUpdateDto) => roleApi.update(data),
     onSuccess: () => {
       toast.success('更新角色成功')
-      queryClient.invalidateQueries({ queryKey: ['roles'] })
+      queryClient.invalidateQueries({ queryKey: ['role'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新角色失败')
@@ -62,7 +62,7 @@ export function useDeleteRole() {
     mutationFn: (id: number) => roleApi.delete(id),
     onSuccess: () => {
       toast.success('删除角色成功')
-      queryClient.invalidateQueries({ queryKey: ['roles'] })
+      queryClient.invalidateQueries({ queryKey: ['role'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '删除角色失败')
@@ -80,7 +80,7 @@ export function useBatchDeleteRoles() {
     mutationFn: (ids: number[]) => roleApi.batchDelete(ids),
     onSuccess: (_, variables) => {
       toast.success(`成功删除 ${variables.length} 个角色`)
-      queryClient.invalidateQueries({ queryKey: ['roles'] })
+      queryClient.invalidateQueries({ queryKey: ['role'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')
@@ -103,7 +103,7 @@ export function useImportRoles() {
       } else {
         toast.success(`导入成功：${data.successCount} 条数据`)
       }
-      queryClient.invalidateQueries({ queryKey: ['roles'] })
+      queryClient.invalidateQueries({ queryKey: ['role'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '导入失败')

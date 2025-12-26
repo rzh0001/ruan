@@ -1,5 +1,5 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { SysRole, RoleQueryDto, RoleCreateDto, RoleUpdateDto } from './role.types'
+import type { SysRole, RoleQueryDto, RoleCreateDto, RoleUpdateDto} from './role.types'
 import type { Page } from '@/modules/commons/types/api'
 
 export const roleApi = {

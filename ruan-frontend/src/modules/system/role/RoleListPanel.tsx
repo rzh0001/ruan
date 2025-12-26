@@ -107,22 +107,23 @@ export function RoleListPanel({
     }
   }, [selectedRoleId])
 
-  // 表格数据管理
+  // 表格数据管理 - 使用React Query
   const {
-    data,
-    total,
-    loading,
+    data: queryResult,
+    isLoading: loading,
     error,
-    updateParams: updateTableParams,
   } = useRoleTableData(queryParams as any)
+
+  // 从React Query结果中提取数据
+  const data = queryResult?.data?.records || []
+  const total = queryResult?.data?.totalRow || 0
 
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
-  // 同步URL参数和表格参数
+  // 同步URL参数
   const handleParamsUpdate = (newParams: Record<string, any>) => {
     ;(updateParams as any)(newParams)
-    ;(updateTableParams as any)(newParams)
   }
 
   // 选择操作
@@ -154,7 +155,7 @@ export function RoleListPanel({
 
   // 删除确认对话框状态
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deletingItem, setDeletingItem] = useState<{type: 'single', record: SysRole} | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{type: 'single', record: SysRole} | null>(null)
   const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
 
   // 选择状态
@@ -206,6 +207,7 @@ export function RoleListPanel({
       }
       setIsFormOpen(false)
       setEditingItem(null)
+      // React Query 会自动刷新数据
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -221,18 +223,19 @@ export function RoleListPanel({
       onDelete(record)
     } else {
       // 弹出删除确认对话框
-      setDeletingItem({ type: 'single', record })
+      setDeleteTarget({ type: 'single', record })
       setDeleteDialogOpen(true)
     }
   }
 
   // 确认删除单个项目
   const confirmDelete = async () => {
-    if (deletingItem?.record) {
+    if (deleteTarget?.record) {
       try {
-        await deleteMutation.mutateAsync(deletingItem.record.id)
+        await deleteMutation.mutateAsync(deleteTarget.record.id)
         setDeleteDialogOpen(false)
-        setDeletingItem(null)
+        setDeleteTarget(null)
+        // React Query 会自动刷新数据
       } catch (error) {
         // 错误已在 mutation 中处理
       }
@@ -255,6 +258,7 @@ export function RoleListPanel({
       await batchDeleteMutation.mutateAsync(selectedIds)
       clearSelection()
       setBatchDeleteDialogOpen(false)
+      // React Query 会自动刷新数据
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -508,10 +512,13 @@ export function RoleListPanel({
       <RoleDeleteDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        target={deletingItem}
+        target={deleteTarget}
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
-        getRecordName={(item) => item?.roleName || `ID: ${item?.id}`}
+        getRecordName={(item: SysRole) => {
+          return item?.roleName || `ID: ${item?.id}`
+          return `ID: ${item?.id}` // 如果没有找到名称字段，使用ID
+        }}
       />
 
       {/* 批量删除确认对话框 */}

@@ -83,22 +83,23 @@ export function #(frontendComponentName)ListPanel({
     }
   }, [selected#(frontendComponentName)Id])
 
-  // 表格数据管理
+  // 表格数据管理 - 使用React Query
   const {
-    data,
-    total,
-    loading,
+    data: queryResult,
+    isLoading: loading,
     error,
-    updateParams: updateTableParams,
   } = use#(frontendComponentName)TableData(queryParams as any)
+
+  // 从React Query结果中提取数据
+  const data = queryResult?.data?.records || []
+  const total = queryResult?.data?.totalRow || 0
 
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
-  // 同步URL参数和表格参数
+  // 同步URL参数
   const handleParamsUpdate = (newParams: Record<string, any>) => {
     ;(updateParams as any)(newParams)
-    ;(updateTableParams as any)(newParams)
   }
 
   // 选择操作
@@ -127,6 +128,11 @@ export function #(frontendComponentName)ListPanel({
   // 表单状态（仅在没有外部处理时使用）
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<#(entityClassName) | null>(null)
+
+  // 删除确认对话框状态
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<{type: 'single', record: #(entityClassName)} | null>(null)
+  const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
 
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
@@ -177,6 +183,7 @@ export function #(frontendComponentName)ListPanel({
       }
       setIsFormOpen(false)
       setEditingItem(null)
+      // React Query 会自动刷新数据
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -191,8 +198,20 @@ export function #(frontendComponentName)ListPanel({
     if (onDelete) {
       onDelete(record)
     } else {
+      // 弹出删除确认对话框
+      setDeleteTarget({ type: 'single', record })
+      setDeleteDialogOpen(true)
+    }
+  }
+
+  // 确认删除单个项目
+  const confirmDelete = async () => {
+    if (deleteTarget?.record) {
       try {
-        await deleteMutation.mutateAsync(record.id)
+        await deleteMutation.mutateAsync(deleteTarget.record.id)
+        setDeleteDialogOpen(false)
+        setDeleteTarget(null)
+        // React Query 会自动刷新数据
       } catch (error) {
         // 错误已在 mutation 中处理
       }
@@ -205,9 +224,17 @@ export function #(frontendComponentName)ListPanel({
       return
     }
     
+    // 弹出批量删除确认对话框
+    setBatchDeleteDialogOpen(true)
+  }
+
+  // 确认批量删除
+  const confirmBatchDelete = async () => {
     try {
       await batchDeleteMutation.mutateAsync(selectedIds)
       clearSelection()
+      setBatchDeleteDialogOpen(false)
+      // React Query 会自动刷新数据
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -428,6 +455,54 @@ export function #(frontendComponentName)ListPanel({
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 删除确认对话框 */}
+      <#(frontendComponentName)DeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        target={deleteTarget}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: #(entityClassName)) => {
+#for(column : table.columns)
+#if(column.name.contains("name") || column.name.contains("title") || column.name.contains("label"))
+          return item?.#(column.property) || `ID: ${item?.id}`
+#break
+#end
+#end
+          return `ID: ${item?.id}` // 如果没有找到名称字段，使用ID
+        }}
+      />
+
+      {/* 批量删除确认对话框 */}
+      <Dialog open={batchDeleteDialogOpen} onOpenChange={setBatchDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>确认批量删除</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-gray-600">
+              确定要删除选中的 {selectedIds.length} 个#(tableComment)吗？此操作无法撤销。
+            </p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setBatchDeleteDialogOpen(false)}
+              disabled={batchDeleteMutation.isPending}
+            >
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmBatchDelete}
+              disabled={batchDeleteMutation.isPending}
+            >
+              {batchDeleteMutation.isPending ? '删除中...' : '确定删除'}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

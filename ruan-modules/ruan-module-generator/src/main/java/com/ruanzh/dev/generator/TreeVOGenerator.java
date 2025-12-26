@@ -39,6 +39,15 @@ public class TreeVOGenerator implements IGenerator {
             return;
         }
 
+        // 检查表是否有树形结构（是否包含parent_id字段）
+        boolean hasParentId = table.getColumns().stream()
+                .anyMatch(column -> "parent_id".equalsIgnoreCase(column.getName()));
+        
+        if (!hasParentId) {
+            System.out.println("表 " + table.getName() + " 不是树形结构，跳过TreeVO生成");
+            return;
+        }
+
         String entityClassName = table.buildEntityClassName();
         String treeVOClassName = entityClassName + "TreeVO";
         

@@ -90,7 +90,7 @@ public class CodeGenMain {
         String version = "1.0";
 
         // 只生成特定表时的配置
-        String targetTable = "sys_dict_data";
+        String targetTable = "sys_role";
 //        String targetTable = "";
 
         // 是否生成前端代码
@@ -269,13 +269,6 @@ public class CodeGenMain {
                 Generator generator = new Generator(dataSource, globalConfig);
                 generator.getGlobalConfig().getStrategyConfig().setGenerateTables(Set.of(table.getName()));
                 generator.generate();
-                
-                // 如果是树结构表，生成TreeVO
-                if (Boolean.TRUE.equals(isTreeType)) {
-                    log.info("生成TreeVO: {}", table.getName());
-                    TreeVOGenerator treeVOGenerator = new TreeVOGenerator("/templates/code/treeVO.tpl");
-                    treeVOGenerator.generate(table, globalConfig);
-                }
             }
 
             log.info("模块[ {} ]代码生成完成！", module.getModuleName());

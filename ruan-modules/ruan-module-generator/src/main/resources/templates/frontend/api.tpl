@@ -1,5 +1,5 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto, #(entityClassName)TreeVO } from './#(frontendEntityName).types'
+import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto#if(isTreeMode), #(entityClassName)TreeVO#end } from './#(frontendEntityName).types'
 import type { Page } from '@/modules/commons/types/api'
 
 export const #(frontendEntityName)Api = {
@@ -27,10 +27,12 @@ export const #(frontendEntityName)Api = {
   batchDelete: (ids: number[]) => 
     apiClient.delete<boolean>('#(apiBasePath)/#(entityName)/batch', { data: ids }),
 
+#if(isTreeMode)
   // 获取#(tableComment)树形结构
   getTree: () => 
     apiClient.get<#(entityClassName)TreeVO[]>('#(apiBasePath)/#(entityName)/tree'),
 
+#end
   // 导出#(tableComment)数据
   export: (params: #(frontendComponentName)QueryDto) =>
     apiClient.get('#(apiBasePath)/#(entityName)/export', { 

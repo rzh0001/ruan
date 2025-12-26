@@ -1,19 +1,19 @@
 'use client'
 
-import { useTableData } from '@/modules/commons/hooks/useTableData'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { roleApi } from './role.api'
 import type { SysRole, RoleQueryDto, RoleCreateDto, RoleUpdateDto } from './role.types'
 import { toast } from 'sonner'
 
 /**
- * 角色表格数据管理
+ * 角色列表数据管理 - 使用React Query
  */
-export function useRoleTableData(defaultParams: RoleQueryDto) {
-  return useTableData<SysRole>(
-    (params) => roleApi.getList(params),
-    defaultParams
-  )
+export function useRoleTableData(queryParams: RoleQueryDto) {
+  return useQuery({
+    queryKey: ['roles', queryParams],
+    queryFn: () => roleApi.getList(queryParams),
+    staleTime: 30 * 1000, // 30秒内不重新获取
+  })
 }
 
 /**

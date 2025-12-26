@@ -234,7 +234,19 @@ export function #(frontendComponentName)Page() {
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除</AlertDialogTitle>
             <AlertDialogDescription>
-              确定要删除#(tableComment)"{deleting#(frontendComponentName)?.name}"吗？此操作无法撤销。
+              确定要删除#(tableComment)"
+#set(hasNameField = false)
+#for(column : table.columns)
+#if(column.name.contains("name") || column.name.contains("title") || column.name.contains("label"))
+              {deleting#(frontendComponentName)?.#(column.property) || `ID: ${deleting#(frontendComponentName)?.id}`}
+#set(hasNameField = true)
+#break
+#end
+#end
+#if(!hasNameField)
+              {`ID: ${deleting#(frontendComponentName)?.id}`}
+#end
+              "吗？此操作无法撤销。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

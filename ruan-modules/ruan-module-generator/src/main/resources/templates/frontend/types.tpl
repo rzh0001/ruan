@@ -56,6 +56,7 @@ export interface #(frontendComponentName)VO extends #(entityClassName) {
   // 可以在这里添加额外的显示字段
 }
 
+#if(isTreeMode)
 /**
  * #(tableComment)树形视图对象
  */
@@ -77,3 +78,4 @@ export interface #(entityClassName)TreeVO {
   /** 子#(tableComment)列表 */
   children?: #(entityClassName)TreeVO[]
 }
+#end

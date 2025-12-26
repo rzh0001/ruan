@@ -151,7 +151,9 @@ export function RolePage() {
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除</AlertDialogTitle>
             <AlertDialogDescription>
-              确定要删除角色"{deletingRole?.roleName}"吗？此操作无法撤销。
+              确定要删除角色"
+              {deletingRole?.roleName || `ID: ${deletingRole?.id}`}
+              "吗？此操作无法撤销。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

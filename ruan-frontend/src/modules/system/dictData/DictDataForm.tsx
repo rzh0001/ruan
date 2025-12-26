@@ -26,14 +26,11 @@ import type { SysDictData, DictDataCreateDto, DictDataUpdateDto } from './dictDa
 // 表单验证Schema
 const dictDataSchema = z.object({
   dictCode: z.string().max(100, '字典标识长度不能超过100个字符').min(1, '字典标识不能为空'),
-  dictLabel: z.string().max(100, '字典标签（显示值）长度不能超过100个字符').min(1, '字典标签（显示值）不能为空'),
-  dictValue: z.string().max(100, '字典键值（实际值）长度不能超过100个字符').min(1, '字典键值（实际值）不能为空'),
+  dictLabel: z.string().max(100, '字典标签长度不能超过100个字符').min(1, '字典标签不能为空'),
+  dictValue: z.string().max(100, '字典键值长度不能超过100个字符').min(1, '字典键值不能为空'),
   parentId: z.number().optional(),
   sortOrder: z.number().min(1, '显示顺序不能为空'),
-  cssClass: z.string().max(100, 'CSS类名长度不能超过100个字符').optional(),
-  listClass: z.string().max(100, '列表样式类名长度不能超过100个字符').optional(),
-  isDefault: z.number().min(1, '是否默认不能为空'),
-  status: z.number().min(1, '状态不能为空'),
+  tagColor: z.string().max(100, '标签颜色长度不能超过100个字符').optional(),
   remark: z.string().max(500, '备注长度不能超过500个字符').optional(),
 })
 
@@ -42,7 +39,6 @@ type DictDataFormData = z.infer<typeof dictDataSchema>
 interface DictDataFormProps {
   initialData?: SysDictData
   defaultParentId?: number
-  defaultDictCode?: string | null // 添加默认字典标识参数
   onSubmit: (data: DictDataCreateDto | DictDataUpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -51,7 +47,6 @@ interface DictDataFormProps {
 export function DictDataForm({ 
   initialData, 
   defaultParentId,
-  defaultDictCode, // 接收默认字典标识参数
   onSubmit, 
   onCancel, 
   loading = false 
@@ -59,15 +54,12 @@ export function DictDataForm({
   const form = useForm<DictDataFormData>({
     resolver: zodResolver(dictDataSchema),
     defaultValues: {
-      dictCode: initialData?.dictCode || defaultDictCode || '',
+      dictCode: initialData?.dictCode || '',
       dictLabel: initialData?.dictLabel || '',
       dictValue: initialData?.dictValue || '',
       parentId: initialData?.parentId || defaultParentId || 0,
-      sortOrder: initialData?.sortOrder || 1,
-      cssClass: initialData?.cssClass || '',
-      listClass: initialData?.listClass || '',
-      isDefault: initialData?.isDefault || 0,
-      status: initialData?.status || 1,
+      sortOrder: initialData?.sortOrder || 0,
+      tagColor: initialData?.tagColor || '',
       remark: initialData?.remark || '',
     },
   })
@@ -102,15 +94,10 @@ export function DictDataForm({
                   <Input 
                     placeholder="请输入字典标识"
                     {...field}
-                    disabled={loading || !!defaultDictCode} // 如果有默认字典标识，则禁用编辑
+                    disabled={loading}
                   />
                 </FormControl>
                 <FormMessage />
-                {defaultDictCode && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    当前管理的字典标识：{defaultDictCode}
-                  </p>
-                )}
               </div>
             </FormItem>
           )}
@@ -121,12 +108,12 @@ export function DictDataForm({
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                字典标签（显示值）                <span className="text-red-500 text-xs">●</span>
+                字典标签                <span className="text-red-500 text-xs">●</span>
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
                   <Input 
-                    placeholder="请输入字典标签（显示值）"
+                    placeholder="请输入字典标签"
                     {...field}
                     disabled={loading}
                   />
@@ -142,12 +129,12 @@ export function DictDataForm({
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                字典键值（实际值）                <span className="text-red-500 text-xs">●</span>
+                字典键值                <span className="text-red-500 text-xs">●</span>
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
                   <Input 
-                    placeholder="请输入字典键值（实际值）"
+                    placeholder="请输入字典键值"
                     {...field}
                     disabled={loading}
                   />
@@ -205,90 +192,19 @@ export function DictDataForm({
         />
         <FormField
           control={form.control}
-          name="cssClass"
+          name="tagColor"
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                CSS类名
+                标签颜色
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
                   <Input 
-                    placeholder="请输入CSS类名"
+                    placeholder="请输入标签颜色"
                     {...field}
                     disabled={loading}
                   />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="listClass"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                列表样式类名
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入列表样式类名"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="isDefault"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                是否默认                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择是否默认" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="0">否</SelectItem>
-                      <SelectItem value="1">是</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="status"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                状态                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择状态" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">启用</SelectItem>
-                      <SelectItem value="0">禁用</SelectItem>
-                    </SelectContent>
-                  </Select>
                 </FormControl>
                 <FormMessage />
               </div>

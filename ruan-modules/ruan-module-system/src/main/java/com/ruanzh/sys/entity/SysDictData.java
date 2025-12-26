@@ -43,15 +43,15 @@ public class SysDictData extends BaseEntity {
     private String dictCode;
 
     /**
-     * 字典标签（显示值）
+     * 字典标签
      */
-    @Schema(description = "字典标签（显示值）")
+    @Schema(description = "字典标签")
     private String dictLabel;
 
     /**
-     * 字典键值（实际值）
+     * 字典键值
      */
-    @Schema(description = "字典键值（实际值）")
+    @Schema(description = "字典键值")
     private String dictValue;
 
     /**
@@ -67,12 +67,10 @@ public class SysDictData extends BaseEntity {
     private Integer sortOrder;
 
     /**
-     * CSS类名
+     * 标签颜色
      */
-    @Schema(description = "CSS类名")
+    @Schema(description = "标签颜色")
     private String tagColor;
-
-   
 
     /**
      * 备注

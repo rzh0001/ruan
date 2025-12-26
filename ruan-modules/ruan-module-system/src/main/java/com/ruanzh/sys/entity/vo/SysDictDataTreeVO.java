@@ -4,6 +4,7 @@ import com.ruanzh.sys.entity.SysDictData;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.ArrayList;
+import java.time.LocalDateTime;
 
 /**
  * 字典数据表树形视图对象
@@ -19,10 +20,10 @@ public record SysDictDataTreeVO(
     @Schema(description = "字典标识")
     String dictCode,
 
-    @Schema(description = "字典标签（显示值）")
+    @Schema(description = "字典标签")
     String dictLabel,
 
-    @Schema(description = "字典键值（实际值）")
+    @Schema(description = "字典键值")
     String dictValue,
 
     @Schema(description = "父级字典ID")
@@ -31,7 +32,7 @@ public record SysDictDataTreeVO(
     @Schema(description = "显示顺序")
     Integer sortOrder,
 
-    @Schema(description = "CSS类名")
+    @Schema(description = "标签颜色")
     String tagColor,
 
     @Schema(description = "备注")
@@ -51,21 +52,13 @@ public record SysDictDataTreeVO(
         
         return new SysDictDataTreeVO(
             entity.getId(),
-
             entity.getDictCode(),
-
             entity.getDictLabel(),
-
             entity.getDictValue(),
-
             entity.getParentId(),
-
             entity.getSortOrder(),
             entity.getTagColor(),
-
-
             entity.getRemark(),
-
             new ArrayList<>()
         );
     }

@@ -25,7 +25,6 @@ import { DictDataForm } from './DictDataForm'
 import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto } from './dictData.types'
 
 interface DictDataListPanelProps {
-  dictCode?: string | null // 添加字典标识参数
   selectedDictDataId?: number | null
   onEdit?: (dictData: SysDictData) => void
   onDelete?: (dictData: SysDictData) => void
@@ -36,12 +35,6 @@ interface DictDataListPanelProps {
 // 搜索字段配置
 const searchFields: SearchField[] = [
   {
-    key: 'parentId',
-    label: '父级字典ID',
-    type: 'text',
-    placeholder: '请输入父级字典ID',
-  },
-  {
     key: 'dictCode',
     label: '字典标识',
     type: 'text',
@@ -49,15 +42,21 @@ const searchFields: SearchField[] = [
   },
   {
     key: 'dictLabel',
-    label: '字典标签（显示值）',
+    label: '字典标签',
     type: 'text',
-    placeholder: '请输入字典标签（显示值）',
+    placeholder: '请输入字典标签',
   },
   {
     key: 'dictValue',
-    label: '字典键值（实际值）',
+    label: '字典键值',
     type: 'text',
-    placeholder: '请输入字典键值（实际值）',
+    placeholder: '请输入字典键值',
+  },
+  {
+    key: 'parentId',
+    label: '父级字典ID',
+    type: 'text',
+    placeholder: '请输入父级字典ID',
   },
   {
     key: 'sortOrder',
@@ -66,29 +65,10 @@ const searchFields: SearchField[] = [
     placeholder: '请输入显示顺序',
   },
   {
-    key: 'cssClass',
-    label: 'CSS类名',
+    key: 'tagColor',
+    label: '标签颜色',
     type: 'text',
-    placeholder: '请输入CSS类名',
-  },
-  {
-    key: 'listClass',
-    label: '列表样式类名',
-    type: 'text',
-    placeholder: '请输入列表样式类名',
-  },
-  {
-    key: 'isDefault',
-    label: '是否默认',
-    type: 'text',
-    placeholder: '请输入是否默认',
-  },
-  {
-    key: 'status',
-    label: '状态',
-    type: 'select',
-    options: commonStatusOptions.enableDisable,
-    placeholder: '请输入状态',
+    placeholder: '请输入标签颜色',
   },
   {
     key: 'remark',
@@ -102,14 +82,11 @@ const searchFields: SearchField[] = [
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: 'ID', visible: true, width: '80px'},
   { key: 'dictCode', label: '字典标识', visible: true, width: ''},
-  { key: 'dictLabel', label: '字典标签（显示值）', visible: true, width: ''},
-  { key: 'dictValue', label: '字典键值（实际值）', visible: true, width: ''},
+  { key: 'dictLabel', label: '字典标签', visible: true, width: ''},
+  { key: 'dictValue', label: '字典键值', visible: true, width: ''},
   { key: 'parentId', label: '父级字典ID', visible: true, width: ''},
   { key: 'sortOrder', label: '显示顺序', visible: true, width: ''},
-  { key: 'cssClass', label: 'CSS类名', visible: true, width: ''},
-  { key: 'listClass', label: '列表样式类名', visible: true, width: ''},
-  { key: 'isDefault', label: '是否默认', visible: true, width: ''},
-  { key: 'status', label: '状态', visible: true, width: '80px'},
+  { key: 'tagColor', label: '标签颜色', visible: true, width: ''},
   { key: 'remark', label: '备注', visible: true, width: ''},
 ]
 
@@ -117,21 +94,14 @@ const defaultColumns: TableColumn[] = [
 const DictDataDeleteDialog = createDeleteDialog<SysDictData>('default')
 
 export function DictDataListPanel({ 
-  dictCode, // 接收字典标识参数
   selectedDictDataId, 
   onEdit, 
   onDelete, 
   onAdd,
   onClearSelection
 }: DictDataListPanelProps) {
-  // URL 参数管理 - 根据字典标识调整默认参数
-  const defaultParams = {
-    pageNum: 1,
-    pageSize: 10,
-    ...(dictCode && { dictCode }), // 如果有字典标识，添加到默认参数中
-  }
-  
-  const { params: queryParams, updateParams } = useUrlSearchParams(defaultParams)
+  // URL 参数管理
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
@@ -279,7 +249,7 @@ export function DictDataListPanel({
     if (!data) return '-'
     
     const parent = data.find((item: SysDictData) => item.id === parentId)
-    return parent ? parent.dictLabel : '-'
+    return parent ? parent.name : '-'
   }
 
   // 渲染单元格内容
@@ -328,7 +298,7 @@ export function DictDataListPanel({
     if (!selectedDictDataId || !data) return null
     
     const selectedDictData = data.find((item: SysDictData) => item.id === selectedDictDataId)
-    return selectedDictData ? selectedDictData.dictLabel : `字典数据ID: ${selectedDictDataId}`
+    return selectedDictData ? selectedDictData.name : `字典数据ID: ${selectedDictDataId}`
   }
 
   return (
@@ -366,12 +336,11 @@ export function DictDataListPanel({
           initialValues={queryParams}
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时保留分页参数、parentId（如果有选中的字典数据）和dictCode（字典标识）
+            // 重置时只保留分页参数和parentId（如果有选中的字典数据）
             const resetParams = {
               pageNum: 1,
               pageSize: (queryParams as any).pageSize,
-              ...(selectedDictDataId && { parentId: selectedDictDataId }),
-              ...(dictCode && { dictCode }), // 保留字典标识，不重置
+              ...(selectedDictDataId && { parentId: selectedDictDataId })
             }
             handleParamsUpdate(resetParams)
           }}
@@ -477,13 +446,13 @@ export function DictDataListPanel({
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">字典标签（显示值）</label>
+                  <label className="text-sm font-medium text-gray-500">字典标签</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.dictLabel || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">字典键值（实际值）</label>
+                  <label className="text-sm font-medium text-gray-500">字典键值</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.dictValue || '-'}
                   </p>
@@ -501,27 +470,9 @@ export function DictDataListPanel({
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">CSS类名</label>
+                  <label className="text-sm font-medium text-gray-500">标签颜色</label>
                   <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.cssClass || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">列表样式类名</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.listClass || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否默认</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.isDefault || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">状态</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.status === 1 ? '正常' : '停用'}
+                    {detailItem.tagColor || '-'}
                   </p>
                 </div>
                 <div>

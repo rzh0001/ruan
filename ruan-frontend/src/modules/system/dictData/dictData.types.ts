@@ -8,22 +8,16 @@ export interface SysDictData extends BaseEntity {
   id: number
   /** 字典标识 */
   dictCode: string
-  /** 字典标签（显示值） */
+  /** 字典标签 */
   dictLabel: string
-  /** 字典键值（实际值） */
+  /** 字典键值 */
   dictValue: string
   /** 父级字典ID */
   parentId?: number
   /** 显示顺序 */
   sortOrder: number
-  /** CSS类名 */
-  cssClass?: string
-  /** 列表样式类名 */
-  listClass?: string
-  /** 是否默认 */
-  isDefault: number
-  /** 状态 */
-  status: number
+  /** 标签颜色 */
+  tagColor?: string
   /** 备注 */
   remark?: string
 }
@@ -34,22 +28,16 @@ export interface SysDictData extends BaseEntity {
 export interface DictDataCreateDto {
   /** 字典标识 */
   dictCode: string
-  /** 字典标签（显示值） */
+  /** 字典标签 */
   dictLabel: string
-  /** 字典键值（实际值） */
+  /** 字典键值 */
   dictValue: string
   /** 父级字典ID */
   parentId?: number
   /** 显示顺序 */
   sortOrder: number
-  /** CSS类名 */
-  cssClass?: string
-  /** 列表样式类名 */
-  listClass?: string
-  /** 是否默认 */
-  isDefault: number
-  /** 状态 */
-  status: number
+  /** 标签颜色 */
+  tagColor?: string
   /** 备注 */
   remark?: string
 }
@@ -69,24 +57,18 @@ export interface DictDataUpdateDto extends DictDataCreateDto {
  * 字典数据查询DTO
  */
 export interface DictDataQueryDto extends BaseQuery {
-  /** 父级字典ID */
-  parentId?: number
   /** 字典标识 */
   dictCode?: string
-  /** 字典标签（显示值） */
+  /** 字典标签 */
   dictLabel?: string
-  /** 字典键值（实际值） */
+  /** 字典键值 */
   dictValue?: string
+  /** 父级字典ID */
+  parentId?: number
   /** 显示顺序 */
   sortOrder?: number
-  /** CSS类名 */
-  cssClass?: string
-  /** 列表样式类名 */
-  listClass?: string
-  /** 是否默认 */
-  isDefault?: number
-  /** 状态 */
-  status?: number
+  /** 标签颜色 */
+  tagColor?: string
   /** 备注 */
   remark?: string
 }
@@ -111,13 +93,11 @@ export interface SysDictDataTreeVO {
   /** 状态 */
   status?: number
   /** 字典标识 */
-  dictCode?: string  /** 字典标签（显示值） */
-  dictLabel?: string  /** 字典键值（实际值） */
+  dictCode?: string  /** 字典标签 */
+  dictLabel?: string  /** 字典键值 */
   dictValue?: string  /** 显示顺序 */
-  sortOrder?: number  /** CSS类名 */
-  cssClass?: string  /** 列表样式类名 */
-  listClass?: string  /** 是否默认 */
-  isDefault?: number  /** 备注 */
+  sortOrder?: number  /** 标签颜色 */
+  tagColor?: string  /** 备注 */
   remark?: string  /** 子字典数据列表 */
   children?: SysDictDataTreeVO[]
 }

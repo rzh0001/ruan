@@ -63,9 +63,7 @@ function DictDataTreeNode({
     dictLabel: dictData.dictLabel,
     dictValue: dictData.dictValue,
     sortOrder: dictData.sortOrder,
-    cssClass: dictData.cssClass,
-    listClass: dictData.listClass,
-    isDefault: dictData.isDefault,
+    tagColor: dictData.tagColor,
     remark: dictData.remark,
   })
 
@@ -108,9 +106,9 @@ function DictDataTreeNode({
           title={`${dictData.dictLabel || dictData.name} (${dictData.dictValue || ''})`}
         >
           <div className="truncate">
-            <span className="font-medium">{dictData.dictLabel || dictData.name}</span>
+            <span className="font-medium">{dictData.dictLabel}</span>
             {dictData.dictValue && (
-              <span className="text-gray-500 ml-2">({dictData.dictValue})</span>
+              <span className="text-gray-500 ml-2">= {dictData.dictValue}</span>
             )}
           </div>
         </div>

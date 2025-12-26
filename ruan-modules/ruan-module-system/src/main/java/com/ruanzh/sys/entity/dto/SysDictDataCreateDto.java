@@ -19,15 +19,15 @@ public record SysDictDataCreateDto(
         @Size(max = 100)
         @Schema(description = "字典标识")
         String dictCode,
-        /* 字典标签（显示值） */
+        /* 字典标签 */
         @NotBlank
         @Size(max = 100)
-        @Schema(description = "字典标签（显示值）")
+        @Schema(description = "字典标签")
         String dictLabel,
-        /* 字典键值（实际值） */
+        /* 字典键值 */
         @NotBlank
         @Size(max = 100)
-        @Schema(description = "字典键值（实际值）")
+        @Schema(description = "字典键值")
         String dictValue,
         /* 父级字典ID：0表示顶级 */
         @Schema(description = "父级字典ID：0表示顶级")
@@ -36,22 +36,10 @@ public record SysDictDataCreateDto(
         @NotNull
         @Schema(description = "显示顺序")
         Integer sortOrder,
-        /* CSS类名 */
+        /* 标签颜色 */
         @Size(max = 100)
-        @Schema(description = "CSS类名")
-        String cssClass,
-        /* 列表样式类名 */
-        @Size(max = 100)
-        @Schema(description = "列表样式类名")
-        String listClass,
-        /* 是否默认：0-否 1-是 */
-        @NotNull
-        @Schema(description = "是否默认：0-否 1-是")
-        Integer isDefault,
-        /* 状态：0-禁用 1-启用 */
-        @NotNull
-        @Schema(description = "状态：0-禁用 1-启用")
-        Integer status,
+        @Schema(description = "标签颜色")
+        String tagColor,
         /* 备注 */
         @Size(max = 500)
         @Schema(description = "备注")
@@ -70,6 +58,7 @@ public record SysDictDataCreateDto(
         entity.setDictValue(this.dictValue());
         entity.setParentId(this.parentId());
         entity.setSortOrder(this.sortOrder());
+        entity.setTagColor(this.tagColor());
         entity.setRemark(this.remark());
         return entity;
     }

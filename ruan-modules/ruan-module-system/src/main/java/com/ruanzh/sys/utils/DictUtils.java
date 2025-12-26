@@ -45,7 +45,7 @@ public class DictUtils {
                 
                 SysDictDataTreeVO treeNode = new SysDictDataTreeVO(
                         dictData.getId(),
-                        dictData.getDictType(),
+                        dictData.getDictCode(),
                         dictData.getDictLabel(),
                         dictData.getDictValue(),
                         dictData.getParentId(),
@@ -75,7 +75,7 @@ public class DictUtils {
     public SysDictDataTreeVO toTreeVO(SysDictData dictData) {
         return new SysDictDataTreeVO(
                 dictData.getId(),
-                dictData.getDictType(),
+                dictData.getDictCode(),
                 dictData.getDictLabel(),
                 dictData.getDictValue(),
                 dictData.getParentId(),

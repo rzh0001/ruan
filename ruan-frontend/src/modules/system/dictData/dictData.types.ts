@@ -6,8 +6,8 @@ import { BaseQuery, BaseEntity } from '@/modules/commons/types/api'
 export interface SysDictData extends BaseEntity {
   /** 字典数据ID */
   id: number
-  /** 字典类型标识 */
-  dictType: string
+  /** 字典标识 */
+  dictCode: string
   /** 字典标签（显示值） */
   dictLabel: string
   /** 字典键值（实际值） */
@@ -34,8 +34,8 @@ export interface SysDictData extends BaseEntity {
  * 字典数据创建DTO
  */
 export interface DictDataCreateDto {
-  /** 字典类型标识 */
-  dictType: string
+  /** 字典标识 */
+  dictCode: string
   /** 字典标签（显示值） */
   dictLabel: string
   /** 字典键值（实际值） */
@@ -73,16 +73,28 @@ export interface DictDataUpdateDto extends DictDataCreateDto {
  * 字典数据查询DTO
  */
 export interface DictDataQueryDto extends BaseQuery {
-  /** 字典类型标识 */
-  dictType?: string
-  /** 字典标签 */
-  dictLabel?: string
-  /** 字典键值 */
-  dictValue?: string
   /** 父级字典ID */
   parentId?: number
+  /** 字典标识 */
+  dictCode?: string
+  /** 字典标签（显示值） */
+  dictLabel?: string
+  /** 字典键值（实际值） */
+  dictValue?: string
+  /** 层级路径 */
+  levelPath?: string
+  /** 显示顺序 */
+  sortOrder?: number
+  /** CSS类名 */
+  cssClass?: string
+  /** 列表样式类名 */
+  listClass?: string
+  /** 是否默认 */
+  isDefault?: number
   /** 状态 */
   status?: number
+  /** 备注 */
+  remark?: string
 }
 
 /**
@@ -104,8 +116,8 @@ export interface SysDictDataTreeVO {
   parentId?: number
   /** 状态 */
   status?: number
-  /** 字典类型标识 */
-  dictType?: string  /** 字典标签（显示值） */
+  /** 字典标识 */
+  dictCode?: string  /** 字典标签（显示值） */
   dictLabel?: string  /** 字典键值（实际值） */
   dictValue?: string  /** 层级路径 */
   levelPath?: string  /** 显示顺序 */

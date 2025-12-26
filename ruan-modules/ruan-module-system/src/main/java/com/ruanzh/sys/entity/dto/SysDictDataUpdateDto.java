@@ -18,11 +18,11 @@ public record SysDictDataUpdateDto(
         @NotNull
         @Schema(description = "字典数据ID")
         Long id,
-        /* 字典类型标识 */
+        /* 字典标识 */
         @NotBlank
         @Size(max = 100)
-        @Schema(description = "字典类型标识")
-        String dictType,
+        @Schema(description = "字典标识")
+        String dictCode,
         /* 字典标签（显示值） */
         @NotBlank
         @Size(max = 100)
@@ -74,7 +74,7 @@ public record SysDictDataUpdateDto(
      */
     public SysDictData toEntity(SysDictData existingEntity) {
         existingEntity.setId(this.id());
-        existingEntity.setDictType(this.dictType());
+        existingEntity.setDictCode(this.dictCode());
         existingEntity.setDictLabel(this.dictLabel());
         existingEntity.setDictValue(this.dictValue());
         existingEntity.setParentId(this.parentId());

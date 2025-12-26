@@ -17,8 +17,8 @@ public record SysDictDataTreeVO(
     @Schema(description = "字典数据ID")
     Long id,
 
-    @Schema(description = "字典类型标识")
-    String dictType,
+    @Schema(description = "字典标识")
+    String dictCode,
 
     @Schema(description = "字典标签（显示值）")
     String dictLabel,
@@ -65,7 +65,7 @@ public record SysDictDataTreeVO(
         return new SysDictDataTreeVO(
             entity.getId(),
 
-            entity.getDictType(),
+            entity.getDictCode(),
 
             entity.getDictLabel(),
 

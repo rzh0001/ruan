@@ -31,12 +31,13 @@ import #(importClass);
 public record #(className)(
 #for(column : table.columns)
     #set(isLast = for.last)
-    #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property == "loginName" || column.property == "nickname"))
+    #set(isCommonField = column.property == "id" || column.property == "created" || column.property == "createdBy" || column.property == "updated" || column.property == "updatedBy" || column.property == "version")
+    #if(!isCommonField)
         #set(comment = javadocConfig.formatColumnComment(column.comment))
         #if(hasText(comment))
         /* #(comment) */
         #end
-        #if(enableValidate)
+        #if(enableValidate && column.propertySimpleType == "String")
         @Size(max = #(column.rawLength))
         #end
         #if(withSwagger && swaggerVersion.getName() == "FOX")
@@ -45,11 +46,7 @@ public record #(className)(
         #if(withSwagger && swaggerVersion.getName() == "DOC")
         @Schema(description = "#(column.comment)")
         #end
-        #if(isLast)
-        #(column.propertySimpleType) #(column.property)
-        #else
         #(column.propertySimpleType) #(column.property),
-        #end
     #end
 #end
     

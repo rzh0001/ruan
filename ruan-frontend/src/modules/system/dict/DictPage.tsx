@@ -151,7 +151,7 @@ export function DictPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除</AlertDialogTitle>
             <AlertDialogDescription>
-              确定要删除字典"{deletingDict?.name}"吗？此操作无法撤销。
+              确定要删除字典"{deletingDict?.dictName}"吗？此操作无法撤销。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

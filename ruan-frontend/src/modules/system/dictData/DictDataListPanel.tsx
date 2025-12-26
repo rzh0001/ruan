@@ -25,7 +25,7 @@ import { DictDataForm } from './DictDataForm'
 import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto } from './dictData.types'
 
 interface DictDataListPanelProps {
-  dictType?: string | null // 添加字典类型参数
+  dictCode?: string | null // 添加字典标识参数
   selectedDictDataId?: number | null
   onEdit?: (dictData: SysDictData) => void
   onDelete?: (dictData: SysDictData) => void
@@ -37,15 +37,15 @@ interface DictDataListPanelProps {
 const searchFields: SearchField[] = [
   {
     key: 'parentId',
-    label: '上级字典数据',
+    label: '父级字典ID',
     type: 'text',
-    placeholder: '',
+    placeholder: '请输入父级字典ID',
   },
   {
-    key: 'dictType',
-    label: '字典类型标识',
+    key: 'dictCode',
+    label: '字典标识',
     type: 'text',
-    placeholder: '请输入字典类型标识',
+    placeholder: '请输入字典标识',
   },
   {
     key: 'dictLabel',
@@ -107,7 +107,7 @@ const searchFields: SearchField[] = [
 // 表格列配置
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: 'ID', visible: true, width: '80px'},
-  { key: 'dictType', label: '字典类型标识', visible: true, width: ''},
+  { key: 'dictCode', label: '字典标识', visible: true, width: ''},
   { key: 'dictLabel', label: '字典标签（显示值）', visible: true, width: ''},
   { key: 'dictValue', label: '字典键值（实际值）', visible: true, width: ''},
   { key: 'parentId', label: '父级字典ID', visible: true, width: ''},
@@ -124,18 +124,18 @@ const defaultColumns: TableColumn[] = [
 const DictDataDeleteDialog = createDeleteDialog<SysDictData>('default')
 
 export function DictDataListPanel({ 
-  dictType, // 接收字典类型参数
+  dictCode, // 接收字典标识参数
   selectedDictDataId, 
   onEdit, 
   onDelete, 
   onAdd,
   onClearSelection
 }: DictDataListPanelProps) {
-  // URL 参数管理 - 根据字典类型调整默认参数
+  // URL 参数管理 - 根据字典标识调整默认参数
   const defaultParams = {
     pageNum: 1,
     pageSize: 10,
-    ...(dictType && { dictType }), // 如果有字典类型，添加到默认参数中
+    ...(dictCode && { dictCode }), // 如果有字典标识，添加到默认参数中
   }
   
   const { params: queryParams, updateParams } = useUrlSearchParams(defaultParams)
@@ -286,7 +286,7 @@ export function DictDataListPanel({
     if (!data) return '-'
     
     const parent = data.find((item: SysDictData) => item.id === parentId)
-    return parent ? parent.name : '-'
+    return parent ? parent.dictLabel : '-'
   }
 
   // 渲染单元格内容
@@ -335,7 +335,7 @@ export function DictDataListPanel({
     if (!selectedDictDataId || !data) return null
     
     const selectedDictData = data.find((item: SysDictData) => item.id === selectedDictDataId)
-    return selectedDictData ? selectedDictData.name : `字典数据ID: ${selectedDictDataId}`
+    return selectedDictData ? selectedDictData.dictLabel : `字典数据ID: ${selectedDictDataId}`
   }
 
   return (
@@ -373,12 +373,12 @@ export function DictDataListPanel({
           initialValues={queryParams}
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时保留分页参数、parentId（如果有选中的字典数据）和dictType（字典标识）
+            // 重置时保留分页参数、parentId（如果有选中的字典数据）和dictCode（字典标识）
             const resetParams = {
               pageNum: 1,
               pageSize: (queryParams as any).pageSize,
               ...(selectedDictDataId && { parentId: selectedDictDataId }),
-              ...(dictType && { dictType }), // 保留字典标识，不重置
+              ...(dictCode && { dictCode }), // 保留字典标识，不重置
             }
             handleParamsUpdate(resetParams)
           }}
@@ -478,9 +478,9 @@ export function DictDataListPanel({
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">字典类型标识</label>
+                  <label className="text-sm font-medium text-gray-500">字典标识</label>
                   <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.dictType || '-'}
+                    {detailItem.dictCode || '-'}
                   </p>
                 </div>
                 <div>

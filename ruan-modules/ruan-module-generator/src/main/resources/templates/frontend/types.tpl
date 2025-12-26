@@ -40,14 +40,13 @@ export interface #(frontendComponentName)UpdateDto extends #(frontendComponentNa
  */
 export interface #(frontendComponentName)QueryDto extends BaseQuery {
 #for(column : table.columns)
-  #if(column.propertySimpleType == "String" && (column.property.contains("name") || column.property.contains("Name") || column.property.contains("code") || column.property.contains("Code") || column.property.contains("title") || column.property.contains("Title")))
+  #set(isCommonField = column.property == "id" || column.property == "created" || column.property == "createdBy" || column.property == "updated" || column.property == "updatedBy" || column.property == "version")
+  #if(!isCommonField)
   /** #(processColumnComment(column.comment)) */
-  #(column.property)?: string
+  #(column.property)?: #if(column.propertySimpleType == "String")string#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")number#elseif(column.propertySimpleType == "LocalDateTime")string#else#(column.propertySimpleType.toLowerCase())#end
 
   #end
 #end
-  /** 状态 */
-  status?: number
 }
 
 /**

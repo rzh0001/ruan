@@ -25,7 +25,7 @@ import type { SysDictData, DictDataCreateDto, DictDataUpdateDto } from './dictDa
 
 // 表单验证Schema
 const dictDataSchema = z.object({
-  dictType: z.string().max(100, '字典类型标识长度不能超过100个字符').min(1, '字典类型标识不能为空'),
+  dictCode: z.string().max(100, '字典标识长度不能超过100个字符').min(1, '字典标识不能为空'),
   dictLabel: z.string().max(100, '字典标签（显示值）长度不能超过100个字符').min(1, '字典标签（显示值）不能为空'),
   dictValue: z.string().max(100, '字典键值（实际值）长度不能超过100个字符').min(1, '字典键值（实际值）不能为空'),
   parentId: z.number().optional(),
@@ -43,7 +43,7 @@ type DictDataFormData = z.infer<typeof dictDataSchema>
 interface DictDataFormProps {
   initialData?: SysDictData
   defaultParentId?: number
-  defaultDictType?: string | null // 添加默认字典类型参数
+  defaultDictCode?: string | null // 添加默认字典标识参数
   onSubmit: (data: DictDataCreateDto | DictDataUpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -52,7 +52,7 @@ interface DictDataFormProps {
 export function DictDataForm({ 
   initialData, 
   defaultParentId,
-  defaultDictType, // 接收默认字典类型参数
+  defaultDictCode, // 接收默认字典标识参数
   onSubmit, 
   onCancel, 
   loading = false 
@@ -60,7 +60,7 @@ export function DictDataForm({
   const form = useForm<DictDataFormData>({
     resolver: zodResolver(dictDataSchema),
     defaultValues: {
-      dictType: initialData?.dictType || defaultDictType || '',
+      dictCode: initialData?.dictCode || defaultDictCode || '',
       dictLabel: initialData?.dictLabel || '',
       dictValue: initialData?.dictValue || '',
       parentId: initialData?.parentId || defaultParentId || 0,
@@ -93,24 +93,24 @@ export function DictDataForm({
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-2">
         <FormField
           control={form.control}
-          name="dictType"
+          name="dictCode"
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                字典类型标识                <span className="text-red-500 text-xs">●</span>
+                字典标识                <span className="text-red-500 text-xs">●</span>
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
                   <Input 
-                    placeholder="请输入字典类型标识"
+                    placeholder="请输入字典标识"
                     {...field}
-                    disabled={loading || !!defaultDictType} // 如果有默认字典类型，则禁用编辑
+                    disabled={loading || !!defaultDictCode} // 如果有默认字典标识，则禁用编辑
                   />
                 </FormControl>
                 <FormMessage />
-                {defaultDictType && (
+                {defaultDictCode && (
                   <p className="text-xs text-gray-500 mt-1">
-                    当前管理的字典类型：{defaultDictType}
+                    当前管理的字典标识：{defaultDictCode}
                   </p>
                 )}
               </div>

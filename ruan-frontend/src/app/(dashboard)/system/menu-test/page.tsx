@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { MenuListPage } from '@/modules/system/menu'
+import { MenuPage } from '@/modules/system/menu'
 
 export default function MenuTestPage() {
   return (
@@ -13,7 +13,7 @@ export default function MenuTestPage() {
       </div>
       
       <Suspense fallback={<div>加载中...</div>}>
-        <MenuListPage />
+        <MenuPage />
       </Suspense>
     </div>
   )

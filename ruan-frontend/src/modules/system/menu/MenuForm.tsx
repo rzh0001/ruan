@@ -81,7 +81,7 @@ const createMenuSchema = (menuType: number) => {
 
 type MenuFormData = {
   menuName: string
-  menuCode?: string
+  menuCode: string
   parentId?: number
   menuType: number
   path?: string

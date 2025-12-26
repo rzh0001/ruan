@@ -34,14 +34,9 @@ interface #(frontendComponentName)ListPanelProps {
 
 // 搜索字段配置
 const searchFields: SearchField[] = [
-  {
-    key: 'parentId',
-    label: '上级#(tableComment)',
-    type: 'text',
-    placeholder: '',
-  },
 #for(column : table.columns)
-#if(column.name != 'id' && column.name != 'parent_id' && column.name != 'created' && column.name != 'updated' && column.name != 'created_by' && column.name != 'updated_by' && column.name != 'version')
+#set(isCommonField = column.property == "id" || column.property == "created" || column.property == "createdBy" || column.property == "updated" || column.property == "updatedBy" || column.property == "version")
+#if(!isCommonField)
   {
     key: '#(column.property)',
     label: '#(processColumnComment(column.comment))',

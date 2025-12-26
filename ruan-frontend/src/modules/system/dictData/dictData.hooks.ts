@@ -19,10 +19,10 @@ export function useDictDataTableData(defaultParams: DictDataQueryDto) {
 /**
  * 获取字典数据树形结构
  */
-export function useDictDataTree(dictType?: string | null) {
+export function useDictDataTree(dictCode?: string | null) {
   return useQuery({
-    queryKey: dictType ? ['dictData-tree', dictType] : ['dictData-tree'],
-    queryFn: () => dictType ? dictDataApi.getTreeByDictType(dictType) : dictDataApi.getTree(),
+    queryKey: dictCode ? ['dictData-tree', dictCode] : ['dictData-tree'],
+    queryFn: () => dictCode ? dictDataApi.getTreeByDictCode(dictCode) : dictDataApi.getTree(),
     staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
     enabled: true, // 始终启用查询
   })
@@ -31,12 +31,12 @@ export function useDictDataTree(dictType?: string | null) {
 /**
  * 根据字典类型获取字典数据列表
  */
-export function useDictDataByType(dictType: string) {
+export function useDictDataByType(dictCode: string) {
   return useQuery({
-    queryKey: ['dictData-by-type', dictType],
-    queryFn: () => dictDataApi.getListByDictType(dictType),
+    queryKey: ['dictData-by-type', dictCode],
+    queryFn: () => dictDataApi.getListByDictCode(dictCode),
     staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
-    enabled: !!dictType, // 只有当dictType存在时才启用查询
+    enabled: !!dictCode, // 只有当dictCode存在时才启用查询
   })
 }
 

@@ -14,11 +14,11 @@ import com.ruanzh.sys.entity.SysDictData;
  * @since 1.0
  */
 public record SysDictDataCreateDto(
-        /* 字典类型标识 */
+        /* 字典标识 */
         @NotBlank
         @Size(max = 100)
-        @Schema(description = "字典类型标识")
-        String dictType,
+        @Schema(description = "字典标识")
+        String dictCode,
         /* 字典标签（显示值） */
         @NotBlank
         @Size(max = 100)
@@ -69,7 +69,7 @@ public record SysDictDataCreateDto(
      */
     public SysDictData toEntity() {
         SysDictData entity = new SysDictData();
-        entity.setDictType(this.dictType());
+        entity.setDictCode(this.dictCode());
         entity.setDictLabel(this.dictLabel());
         entity.setDictValue(this.dictValue());
         entity.setParentId(this.parentId());

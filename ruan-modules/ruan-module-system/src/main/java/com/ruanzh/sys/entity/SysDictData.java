@@ -37,10 +37,10 @@ public class SysDictData extends BaseEntity {
     private Long id;
 
     /**
-     * 字典类型标识
+     * 字典标识
      */
-    @Schema(description = "字典类型标识")
-    private String dictType;
+    @Schema(description = "字典标识")
+    private String dictCode;
 
     /**
      * 字典标签（显示值）

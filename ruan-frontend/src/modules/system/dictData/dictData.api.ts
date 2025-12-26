@@ -32,12 +32,12 @@ export const dictDataApi = {
     apiClient.get<SysDictDataTreeVO[]>('/api/sysDictData/tree'),
 
   // 根据字典类型获取字典数据树形结构
-  getTreeByDictType: (dictType: string) => 
-    apiClient.get<SysDictDataTreeVO[]>(`/api/sysDictData/tree/${encodeURIComponent(dictType)}`),
+  getTreeByDictCode: (dictCode: string) => 
+    apiClient.get<SysDictDataTreeVO[]>(`/api/sysDictData/tree/${encodeURIComponent(dictCode)}`),
 
   // 根据字典类型获取字典数据列表
-  getListByDictType: (dictType: string) => 
-    apiClient.get<SysDictData[]>(`/api/sysDictData/listByType/${encodeURIComponent(dictType)}`),
+  getListByDictCode: (dictCode: string) => 
+    apiClient.get<SysDictData[]>(`/api/sysDictData/listByType/${encodeURIComponent(dictCode)}`),
 
   // 导出字典数据数据
   export: (params: DictDataQueryDto) =>

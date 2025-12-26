@@ -178,26 +178,26 @@ public class SysDictDataController {
     /**
      * 根据字典类型获取字典数据树形结构
      *
-     * @param dictType 字典类型标识
+     * @param dictCode 字典标识
      * @return 字典数据树形结构
      */
-    @GetMapping("/tree/{dictType}")
+    @GetMapping("/tree/{dictCode}")
     @Operation(summary = "根据字典类型获取字典数据树形结构")
-    public Result<List<SysDictDataTreeVO>> getTreeByDictType(@PathVariable @Parameter(description = "字典类型标识") String dictType) {
-        List<SysDictDataTreeVO> tree = sysDictDataService.getTreeByDictType(dictType);
+    public Result<List<SysDictDataTreeVO>> getTreeByDictCode(@PathVariable @Parameter(description = "字典标识") String dictCode) {
+        List<SysDictDataTreeVO> tree = sysDictDataService.getTreeByDictCode(dictCode);
         return Result.success(tree);
     }
 
     /**
      * 根据字典类型获取字典数据列表
      *
-     * @param dictType 字典类型标识
+     * @param dictCode 字典标识
      * @return 字典数据列表
      */
-    @GetMapping("/listByType/{dictType}")
+    @GetMapping("/listByType/{dictCode}")
     @Operation(summary = "根据字典类型获取字典数据列表")
-    public Result<List<SysDictData>> getListByDictType(@PathVariable @Parameter(description = "字典类型标识") String dictType) {
-        List<SysDictData> list = sysDictDataService.getListByDictType(dictType);
+    public Result<List<SysDictData>> getListByDictCode(@PathVariable @Parameter(description = "字典标识") String dictCode) {
+        List<SysDictData> list = sysDictDataService.getListByDictCode(dictCode);
         return Result.success(list);
     }
 

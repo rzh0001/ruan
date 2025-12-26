@@ -8,7 +8,7 @@ import { useDictDataTree } from './dictData.hooks'
 import type { SysDictDataTreeVO } from './dictData.types'
 
 interface DictDataTreePanelProps {
-  dictType?: string | null // 添加字典类型参数
+  dictCode?: string | null // 添加字典标识参数
   selectedDictDataId?: number | null
   onNodeSelect?: (dictDataId: number | null) => void
   onAdd?: (parentId?: number) => void
@@ -59,7 +59,7 @@ function DictDataTreeNode({
     name: dictData.name,
     parentId: dictData.parentId,
     status: dictData.status,
-    dictType: dictData.dictType,
+    dictCode: dictData.dictCode,
     dictLabel: dictData.dictLabel,
     dictValue: dictData.dictValue,
     levelPath: dictData.levelPath,
@@ -187,14 +187,14 @@ function DictDataTreeNode({
 }
 
 export function DictDataTreePanel({ 
-  dictType, // 接收字典类型参数
+  dictCode, // 接收字典标识参数
   selectedDictDataId, 
   onNodeSelect, 
   onAdd, 
   onEdit, 
   onDelete 
 }: DictDataTreePanelProps) {
-  const { data: treeResponse, isLoading: loading, error } = useDictDataTree(dictType)
+  const { data: treeResponse, isLoading: loading, error } = useDictDataTree(dictCode)
   const treeData = treeResponse?.data || []
 
   if (loading) {
@@ -219,7 +219,7 @@ export function DictDataTreePanel({
     return (
       <div className="p-4 text-center text-gray-500">
         <div className="mb-2">
-          {dictType ? `暂无 ${dictType} 字典数据` : '暂无字典数据'}
+          {dictCode ? `暂无 ${dictCode} 字典数据` : '暂无字典数据'}
         </div>
         {onAdd && (
           <Button

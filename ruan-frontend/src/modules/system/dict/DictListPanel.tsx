@@ -230,8 +230,8 @@ export function DictListPanel({
 
   // 维护字典数据
   const handleManageDictData = (dict: SysDict) => {
-    // 跳转到字典数据管理页面，并传递字典类型参数
-    const url = `/system/dictData?dictType=${encodeURIComponent(dict.dictCode)}`
+    // 跳转到字典数据管理页面，并传递字典标识参数
+    const url = `/system/dictData?dictCode=${encodeURIComponent(dict.dictCode)}`
     window.open(url, '_blank')
   }
 

@@ -23,17 +23,17 @@ public interface SysDictDataService extends BaseService<SysDictData> {
     /**
      * 根据字典类型获取树形结构数据
      *
-     * @param dictType 字典类型标识
+     * @param dictCode 字典标识
      * @return 树形结构列表
      */
-    List<SysDictDataTreeVO> getTreeByDictType(String dictType);
+    List<SysDictDataTreeVO> getTreeByDictCode(String dictCode);
 
     /**
      * 根据字典类型获取字典数据列表
      *
-     * @param dictType 字典类型标识
+     * @param dictCode 字典标识
      * @return 字典数据列表
      */
-    List<SysDictData> getListByDictType(String dictType);
+    List<SysDictData> getListByDictCode(String dictCode);
 
 }

@@ -5,26 +5,26 @@ import { BaseQuery, BaseEntity } from '@/modules/commons/types/api'
  */
 export interface SysDict extends BaseEntity {
   /** 字典ID */
-  id: number  /** 字典名称 */
-  dictName: string  /** 字典类型标识 */
-  dictType: string  /** 字典描述 */
-  description?: string  /** 状态 */
-  status: number  /** 创建时间 */
-  created: string  /** 创建人ID */
-  createdBy?: number  /** 更新时间 */
-  updated: string  /** 更新人ID */
-  updatedBy?: number  /** 乐观锁版本号 */
-  version: number}
+  id: number
+  /** 字典名称 */
+  dictName: string
+  /** 字典标识 */
+  dictCode: string
+  /** 字典描述 */
+  description?: string
+}
 
 /**
  * 字典创建DTO
  */
 export interface DictCreateDto {
   /** 字典名称 */
-  dictName: string  /** 字典类型标识 */
-  dictType: string  /** 字典描述 */
-  description?: string  /** 状态 */
-  status: number}
+  dictName: string
+  /** 字典标识 */
+  dictCode: string
+  /** 字典描述 */
+  description?: string
+}
 
 /**
  * 字典更新DTO
@@ -32,6 +32,7 @@ export interface DictCreateDto {
 export interface DictUpdateDto extends DictCreateDto {
   /** ID */
   id: number
+  
   /** 版本号 */
   version?: number
 }
@@ -42,8 +43,9 @@ export interface DictUpdateDto extends DictCreateDto {
 export interface DictQueryDto extends BaseQuery {
   /** 字典名称 */
   dictName?: string
-  /** 状态 */
-  status?: number
+
+  /** 字典标识 */
+  dictCode?: string
 }
 
 /**
@@ -51,4 +53,23 @@ export interface DictQueryDto extends BaseQuery {
  */
 export interface DictVO extends SysDict {
   // 可以在这里添加额外的显示字段
+}
+
+/**
+ * 字典树形视图对象
+ */
+export interface SysDictTreeVO {
+  /** ID */
+  id: number
+  /** 名称 */
+  name: string
+  /** 父级ID */
+  parentId?: number
+  /** 状态 */
+  status?: number
+  /** 字典名称 */
+  dictName?: string  /** 字典标识 */
+  dictCode?: string  /** 字典描述 */
+  description?: string  /** 子字典列表 */
+  children?: SysDictTreeVO[]
 }

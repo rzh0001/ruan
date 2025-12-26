@@ -43,21 +43,15 @@ public class SysDict extends BaseEntity {
     private String dictName;
 
     /**
-     * 字典类型标识
+     * 字典标识
      */
-    @Schema(description = "字典类型标识")
-    private String dictType;
+    @Schema(description = "字典标识")
+    private String dictCode;
 
     /**
      * 字典描述
      */
     @Schema(description = "字典描述")
     private String description;
-
-    /**
-     * 状态：0-禁用 1-启用
-     */
-    @Schema(description = "状态：0-禁用 1-启用")
-    private Integer status;
 
 }

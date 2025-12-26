@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.mybatisflex.core.BaseMapper;
+import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
 import com.mybatisflex.core.query.QueryWrapper;
 import java.util.List;
@@ -96,6 +97,80 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
     }
 
     /**
+     * 重写分页查询方法，支持自定义查询条件
+     */
+    @Override
+    public Page<SysDictData> pageWithQuery(Page<SysDictData> page, Object queryDto) {
+        QueryWrapper queryWrapper = buildQueryConditions(queryDto);
+        return getMapper().paginate(page, queryWrapper);
+    }
+
+    /**
+     * 重写列表查询方法，支持自定义查询条件
+     */
+    @Override
+    public List<SysDictData> listWithQuery(Object queryDto) {
+        QueryWrapper queryWrapper = buildQueryConditions(queryDto);
+        return getMapper().selectListByQuery(queryWrapper);
+    }
+
+    /**
+     * 重写统计查询方法，支持自定义查询条件
+     */
+    @Override
+    public long countWithQuery(Object queryDto) {
+        QueryWrapper queryWrapper = buildQueryConditions(queryDto);
+        return getMapper().selectCountByQuery(queryWrapper);
+    }
+
+    /**
+     * 构建查询条件
+     * 
+     * @param queryDto 查询参数
+     * @return 查询条件
+     */
+    private QueryWrapper buildQueryConditions(Object queryDto) {
+        if (!(queryDto instanceof com.ruanzh.sys.entity.dto.SysDictDataQueryDto)) {
+            return QueryWrapper.create();
+        }
+        
+        com.ruanzh.sys.entity.dto.SysDictDataQueryDto dto = 
+            (com.ruanzh.sys.entity.dto.SysDictDataQueryDto) queryDto;
+        
+        QueryWrapper queryWrapper = QueryWrapper.create();
+        
+        // 字典类型标识
+        if (dto.dictType() != null && !dto.dictType().trim().isEmpty()) {
+            queryWrapper.and(SYS_DICT_DATA.DICT_TYPE.eq(dto.dictType()));
+        }
+        
+        // 字典标签
+        if (dto.dictLabel() != null && !dto.dictLabel().trim().isEmpty()) {
+            queryWrapper.and(SYS_DICT_DATA.DICT_LABEL.like(dto.dictLabel()));
+        }
+        
+        // 字典键值
+        if (dto.dictValue() != null && !dto.dictValue().trim().isEmpty()) {
+            queryWrapper.and(SYS_DICT_DATA.DICT_VALUE.like(dto.dictValue()));
+        }
+        
+        // 父级字典ID
+        if (dto.parentId() != null) {
+            queryWrapper.and(SYS_DICT_DATA.PARENT_ID.eq(dto.parentId()));
+        }
+        
+        // 状态
+        if (dto.status() != null) {
+            queryWrapper.and(SYS_DICT_DATA.STATUS.eq(dto.status()));
+        }
+        
+        // 默认排序
+        queryWrapper.orderBy(SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
+        
+        return queryWrapper;
+    }
+
+    /**
      * 获取树形结构数据
      *
      * @return 树形结构列表
@@ -116,6 +191,47 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
         
         // 构建树形结构
         return buildTree(allTreeNodes, 0L);
+    }
+
+    /**
+     * 根据字典类型获取树形结构数据
+     *
+     * @param dictType 字典类型标识
+     * @return 树形结构列表
+     */
+    @Override
+    public List<SysDictDataTreeVO> getTreeByDictType(String dictType) {
+        // 查询指定字典类型的数据并按树形结构排序
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_DICT_DATA.DICT_TYPE.eq(dictType))
+                .and(SYS_DICT_DATA.STATUS.eq(1))
+                .orderBy(SYS_DICT_DATA.PARENT_ID.asc(), SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
+        
+        List<SysDictData> allList = sysDictDataMapper.selectListByQuery(queryWrapper);
+        
+        // 转换为TreeVO
+        List<SysDictDataTreeVO> allTreeNodes = allList.stream()
+                .map(SysDictDataTreeVO::of)
+                .collect(Collectors.toList());
+        
+        // 构建树形结构
+        return buildTree(allTreeNodes, 0L);
+    }
+
+    /**
+     * 根据字典类型获取字典数据列表
+     *
+     * @param dictType 字典类型标识
+     * @return 字典数据列表
+     */
+    @Override
+    public List<SysDictData> getListByDictType(String dictType) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_DICT_DATA.DICT_TYPE.eq(dictType))
+                .and(SYS_DICT_DATA.STATUS.eq(1))
+                .orderBy(SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
+        
+        return sysDictDataMapper.selectListByQuery(queryWrapper);
     }
     
     /**

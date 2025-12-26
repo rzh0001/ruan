@@ -19,11 +19,24 @@ export function useDictDataTableData(defaultParams: DictDataQueryDto) {
 /**
  * 获取字典数据树形结构
  */
-export function useDictDataTree() {
+export function useDictDataTree(dictType?: string | null) {
   return useQuery({
-    queryKey: ['dictData-tree'],
-    queryFn: () => dictDataApi.getTree(),
+    queryKey: dictType ? ['dictData-tree', dictType] : ['dictData-tree'],
+    queryFn: () => dictType ? dictDataApi.getTreeByDictType(dictType) : dictDataApi.getTree(),
     staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+    enabled: true, // 始终启用查询
+  })
+}
+
+/**
+ * 根据字典类型获取字典数据列表
+ */
+export function useDictDataByType(dictType: string) {
+  return useQuery({
+    queryKey: ['dictData-by-type', dictType],
+    queryFn: () => dictDataApi.getListByDictType(dictType),
+    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+    enabled: !!dictType, // 只有当dictType存在时才启用查询
   })
 }
 

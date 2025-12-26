@@ -1,7 +1,7 @@
 package com.ruanzh.sys.utils;
 
 import com.ruanzh.sys.entity.SysDictData;
-import com.ruanzh.sys.entity.vo.SysDictTreeVO;
+import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
 import lombok.experimental.UtilityClass;
 
 import java.util.ArrayList;
@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * 字典工具类
+ * 字典数据工具类
  * 提供字典数据处理的通用方法
  *
  * @author ruanzh
@@ -25,7 +25,7 @@ public class DictUtils {
      * @param dictDataList 字典数据列表
      * @return 树形结构列表
      */
-    public List<SysDictTreeVO> buildDictTree(List<SysDictData> dictDataList) {
+    public List<SysDictDataTreeVO> buildDictTree(List<SysDictData> dictDataList) {
         return buildDictTree(dictDataList, 0L);
     }
 
@@ -36,22 +36,26 @@ public class DictUtils {
      * @param parentId 父级ID
      * @return 树形结构列表
      */
-    public List<SysDictTreeVO> buildDictTree(List<SysDictData> dictDataList, Long parentId) {
-        List<SysDictTreeVO> treeList = new ArrayList<>();
+    public List<SysDictDataTreeVO> buildDictTree(List<SysDictData> dictDataList, Long parentId) {
+        List<SysDictDataTreeVO> treeList = new ArrayList<>();
         
         for (SysDictData dictData : dictDataList) {
             if (Objects.equals(dictData.getParentId(), parentId)) {
-                List<SysDictTreeVO> children = buildDictTree(dictDataList, dictData.getId());
+                List<SysDictDataTreeVO> children = buildDictTree(dictDataList, dictData.getId());
                 
-                SysDictTreeVO treeNode = new SysDictTreeVO(
+                SysDictDataTreeVO treeNode = new SysDictDataTreeVO(
                         dictData.getId(),
+                        dictData.getDictType(),
                         dictData.getDictLabel(),
                         dictData.getDictValue(),
                         dictData.getParentId(),
-                        children.isEmpty(),
-                        dictData.getStatus(),
+                        dictData.getLevelPath(),
                         dictData.getSortOrder(),
                         dictData.getCssClass(),
+                        dictData.getListClass(),
+                        dictData.getIsDefault(),
+                        dictData.getStatus(),
+                        dictData.getRemark(),
                         children
                 );
                 
@@ -68,16 +72,20 @@ public class DictUtils {
      * @param dictData 字典数据
      * @return 树形VO
      */
-    public SysDictTreeVO toTreeVO(SysDictData dictData) {
-        return new SysDictTreeVO(
+    public SysDictDataTreeVO toTreeVO(SysDictData dictData) {
+        return new SysDictDataTreeVO(
                 dictData.getId(),
+                dictData.getDictType(),
                 dictData.getDictLabel(),
                 dictData.getDictValue(),
                 dictData.getParentId(),
-                true, // 默认为叶子节点
-                dictData.getStatus(),
+                dictData.getLevelPath(),
                 dictData.getSortOrder(),
                 dictData.getCssClass(),
+                dictData.getListClass(),
+                dictData.getIsDefault(),
+                dictData.getStatus(),
+                dictData.getRemark(),
                 new ArrayList<>()
         );
     }

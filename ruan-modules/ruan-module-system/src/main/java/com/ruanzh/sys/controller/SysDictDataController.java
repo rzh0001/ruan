@@ -175,4 +175,30 @@ public class SysDictDataController {
         return Result.success(tree);
     }
 
+    /**
+     * 根据字典类型获取字典数据树形结构
+     *
+     * @param dictType 字典类型标识
+     * @return 字典数据树形结构
+     */
+    @GetMapping("/tree/{dictType}")
+    @Operation(summary = "根据字典类型获取字典数据树形结构")
+    public Result<List<SysDictDataTreeVO>> getTreeByDictType(@PathVariable @Parameter(description = "字典类型标识") String dictType) {
+        List<SysDictDataTreeVO> tree = sysDictDataService.getTreeByDictType(dictType);
+        return Result.success(tree);
+    }
+
+    /**
+     * 根据字典类型获取字典数据列表
+     *
+     * @param dictType 字典类型标识
+     * @return 字典数据列表
+     */
+    @GetMapping("/listByType/{dictType}")
+    @Operation(summary = "根据字典类型获取字典数据列表")
+    public Result<List<SysDictData>> getListByDictType(@PathVariable @Parameter(description = "字典类型标识") String dictType) {
+        List<SysDictData> list = sysDictDataService.getListByDictType(dictType);
+        return Result.success(list);
+    }
+
 }

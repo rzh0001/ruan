@@ -26,15 +26,15 @@ import type { SysDict, DictCreateDto, DictUpdateDto } from './dict.types'
 // 表单验证Schema
 const dictSchema = z.object({
   dictName: z.string().max(100, '字典名称长度不能超过100个字符').min(1, '字典名称不能为空'),
-  dictType: z.string().max(100, '字典类型标识长度不能超过100个字符').min(1, '字典类型标识不能为空'),
+  dictCode: z.string().max(40, '字典标识长度不能超过40个字符').min(1, '字典标识不能为空'),
   description: z.string().max(500, '字典描述长度不能超过500个字符').optional(),
-  status: z.number().min(1, '状态不能为空'),
 })
 
 type DictFormData = z.infer<typeof dictSchema>
 
 interface DictFormProps {
   initialData?: SysDict
+  defaultParentId?: number
   onSubmit: (data: DictCreateDto | DictUpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -42,6 +42,7 @@ interface DictFormProps {
 
 export function DictForm({ 
   initialData, 
+  defaultParentId,
   onSubmit, 
   onCancel, 
   loading = false 
@@ -50,9 +51,8 @@ export function DictForm({
     resolver: zodResolver(dictSchema),
     defaultValues: {
       dictName: initialData?.dictName || '',
-      dictType: initialData?.dictType || '',
+      dictCode: initialData?.dictCode || '',
       description: initialData?.description || '',
-      status: initialData?.status || 0,
     },
   })
 
@@ -96,23 +96,19 @@ export function DictForm({
         />
         <FormField
           control={form.control}
-          name="dictType"
+          name="dictCode"
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                字典类型标识                <span className="text-red-500 text-xs">●</span>
+                字典标识                <span className="text-red-500 text-xs">●</span>
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择字典类型标识" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="0">选项1</SelectItem>
-                      <SelectItem value="1">选项2</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Input 
+                    placeholder="请输入字典标识"
+                    {...field}
+                    disabled={loading}
+                  />
                 </FormControl>
                 <FormMessage />
               </div>
@@ -135,31 +131,6 @@ export function DictForm({
                     disabled={loading}
                     rows={3}
                   />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="status"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                状态                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择状态" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">启用</SelectItem>
-                      <SelectItem value="0">禁用</SelectItem>
-                    </SelectContent>
-                  </Select>
                 </FormControl>
                 <FormMessage />
               </div>

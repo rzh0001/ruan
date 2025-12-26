@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Settings } from 'lucide-react'
 import { toast } from 'sonner'
 import { 
   downloadExcel, 
@@ -45,11 +46,10 @@ const searchFields: SearchField[] = [
     placeholder: '请输入字典名称',
   },
   {
-    key: 'status',
-    label: '状态',
-    type: 'select',
-    options: commonStatusOptions.enableDisable,
-    placeholder: '请选择状态',
+    key: 'dictCode',
+    label: '字典标识',
+    type: 'text',
+    placeholder: '请输入字典标识',
   },
 ]
 
@@ -57,9 +57,8 @@ const searchFields: SearchField[] = [
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: '字典ID', visible: true, width: '80px'},
   { key: 'dictName', label: '字典名称', visible: true, width: ''},
-  { key: 'dictType', label: '字典类型标识', visible: true, width: ''},
+  { key: 'dictCode', label: '字典标识', visible: true, width: ''},
   { key: 'description', label: '字典描述', visible: true, width: '200px#else120px'},
-  { key: 'status', label: '状态', visible: true, width: '', align: 'center'},
   { key: 'created', label: '创建时间', visible: true, width: '160px'},
   { key: 'createdBy', label: '创建人ID', visible: true, width: ''},
   { key: 'updated', label: '更新时间', visible: true, width: '160px'},
@@ -74,7 +73,7 @@ export function DictListPage() {
     pageNum: 1,
     pageSize: 10,
     dictName: '',
-    status: undefined,
+    dictCode: '',
   }
   
   const { params: queryParams, updateParams } = useUrlSearchParams(defaultParams)
@@ -200,13 +199,6 @@ export function DictListPage() {
   // 渲染单元格内容
   const renderCell = (record: SysDict, columnKey: string) => {
     switch (columnKey) {
-      case 'status':
-        return (
-          <StatusBadge 
-            status={record.status || 0} 
-            options={commonStatusOptions.enableDisable}
-          />
-        )
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
@@ -223,8 +215,23 @@ export function DictListPage() {
       onView={() => openDetailDialog(record)}
       onEdit={() => openEditDialog(record)}
       onDelete={() => handleDelete(record)}
+      customActions={[
+        {
+          key: 'manage-data',
+          label: '维护数据',
+          icon: <Settings className="mr-2 h-4 w-4" />,
+          onClick: () => handleManageDictData(record),
+        }
+      ]}
     />
   )
+
+  // 维护字典数据
+  const handleManageDictData = (dict: SysDict) => {
+    // 跳转到字典数据管理页面，并传递字典类型参数
+    const url = `/system/dictData?dictType=${encodeURIComponent(dict.dictCode)}`
+    window.open(url, '_blank')
+  }
 
   // 导出功能
   const handleExport = async () => {
@@ -371,24 +378,15 @@ export function DictListPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">字典类型标识</label>
+                  <label className="text-sm font-medium text-gray-500">字典标识</label>
                   <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.dictType || '-'}
+                    {detailItem.dictCode || '-'}
                   </p>
                 </div>
                 <div className="col-span-2">
                   <label className="text-sm font-medium text-gray-500">字典描述</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.description || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">状态</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    <StatusBadge 
-                      status={detailItem.status || 0} 
-                      options={commonStatusOptions.enableDisable}
-                    />
                   </p>
                 </div>
                 <div>

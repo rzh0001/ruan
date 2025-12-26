@@ -73,6 +73,14 @@ export interface DictDataUpdateDto extends DictDataCreateDto {
  * 字典数据查询DTO
  */
 export interface DictDataQueryDto extends BaseQuery {
+  /** 字典类型标识 */
+  dictType?: string
+  /** 字典标签 */
+  dictLabel?: string
+  /** 字典键值 */
+  dictValue?: string
+  /** 父级字典ID */
+  parentId?: number
   /** 状态 */
   status?: number
 }

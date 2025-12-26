@@ -25,6 +25,7 @@ import { DictDataForm } from './DictDataForm'
 import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto } from './dictData.types'
 
 interface DictDataListPanelProps {
+  dictType?: string | null // 添加字典类型参数
   selectedDictDataId?: number | null
   onEdit?: (dictData: SysDictData) => void
   onDelete?: (dictData: SysDictData) => void
@@ -123,14 +124,21 @@ const defaultColumns: TableColumn[] = [
 const DictDataDeleteDialog = createDeleteDialog<SysDictData>('default')
 
 export function DictDataListPanel({ 
+  dictType, // 接收字典类型参数
   selectedDictDataId, 
   onEdit, 
   onDelete, 
   onAdd,
   onClearSelection
 }: DictDataListPanelProps) {
-  // URL 参数管理
-  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+  // URL 参数管理 - 根据字典类型调整默认参数
+  const defaultParams = {
+    pageNum: 1,
+    pageSize: 10,
+    ...(dictType && { dictType }), // 如果有字典类型，添加到默认参数中
+  }
+  
+  const { params: queryParams, updateParams } = useUrlSearchParams(defaultParams)
 
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
@@ -365,11 +373,12 @@ export function DictDataListPanel({
           initialValues={queryParams}
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时只保留分页参数和parentId（如果有选中的字典数据）
+            // 重置时保留分页参数、parentId（如果有选中的字典数据）和dictType（字典标识）
             const resetParams = {
               pageNum: 1,
               pageSize: (queryParams as any).pageSize,
-              ...(selectedDictDataId && { parentId: selectedDictDataId })
+              ...(selectedDictDataId && { parentId: selectedDictDataId }),
+              ...(dictType && { dictType }), // 保留字典标识，不重置
             }
             handleParamsUpdate(resetParams)
           }}

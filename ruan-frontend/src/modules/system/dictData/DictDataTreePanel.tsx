@@ -8,6 +8,7 @@ import { useDictDataTree } from './dictData.hooks'
 import type { SysDictDataTreeVO } from './dictData.types'
 
 interface DictDataTreePanelProps {
+  dictType?: string | null // 添加字典类型参数
   selectedDictDataId?: number | null
   onNodeSelect?: (dictDataId: number | null) => void
   onAdd?: (parentId?: number) => void
@@ -101,14 +102,17 @@ function DictDataTreeNode({
           <Folder className="w-4 h-4 text-blue-500" />
         </div>
 
-        {/* 字典数据名称 - 确保有足够空间显示 */}
+        {/* 字典数据标签和值 - 确保有足够空间显示 */}
         <div 
           className={cn('flex-1 text-sm min-w-0 mr-2', getStatusColor())}
           onClick={handleSelect}
-          title={dictData.name}
+          title={`${dictData.dictLabel || dictData.name} (${dictData.dictValue || ''})`}
         >
           <div className="truncate">
-            {dictData.name}
+            <span className="font-medium">{dictData.dictLabel || dictData.name}</span>
+            {dictData.dictValue && (
+              <span className="text-gray-500 ml-2">({dictData.dictValue})</span>
+            )}
           </div>
         </div>
 
@@ -183,13 +187,14 @@ function DictDataTreeNode({
 }
 
 export function DictDataTreePanel({ 
+  dictType, // 接收字典类型参数
   selectedDictDataId, 
   onNodeSelect, 
   onAdd, 
   onEdit, 
   onDelete 
 }: DictDataTreePanelProps) {
-  const { data: treeResponse, isLoading: loading, error } = useDictDataTree()
+  const { data: treeResponse, isLoading: loading, error } = useDictDataTree(dictType)
   const treeData = treeResponse?.data || []
 
   if (loading) {
@@ -213,7 +218,20 @@ export function DictDataTreePanel({
   if (!treeData || treeData.length === 0) {
     return (
       <div className="p-4 text-center text-gray-500">
-        <div className="mb-2">暂无字典数据数据</div>
+        <div className="mb-2">
+          {dictType ? `暂无 ${dictType} 字典数据` : '暂无字典数据'}
+        </div>
+        {onAdd && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onAdd(0)}
+            className="mt-2"
+          >
+            <Plus className="w-4 h-4 mr-1" />
+            添加数据
+          </Button>
+        )}
       </div>
     )
   }

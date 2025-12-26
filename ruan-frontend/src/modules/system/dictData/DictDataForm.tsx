@@ -43,6 +43,7 @@ type DictDataFormData = z.infer<typeof dictDataSchema>
 interface DictDataFormProps {
   initialData?: SysDictData
   defaultParentId?: number
+  defaultDictType?: string | null // 添加默认字典类型参数
   onSubmit: (data: DictDataCreateDto | DictDataUpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -51,6 +52,7 @@ interface DictDataFormProps {
 export function DictDataForm({ 
   initialData, 
   defaultParentId,
+  defaultDictType, // 接收默认字典类型参数
   onSubmit, 
   onCancel, 
   loading = false 
@@ -58,16 +60,16 @@ export function DictDataForm({
   const form = useForm<DictDataFormData>({
     resolver: zodResolver(dictDataSchema),
     defaultValues: {
-      dictType: initialData?.dictType || '',
+      dictType: initialData?.dictType || defaultDictType || '',
       dictLabel: initialData?.dictLabel || '',
       dictValue: initialData?.dictValue || '',
       parentId: initialData?.parentId || defaultParentId || 0,
       levelPath: initialData?.levelPath || '',
-      sortOrder: initialData?.sortOrder || 0,
+      sortOrder: initialData?.sortOrder || 1,
       cssClass: initialData?.cssClass || '',
       listClass: initialData?.listClass || '',
       isDefault: initialData?.isDefault || 0,
-      status: initialData?.status || 0,
+      status: initialData?.status || 1,
       remark: initialData?.remark || '',
     },
   })
@@ -99,17 +101,18 @@ export function DictDataForm({
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择字典类型标识" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="0">选项1</SelectItem>
-                      <SelectItem value="1">选项2</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Input 
+                    placeholder="请输入字典类型标识"
+                    {...field}
+                    disabled={loading || !!defaultDictType} // 如果有默认字典类型，则禁用编辑
+                  />
                 </FormControl>
                 <FormMessage />
+                {defaultDictType && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    当前管理的字典类型：{defaultDictType}
+                  </p>
+                )}
               </div>
             </FormItem>
           )}
@@ -275,13 +278,15 @@ export function DictDataForm({
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
-                  <Input 
-                    type="number"
-                    placeholder="请输入是否默认"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    disabled={loading}
-                  />
+                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="请选择是否默认" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="0">否</SelectItem>
+                      <SelectItem value="1">是</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </FormControl>
                 <FormMessage />
               </div>

@@ -19,19 +19,15 @@ public record SysDictCreateDto(
         @Size(max = 100)
         @Schema(description = "字典名称")
         String dictName,
-        /* 字典类型标识 */
+        /* 字典标识 */
         @NotBlank
-        @Size(max = 100)
-        @Schema(description = "字典类型标识")
-        String dictType,
+        @Size(max = 40)
+        @Schema(description = "字典标识")
+        String dictCode,
         /* 字典描述 */
         @Size(max = 500)
         @Schema(description = "字典描述")
-        String description,
-        /* 状态：0-禁用 1-启用 */
-        @NotNull
-        @Schema(description = "状态：0-禁用 1-启用")
-        Integer status
+        String description
 ) {
     
     /**
@@ -42,9 +38,8 @@ public record SysDictCreateDto(
     public SysDict toEntity() {
         SysDict entity = new SysDict();
         entity.setDictName(this.dictName());
-        entity.setDictType(this.dictType());
+        entity.setDictCode(this.dictCode());
         entity.setDescription(this.description());
-        entity.setStatus(this.status());
         return entity;
     }
 }

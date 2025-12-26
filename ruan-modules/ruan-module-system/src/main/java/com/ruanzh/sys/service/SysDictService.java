@@ -11,4 +11,5 @@ import com.ruanzh.sys.entity.SysDict;
  */
 public interface SysDictService extends BaseService<SysDict> {
 
+
 }

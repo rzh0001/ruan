@@ -1,80 +1,79 @@
 package com.ruanzh.sys.entity.dto;
 
-import com.ruanzh.web.query.BaseQueryDto;
-import com.ruanzh.web.query.QueryStrategy;
-import com.ruanzh.web.query.annotation.QueryConfig;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 /**
- * SysAccountQueryDto 系统账户查询参数
- * 使用统一的 QueryConfig 注解
+ * SysAccountQueryDto 账户查询参数
  *
  * @author ruanzh
  * @since 1.0
  */
-@Data
-@EqualsAndHashCode(callSuper = true)
-@Schema(description = "系统账户查询参数")
-public class SysAccountQueryDto extends BaseQueryDto {
+public record SysAccountQueryDto(
+        /* 登录账号 */
+        @Size(max = 64)
+        @Schema(description = "登录账号")
+        String loginName,
+        /* 账户类型 */
+        @Schema(description = "账户类型")
+        Integer accountType,
+        /* 昵称 */
+        @Size(max = 128)
+        @Schema(description = "昵称")
+        String nickname,
+        /* 手机电话 */
+        @Size(max = 32)
+        @Schema(description = "手机电话")
+        String mobile,
+        /* 邮件 */
+        @Size(max = 64)
+        @Schema(description = "邮件")
+        String email,
+        /* 账户头像 */
+        @Size(max = 256)
+        @Schema(description = "账户头像")
+        String avatar,
+        /* 数据权限类型 */
+        @Schema(description = "数据权限类型")
+        Integer dataScope,
+        /* 数据状态 */
+        @Schema(description = "数据状态")
+        Integer status,
+        /* 备注 */
+        @Size(max = 255)
+        @Schema(description = "备注")
+        String remark,
+        /* 激活链接 */
+        @Size(max = 64)
+        @Schema(description = "激活链接")
+        String activationToken,
+        /* 过期时间 */
+        @Schema(description = "过期时间")
+        LocalDateTime activationExpired,
+        /* 激活时间 */
+        @Schema(description = "激活时间")
+        LocalDateTime activationDate,
+        /* 所属部门ID */
+        @Schema(description = "所属部门ID")
+        Long deptId,
+        /* 职位ID */
+        @Schema(description = "职位ID")
+        Long positionId,
+        /* 真实姓名 */
+        @Size(max = 50)
+        @Schema(description = "真实姓名")
+        String realName,
+        /* 是否部门主管：1是，0否 */
+        @Schema(description = "是否部门主管：1是，0否")
+        Integer isDeptLeader,
     
-    /** 登录账号 - 模糊查询 */
-    @QueryConfig(strategy = QueryStrategy.LIKE)
-    @Size(max = 64, message = "登录账号长度不能超过64")
-    @Schema(description = "登录账号")
-    private String loginName;
+    /* 分页参数 */
+    @Schema(description = "页码")
+    Integer pageNum,
     
-    /** 昵称 - 模糊查询 */
-    @QueryConfig(strategy = QueryStrategy.LIKE)
-    @Size(max = 128, message = "昵称长度不能超过128")
-    @Schema(description = "昵称")
-    private String nickname;
-    
-    /** 真实姓名 - 模糊查询 */
-    @QueryConfig(strategy = QueryStrategy.LIKE)
-    @Size(max = 50, message = "真实姓名长度不能超过50")
-    @Schema(description = "真实姓名")
-    private String realName;
-    
-    /** 邮箱 - 模糊查询 */
-    @QueryConfig(strategy = QueryStrategy.LIKE)
-    @Email(message = "邮箱格式不正确")
-    @Schema(description = "邮箱")
-    private String email;
-    
-    /** 账户状态 - 智能范围查询 */
-    @QueryConfig(strategy = QueryStrategy.RANGE)
-    @Schema(description = "账户状态: 单值=精确查询, 多值=IN查询")
-    private List<Integer> status;
-    
-    /** 部门ID - 智能范围查询 */
-    @QueryConfig(strategy = QueryStrategy.RANGE)
-    @Schema(description = "部门ID: 单值=精确查询, 多值=IN查询")
-    private List<Long> deptId;
-    
-    /** 创建时间 - 智能区间查询 */
-    @QueryConfig(strategy = QueryStrategy.BETWEEN)
-    @Schema(description = "创建时间: [start,end]=BETWEEN, [start,null]=>=, [null,end]=<=")
-    private List<LocalDateTime> created;
-    
-    /** 更新时间 - 智能区间查询 */
-    @QueryConfig(strategy = QueryStrategy.BETWEEN)
-    @Schema(description = "更新时间范围")
-    private List<LocalDateTime> updated;
-    
-    /** 是否有邮箱 - 非空查询 */
-    @QueryConfig(strategy = QueryStrategy.IS_NOT_NULL, field = "email")
-    @Schema(description = "是否有邮箱")
-    private Boolean hasEmail;
-    
-    /** 是否已删除 - 空值查询 */
-    @QueryConfig(strategy = QueryStrategy.IS_NULL, field = "deletedAt")
-    @Schema(description = "是否已删除")
-    private Boolean isDeleted;
+    @Schema(description = "每页大小")
+    Integer pageSize
+) {
 }

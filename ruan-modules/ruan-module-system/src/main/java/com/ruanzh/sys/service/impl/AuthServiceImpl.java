@@ -21,6 +21,7 @@ import com.ruanzh.sys.event.RegisterEvent;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.AuthService;
 import com.ruanzh.sys.service.PermissionLoadService;
+import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.util.RandomUtils;
@@ -46,6 +47,7 @@ import java.time.LocalDateTime;
 public class AuthServiceImpl implements AuthService {
 
     private final SysAccountService sysAccountService;
+    private final SysAccountBizService sysAccountBizService;
     private final AccountMapper accountMapper;
     private final RandomUtils randomUtil;
     private final ApplicationEventPublisher eventPublisher;
@@ -55,10 +57,10 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public boolean register(RegisterReq registerReq) {
 
-        sysAccountService.findByLoginName(registerReq.getLoginName()).ifPresent(account -> {
+        sysAccountBizService.findByLoginName(registerReq.getLoginName()).ifPresent(account -> {
             throw new BusinessException("账户名已被使用: {}", registerReq.getLoginName());
         });
-        sysAccountService.findByEmail(registerReq.getEmail()).ifPresent(account -> {
+        sysAccountBizService.findByEmail(registerReq.getEmail()).ifPresent(account -> {
             throw new BusinessException("邮箱已被使用: {}", registerReq.getEmail());
         });
 
@@ -87,7 +89,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginRes login(LoginByPasswordReq loginReq) {
-        SysAccount byLoginName = sysAccountService.findByLoginName(loginReq.getLoginName())
+        SysAccount byLoginName = sysAccountBizService.findByLoginName(loginReq.getLoginName())
                                                   .orElseThrow(() -> new BusinessException("账户名或密码错误"));
         String pass_hash = PasswordUtil.encryptPassword(loginReq.getPassword());log.debug(pass_hash);
         return doLogin(byLoginName, pass_hash);
@@ -95,7 +97,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public boolean activate(String token) {
-        SysAccount sysAccount = sysAccountService.findByActivationToken(token)
+        SysAccount sysAccount = sysAccountBizService.findByActivationToken(token)
                                                  .orElseThrow(() -> new BusinessException("激活链接错误"));
         if (sysAccount.getActivationExpired().isBefore(LocalDateTime.now())) {
             throw new BusinessException("激活链接失效");
@@ -117,7 +119,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginRes loginByEmail(LoginByEmailReq loginReq) {
-        SysAccount byEmail = sysAccountService.findByEmail(loginReq.getEmail())
+        SysAccount byEmail = sysAccountBizService.findByEmail(loginReq.getEmail())
                                               .orElseThrow(() -> new BusinessException("邮箱或验证码错误"));
         // 这里应该验证验证码，暂时使用验证码作为密码处理
         String pass_hash = PasswordUtil.encryptPassword(loginReq.getCode());
@@ -168,7 +170,7 @@ public class AuthServiceImpl implements AuthService {
     
     @Override
     public boolean activateByLoginName(String loginName) {
-        SysAccount account = sysAccountService.findByLoginName(loginName)
+        SysAccount account = sysAccountBizService.findByLoginName(loginName)
                                              .orElseThrow(() -> new BusinessException("用户不存在"));
         
         UpdateChain.of(SysAccount.class)
@@ -183,7 +185,7 @@ public class AuthServiceImpl implements AuthService {
     
     @Override
     public java.util.Optional<SysAccount> findByLoginName(String loginName) {
-        return sysAccountService.findByLoginName(loginName);
+        return sysAccountBizService.findByLoginName(loginName);
     }
 
 }

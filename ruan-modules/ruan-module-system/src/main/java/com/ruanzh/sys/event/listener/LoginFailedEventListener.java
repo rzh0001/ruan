@@ -7,6 +7,7 @@ import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysLoginLog;
 import com.ruanzh.sys.event.LoginFailedEvent;
 import com.ruanzh.sys.service.SysAccountService;
+import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.sys.service.SysLoginLogService;
 import com.ruanzh.util.DateTimeFormatterUtil;
 import jakarta.annotation.Resource;
@@ -37,6 +38,9 @@ public class LoginFailedEventListener implements ApplicationListener<LoginFailed
 
     @Resource
     private SysAccountService sysAccountService;
+    
+    @Resource
+    private SysAccountBizService sysAccountBizService;
 
     @Resource
     private EmailService emailService;

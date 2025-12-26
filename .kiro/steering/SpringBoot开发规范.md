@@ -118,122 +118,6 @@ public class SysAccountCreateDto {
 - **空数据**：使用`Result.success()`或`Result.success(null)`
 - **布尔结果**：使用`Result.success(true/false)`
 
-**正确示例：**
-```java
-@RestController
-@RequestMapping("/api/sysAccount")
-public class SysAccountController {
-    
-    /**
-     * 创建账户
-     * @param createDto 账户创建参数
-     * @return 创建的账户信息
-     */
-    @PostMapping
-    public Result<SysAccount> add(@Valid @RequestBody SysAccountCreateDto createDto) {
-        SysAccount account = sysAccountService.createAccount(createDto);
-        return Result.success(account);
-    }
-    
-    /**
-     * 获取账户详情
-     * @param id 账户ID
-     * @return 账户详情
-     */
-    @GetMapping("/{id}")
-    public Result<SysAccount> getInfo(@PathVariable Long id) {
-        SysAccount account = sysAccountService.getAccountById(id);
-        return Result.success(account);
-    }
-    
-    /**
-     * 获取账户列表
-     * @param queryDto 查询参数
-     * @return 账户列表
-     */
-    @GetMapping
-    public Result<List<SysAccount>> list(@Valid SysAccountQueryDto queryDto) {
-        List<SysAccount> list = sysAccountService.getAccountsWithDataScope();
-        return Result.success(list);
-    }
-    
-    /**
-     * 分页查询账户列表
-     * @param queryDto 查询参数
-     * @return 分页结果
-     */
-    @GetMapping("/page")
-    public Result<Page<SysAccount>> page(@Valid SysAccountQueryDto queryDto) {
-        Page<SysAccount> pageResult = sysAccountService.getAccountList(queryDto);
-        return Result.success(pageResult);
-    }
-    
-    /**
-     * 更新账户
-     * @param updateDto 账户更新参数
-     * @return 更新后的账户信息
-     */
-    @PutMapping
-    public Result<SysAccount> update(@Valid @RequestBody SysAccountUpdateDto updateDto) {
-        SysAccount account = sysAccountService.updateAccount(updateDto);
-        return Result.success(account);
-    }
-    
-    /**
-     * 删除账户
-     * @param id 账户ID
-     * @return 删除结果
-     */
-    @DeleteMapping("/{id}")
-    public Result<Boolean> remove(@PathVariable Long id) {
-        boolean success = sysAccountService.deleteAccount(id);
-        return Result.success(success);
-    }
-    
-    /**
-     * 批量删除账户
-     * @param ids 账户ID列表
-     * @return 删除结果
-     */
-    @DeleteMapping("/batch")
-    public Result<Boolean> removeBatch(@RequestBody List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return Result.error("请选择要删除的数据");
-        }
-        boolean success = sysAccountService.batchDeleteAccount(ids);
-        return Result.success(success);
-    }
-}
-```
-
-**错误示例（禁止使用）：**
-```java
-// ❌ 错误：直接使用Entity作为参数
-@PostMapping
-public Result<SysAccount> createAccount(@RequestBody SysAccount account) {
-    // ...
-}
-
-// ❌ 错误：不包装Result直接返回
-@GetMapping("/{id}")
-public SysAccount getAccount(@PathVariable Long id) {
-    return accountService.getAccountById(id);
-}
-
-// ❌ 错误：缺少@Valid验证
-@PostMapping
-public Result<SysAccount> createAccount(@RequestBody SysAccountCreateDto createDto) {
-    // ...
-}
-
-// ❌ 错误：使用三元运算符判断成功失败
-@PostMapping
-public Result<Boolean> add(@Valid @RequestBody SysAccountCreateDto createDto) {
-    boolean success = sysAccountService.save(account);
-    return success ? Result.success(true) : Result.error("创建失败");
-}
-```
-
 ### 3. Result类设计规范
 
 **Result类结构：**
@@ -662,10 +546,12 @@ public class GlobalExceptionHandler {
 - **Entity实体类**：严禁手动修改，必须通过代码生成器生成
 - **Controller、Service、Mapper**：不能修改大的框架结构，但可以修改内部方法实现
 - **API端点路径**：Controller中的@RequestMapping路径不能修改
+- **自定义业务逻辑**：必须写在独立的BizService中，不能写在生成的Service中
 - **原因**：
   - Entity确保与数据库表结构完全一致
   - Controller保证API接口的一致性和规范性
-  - 内部方法允许修改以满足业务需求
+  - 生成的Service可能会反复生成覆盖，自定义逻辑会丢失
+  - BizService分离确保业务逻辑的稳定性和可维护性
   - 便于数据库结构变更时的同步更新
 
 ### 2. 代码生成流程
@@ -681,11 +567,264 @@ public class GlobalExceptionHandler {
 - **Mapper接口**：数据访问层接口
 - **DTO和VO类**：数据传输对象和视图对象
 
-### 4. 业务逻辑扩展
-- **自定义Service**：如需添加复杂业务逻辑，创建独立的BusinessService
-- **数据转换**：在Service层进行Entity与DTO的转换
-- **验证逻辑**：数据验证在DTO层使用注解实现
-- **业务方法**：不在生成的代码中添加业务方法
+### 4. 业务逻辑分离规范
+
+#### BizService业务服务层
+- **规则**：所有自定义业务逻辑必须写在BizService中，不能写在生成的Service中
+- **命名规范**：`{Entity}BizService` 或 `{Module}BizService`
+- **职责分工**：
+  - **生成的Service**：只负责基础的CRUD操作和简单查询
+  - **BizService**：负责复杂业务逻辑、数据转换、业务规则验证等
+- **依赖关系**：BizService可以依赖生成的Service，但不能反向依赖
+
+#### BizService实现示例
+```java
+/**
+ * 系统账户业务服务
+ * 处理复杂的账户业务逻辑
+ */
+@Service
+@Transactional
+public class SysAccountBizService {
+    
+    private final SysAccountService sysAccountService;
+    private final SysDeptService sysDeptService;
+    private final SysRoleService sysRoleService;
+    private final PasswordEncoder passwordEncoder;
+    
+    public SysAccountBizService(SysAccountService sysAccountService,
+                               SysDeptService sysDeptService,
+                               SysRoleService sysRoleService,
+                               PasswordEncoder passwordEncoder) {
+        this.sysAccountService = sysAccountService;
+        this.sysDeptService = sysDeptService;
+        this.sysRoleService = sysRoleService;
+        this.passwordEncoder = passwordEncoder;
+    }
+    
+    /**
+     * 创建账户（包含复杂业务逻辑）
+     * @param createDto 创建参数
+     * @return 创建的账户信息
+     */
+    public SysAccountVO createAccount(SysAccountCreateDto createDto) {
+        // 1. 业务验证
+        validateAccountCreation(createDto);
+        
+        // 2. 数据转换
+        SysAccount account = convertToEntity(createDto);
+        
+        // 3. 密码加密
+        account.setPassword(passwordEncoder.encode(createDto.password()));
+        
+        // 4. 设置默认值
+        account.setStatus(1);
+        account.setCreated(LocalDateTime.now());
+        
+        // 5. 保存账户（使用生成的Service）
+        SysAccount savedAccount = sysAccountService.save(account);
+        
+        // 6. 处理关联数据（如角色分配）
+        if (createDto.roleIds() != null && !createDto.roleIds().isEmpty()) {
+            assignRolesToAccount(savedAccount.getId(), createDto.roleIds());
+        }
+        
+        // 7. 返回VO
+        return convertToVO(savedAccount);
+    }
+    
+    /**
+     * 重置密码业务逻辑
+     */
+    public void resetPassword(Long accountId, String newPassword) {
+        // 1. 验证账户存在
+        SysAccount account = sysAccountService.getById(accountId);
+        if (account == null) {
+            throw new BusinessException("账户不存在");
+        }
+        
+        // 2. 验证密码强度
+        validatePasswordStrength(newPassword);
+        
+        // 3. 加密新密码
+        String encodedPassword = passwordEncoder.encode(newPassword);
+        
+        // 4. 更新密码（使用生成的Service）
+        sysAccountService.updateById(account.setPassword(encodedPassword));
+        
+        // 5. 记录密码修改日志
+        logPasswordChange(accountId);
+    }
+    
+    /**
+     * 账户状态变更业务逻辑
+     */
+    public void changeAccountStatus(Long accountId, Integer newStatus) {
+        // 1. 验证状态值
+        if (!Arrays.asList(0, 1, 2).contains(newStatus)) {
+            throw new BusinessException("无效的状态值");
+        }
+        
+        // 2. 获取当前账户
+        SysAccount account = sysAccountService.getById(accountId);
+        if (account == null) {
+            throw new BusinessException("账户不存在");
+        }
+        
+        // 3. 业务规则检查
+        if (account.getStatus().equals(newStatus)) {
+            throw new BusinessException("账户状态未发生变化");
+        }
+        
+        // 4. 特殊业务逻辑
+        if (newStatus == 0) { // 禁用账户
+            // 清除在线会话
+            clearAccountSessions(accountId);
+        }
+        
+        // 5. 更新状态（使用生成的Service）
+        sysAccountService.updateById(account.setStatus(newStatus));
+        
+        // 6. 记录状态变更日志
+        logStatusChange(accountId, account.getStatus(), newStatus);
+    }
+    
+    /**
+     * 获取账户详细信息（包含关联数据）
+     */
+    public SysAccountDetailVO getAccountDetail(Long accountId) {
+        // 1. 获取基础账户信息
+        SysAccount account = sysAccountService.getById(accountId);
+        if (account == null) {
+            throw new BusinessException("账户不存在");
+        }
+        
+        // 2. 获取部门信息
+        SysDept dept = sysDeptService.getById(account.getDeptId());
+        
+        // 3. 获取角色信息
+        List<SysRole> roles = getRolesByAccountId(accountId);
+        
+        // 4. 组装详细信息
+        return SysAccountDetailVO.builder()
+                .id(account.getId())
+                .loginName(account.getLoginName())
+                .nickname(account.getNickname())
+                .email(account.getEmail())
+                .phone(account.getPhone())
+                .status(account.getStatus())
+                .deptName(dept != null ? dept.getName() : null)
+                .roleNames(roles.stream().map(SysRole::getName).collect(Collectors.toList()))
+                .lastLoginTime(account.getLastLoginTime())
+                .created(account.getCreated())
+                .build();
+    }
+    
+    // 私有辅助方法
+    private void validateAccountCreation(SysAccountCreateDto createDto) {
+        // 检查登录名是否已存在
+        if (sysAccountService.existsByLoginName(createDto.loginName())) {
+            throw new BusinessException("登录名已存在");
+        }
+        
+        // 检查邮箱是否已存在
+        if (createDto.email() != null && sysAccountService.existsByEmail(createDto.email())) {
+            throw new BusinessException("邮箱已被使用");
+        }
+        
+        // 检查部门是否存在
+        if (!sysDeptService.existsById(createDto.deptId())) {
+            throw new BusinessException("指定的部门不存在");
+        }
+    }
+    
+    private SysAccount convertToEntity(SysAccountCreateDto createDto) {
+        SysAccount account = new SysAccount();
+        account.setLoginName(createDto.loginName());
+        account.setNickname(createDto.nickname());
+        account.setEmail(createDto.email());
+        account.setPhone(createDto.phone());
+        account.setDeptId(createDto.deptId());
+        return account;
+    }
+    
+    private SysAccountVO convertToVO(SysAccount account) {
+        return new SysAccountVO(
+            account.getId(),
+            account.getLoginName(),
+            account.getNickname(),
+            account.getEmail(),
+            account.getPhone(),
+            account.getDeptId(),
+            null, // deptName需要单独查询
+            account.getStatus(),
+            account.getLastLoginTime(),
+            account.getCreated(),
+            account.getCreatedBy(),
+            account.getUpdated(),
+            account.getUpdatedBy()
+        );
+    }
+    
+    // 其他私有辅助方法...
+}
+```
+
+#### Controller调用BizService
+```java
+/**
+ * 系统账户控制器
+ * 调用BizService处理业务逻辑
+ */
+@RestController
+@RequestMapping("/api/sysAccount")
+public class SysAccountController {
+    
+    private final SysAccountBizService accountBizService;
+    
+    public SysAccountController(SysAccountBizService accountBizService) {
+        this.accountBizService = accountBizService;
+    }
+    
+    /**
+     * 创建账户
+     */
+    @PostMapping
+    public Result<SysAccountVO> create(@Valid @RequestBody SysAccountCreateDto createDto) {
+        SysAccountVO account = accountBizService.createAccount(createDto);
+        return Result.success(account);
+    }
+    
+    /**
+     * 重置密码
+     */
+    @PostMapping("/{id}/reset-password")
+    public Result<Void> resetPassword(@PathVariable Long id, 
+                                    @Valid @RequestBody ResetPasswordDto resetDto) {
+        accountBizService.resetPassword(id, resetDto.newPassword());
+        return Result.success();
+    }
+    
+    /**
+     * 变更账户状态
+     */
+    @PutMapping("/{id}/status")
+    public Result<Void> changeStatus(@PathVariable Long id, 
+                                   @Valid @RequestBody ChangeStatusDto statusDto) {
+        accountBizService.changeAccountStatus(id, statusDto.status());
+        return Result.success();
+    }
+    
+    /**
+     * 获取账户详情
+     */
+    @GetMapping("/{id}/detail")
+    public Result<SysAccountDetailVO> getDetail(@PathVariable Long id) {
+        SysAccountDetailVO detail = accountBizService.getAccountDetail(id);
+        return Result.success(detail);
+    }
+}
+```
 
 ### 5. 代码修改流程
 当需要修改API接口或数据结构时，必须按以下流程操作：
@@ -714,9 +853,20 @@ public class GlobalExceptionHandler {
 - **QueryDto**：查询操作的参数对象，包含分页参数，使用Record格式
 - **VO视图对象**：数据展示对象，包含所有字段，使用Record格式
 - **Controller控制器**：RESTful API接口层
-- **Service服务接口**：业务逻辑接口定义
-- **ServiceImpl服务实现**：业务逻辑具体实现
+- **Service服务接口**：基础CRUD操作接口定义
+- **ServiceImpl服务实现**：基础CRUD操作具体实现
 - **Mapper数据访问层**：MyBatis-Flex数据访问接口
+
+#### 业务逻辑分层架构
+```
+Controller层
+    ↓ 调用
+BizService层 (自定义业务逻辑)
+    ↓ 调用
+Service层 (生成的基础CRUD)
+    ↓ 调用
+Mapper层 (数据访问)
+```
 
 #### DTO和VO特点
 - **现代化设计**：优先使用Java Record（Java 14+特性）
@@ -733,13 +883,25 @@ com.ruanzh.{module}
 ├── entity/dto/       # 数据传输对象
 ├── entity/vo/        # 视图对象  
 ├── controller/       # 控制器
-├── service/          # 服务接口
-├── service/impl/     # 服务实现
+├── service/          # 基础服务接口
+├── service/impl/     # 基础服务实现
+├── service/biz/      # 业务服务层（自定义逻辑）
 └── dao/             # 数据访问层
 ```
 
 **错误示例（禁止操作）：**
 ```java
+// ❌ 错误：在生成的Service中添加复杂业务逻辑
+@Service
+public class SysAccountServiceImpl extends ServiceImpl<SysAccountMapper, SysAccount> implements SysAccountService {
+    
+    // ❌ 禁止：在生成的Service中添加复杂业务逻辑
+    public SysAccountVO createAccountWithRoles(SysAccountCreateDto createDto) {
+        // 复杂的业务逻辑会在代码重新生成时丢失
+        // 这些逻辑应该写在BizService中
+    }
+}
+
 // ❌ 错误：直接在实体类中添加业务方法
 @Entity
 public class SysAccount {
@@ -754,14 +916,36 @@ public class SysAccount {
 
 **正确示例：**
 ```java
-// ✅ 正确：在Service层处理业务逻辑
+// ✅ 正确：生成的Service只处理基础CRUD
 @Service
-public class SysAccountService {
+public class SysAccountServiceImpl extends ServiceImpl<SysAccountMapper, SysAccount> implements SysAccountService {
+    // 只包含基础的CRUD操作，不添加复杂业务逻辑
+}
+
+// ✅ 正确：在BizService中处理复杂业务逻辑
+@Service
+public class SysAccountBizService {
+    
+    private final SysAccountService sysAccountService;
+    
+    /**
+     * 复杂的账户创建业务逻辑
+     */
+    public SysAccountVO createAccountWithRoles(SysAccountCreateDto createDto) {
+        // 1. 业务验证
+        validateAccountCreation(createDto);
+        
+        // 2. 创建账户（调用生成的Service）
+        SysAccount account = sysAccountService.save(convertToEntity(createDto));
+        
+        // 3. 处理角色分配等复杂逻辑
+        assignRolesToAccount(account.getId(), createDto.roleIds());
+        
+        return convertToVO(account);
+    }
     
     /**
      * 检查账户激活链接是否过期
-     * @param account 账户实体
-     * @return true if 过期
      */
     public boolean isActivationExpired(SysAccount account) {
         return account.getActivationExpired() != null && 
@@ -1188,6 +1372,15 @@ public String buildComplexQuery() {
 9. **RESTful API**：遵循标准RESTful设计原则，使用正确的HTTP方法和路径
 10. **查询规范**：优先使用MyBatis-Flex Java API，避免XML和原生SQL
 11. **版本管理**：使用最新稳定版本，跟随技术发展趋势
+12. **业务逻辑分离**：**核心规范** - 所有自定义业务逻辑必须写在BizService中，不能写在生成的Service中
+
+### BizService核心原则
+
+- **职责分离**：生成的Service只负责基础CRUD，BizService负责复杂业务逻辑
+- **稳定性保证**：BizService中的代码不会因为代码生成器重新生成而丢失
+- **依赖方向**：BizService可以依赖生成的Service，但不能反向依赖
+- **业务封装**：将复杂的业务规则、数据验证、权限检查等封装在BizService中
+- **可维护性**：通过分层架构提高代码的可维护性和可测试性
 
 ### 现代化改进要点
 
@@ -1197,5 +1390,6 @@ public String buildComplexQuery() {
 - **代码简洁**：Record自动生成样板代码，MyBatis-Flex Java API提高开发效率
 - **性能优化**：Record在序列化和内存使用方面更优，Java API查询性能更好
 - **版本前瞻**：使用最新Java和Spring Boot版本，享受最新特性和性能改进
+- **业务逻辑分离**：通过BizService确保业务逻辑的稳定性和可维护性
 
-这些规范确保了API接口的安全性、一致性、可维护性和现代化，同时提供了优秀的开发体验和运行性能。
+这些规范确保了API接口的安全性、一致性、可维护性和现代化，同时通过BizService分离确保了业务逻辑的稳定性，提供了优秀的开发体验和运行性能。

@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 /**
- * 用户表 实体
+ * 账户 实体
  *
  * @author ruanzh
  * @since 1.0
@@ -26,7 +26,7 @@ import lombok.EqualsAndHashCode;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-@Schema(description = "用户表")
+@Schema(description = "账户")
 @Table("sys_account")
 public class SysAccount extends BaseEntity {
 

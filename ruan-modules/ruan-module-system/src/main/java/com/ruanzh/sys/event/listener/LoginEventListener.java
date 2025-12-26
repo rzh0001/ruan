@@ -4,6 +4,7 @@ import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysLoginLog;
 import com.ruanzh.sys.event.LoginEvent;
 import com.ruanzh.sys.service.SysAccountService;
+import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.sys.service.SysLoginLogService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +29,9 @@ public class LoginEventListener implements ApplicationListener<LoginEvent> {
 
     @Resource
     private SysAccountService sysAccountService;
+    
+    @Resource
+    private SysAccountBizService sysAccountBizService;
 
     @Override
     public void onApplicationEvent(@NonNull LoginEvent event) {

@@ -4,11 +4,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import com.ruanzh.sys.entity.SysAccount;
 
 import java.time.LocalDateTime;
 
 /**
- * SysAccountUpdateDto 用户更新请求体
+ * SysAccountUpdateDto 账户更新请求体
  *
  * @author ruanzh
  * @since 1.0
@@ -23,10 +24,6 @@ public record SysAccountUpdateDto(
         @Size(max = 64)
         @Schema(description = "登录账号")
         String loginName,
-        /* 密码 */
-        @Size(max = 128)
-        @Schema(description = "密码")
-        String password,
         /* 账户类型 */
         @NotNull
         @Schema(description = "账户类型")
@@ -80,11 +77,7 @@ public record SysAccountUpdateDto(
         String realName,
         /* 是否部门主管：1是，0否 */
         @Schema(description = "是否部门主管：1是，0否")
-        Integer isDeptLeader,
-        /* 乐观锁版本号 */
-        @NotNull
-        @Schema(description = "乐观锁版本号")
-        Long version
+        Integer isDeptLeader
 ) {
     
     /**
@@ -93,26 +86,24 @@ public record SysAccountUpdateDto(
      * @param existingEntity 现有实体（用于保留不更新的字段）
      * @return SysAccount实体
      */
-    public com.ruanzh.sys.entity.SysAccount toEntity(com.ruanzh.sys.entity.SysAccount existingEntity) {
-        existingEntity.setId(this.id);
-        existingEntity.setLoginName(this.loginName);
-        existingEntity.setPassword(this.password);
-        existingEntity.setAccountType(this.accountType);
-        existingEntity.setNickname(this.nickname);
-        existingEntity.setMobile(this.mobile);
-        existingEntity.setEmail(this.email);
-        existingEntity.setAvatar(this.avatar);
-        existingEntity.setDataScope(this.dataScope);
-        existingEntity.setStatus(this.status);
-        existingEntity.setRemark(this.remark);
-        existingEntity.setActivationToken(this.activationToken);
-        existingEntity.setActivationExpired(this.activationExpired);
-        existingEntity.setActivationDate(this.activationDate);
-        existingEntity.setDeptId(this.deptId);
-        existingEntity.setPositionId(this.positionId);
-        existingEntity.setRealName(this.realName);
-        existingEntity.setIsDeptLeader(this.isDeptLeader);
-        existingEntity.setVersion(this.version);
+    public SysAccount toEntity(SysAccount existingEntity) {
+        existingEntity.setId(this.id());
+        existingEntity.setLoginName(this.loginName());
+        existingEntity.setAccountType(this.accountType());
+        existingEntity.setNickname(this.nickname());
+        existingEntity.setMobile(this.mobile());
+        existingEntity.setEmail(this.email());
+        existingEntity.setAvatar(this.avatar());
+        existingEntity.setDataScope(this.dataScope());
+        existingEntity.setStatus(this.status());
+        existingEntity.setRemark(this.remark());
+        existingEntity.setActivationToken(this.activationToken());
+        existingEntity.setActivationExpired(this.activationExpired());
+        existingEntity.setActivationDate(this.activationDate());
+        existingEntity.setDeptId(this.deptId());
+        existingEntity.setPositionId(this.positionId());
+        existingEntity.setRealName(this.realName());
+        existingEntity.setIsDeptLeader(this.isDeptLeader());
         return existingEntity;
     }
 }

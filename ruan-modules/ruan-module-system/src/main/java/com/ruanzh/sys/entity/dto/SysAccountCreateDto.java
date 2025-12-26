@@ -4,11 +4,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import com.ruanzh.sys.entity.SysAccount;
 
 import java.time.LocalDateTime;
 
 /**
- * SysAccountCreateDto 用户创建请求体
+ * SysAccountCreateDto 账户创建请求体
  *
  * @author ruanzh
  * @since 1.0
@@ -84,25 +85,25 @@ public record SysAccountCreateDto(
      * 
      * @return SysAccount实体
      */
-    public com.ruanzh.sys.entity.SysAccount toEntity() {
-        com.ruanzh.sys.entity.SysAccount entity = new com.ruanzh.sys.entity.SysAccount();
-        entity.setLoginName(this.loginName);
-        entity.setPassword(this.password);
-        entity.setAccountType(this.accountType);
-        entity.setNickname(this.nickname);
-        entity.setMobile(this.mobile);
-        entity.setEmail(this.email);
-        entity.setAvatar(this.avatar);
-        entity.setDataScope(this.dataScope);
-        entity.setStatus(this.status);
-        entity.setRemark(this.remark);
-        entity.setActivationToken(this.activationToken);
-        entity.setActivationExpired(this.activationExpired);
-        entity.setActivationDate(this.activationDate);
-        entity.setDeptId(this.deptId);
-        entity.setPositionId(this.positionId);
-        entity.setRealName(this.realName);
-        entity.setIsDeptLeader(this.isDeptLeader);
+    public SysAccount toEntity() {
+        SysAccount entity = new SysAccount();
+        entity.setLoginName(this.loginName());
+        entity.setPassword(this.password());
+        entity.setAccountType(this.accountType());
+        entity.setNickname(this.nickname());
+        entity.setMobile(this.mobile());
+        entity.setEmail(this.email());
+        entity.setAvatar(this.avatar());
+        entity.setDataScope(this.dataScope());
+        entity.setStatus(this.status());
+        entity.setRemark(this.remark());
+        entity.setActivationToken(this.activationToken());
+        entity.setActivationExpired(this.activationExpired());
+        entity.setActivationDate(this.activationDate());
+        entity.setDeptId(this.deptId());
+        entity.setPositionId(this.positionId());
+        entity.setRealName(this.realName());
+        entity.setIsDeptLeader(this.isDeptLeader());
         return entity;
     }
 }

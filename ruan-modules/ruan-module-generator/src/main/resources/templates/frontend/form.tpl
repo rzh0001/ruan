@@ -27,7 +27,7 @@ import type { #(entityClassName), #(frontendComponentName)CreateDto, #(frontendC
 const #(frontendEntityName)Schema = z.object({
 #for(column : table.columns)
   #if(column.property != "id" && column.property != "created" && column.property != "updated" && column.property != "createdBy" && column.property != "updatedBy" && column.property != "version")
-  #(column.property): #if(column.propertySimpleType == "String")z.string()#if(column.rawLength).max(#(column.rawLength), '#(processColumnComment(column.comment))长度不能超过#(column.rawLength)个字符')#end#if(column.nullable == 0).min(1, '#(processColumnComment(column.comment))不能为空')#else.optional()#end#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")z.number()#if(column.nullable == 0).min(1, '#(processColumnComment(column.comment))不能为空')#else.optional()#end#else#if(column.nullable == 0)z.string().min(1, '#(processColumnComment(column.comment))不能为空')#else.string().optional()#end#end,
+  #(column.property): #if(column.propertySimpleType == "String")z.string()#if(column.rawLength).max(#(column.rawLength), '#(processColumnComment(column.comment))长度不能超过#(column.rawLength)个字符')#end#if(column.nullable == 0).min(1, '#(processColumnComment(column.comment))不能为空')#else.optional()#end#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")z.number()#if(column.nullable == 0).min(1, '#(processColumnComment(column.comment))不能为空')#else.optional()#end#elseif(column.propertySimpleType == "LocalDateTime")z.string().optional()#else#if(column.nullable == 0)z.string().min(1, '#(processColumnComment(column.comment))不能为空')#elsez.string().optional()#end#end,
   #end
 #end
 })
@@ -57,7 +57,7 @@ export function #(frontendComponentName)Form({
     #if(column.property == "parentId")
       #(column.property): initialData?.#(column.property) || defaultParentId || 0,
     #else
-      #(column.property): initialData?.#(column.property) #if(column.propertySimpleType == "String")|| ''#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")|| 0#else|| undefined#end,
+      #(column.property): initialData?.#(column.property) #if(column.propertySimpleType == "String")|| ''#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")|| 0#elseif(column.propertySimpleType == "LocalDateTime")|| ''#else|| undefined#end,
     #end
   #end
 #end
@@ -139,6 +139,13 @@ export function #(frontendComponentName)Form({
                     placeholder="请输入#(processColumnComment(column.comment))"
                     {...field}
                     onChange={(e) => field.onChange(Number(e.target.value))}
+                    disabled={loading}
+                  />
+      #elseif(column.propertySimpleType == "LocalDateTime")
+                  <Input 
+                    type="datetime-local"
+                    placeholder="请选择#(processColumnComment(column.comment))"
+                    {...field}
                     disabled={loading}
                   />
       #else

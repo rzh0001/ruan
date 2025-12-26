@@ -1,10 +1,10 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { SysAccount, SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from './account.types'
+import type { SysAccount, AccountQueryDto, AccountCreateDto, AccountUpdateDto} from './account.types'
 import type { Page } from '@/modules/commons/types/api'
 
-export const accountsApi = {
+export const accountApi = {
   // 分页查询账户列表
-  getList: (params: SysAccountQueryDto) => 
+  getList: (params: AccountQueryDto) => 
     apiClient.get<Page<SysAccount>>('/api/sysAccount/page', { params }),
   
   // 根据ID查询账户详情
@@ -12,11 +12,11 @@ export const accountsApi = {
     apiClient.get<SysAccount>(`/api/sysAccount/${id}`),
   
   // 创建账户
-  create: (data: SysAccountCreateDto) => 
+  create: (data: AccountCreateDto) => 
     apiClient.post<SysAccount>('/api/sysAccount', data),
   
   // 更新账户
-  update: (data: SysAccountUpdateDto) => 
+  update: (data: AccountUpdateDto) => 
     apiClient.put<SysAccount>('/api/sysAccount', data),
   
   // 删除账户
@@ -28,12 +28,18 @@ export const accountsApi = {
     apiClient.delete<boolean>('/api/sysAccount/batch', { data: ids }),
 
   // 导出账户数据
-  export: (params: SysAccountQueryDto) => 
+  export: (params: AccountQueryDto) =>
     apiClient.get('/api/sysAccount/export', { 
-      params,
-      responseType: 'blob' // 用于下载文件
+      params, 
+      responseType: 'blob' 
     }),
-  
+
+  // 下载导入模板
+  downloadTemplate: () =>
+    apiClient.get('/api/sysAccount/template', { 
+      responseType: 'blob' 
+    }),
+
   // 导入账户数据
   import: (file: File) => {
     const formData = new FormData()
@@ -43,15 +49,9 @@ export const accountsApi = {
       formData,
       {
         headers: {
-          'Content-Type': 'multipart/form-data'
-        }
+          'Content-Type': 'multipart/form-data',
+        },
       }
     )
   },
-
-  // 下载导入模板
-  downloadTemplate: () => 
-    apiClient.get('/api/sysAccount/template', { 
-      responseType: 'blob' 
-    }),
 }

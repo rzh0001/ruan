@@ -8,6 +8,7 @@ import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.entity.SysPosition;
 import com.ruanzh.sys.service.PermissionLoadService;
 import com.ruanzh.sys.service.SysAccountService;
+import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.sys.service.SysRoleService;
 import com.ruanzh.sys.service.SysMenuService;
 import com.ruanzh.sys.service.SysPermissionService;
@@ -35,6 +36,7 @@ import java.util.stream.Collectors;
 public class PermissionLoadServiceImpl implements PermissionLoadService {
 
     private final SysAccountService sysAccountService;
+    private final SysAccountBizService sysAccountBizService;
     private final SysRoleService sysRoleService;
     private final SysMenuService sysMenuService;
     private final SysPermissionService sysPermissionService;
@@ -154,7 +156,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     @Override
     public List<Long> loadUserManagedDeptIds(Long userId) {
         try {
-            return sysAccountService.getUserAccessibleDeptIds(userId);
+            return sysAccountBizService.getUserAccessibleDeptIds(userId);
         } catch (Exception e) {
             log.error("加载用户管辖部门信息失败: userId={}", userId, e);
             return new ArrayList<>();
@@ -177,7 +179,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     public void clearUserPermissionCache(Long userId) {
         try {
             // 清除各种权限相关缓存
-            sysAccountService.clearUserPermissionCache(userId);
+            sysAccountBizService.clearUserPermissionCache(userId);
             sysMenuService.refreshUserMenuCache(userId);
             sysPermissionService.refreshUserPermissionCache(userId);
             

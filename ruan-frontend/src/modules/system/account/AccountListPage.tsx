@@ -30,7 +30,7 @@ import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
 import { accountsApi } from './account.api'
 import { AccountForm } from './AccountForm'
-import type { SysAccount, SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from './account.types'
+import type { SysAccount, AccountQueryDto, AccountCreateDto, AccountUpdateDto } from './account.types'
 
 /**
  * 账户管理页面
@@ -291,9 +291,9 @@ export function AccountListPage() {
             loading={crudActions.loading}
             onSubmit={(data) => {
               if (crudActions.dialogMode === 'create') {
-                crudActions.create(data as SysAccountCreateDto)
+                crudActions.create(data as AccountCreateDto)
               } else if (crudActions.dialogMode === 'edit') {
-                crudActions.update(data as SysAccountUpdateDto)
+                crudActions.update(data as AccountUpdateDto)
               }
             }}
             onCancel={crudActions.closeDialog}

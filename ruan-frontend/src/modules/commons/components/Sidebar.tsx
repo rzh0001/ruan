@@ -35,7 +35,7 @@ const menuItems: MenuItem[] = [
     children: [
       {
         title: '账户管理',
-        href: '/system/accounts',
+        href: '/system/account',
         icon: Users,
       },
       {

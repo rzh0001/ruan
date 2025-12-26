@@ -1,46 +1,29 @@
 package com.ruanzh.sys.service.impl;
 
-import com.mybatisflex.core.query.QueryWrapper;
-import com.mybatisflex.core.BaseMapper;
-import com.ruanzh.sys.dao.AccountMapper;
-import com.ruanzh.sys.dao.SysAccountRoleMapper;
 import com.ruanzh.sys.entity.SysAccount;
-import com.ruanzh.sys.entity.SysAccountRole;
+import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.service.SysAccountService;
-import com.ruanzh.sys.service.SysRoleService;
-import com.ruanzh.sys.service.SysDeptService;
-import com.ruanzh.util.PasswordUtil;
-import com.ruanzh.web.exception.BusinessException;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
-
-import static com.ruanzh.sys.SysAccountConstant.STATUS_BLOCKED;
-import static com.ruanzh.sys.entity.table.SysAccountTableDef.SYS_ACCOUNT;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import com.mybatisflex.core.BaseMapper;
 
 /**
- * 用户表 服务层实现。
+ * 账户 服务层实现。
  *
  * @author ruanzh
  * @since 1.0
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
-public class SysAccountServiceImpl implements SysAccountService {
+public class SysAccountServiceImpl  implements SysAccountService{
 
-    private final AccountMapper accountMapper;
-    private final SysAccountRoleMapper sysAccountRoleMapper;
-    private final SysRoleService sysRoleService;
-    private final SysDeptService sysDeptService;
+    private final SysAccountMapper sysAccountMapper;
 
     @Override
     public BaseMapper<SysAccount> getMapper() {
-        return accountMapper;
+        return sysAccountMapper;
     }
 
     @Override
@@ -48,227 +31,62 @@ public class SysAccountServiceImpl implements SysAccountService {
         return SysAccount.class;
     }
 
-    // ========== 三步式业务方法重写 ==========
-
+    /**
+     * 创建前检查
+     * 子类可以重写此方法实现创建前的业务检查和数据处理
+     * 
+     * @param entity 实体对象
+     * @return 处理后的实体
+     */
     @Override
     public SysAccount createCheck(SysAccount entity) {
-        // 检查登录名是否重复
-        Optional<SysAccount> existingAccount = findByLoginName(entity.getLoginName());
-        if (existingAccount.isPresent()) {
-            throw new BusinessException("登录名已存在");
-        }
-
-        // 检查邮箱是否重复
-        if (entity.getEmail() != null && !entity.getEmail().trim().isEmpty()) {
-            Optional<SysAccount> existingByEmail = findByEmail(entity.getEmail());
-            if (existingByEmail.isPresent()) {
-                throw new BusinessException("邮箱已存在");
-            }
-        }
-
-        // 密码加密
-        entity.setPassword(PasswordUtil.encryptPassword(entity.getPassword()));
-
+        // TODO: 实现创建前的业务检查逻辑
+        // 例如：数据验证、重复性检查、默认值设置等
+        log.debug("执行创建前检查: {}", entity);
+        
         return entity;
     }
 
+    /**
+     * 更新前检查
+     * 子类可以重写此方法实现更新前的业务检查和数据处理
+     * 
+     * @param entity 实体对象
+     * @return 处理后的实体
+     */
     @Override
     public SysAccount updateCheck(SysAccount entity) {
-        // 检查邮箱是否重复（排除自己）
-        if (entity.getEmail() != null && !entity.getEmail().trim().isEmpty()) {
-            Optional<SysAccount> existingByEmail = findByEmail(entity.getEmail());
-            if (existingByEmail.isPresent() && !existingByEmail.get().getId().equals(entity.getId())) {
-                throw new BusinessException("邮箱已存在");
-            }
-        }
-
+        // TODO: 实现更新前的业务检查逻辑
+        // 例如：数据验证、权限检查、版本控制等
+        log.debug("执行更新前检查: {}", entity);
+        
         return entity;
     }
 
-    // ========== 业务特有方法实现 ==========
-
-
+    /**
+     * 删除前检查
+     * 子类可以重写此方法实现删除前的业务检查
+     * 
+     * @param id 实体ID
+     * @return 要删除的实体（用于删除后处理）
+     * @throws RuntimeException 当实体不存在或不允许删除时抛出异常
+     */
     @Override
-    public Optional<SysAccount> findByLoginName(String loginName) {
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                                                .from(SYS_ACCOUNT)
-                                                .where(SYS_ACCOUNT.LOGIN_NAME.eq(loginName))
-                ;
-        SysAccount sysAccount = accountMapper.selectOneByQuery(queryWrapper);
-        return Optional.ofNullable(sysAccount);
-    }
-
-    @Override
-    public Optional<SysAccount> findByEmail(String email) {
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                                                .where(SYS_ACCOUNT.EMAIL.eq(email));
-        SysAccount sysAccount = accountMapper.selectOneByQuery(queryWrapper);
-        return Optional.ofNullable(sysAccount);
-    }
-
-    @Override
-    public Optional<SysAccount> findByActivationToken(String token) {
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                                                .where(SYS_ACCOUNT.ACTIVATION_TOKEN.eq(token));
-        SysAccount sysAccount = accountMapper.selectOneByQuery(queryWrapper);
-        return Optional.ofNullable(sysAccount);
-    }
-
-    @Override
-    public void blockAccount(Long id) {
-        // 使用BaseService的updateById方法
-        SysAccount account = getById(id);
-        if (account != null) {
-            account.setStatus(STATUS_BLOCKED);
-            updateById(account);
-
-            // 清除用户权限缓存
-            clearUserPermissionCache(id);
+    public SysAccount deleteCheck(java.io.Serializable id) {
+        // TODO: 实现删除前的业务检查逻辑
+        // 例如：关联数据检查、权限验证、业务规则验证等
+        log.debug("执行删除前检查: id={}", id);
+        
+        // 检查实体是否存在
+        SysAccount entity = getById(id);
+        if (entity == null) {
+            throw new RuntimeException("账户不存在，无法删除，ID: " + id);
         }
+        
+        // TODO: 添加具体的业务检查逻辑
+        
+        return entity;
     }
 
-    @Override
-    @Transactional
-    public void assignRoles(Long userId,
-                            List<Long> roleIds) {
-        // 验证用户是否存在
-        SysAccount user = getById(userId);
-        if (user == null) {
-            throw new BusinessException("用户不存在");
-        }
 
-        // 删除原有角色关联
-        sysAccountRoleMapper.deleteByAccountId(userId);
-
-        // 添加新的角色关联
-        if (roleIds != null && !roleIds.isEmpty()) {
-            List<SysAccountRole> accountRoles = roleIds.stream()
-                                                       .map(roleId -> {
-                                                           SysAccountRole accountRole = new SysAccountRole();
-                                                           accountRole.setAccountId(userId);
-                                                           accountRole.setRoleId(roleId);
-                                                           return accountRole;
-                                                       })
-                                                       .collect(Collectors.toList())
-                    ;
-
-            sysAccountRoleMapper.insertBatch(accountRoles);
-        }
-
-        // 清除用户权限缓存
-        clearUserPermissionCache(userId);
-    }
-
-    @Override
-    public List<Long> getUserRoleIds(Long userId) {
-        return sysAccountRoleMapper.selectRoleIdsByAccountId(userId);
-    }
-
-    @Override
-    public Integer getUserDataScope(Long userId) {
-        return sysRoleService.getUserDataScope(userId);
-    }
-
-    @Override
-    public List<Long> getUserAccessibleDeptIds(Long userId) {
-        SysAccount user = getById(userId);
-        if (user == null) {
-            return new ArrayList<>();
-        }
-
-        Integer dataScope = getUserDataScope(userId);
-
-        // 数据权限范围：1-全部数据 2-本部门及下级部门 3-本部门数据权限 4-仅本人数据权限 5-自定义数据权限
-        switch (dataScope) {
-            case 1: // ALL
-                // 全部数据权限 - 返回所有部门ID
-                return accountMapper.selectAllDeptIds();
-
-            case 2: // DEPT_AND_CHILD
-                // 本部门及下级部门 - 如果是部门主管，返回管辖部门；否则返回本部门及下级
-                if (isDeptLeader(userId)) {
-                    return sysDeptService.getManagedDeptIds(userId);
-                } else if (user.getDeptId() != null) {
-                    return accountMapper.selectDeptAndChildIds(user.getDeptId());
-                }
-                break;
-
-            case 3: // DEPT_ONLY
-                // 本部门数据权限
-                if (user.getDeptId() != null) {
-                    List<Long> deptIds = new ArrayList<>();
-                    deptIds.add(user.getDeptId());
-                    return deptIds;
-                }
-                break;
-
-            case 4: // SELF_ONLY
-            default:
-                // 仅本人数据权限 - 返回空列表，由业务层处理
-                return new ArrayList<>();
-        }
-
-        return new ArrayList<>();
-    }
-
-    @Override
-    public boolean isDeptLeader(Long userId) {
-        SysAccount user = getById(userId);
-        return user != null && user.getIsDeptLeader() != null && Integer.valueOf(1).equals(user.getIsDeptLeader());
-    }
-
-    @Override
-    public void clearUserPermissionCache(Long userId) {
-        // TODO: 实现用户权限缓存清除逻辑
-        // 例如：redisTemplate.delete("user:permissions:" + userId);
-        // 例如：redisTemplate.delete("user:menus:" + userId);
-        // 例如：redisTemplate.delete("user:roles:" + userId);
-    }
-
-    @Override
-    public List<SysAccount> getAccountsWithDataScope() {
-        // 这个方法会自动应用数据权限过滤
-        // 根据当前用户的权限范围，只返回有权限查看的用户数据
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                                                .where(SYS_ACCOUNT.STATUS.ne(STATUS_BLOCKED));
-        // 移除手动排序，使用BaseService的默认排序
-
-        return list(queryWrapper);
-    }
-
-    @Override
-    @Transactional
-    public boolean resetPassword(Long id,
-                                 String newPassword) {
-        SysAccount user = getById(id);
-        if (user == null) {
-            throw new BusinessException("用户不存在");
-        }
-
-        String encryptedPassword = PasswordUtil.encryptPassword(newPassword);
-        user.setPassword(encryptedPassword); // 实际应该使用加密后的密码
-
-        updateById(user);
-        return true;
-    }
-
-    @Override
-    @Transactional
-    public boolean changeStatus(Long id,
-                                Integer status) {
-        SysAccount user = getById(id);
-        if (user == null) {
-            throw new BusinessException("用户不存在");
-        }
-
-        user.setStatus(status);
-        updateById(user);
-
-        // 如果是禁用用户，清除权限缓存
-        if (Integer.valueOf(0).equals(status)) {
-            clearUserPermissionCache(id);
-        }
-
-        return true;
-    }
 }

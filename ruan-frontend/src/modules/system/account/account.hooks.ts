@@ -1,99 +1,19 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { accountsApi } from './account.api'
-import type { SysAccount, SysAccountQueryDto, SysAccountCreateDto, SysAccountUpdateDto } from './account.types'
-import type { Page } from '@/modules/commons/types/api'
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
+import { accountApi } from './account.api'
+import type { SysAccount, AccountQueryDto, AccountCreateDto, AccountUpdateDto} from './account.types'
 import { toast } from 'sonner'
 
 /**
- * 账户列表查询 - 完全无缓存版本
- * 每次调用都会发送新的API请求，确保数据实时性
+ * 账户列表数据管理 - 使用React Query
  */
-export function useAccounts(params: SysAccountQueryDto) {
-  const [data, setData] = useState<Page<SysAccount> | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<Error | null>(null)
-
-  const refetch = useCallback(async () => {
-    setIsLoading(true)
-    setError(null)
-    
-    try {
-      console.log('🔄 发送账户列表查询请求 (无缓存):', params)
-      const result = await accountsApi.getList(params)
-      // API客户端的响应拦截器已经处理了Result包装，直接使用data
-      setData(result.data)
-      return result.data
-    } catch (err) {
-      const error = err as Error
-      console.error('❌ 账户列表查询失败:', error)
-      setError(error)
-      // 不再抛出错误，让页面正常渲染
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }, [params])
-
-  // 当参数变化时自动重新查询
-  useEffect(() => {
-    refetch()
-  }, [refetch])
-
-  return {
-    data,
-    isLoading,
-    error,
-    refetch,
-  }
-}
-
-/**
- * 账户详情查询 - 完全无缓存版本
- */
-export function useAccount(id: number) {
-  const [data, setData] = useState<SysAccount | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<Error | null>(null)
-
-  const refetch = useCallback(async () => {
-    if (!id) return
-    
-    setIsLoading(true)
-    setError(null)
-    
-    try {
-      console.log('🔄 发送账户详情查询请求 (无缓存):', id)
-      const result = await accountsApi.getById(id)
-      // API客户端的响应拦截器已经处理了Result包装，直接使用data
-      setData(result.data)
-      return result.data
-    } catch (err) {
-      const error = err as Error
-      console.error('❌ 账户详情查询失败:', error)
-      setError(error)
-      // 不再抛出错误，让页面正常渲染
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }, [id])
-
-  // 当ID变化时自动重新查询
-  useEffect(() => {
-    if (id) {
-      refetch()
-    }
-  }, [id, refetch])
-
-  return {
-    data,
-    isLoading,
-    error,
-    refetch,
-  }
+export function useAccountTableData(queryParams: AccountQueryDto) {
+  return useQuery({
+    queryKey: ['account', queryParams],
+    queryFn: () => accountApi.getList(queryParams),
+    staleTime: 30 * 1000, // 30秒内不重新获取
+  })
 }
 
 /**
@@ -103,12 +23,10 @@ export function useCreateAccount() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (data: SysAccountCreateDto) => accountsApi.create(data),
+    mutationFn: (data: AccountCreateDto) => accountApi.create(data),
     onSuccess: () => {
       toast.success('创建账户成功')
-      // 清除所有账户相关的缓存
-      queryClient.removeQueries({ queryKey: ['accounts'] })
-      queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      queryClient.invalidateQueries({ queryKey: ['account'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '创建账户失败')
@@ -123,14 +41,10 @@ export function useUpdateAccount() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (data: SysAccountUpdateDto) => accountsApi.update(data),
-    onSuccess: (_, variables) => {
+    mutationFn: (data: AccountUpdateDto) => accountApi.update(data),
+    onSuccess: () => {
       toast.success('更新账户成功')
-      // 清除所有相关缓存
-      queryClient.removeQueries({ queryKey: ['accounts'] })
-      queryClient.removeQueries({ queryKey: ['account', variables.id] })
-      queryClient.invalidateQueries({ queryKey: ['accounts'] })
-      queryClient.invalidateQueries({ queryKey: ['account', variables.id] })
+      queryClient.invalidateQueries({ queryKey: ['account'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新账户失败')
@@ -145,12 +59,10 @@ export function useDeleteAccount() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (id: number) => accountsApi.delete(id),
+    mutationFn: (id: number) => accountApi.delete(id),
     onSuccess: () => {
       toast.success('删除账户成功')
-      // 清除所有账户相关的缓存
-      queryClient.removeQueries({ queryKey: ['accounts'] })
-      queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      queryClient.invalidateQueries({ queryKey: ['account'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '删除账户失败')
@@ -165,13 +77,36 @@ export function useBatchDeleteAccounts() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (ids: number[]) => accountsApi.batchDelete(ids),
+    mutationFn: (ids: number[]) => accountApi.batchDelete(ids),
     onSuccess: (_, variables) => {
       toast.success(`成功删除 ${variables.length} 个账户`)
-      queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      queryClient.invalidateQueries({ queryKey: ['account'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')
+    },
+  })
+}
+
+/**
+ * 导入账户
+ */
+export function useImportAccounts() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (file: File) => accountApi.import(file),
+    onSuccess: (result) => {
+      const data = result.data
+      if (data.failCount > 0) {
+        toast.warning(`导入完成：成功 ${data.successCount} 条，失败 ${data.failCount} 条`)
+      } else {
+        toast.success(`导入成功：${data.successCount} 条数据`)
+      }
+      queryClient.invalidateQueries({ queryKey: ['account'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '导入失败')
     },
   })
 }

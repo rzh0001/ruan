@@ -57,7 +57,7 @@ public class SysRoleController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除角色表")
     public Result<Boolean> remove(@PathVariable @Parameter(description = "角色表ID") Long id) {
-        boolean success = sysRoleService.removeById(id);
+        boolean success = sysRoleService.deleteEntity(id);
         return Result.success(success);
     }
 
@@ -70,7 +70,7 @@ public class SysRoleController {
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除角色表")
     public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "角色表ID列表") List<Long> ids) {
-        boolean success = sysRoleService.batchDelete(ids);
+        boolean success = sysRoleService.batchDeleteEntity(ids);
         return Result.success(success);
     }
 
@@ -161,5 +161,6 @@ public class SysRoleController {
         long count = sysRoleService.countWithQuery(queryDto);
         return Result.success(count);
     }
+
 
 }

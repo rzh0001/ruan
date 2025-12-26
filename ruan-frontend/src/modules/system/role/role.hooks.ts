@@ -2,16 +2,16 @@
 
 import { useTableData } from '@/modules/commons/hooks/useTableData'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { sysRoleApi } from './sysRole.api'
-import type { SysRole, SysRoleQueryDto, SysRoleCreateDto, SysRoleUpdateDto } from './sysRole.types'
+import { roleApi } from './role.api'
+import type { SysRole, RoleQueryDto, RoleCreateDto, RoleUpdateDto } from './role.types'
 import { toast } from 'sonner'
 
 /**
  * 角色表格数据管理
  */
-export function useSysRoleTableData(defaultParams: SysRoleQueryDto) {
+export function useRoleTableData(defaultParams: RoleQueryDto) {
   return useTableData<SysRole>(
-    (params) => sysRoleApi.getList(params),
+    (params) => roleApi.getList(params),
     defaultParams
   )
 }
@@ -19,14 +19,14 @@ export function useSysRoleTableData(defaultParams: SysRoleQueryDto) {
 /**
  * 创建角色
  */
-export function useCreateSysRole() {
+export function useCreateRole() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (data: SysRoleCreateDto) => sysRoleApi.create(data),
+    mutationFn: (data: RoleCreateDto) => roleApi.create(data),
     onSuccess: () => {
       toast.success('创建角色成功')
-      queryClient.invalidateQueries({ queryKey: ['sysRoles'] })
+      queryClient.invalidateQueries({ queryKey: ['roles'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '创建角色失败')
@@ -37,14 +37,14 @@ export function useCreateSysRole() {
 /**
  * 更新角色
  */
-export function useUpdateSysRole() {
+export function useUpdateRole() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (data: SysRoleUpdateDto) => sysRoleApi.update(data),
+    mutationFn: (data: RoleUpdateDto) => roleApi.update(data),
     onSuccess: () => {
       toast.success('更新角色成功')
-      queryClient.invalidateQueries({ queryKey: ['sysRoles'] })
+      queryClient.invalidateQueries({ queryKey: ['roles'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新角色失败')
@@ -55,14 +55,14 @@ export function useUpdateSysRole() {
 /**
  * 删除角色
  */
-export function useDeleteSysRole() {
+export function useDeleteRole() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (id: number) => sysRoleApi.delete(id),
+    mutationFn: (id: number) => roleApi.delete(id),
     onSuccess: () => {
       toast.success('删除角色成功')
-      queryClient.invalidateQueries({ queryKey: ['sysRoles'] })
+      queryClient.invalidateQueries({ queryKey: ['roles'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '删除角色失败')
@@ -73,14 +73,14 @@ export function useDeleteSysRole() {
 /**
  * 批量删除角色
  */
-export function useBatchDeleteSysRoles() {
+export function useBatchDeleteRoles() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (ids: number[]) => sysRoleApi.batchDelete(ids),
+    mutationFn: (ids: number[]) => roleApi.batchDelete(ids),
     onSuccess: (_, variables) => {
       toast.success(`成功删除 ${variables.length} 个角色`)
-      queryClient.invalidateQueries({ queryKey: ['sysRoles'] })
+      queryClient.invalidateQueries({ queryKey: ['roles'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')
@@ -91,11 +91,11 @@ export function useBatchDeleteSysRoles() {
 /**
  * 导入角色
  */
-export function useImportSysRoles() {
+export function useImportRoles() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (file: File) => sysRoleApi.import(file),
+    mutationFn: (file: File) => roleApi.import(file),
     onSuccess: (result) => {
       const data = result.data
       if (data.failCount > 0) {
@@ -103,7 +103,7 @@ export function useImportSysRoles() {
       } else {
         toast.success(`导入成功：${data.successCount} 条数据`)
       }
-      queryClient.invalidateQueries({ queryKey: ['sysRoles'] })
+      queryClient.invalidateQueries({ queryKey: ['roles'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '导入失败')

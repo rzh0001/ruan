@@ -40,7 +40,7 @@ const menuItems: MenuItem[] = [
       },
       {
         title: '角色管理',
-        href: '/system/roles',
+        href: '/system/role',
         icon: Shield,
       },
       {

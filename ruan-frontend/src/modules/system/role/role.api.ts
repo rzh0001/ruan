@@ -1,10 +1,10 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { SysRole, SysRoleQueryDto, SysRoleCreateDto, SysRoleUpdateDto } from './sysRole.types'
+import type { SysRole, RoleQueryDto, RoleCreateDto, RoleUpdateDto } from './role.types'
 import type { Page } from '@/modules/commons/types/api'
 
-export const sysRoleApi = {
+export const roleApi = {
   // 分页查询角色列表
-  getList: (params: SysRoleQueryDto) => 
+  getList: (params: RoleQueryDto) => 
     apiClient.get<Page<SysRole>>('/api/sysRole/page', { params }),
   
   // 根据ID查询角色详情
@@ -12,11 +12,11 @@ export const sysRoleApi = {
     apiClient.get<SysRole>(`/api/sysRole/${id}`),
   
   // 创建角色
-  create: (data: SysRoleCreateDto) => 
+  create: (data: RoleCreateDto) => 
     apiClient.post<SysRole>('/api/sysRole', data),
   
   // 更新角色
-  update: (data: SysRoleUpdateDto) => 
+  update: (data: RoleUpdateDto) => 
     apiClient.put<SysRole>('/api/sysRole', data),
   
   // 删除角色
@@ -28,7 +28,7 @@ export const sysRoleApi = {
     apiClient.delete<boolean>('/api/sysRole/batch', { data: ids }),
 
   // 导出角色数据
-  export: (params: SysRoleQueryDto) =>
+  export: (params: RoleQueryDto) =>
     apiClient.get('/api/sysRole/export', { 
       params, 
       responseType: 'blob' 

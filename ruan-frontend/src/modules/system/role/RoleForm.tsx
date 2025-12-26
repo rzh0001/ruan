@@ -21,10 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { SysRole, SysRoleCreateDto, SysRoleUpdateDto } from './sysRole.types'
+import type { SysRole, RoleCreateDto, RoleUpdateDto } from './role.types'
 
 // 表单验证Schema
-const sysRoleSchema = z.object({
+const roleSchema = z.object({
   roleName: z.string().max(50, '角色名称长度不能超过50个字符').min(1, '角色名称不能为空'),
   roleCode: z.string().max(50, '角色编码长度不能超过50个字符').optional(),
   description: z.string().max(200, '角色描述长度不能超过200个字符').optional(),
@@ -33,23 +33,25 @@ const sysRoleSchema = z.object({
   sortOrder: z.number().optional(),
 })
 
-type SysRoleFormData = z.infer<typeof sysRoleSchema>
+type RoleFormData = z.infer<typeof roleSchema>
 
-interface SysRoleFormProps {
+interface RoleFormProps {
   initialData?: SysRole
-  onSubmit: (data: SysRoleCreateDto | SysRoleUpdateDto) => void
+  defaultParentId?: number
+  onSubmit: (data: RoleCreateDto | RoleUpdateDto) => void
   onCancel: () => void
   loading?: boolean
 }
 
-export function SysRoleForm({ 
+export function RoleForm({ 
   initialData, 
+  defaultParentId,
   onSubmit, 
   onCancel, 
   loading = false 
-}: SysRoleFormProps) {
-  const form = useForm<SysRoleFormData>({
-    resolver: zodResolver(sysRoleSchema),
+}: RoleFormProps) {
+  const form = useForm<RoleFormData>({
+    resolver: zodResolver(roleSchema),
     defaultValues: {
       roleName: initialData?.roleName || '',
       roleCode: initialData?.roleCode || '',
@@ -60,17 +62,17 @@ export function SysRoleForm({
     },
   })
 
-  const handleSubmit = (data: SysRoleFormData) => {
+  const handleSubmit = (data: RoleFormData) => {
     if (initialData) {
       // 更新模式
       onSubmit({
         ...data,
         id: initialData.id,
         version: initialData.version,
-      } as SysRoleUpdateDto)
+      } as RoleUpdateDto)
     } else {
       // 创建模式
-      onSubmit(data as SysRoleCreateDto)
+      onSubmit(data as RoleCreateDto)
     }
   }
 
@@ -83,8 +85,7 @@ export function SysRoleForm({
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                角色名称
-                <span className="text-red-500 text-xs">●</span>
+                角色名称                <span className="text-red-500 text-xs">●</span>
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
@@ -99,13 +100,12 @@ export function SysRoleForm({
             </FormItem>
           )}
         />
-
         <FormField
           control={form.control}
           name="roleCode"
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium">
+              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
                 角色编码
               </FormLabel>
               <div className="col-span-3">
@@ -121,7 +121,6 @@ export function SysRoleForm({
             </FormItem>
           )}
         />
-
         <FormField
           control={form.control}
           name="description"
@@ -144,13 +143,12 @@ export function SysRoleForm({
             </FormItem>
           )}
         />
-
         <FormField
           control={form.control}
           name="dataScope"
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium">
+              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
                 数据权限范围
               </FormLabel>
               <div className="col-span-3">
@@ -168,7 +166,6 @@ export function SysRoleForm({
             </FormItem>
           )}
         />
-
         <FormField
           control={form.control}
           name="status"
@@ -176,32 +173,30 @@ export function SysRoleForm({
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
                 状态
-                <span className="text-red-500 text-xs">●</span>
               </FormLabel>
               <div className="col-span-3">
-                <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                  <FormControl>
+                <FormControl>
+                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
                     <SelectTrigger>
                       <SelectValue placeholder="请选择状态" />
                     </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="1">启用</SelectItem>
-                    <SelectItem value="0">禁用</SelectItem>
-                  </SelectContent>
-                </Select>
+                    <SelectContent>
+                      <SelectItem value="1">启用</SelectItem>
+                      <SelectItem value="0">禁用</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormControl>
                 <FormMessage />
               </div>
             </FormItem>
           )}
         />
-
         <FormField
           control={form.control}
           name="sortOrder"
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium">
+              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
                 显示顺序
               </FormLabel>
               <div className="col-span-3">

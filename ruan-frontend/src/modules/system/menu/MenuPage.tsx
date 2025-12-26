@@ -144,11 +144,11 @@ export function MenuPage() {
         <div className="h-full flex gap-6">
           {/* 左侧菜单结构 */}
           <div className="w-80 flex-shrink-0">
-            <div className="h-full border border-gray-200 rounded-lg bg-white">
-              <div className="p-4 border-b border-gray-200">
+            <div className="h-full border border-gray-200 rounded-lg bg-white flex flex-col">
+              <div className="p-4 border-b border-gray-200 flex-shrink-0">
                 <h2 className="text-base font-semibold text-gray-900">菜单结构</h2>
               </div>
-              <div className="h-full overflow-hidden">
+              <div className="flex-1 min-h-0 overflow-hidden">
                 <MenuTreePanel
                   selectedMenuId={selectedMenuId}
                   onNodeSelect={handleTreeNodeSelect}

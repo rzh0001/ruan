@@ -116,11 +116,11 @@ function MenuTreeNode({
           {getMenuIcon()}
         </div>
 
-        {/* 菜单名称 - 确保有足够空间显示 */}
+        {/* 菜单名称 - 简化显示，只保留名称 */}
         <div 
           className={cn('flex-1 text-sm min-w-0 mr-2', getStatusColor())}
           onClick={handleSelect}
-          title={menu.menuName}
+          title={`${menu.menuName} (${menu.menuCode || ''})`}
         >
           <div className="truncate">
             {menu.menuName}
@@ -234,9 +234,9 @@ export function MenuTreePanel({
   }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      {/* 菜单树 - 移除添加根菜单按钮，确保树内容不超出容器 */}
-      <div className="flex-1 overflow-auto p-2">
+    <div className="h-full flex flex-col">
+      {/* 菜单树 - 确保树内容不超出容器 */}
+      <div className="flex-1 min-h-0 overflow-auto p-2">
         {treeData.map((menu) => (
           <MenuTreeNode
             key={menu.id}

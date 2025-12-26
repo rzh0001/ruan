@@ -2,6 +2,8 @@ package com.ruanzh.sys.service;
 
 import com.ruanzh.service.BaseService;
 import com.ruanzh.sys.entity.SysDictData;
+import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
+import java.util.List;
 
 /**
  * 字典数据表 服务层。
@@ -10,5 +12,12 @@ import com.ruanzh.sys.entity.SysDictData;
  * @since 1.0
  */
 public interface SysDictDataService extends BaseService<SysDictData> {
+
+    /**
+     * 获取树形结构数据
+     *
+     * @return 树形结构列表
+     */
+    List<SysDictDataTreeVO> getTree();
 
 }

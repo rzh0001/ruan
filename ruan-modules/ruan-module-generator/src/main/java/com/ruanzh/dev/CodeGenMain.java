@@ -10,9 +10,11 @@ import com.mybatisflex.codegen.generator.GeneratorFactory;
 import com.ruanzh.base.BaseEntity;
 import com.ruanzh.dev.config.DtoConfig;
 import com.ruanzh.dev.config.FrontendConfig;
+import com.ruanzh.dev.config.BackendConfig;
 import com.ruanzh.dev.generator.DtoCreateGenerator;
 import com.ruanzh.dev.generator.DtoUpdateGenerator;
 import com.ruanzh.dev.generator.DtoQueryGenerator;
+import com.ruanzh.dev.generator.TreeVOGenerator;
 import com.ruanzh.dev.generator.FrontendCodeGenerator;
 import com.ruanzh.dev.template.TemplateUtils;
 import com.ruanzh.dev.template.CustomEnjoyTemplate;
@@ -22,8 +24,10 @@ import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -54,6 +58,8 @@ public class CodeGenMain {
                 new DtoUpdateGenerator("/templates/code/updateDto.tpl"));
         GeneratorFactory.registerGenerator(DevConstants.QUERY_DTO,
                 new DtoQueryGenerator("/templates/code/queryDto.tpl"));
+        GeneratorFactory.registerGenerator(DevConstants.TREE_VO,
+                new TreeVOGenerator("/templates/code/treeVO.tpl"));
 
         // 前端代码生成配置
         FrontendConfig frontendConfig = new FrontendConfig();
@@ -62,6 +68,12 @@ public class CodeGenMain {
         frontendConfig.setOverwriteEnable(true);
         frontendConfig.setGenerateRoute(true);
         frontendConfig.setGenerateReadme(false);
+        // 生成类型将根据表结构自动检测
+
+        // 后端代码生成配置
+        BackendConfig backendConfig = new BackendConfig();
+        backendConfig.setGenerationType(BackendConfig.BackendGenerationType.CRUD); // 默认CRUD，会根据表结构自动调整
+        backendConfig.setOverwriteEnable(true);
 
         // 注册前端代码生成器
         GeneratorFactory.registerGenerator(DevConstants.FRONTEND_CODE,
@@ -93,6 +105,7 @@ public class CodeGenMain {
             log.info("开始处理模块: {} (表前缀: {})", module.getModuleName(), module.getTablePrefix());
 
             List<Table> moduleTables = new ArrayList<>();
+            Map<String, Boolean> tableTypeMap = new HashMap<>(); // 存储表类型检测结果
             boolean allGood = true;
 
             // 获取所有表并进行筛选
@@ -123,13 +136,32 @@ public class CodeGenMain {
                     allGood = false;
                 }
 
-                // 检查字段注释
+                // 检查字段注释并检测表类型
+                boolean isTreeType = false;
                 for (Column column : table.getColumns()) {
                     if (column.getComment() == null) {
                         log.error("表 {} - {} 字段没有注释", table.getName(), column.getName());
                         allGood = false;
                     }
+                    
+                    // 检测是否为树结构表
+                    if (!isTreeType) {
+                        String columnName = column.getName().toLowerCase();
+                        String propertyName = column.getProperty(); // 保持原始大小写
+                        
+                        if (columnName.equals("parent_id") || propertyName.equals("parentId") ||
+                            columnName.equals("pid") || propertyName.equals("pid") ||
+                            columnName.equals("p_id") || propertyName.equals("pId")) {
+                            isTreeType = true;
+                            log.info("检测到树结构表: {} (字段: {} -> {})", 
+                                    table.getName(), column.getName(), column.getProperty());
+                        }
+                    }
                 }
+                
+                // 将表类型信息存储到Map中
+                tableTypeMap.put(table.getName(), isTreeType);
+                log.info("表 {} 类型检测结果: {}", table.getName(), isTreeType ? "TREE" : "CRUD");
             }
 
             if (!allGood) {
@@ -213,20 +245,37 @@ public class CodeGenMain {
             customConfig.put("dtoConfig", dtoConfig);
             customConfig.put("enableValidate", true);
             customConfig.put("generateFrontend", generateFrontend);
-
-            // 创建代码生成器
-            Generator generator = new Generator(dataSource, globalConfig);
-            // 生成代码
-            generator.generate();
-
-            // 生成前端代码
-            if (generateFrontend) {
-                log.info("开始生成前端代码...");
-                FrontendCodeGenerator frontendGenerator = new FrontendCodeGenerator(frontendConfig);
-                for (Table table : moduleTables) {
-                    frontendGenerator.generate(table, globalConfig);
+            customConfig.put("backendConfig", backendConfig);
+            
+            // 为每个表设置isTreeType变量供模板使用
+            for (Table table : moduleTables) {
+                Boolean isTreeType = tableTypeMap.get(table.getName());
+                
+                // 在生成代码前设置isTreeType变量
+                customConfig.put("isTreeType", Boolean.TRUE.equals(isTreeType));
+                
+                // 设置前端生成类型
+                if (generateFrontend) {
+                    if (Boolean.TRUE.equals(isTreeType)) {
+                        log.info("设置为树结构前端生成类型: {}", table.getName());
+                        frontendConfig.setGenerationType(FrontendConfig.FrontendGenerationType.TREE);
+                    } else {
+                        log.info("设置为普通CRUD前端生成类型: {}", table.getName());
+                        frontendConfig.setGenerationType(FrontendConfig.FrontendGenerationType.CRUD);
+                    }
                 }
-                log.info("前端代码生成完成！");
+                
+                // 创建代码生成器并生成单个表的代码（包括前端代码）
+                Generator generator = new Generator(dataSource, globalConfig);
+                generator.getGlobalConfig().getStrategyConfig().setGenerateTables(Set.of(table.getName()));
+                generator.generate();
+                
+                // 如果是树结构表，生成TreeVO
+                if (Boolean.TRUE.equals(isTreeType)) {
+                    log.info("生成TreeVO: {}", table.getName());
+                    TreeVOGenerator treeVOGenerator = new TreeVOGenerator("/templates/code/treeVO.tpl");
+                    treeVOGenerator.generate(table, globalConfig);
+                }
             }
 
             log.info("模块[ {} ]代码生成完成！", module.getModuleName());

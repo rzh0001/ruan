@@ -42,6 +42,7 @@ type DictDataFormData = z.infer<typeof dictDataSchema>
 
 interface DictDataFormProps {
   initialData?: SysDictData
+  defaultParentId?: number
   onSubmit: (data: DictDataCreateDto | DictDataUpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -49,6 +50,7 @@ interface DictDataFormProps {
 
 export function DictDataForm({ 
   initialData, 
+  defaultParentId,
   onSubmit, 
   onCancel, 
   loading = false 
@@ -59,7 +61,7 @@ export function DictDataForm({
       dictType: initialData?.dictType || '',
       dictLabel: initialData?.dictLabel || '',
       dictValue: initialData?.dictValue || '',
-      parentId: initialData?.parentId || 0,
+      parentId: initialData?.parentId || defaultParentId || 0,
       levelPath: initialData?.levelPath || '',
       sortOrder: initialData?.sortOrder || 0,
       cssClass: initialData?.cssClass || '',

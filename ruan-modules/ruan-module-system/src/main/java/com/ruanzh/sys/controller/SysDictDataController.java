@@ -15,6 +15,7 @@ import java.util.List;
 import com.ruanzh.sys.entity.dto.SysDictDataCreateDto;
 import com.ruanzh.sys.entity.dto.SysDictDataUpdateDto;
 import com.ruanzh.sys.entity.dto.SysDictDataQueryDto;
+import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
 import jakarta.validation.Valid;
 
 /**
@@ -160,6 +161,18 @@ public class SysDictDataController {
     public Result<Long> count(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
         long count = sysDictDataService.countWithQuery(queryDto);
         return Result.success(count);
+    }
+
+    /**
+     * 获取字典数据表树形结构
+     *
+     * @return 字典数据表树形结构
+     */
+    @GetMapping("/tree")
+    @Operation(summary = "获取字典数据表树形结构")
+    public Result<List<SysDictDataTreeVO>> getTree() {
+        List<SysDictDataTreeVO> tree = sysDictDataService.getTree();
+        return Result.success(tree);
     }
 
 }

@@ -44,12 +44,12 @@ const searchFields: SearchField[] = [
 #if(column.name != 'id' && column.name != 'parent_id' && column.name != 'created' && column.name != 'updated' && column.name != 'created_by' && column.name != 'updated_by' && column.name != 'version')
   {
     key: '#(column.property)',
-    label: '#(column.comment)',
+    label: '#(processColumnComment(column.comment))',
     type: #if(column.name == 'status')'select'#else'text'#end,
 #if(column.name == 'status')
     options: commonStatusOptions.enableDisable,
 #end
-    placeholder: '请输入#(column.comment)',
+    placeholder: '请输入#(processColumnComment(column.comment))',
   },
 #end
 #end
@@ -60,7 +60,7 @@ const defaultColumns: TableColumn[] = [
   { key: 'id', label: 'ID', visible: true, width: '80px'},
 #for(column : table.columns)
 #if(column.name != 'id' && column.name != 'created_by' && column.name != 'updated_by' && column.name != 'version')
-  { key: '#(column.property)', label: '#(column.comment)', visible: #if(column.name == 'created' || column.name == 'updated')false#else true#end, width: #if(column.name == 'status')'80px'#else''#end},
+  { key: '#(column.property)', label: '#(processColumnComment(column.comment))', visible: #if(column.name == 'created' || column.name == 'updated')false#else true#end, width: #if(column.name == 'status')'80px'#else''#end},
 #end
 #end
 ]
@@ -411,7 +411,7 @@ export function #(frontendComponentName)ListPanel({
 #for(column : table.columns)
 #if(column.name != 'created_by' && column.name != 'updated_by' && column.name != 'version')
                 <div>
-                  <label className="text-sm font-medium text-gray-500">#(column.comment)</label>
+                  <label className="text-sm font-medium text-gray-500">#(processColumnComment(column.comment))</label>
                   <p className="mt-1 text-sm text-gray-900">
 #if(column.name == 'status')
                     {detailItem.#(column.property) === 1 ? '正常' : '停用'}

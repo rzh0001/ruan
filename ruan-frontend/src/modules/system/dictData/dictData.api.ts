@@ -1,5 +1,5 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto } from './dictData.types'
+import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto, SysDictDataTreeVO } from './dictData.types'
 import type { Page } from '@/modules/commons/types/api'
 
 export const dictDataApi = {
@@ -26,6 +26,10 @@ export const dictDataApi = {
   // 批量删除字典数据
   batchDelete: (ids: number[]) => 
     apiClient.delete<boolean>('/api/sysDictData/batch', { data: ids }),
+
+  // 获取字典数据树形结构
+  getTree: () => 
+    apiClient.get<SysDictDataTreeVO[]>('/api/sysDictData/tree'),
 
   // 导出字典数据数据
   export: (params: DictDataQueryDto) =>

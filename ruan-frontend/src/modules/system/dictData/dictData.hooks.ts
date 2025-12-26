@@ -1,9 +1,9 @@
 'use client'
 
 import { useTableData } from '@/modules/commons/hooks/useTableData'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { dictDataApi } from './dictData.api'
-import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto } from './dictData.types'
+import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto, SysDictDataTreeVO } from './dictData.types'
 import { toast } from 'sonner'
 
 /**
@@ -14,6 +14,17 @@ export function useDictDataTableData(defaultParams: DictDataQueryDto) {
     (params) => dictDataApi.getList(params),
     defaultParams
   )
+}
+
+/**
+ * 获取字典数据树形结构
+ */
+export function useDictDataTree() {
+  return useQuery({
+    queryKey: ['dictData-tree'],
+    queryFn: () => dictDataApi.getTree(),
+    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+  })
 }
 
 /**

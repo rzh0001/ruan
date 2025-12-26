@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
-import { DictDataListPage } from '@/modules/system/dictData'
+import { DictDataPage } from '@/modules/system/dictData'
 
-export default function DictDataPage() {
+export default function DictDataPageRoute() {
   return (
     <Suspense fallback={<div>加载中...</div>}>
-      <DictDataListPage />
+      <DictDataPage />
     </Suspense>
   )
 }

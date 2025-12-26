@@ -39,6 +39,7 @@ type DictDataFormData = z.infer<typeof dictDataSchema>
 interface DictDataFormProps {
   initialData?: SysDictData
   defaultParentId?: number
+  defaultDictCode?: string | null // 添加默认字典标识参数
   onSubmit: (data: DictDataCreateDto | DictDataUpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -47,6 +48,7 @@ interface DictDataFormProps {
 export function DictDataForm({ 
   initialData, 
   defaultParentId,
+  defaultDictCode, // 接收默认字典标识参数
   onSubmit, 
   onCancel, 
   loading = false 
@@ -54,7 +56,7 @@ export function DictDataForm({
   const form = useForm<DictDataFormData>({
     resolver: zodResolver(dictDataSchema),
     defaultValues: {
-      dictCode: initialData?.dictCode || '',
+      dictCode: initialData?.dictCode || defaultDictCode || '',
       dictLabel: initialData?.dictLabel || '',
       dictValue: initialData?.dictValue || '',
       parentId: initialData?.parentId || defaultParentId || 0,

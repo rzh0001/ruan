@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   Dialog,
   DialogContent,
@@ -75,6 +76,8 @@ export function DictListPanel({
   onAdd,
   onClearSelection
 }: DictListPanelProps) {
+  const router = useRouter()
+  
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
@@ -230,9 +233,9 @@ export function DictListPanel({
 
   // 维护字典数据
   const handleManageDictData = (dict: SysDict) => {
-    // 跳转到字典数据管理页面，并传递字典标识参数
+    // 在当前页面跳转到字典数据管理页面
     const url = `/system/dictData?dictCode=${encodeURIComponent(dict.dictCode)}`
-    window.open(url, '_blank')
+    router.push(url)
   }
 
   // 渲染操作菜单

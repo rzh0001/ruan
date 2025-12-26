@@ -25,6 +25,7 @@ import { DictDataForm } from './DictDataForm'
 import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto } from './dictData.types'
 
 interface DictDataListPanelProps {
+  dictCode?: string | null // 添加字典标识参数
   selectedDictDataId?: number | null
   onEdit?: (dictData: SysDictData) => void
   onDelete?: (dictData: SysDictData) => void

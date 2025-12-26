@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   Dialog,
   DialogContent,
@@ -68,6 +69,8 @@ const defaultColumns: TableColumn[] = [
 const DictDeleteDialog = createDeleteDialog<SysDict>('default')
 
 export function DictListPage() {
+  const router = useRouter()
+  
   // URL 参数管理 - 使用明确的默认参数类型
   const defaultParams: DictQueryDto = {
     pageNum: 1,
@@ -228,9 +231,9 @@ export function DictListPage() {
 
   // 维护字典数据
   const handleManageDictData = (dict: SysDict) => {
-    // 跳转到字典数据管理页面，并传递字典类型参数
-    const url = `/system/dictData?dictType=${encodeURIComponent(dict.dictCode)}`
-    window.open(url, '_blank')
+    // 在当前页面跳转到字典数据管理页面
+    const url = `/system/dictData?dictCode=${encodeURIComponent(dict.dictCode)}`
+    router.push(url)
   }
 
   // 导出功能

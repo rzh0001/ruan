@@ -94,7 +94,6 @@ public record #(treeVOClassName)(
 #for(column : table.columns)
 #if(column.property != "created" && column.property != "createdBy" && column.property != "updated" && column.property != "updatedBy" && column.property != "version")
             entity.get#(firstCharToUpperCase(column.property))(),
-
 #end
 #end
             new ArrayList<>()

@@ -4,7 +4,6 @@ import com.ruanzh.sys.entity.SysDictData;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.ArrayList;
-import java.time.LocalDateTime;
 
 /**
  * 字典数据表树形视图对象
@@ -29,23 +28,11 @@ public record SysDictDataTreeVO(
     @Schema(description = "父级字典ID")
     Long parentId,
 
-    @Schema(description = "层级路径")
-    String levelPath,
-
     @Schema(description = "显示顺序")
     Integer sortOrder,
 
     @Schema(description = "CSS类名")
-    String cssClass,
-
-    @Schema(description = "列表样式类名")
-    String listClass,
-
-    @Schema(description = "是否默认")
-    Integer isDefault,
-
-    @Schema(description = "状态")
-    Integer status,
+    String tagColor,
 
     @Schema(description = "备注")
     String remark,
@@ -73,17 +60,9 @@ public record SysDictDataTreeVO(
 
             entity.getParentId(),
 
-            entity.getLevelPath(),
-
             entity.getSortOrder(),
+            entity.getTagColor(),
 
-            entity.getCssClass(),
-
-            entity.getListClass(),
-
-            entity.getIsDefault(),
-
-            entity.getStatus(),
 
             entity.getRemark(),
 

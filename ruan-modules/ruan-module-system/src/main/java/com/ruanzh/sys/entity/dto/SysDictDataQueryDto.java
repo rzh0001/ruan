@@ -30,11 +30,6 @@ public record SysDictDataQueryDto(
     @Schema(description = "父级字典ID：0表示顶级")
     Long parentId,
     
-    /* 层级路径：如1/2/3 */
-    @Size(max = 500)
-    @Schema(description = "层级路径：如1/2/3")
-    String levelPath,
-    
     /* 显示顺序 */
     @Schema(description = "显示顺序")
     Integer sortOrder,

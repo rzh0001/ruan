@@ -32,10 +32,6 @@ public record SysDictDataCreateDto(
         /* 父级字典ID：0表示顶级 */
         @Schema(description = "父级字典ID：0表示顶级")
         Long parentId,
-        /* 层级路径：如1/2/3 */
-        @Size(max = 500)
-        @Schema(description = "层级路径：如1/2/3")
-        String levelPath,
         /* 显示顺序 */
         @NotNull
         @Schema(description = "显示顺序")
@@ -73,12 +69,7 @@ public record SysDictDataCreateDto(
         entity.setDictLabel(this.dictLabel());
         entity.setDictValue(this.dictValue());
         entity.setParentId(this.parentId());
-        entity.setLevelPath(this.levelPath());
         entity.setSortOrder(this.sortOrder());
-        entity.setCssClass(this.cssClass());
-        entity.setListClass(this.listClass());
-        entity.setIsDefault(this.isDefault());
-        entity.setStatus(this.status());
         entity.setRemark(this.remark());
         return entity;
     }

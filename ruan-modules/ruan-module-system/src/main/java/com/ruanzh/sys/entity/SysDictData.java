@@ -61,12 +61,6 @@ public class SysDictData extends BaseEntity {
     private Long parentId;
 
     /**
-     * 层级路径：如1/2/3
-     */
-    @Schema(description = "层级路径：如1/2/3")
-    private String levelPath;
-
-    /**
      * 显示顺序
      */
     @Schema(description = "显示顺序")
@@ -76,25 +70,9 @@ public class SysDictData extends BaseEntity {
      * CSS类名
      */
     @Schema(description = "CSS类名")
-    private String cssClass;
+    private String tagColor;
 
-    /**
-     * 列表样式类名
-     */
-    @Schema(description = "列表样式类名")
-    private String listClass;
-
-    /**
-     * 是否默认：0-否 1-是
-     */
-    @Schema(description = "是否默认：0-否 1-是")
-    private Integer isDefault;
-
-    /**
-     * 状态：0-禁用 1-启用
-     */
-    @Schema(description = "状态：0-禁用 1-启用")
-    private Integer status;
+   
 
     /**
      * 备注

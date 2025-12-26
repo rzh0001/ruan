@@ -60,12 +60,6 @@ const searchFields: SearchField[] = [
     placeholder: '请输入字典键值（实际值）',
   },
   {
-    key: 'levelPath',
-    label: '层级路径',
-    type: 'text',
-    placeholder: '请输入层级路径',
-  },
-  {
     key: 'sortOrder',
     label: '显示顺序',
     type: 'text',
@@ -111,7 +105,6 @@ const defaultColumns: TableColumn[] = [
   { key: 'dictLabel', label: '字典标签（显示值）', visible: true, width: ''},
   { key: 'dictValue', label: '字典键值（实际值）', visible: true, width: ''},
   { key: 'parentId', label: '父级字典ID', visible: true, width: ''},
-  { key: 'levelPath', label: '层级路径', visible: true, width: ''},
   { key: 'sortOrder', label: '显示顺序', visible: true, width: ''},
   { key: 'cssClass', label: 'CSS类名', visible: true, width: ''},
   { key: 'listClass', label: '列表样式类名', visible: true, width: ''},
@@ -499,12 +492,6 @@ export function DictDataListPanel({
                   <label className="text-sm font-medium text-gray-500">父级字典ID</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.parentId || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">层级路径</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.levelPath || '-'}
                   </p>
                 </div>
                 <div>

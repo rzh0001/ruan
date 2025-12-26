@@ -14,8 +14,6 @@ export interface SysDictData extends BaseEntity {
   dictValue: string
   /** 父级字典ID */
   parentId?: number
-  /** 层级路径 */
-  levelPath?: string
   /** 显示顺序 */
   sortOrder: number
   /** CSS类名 */
@@ -42,8 +40,6 @@ export interface DictDataCreateDto {
   dictValue: string
   /** 父级字典ID */
   parentId?: number
-  /** 层级路径 */
-  levelPath?: string
   /** 显示顺序 */
   sortOrder: number
   /** CSS类名 */
@@ -81,8 +77,6 @@ export interface DictDataQueryDto extends BaseQuery {
   dictLabel?: string
   /** 字典键值（实际值） */
   dictValue?: string
-  /** 层级路径 */
-  levelPath?: string
   /** 显示顺序 */
   sortOrder?: number
   /** CSS类名 */
@@ -119,8 +113,7 @@ export interface SysDictDataTreeVO {
   /** 字典标识 */
   dictCode?: string  /** 字典标签（显示值） */
   dictLabel?: string  /** 字典键值（实际值） */
-  dictValue?: string  /** 层级路径 */
-  levelPath?: string  /** 显示顺序 */
+  dictValue?: string  /** 显示顺序 */
   sortOrder?: number  /** CSS类名 */
   cssClass?: string  /** 列表样式类名 */
   listClass?: string  /** 是否默认 */

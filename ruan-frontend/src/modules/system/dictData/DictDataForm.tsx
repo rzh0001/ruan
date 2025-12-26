@@ -29,7 +29,6 @@ const dictDataSchema = z.object({
   dictLabel: z.string().max(100, '字典标签（显示值）长度不能超过100个字符').min(1, '字典标签（显示值）不能为空'),
   dictValue: z.string().max(100, '字典键值（实际值）长度不能超过100个字符').min(1, '字典键值（实际值）不能为空'),
   parentId: z.number().optional(),
-  levelPath: z.string().max(500, '层级路径长度不能超过500个字符').optional(),
   sortOrder: z.number().min(1, '显示顺序不能为空'),
   cssClass: z.string().max(100, 'CSS类名长度不能超过100个字符').optional(),
   listClass: z.string().max(100, '列表样式类名长度不能超过100个字符').optional(),
@@ -64,7 +63,6 @@ export function DictDataForm({
       dictLabel: initialData?.dictLabel || '',
       dictValue: initialData?.dictValue || '',
       parentId: initialData?.parentId || defaultParentId || 0,
-      levelPath: initialData?.levelPath || '',
       sortOrder: initialData?.sortOrder || 1,
       cssClass: initialData?.cssClass || '',
       listClass: initialData?.listClass || '',
@@ -174,27 +172,6 @@ export function DictDataForm({
                     placeholder="请输入父级字典ID"
                     {...field}
                     onChange={(e) => field.onChange(Number(e.target.value))}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="levelPath"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                层级路径
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入层级路径"
-                    {...field}
                     disabled={loading}
                   />
                 </FormControl>

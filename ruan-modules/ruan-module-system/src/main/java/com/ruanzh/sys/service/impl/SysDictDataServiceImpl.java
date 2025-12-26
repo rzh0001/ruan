@@ -11,7 +11,6 @@ import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
 import com.mybatisflex.core.query.QueryWrapper;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.Map;
 import java.util.stream.Collectors;
 import static com.ruanzh.sys.entity.table.SysDictDataTableDef.SYS_DICT_DATA;
 
@@ -104,7 +103,6 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
     public List<SysDictDataTreeVO> getTree() {
         // 查询所有数据并按树形结构排序
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SYS_DICT_DATA.STATUS.eq(1))
                 .orderBy(SYS_DICT_DATA.PARENT_ID.asc(), SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
         
         List<SysDictData> allList = sysDictDataMapper.selectListByQuery(queryWrapper);
@@ -129,7 +127,6 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
         // 查询指定字典类型的数据并按树形结构排序
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SYS_DICT_DATA.DICT_CODE.eq(dictCode))
-                .and(SYS_DICT_DATA.STATUS.eq(1))
                 .orderBy(SYS_DICT_DATA.PARENT_ID.asc(), SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
         
         List<SysDictData> allList = sysDictDataMapper.selectListByQuery(queryWrapper);
@@ -153,7 +150,6 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
     public List<SysDictData> getListByDictCode(String dictCode) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SYS_DICT_DATA.DICT_CODE.eq(dictCode))
-                .and(SYS_DICT_DATA.STATUS.eq(1))
                 .orderBy(SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
         
         return sysDictDataMapper.selectListByQuery(queryWrapper);
@@ -182,12 +178,8 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
                     node.dictLabel(),
                     node.dictValue(),
                     node.parentId(),
-                    node.levelPath(),
                     node.sortOrder(),
-                    node.cssClass(),
-                    node.listClass(),
-                    node.isDefault(),
-                    node.status(),
+                    node.tagColor(),
                     node.remark(),
                     children
                 );
@@ -202,12 +194,8 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
                     node.dictLabel(),
                     node.dictValue(),
                     node.parentId(),
-                    node.levelPath(),
                     node.sortOrder(),
-                    node.cssClass(),
-                    node.listClass(),
-                    node.isDefault(),
-                    node.status(),
+                    node.tagColor(),
                     node.remark(),
                     children
                 );

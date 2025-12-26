@@ -49,12 +49,8 @@ public class DictUtils {
                         dictData.getDictLabel(),
                         dictData.getDictValue(),
                         dictData.getParentId(),
-                        dictData.getLevelPath(),
                         dictData.getSortOrder(),
-                        dictData.getCssClass(),
-                        dictData.getListClass(),
-                        dictData.getIsDefault(),
-                        dictData.getStatus(),
+                        dictData.getTagColor(),
                         dictData.getRemark(),
                         children
                 );
@@ -79,12 +75,8 @@ public class DictUtils {
                 dictData.getDictLabel(),
                 dictData.getDictValue(),
                 dictData.getParentId(),
-                dictData.getLevelPath(),
                 dictData.getSortOrder(),
-                dictData.getCssClass(),
-                dictData.getListClass(),
-                dictData.getIsDefault(),
-                dictData.getStatus(),
+                dictData.getTagColor(),
                 dictData.getRemark(),
                 new ArrayList<>()
         );
@@ -155,22 +147,4 @@ public class DictUtils {
         return childrenIds.contains(parentId);
     }
 
-    /**
-     * 构建层级路径
-     *
-     * @param dictDataList 字典数据列表
-     * @param targetId 目标ID
-     * @return 层级路径，如：1/2/3
-     */
-    public String buildLevelPath(List<SysDictData> dictDataList, Long targetId) {
-        List<Long> parentIds = getParentIds(dictDataList, targetId);
-        if (parentIds.isEmpty()) {
-            return String.valueOf(targetId);
-        } else {
-            parentIds.add(targetId);
-            return parentIds.stream()
-                    .map(String::valueOf)
-                    .collect(Collectors.joining("/"));
-        }
-    }
 }

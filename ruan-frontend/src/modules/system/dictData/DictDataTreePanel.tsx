@@ -62,7 +62,6 @@ function DictDataTreeNode({
     dictCode: dictData.dictCode,
     dictLabel: dictData.dictLabel,
     dictValue: dictData.dictValue,
-    levelPath: dictData.levelPath,
     sortOrder: dictData.sortOrder,
     cssClass: dictData.cssClass,
     listClass: dictData.listClass,

@@ -3,24 +3,10 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { TextField, NumberField, TextareaField, DictSelectField } from '@/modules/commons/components/FormField'
+import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
 import type { SysRole, RoleCreateDto, RoleUpdateDto } from './role.types'
 
 // 表单验证Schema
@@ -79,140 +65,56 @@ export function RoleForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-2">
-        <FormField
+        <TextField
           control={form.control}
           name="roleName"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                角色名称                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入角色名称"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="角色名称"
+          required
+          placeholder="请输入角色名称"
+          disabled={loading}
         />
-        <FormField
+        
+        <TextField
           control={form.control}
           name="roleCode"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                角色编码
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入角色编码"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="角色编码"
+          placeholder="请输入角色编码"
+          disabled={loading}
         />
-        <FormField
+        
+        <TextareaField
           control={form.control}
           name="description"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-start gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium pt-2">
-                角色描述
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Textarea 
-                    placeholder="请输入角色描述"
-                    {...field}
-                    disabled={loading}
-                    rows={3}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="角色描述"
+          placeholder="请输入角色描述"
+          rows={3}
+          disabled={loading}
         />
-        <FormField
+        
+        <NumberField
           control={form.control}
           name="dataScope"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                数据权限范围
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    type="number"
-                    placeholder="请输入数据权限范围"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="数据权限范围"
+          placeholder="请输入数据权限范围"
+          disabled={loading}
         />
-        <FormField
+        
+        <DictSelectField
           control={form.control}
           name="status"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                状态
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择状态" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">启用</SelectItem>
-                      <SelectItem value="0">禁用</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="状态"
+          dictCode={COMMON_DICT_CODES.ENABLE_DISABLE}
+          valueType="number"
+          placeholder="请选择状态"
+          disabled={loading}
         />
-        <FormField
+        
+        <NumberField
           control={form.control}
           name="sortOrder"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                显示顺序
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    type="number"
-                    placeholder="请输入显示顺序"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="显示顺序"
+          placeholder="请输入显示顺序"
+          disabled={loading}
         />
 
         <div className="flex justify-end gap-2 pt-4">

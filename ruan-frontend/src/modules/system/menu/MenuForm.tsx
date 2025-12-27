@@ -5,24 +5,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useState, useEffect } from 'react'
 import { useMenuDetail } from './menu.hooks'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { TextField, NumberField } from '@/modules/commons/components/FormField'
 import type { SysMenu, MenuCreateDto, MenuUpdateDto } from './menu.types'
 
 // 菜单类型常量
@@ -233,27 +220,13 @@ export function MenuForm({
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-2">
         {/* 菜单名称 - 必填 */}
-        <FormField
+        <TextField
           control={form.control}
           name="menuName"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                菜单名称
-                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入菜单名称"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="菜单名称"
+          required
+          placeholder="请输入菜单名称"
+          disabled={loading}
         />
 
         {/* 菜单类型 - 必填 */}
@@ -273,7 +246,7 @@ export function MenuForm({
                     value={String(field.value || MENU_TYPES.DIRECTORY)}
                     disabled={loading}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="请选择菜单类型" />
                     </SelectTrigger>
                     <SelectContent>
@@ -290,230 +263,100 @@ export function MenuForm({
         />
 
         {/* 菜单编码 - 必填 */}
-        <FormField
+        <TextField
           control={form.control}
           name="menuCode"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                菜单编码
-                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入菜单编码"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="菜单编码"
+          required
+          placeholder="请输入菜单编码"
+          disabled={loading}
         />
 
         {/* 父菜单ID */}
-        <FormField
+        <NumberField
           control={form.control}
           name="parentId"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                父菜单ID
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    type="number"
-                    placeholder="请输入父菜单ID，0表示顶级菜单"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="父菜单ID"
+          placeholder="请输入父菜单ID，0表示顶级菜单"
+          disabled={loading}
         />
 
         {/* 路由路径 - 目录和菜单需要 */}
         {shouldShowField('path') && (
-          <FormField
+          <TextField
             control={form.control}
             name="path"
-            render={({ field }) => (
-              <FormItem className="grid grid-cols-4 items-center gap-4">
-                <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                  路由路径
-                  {currentMenuType !== MENU_TYPES.BUTTON && <span className="text-red-500 text-xs">●</span>}
-                </FormLabel>
-                <div className="col-span-3">
-                  <FormControl>
-                    <Input 
-                      placeholder={currentMenuType === MENU_TYPES.DIRECTORY ? "请输入目录路由路径" : "请输入菜单路由路径"}
-                      {...field}
-                      disabled={loading}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </div>
-              </FormItem>
-            )}
+            label="路由路径"
+            required={currentMenuType !== MENU_TYPES.BUTTON}
+            placeholder={currentMenuType === MENU_TYPES.DIRECTORY ? "请输入目录路由路径" : "请输入菜单路由路径"}
+            disabled={loading}
           />
         )}
 
         {/* 组件路径 - 仅菜单需要 */}
         {shouldShowField('component') && (
-          <FormField
+          <TextField
             control={form.control}
             name="component"
-            render={({ field }) => (
-              <FormItem className="grid grid-cols-4 items-center gap-4">
-                <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                  组件路径
-                  <span className="text-red-500 text-xs">●</span>
-                </FormLabel>
-                <div className="col-span-3">
-                  <FormControl>
-                    <Input 
-                      placeholder="请输入组件路径，如：/modules/system/account/AccountListPage"
-                      {...field}
-                      disabled={loading}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </div>
-              </FormItem>
-            )}
+            label="组件路径"
+            required
+            placeholder="请输入组件路径，如：/modules/system/account/AccountListPage"
+            disabled={loading}
           />
         )}
 
         {/* 重定向路径 - 仅目录需要 */}
         {shouldShowField('redirect') && (
-          <FormField
+          <TextField
             control={form.control}
             name="redirect"
-            render={({ field }) => (
-              <FormItem className="grid grid-cols-4 items-center gap-4">
-                <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                  重定向路径
-                </FormLabel>
-                <div className="col-span-3">
-                  <FormControl>
-                    <Input 
-                      placeholder="请输入重定向路径"
-                      {...field}
-                      disabled={loading}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </div>
-              </FormItem>
-            )}
+            label="重定向路径"
+            placeholder="请输入重定向路径"
+            disabled={loading}
           />
         )}
 
         {/* 图标 - 目录和菜单需要 */}
         {shouldShowField('icon') && (
-          <FormField
+          <TextField
             control={form.control}
             name="icon"
-            render={({ field }) => (
-              <FormItem className="grid grid-cols-4 items-center gap-4">
-                <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                  图标
-                </FormLabel>
-                <div className="col-span-3">
-                  <FormControl>
-                    <Input 
-                      placeholder="请输入图标名称，如：Users、Settings"
-                      {...field}
-                      disabled={loading}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </div>
-              </FormItem>
-            )}
+            label="图标"
+            placeholder="请输入图标名称，如：Users、Settings"
+            disabled={loading}
           />
         )}
 
         {/* 菜单标题 - 目录和菜单需要 */}
         {shouldShowField('title') && (
-          <FormField
+          <TextField
             control={form.control}
             name="title"
-            render={({ field }) => (
-              <FormItem className="grid grid-cols-4 items-center gap-4">
-                <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                  菜单标题
-                </FormLabel>
-                <div className="col-span-3">
-                  <FormControl>
-                    <Input 
-                      placeholder="请输入菜单标题"
-                      {...field}
-                      disabled={loading}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </div>
-              </FormItem>
-            )}
+            label="菜单标题"
+            placeholder="请输入菜单标题"
+            disabled={loading}
           />
         )}
 
         {/* 权限标识 - 菜单和按钮需要 */}
         {shouldShowField('permissionCode') && (
-          <FormField
+          <TextField
             control={form.control}
             name="permissionCode"
-            render={({ field }) => (
-              <FormItem className="grid grid-cols-4 items-center gap-4">
-                <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                  权限标识
-                  {currentMenuType === MENU_TYPES.BUTTON && <span className="text-red-500 text-xs">●</span>}
-                </FormLabel>
-                <div className="col-span-3">
-                  <FormControl>
-                    <Input 
-                      placeholder={currentMenuType === MENU_TYPES.BUTTON ? "请输入按钮权限标识，如：sys:account:add" : "请输入权限标识"}
-                      {...field}
-                      disabled={loading}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </div>
-              </FormItem>
-            )}
+            label="权限标识"
+            required={currentMenuType === MENU_TYPES.BUTTON}
+            placeholder={currentMenuType === MENU_TYPES.BUTTON ? "请输入按钮权限标识，如：sys:account:add" : "请输入权限标识"}
+            disabled={loading}
           />
         )}
 
         {/* 显示顺序 */}
-        <FormField
+        <NumberField
           control={form.control}
           name="sortOrder"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                显示顺序
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    type="number"
-                    placeholder="请输入显示顺序，数字越小越靠前"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="显示顺序"
+          placeholder="请输入显示顺序，数字越小越靠前"
+          disabled={loading}
         />
 
         {/* 是否隐藏 - 目录和菜单需要 */}
@@ -622,7 +465,7 @@ export function MenuForm({
                     value={String(field.value || 1)}
                     disabled={loading}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="请选择状态" />
                     </SelectTrigger>
                     <SelectContent>

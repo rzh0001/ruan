@@ -3,24 +3,11 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { TreeSelect, type TreeSelectItem } from '@/components/ui/tree-select'
+import { TextField, NumberField, DictSelectField } from '@/modules/commons/components/FormField'
+import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
 import { useDeptTree } from './sysDept.hooks'
 import type { SysDept, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
 import type { SysDeptTreeVO } from './sysDept.api'
@@ -126,49 +113,21 @@ export function SysDeptForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-2">
-        <FormField
+        <TextField
           control={form.control}
           name="deptName"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                部门名称
-                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入部门名称"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="部门名称"
+          required
+          placeholder="请输入部门名称"
+          disabled={loading}
         />
 
-        <FormField
+        <TextField
           control={form.control}
           name="deptCode"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium">
-                部门编码
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入部门编码"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="部门编码"
+          placeholder="请输入部门编码"
+          disabled={loading}
         />
 
         <FormField
@@ -191,6 +150,7 @@ export function SysDeptForm({
                     placeholder="请选择上级部门"
                     disabled={treeLoading || loading}
                     allowClear={true} // 允许清空选择
+                    className="w-full"
                   />
                 </FormControl>
                 <FormMessage />
@@ -199,127 +159,48 @@ export function SysDeptForm({
           )}
         />
 
-        <FormField
+        <DictSelectField
           control={form.control}
           name="status"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                状态
-                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 1)}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择状态" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="1">启用</SelectItem>
-                    <SelectItem value="0">禁用</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="状态"
+          required
+          dictCode={COMMON_DICT_CODES.ENABLE_DISABLE}
+          valueType="number"
+          placeholder="请选择状态"
+          disabled={loading}
         />
 
-        <FormField
+        <TextField
           control={form.control}
           name="phone"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium">
-                联系电话
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入联系电话"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="联系电话"
+          placeholder="请输入联系电话"
+          disabled={loading}
         />
 
-        <FormField
+        <TextField
           control={form.control}
           name="email"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium">
-                邮箱
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    type="email"
-                    placeholder="请输入邮箱"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="邮箱"
+          type="email"
+          placeholder="请输入邮箱"
+          disabled={loading}
         />
 
-        <FormField
+        <NumberField
           control={form.control}
           name="sortOrder"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium">
-                显示顺序
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    type="number"
-                    placeholder="请输入显示顺序"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value) || 0)}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="显示顺序"
+          placeholder="请输入显示顺序"
+          disabled={loading}
         />
 
-        <FormField
+        <NumberField
           control={form.control}
           name="leaderAccountId"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium">
-                部门主管
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    type="number"
-                    placeholder="请输入部门主管账户ID"
-                    value={field.value || ''}
-                    onChange={(e) => field.onChange(Number(e.target.value) || undefined)}
-                    onBlur={field.onBlur}
-                    name={field.name}
-                    ref={field.ref}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="部门主管"
+          placeholder="请输入部门主管账户ID"
+          disabled={loading}
         />
 
         <div className="flex justify-end gap-2 pt-4">

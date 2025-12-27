@@ -3,24 +3,9 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { TextField, TextareaField } from '@/modules/commons/components/FormField'
 import type { SysDict, DictCreateDto, DictUpdateDto } from './dict.types'
 
 // 表单验证Schema
@@ -73,69 +58,31 @@ export function DictForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-2">
-        <FormField
+        <TextField
           control={form.control}
           name="dictName"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                字典名称                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入字典名称"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="字典名称"
+          required
+          placeholder="请输入字典名称"
+          disabled={loading}
         />
-        <FormField
+        
+        <TextField
           control={form.control}
           name="dictCode"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                字典标识                <span className="text-red-500 text-xs">●</span>
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Input 
-                    placeholder="请输入字典标识"
-                    {...field}
-                    disabled={loading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="字典标识"
+          required
+          placeholder="请输入字典标识"
+          disabled={loading}
         />
-        <FormField
+        
+        <TextareaField
           control={form.control}
           name="description"
-          render={({ field }) => (
-            <FormItem className="grid grid-cols-4 items-start gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium pt-2">
-                字典描述
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Textarea 
-                    placeholder="请输入字典描述"
-                    {...field}
-                    disabled={loading}
-                    rows={3}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-          )}
+          label="字典描述"
+          placeholder="请输入字典描述"
+          rows={3}
+          disabled={loading}
         />
 
         <div className="flex justify-end gap-2 pt-4">

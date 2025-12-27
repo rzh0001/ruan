@@ -1,0 +1,219 @@
+'use client'
+
+import { Control, FieldPath, FieldValues } from 'react-hook-form'
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { DictSelect } from './DictSelect'
+
+/**
+ * 通用文本输入字段
+ */
+interface TextFieldProps<T extends FieldValues> {
+  control: Control<T>
+  name: FieldPath<T>
+  label: string
+  type?: 'text' | 'email' | 'password' | 'datetime-local'
+  required?: boolean
+  disabled?: boolean
+  placeholder?: string
+}
+
+export function TextField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  type = 'text',
+  required = false,
+  disabled = false,
+  placeholder
+}: TextFieldProps<T>) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="grid grid-cols-4 items-center gap-4">
+          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+            {label}
+            {required && <span className="text-red-500 text-xs">●</span>}
+          </FormLabel>
+          <div className="col-span-3">
+            <FormControl>
+              <Input
+                type={type}
+                placeholder={placeholder || `请输入${label}`}
+                disabled={disabled}
+                className="w-full"
+                {...field}
+              />
+            </FormControl>
+            <FormMessage />
+          </div>
+        </FormItem>
+      )}
+    />
+  )
+}
+
+/**
+ * 数字输入字段
+ */
+interface NumberFieldProps<T extends FieldValues> {
+  control: Control<T>
+  name: FieldPath<T>
+  label: string
+  required?: boolean
+  disabled?: boolean
+  placeholder?: string
+}
+
+export function NumberField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  required = false,
+  disabled = false,
+  placeholder
+}: NumberFieldProps<T>) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="grid grid-cols-4 items-center gap-4">
+          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+            {label}
+            {required && <span className="text-red-500 text-xs">●</span>}
+          </FormLabel>
+          <div className="col-span-3">
+            <FormControl>
+              <Input
+                type="number"
+                placeholder={placeholder || `请输入${label}`}
+                disabled={disabled}
+                className="w-full"
+                {...field}
+                onChange={(e) => field.onChange(Number(e.target.value))}
+              />
+            </FormControl>
+            <FormMessage />
+          </div>
+        </FormItem>
+      )}
+    />
+  )
+}
+
+/**
+ * 文本域字段
+ */
+interface TextareaFieldProps<T extends FieldValues> {
+  control: Control<T>
+  name: FieldPath<T>
+  label: string
+  required?: boolean
+  disabled?: boolean
+  placeholder?: string
+  rows?: number
+}
+
+export function TextareaField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  required = false,
+  disabled = false,
+  placeholder,
+  rows = 3
+}: TextareaFieldProps<T>) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="grid grid-cols-4 items-start gap-4">
+          <FormLabel className="flex items-center justify-center text-sm font-medium pt-2">
+            {label}
+            {required && <span className="text-red-500 text-xs">●</span>}
+          </FormLabel>
+          <div className="col-span-3">
+            <FormControl>
+              <Textarea
+                placeholder={placeholder || `请输入${label}`}
+                disabled={disabled}
+                rows={rows}
+                className="w-full"
+                {...field}
+              />
+            </FormControl>
+            <FormMessage />
+          </div>
+        </FormItem>
+      )}
+    />
+  )
+}
+
+/**
+ * 字典选择字段
+ */
+interface DictSelectFieldProps<T extends FieldValues> {
+  control: Control<T>
+  name: FieldPath<T>
+  label: string
+  dictCode: string
+  required?: boolean
+  disabled?: boolean
+  placeholder?: string
+  valueType?: 'string' | 'number'
+  allowClear?: boolean
+}
+
+export function DictSelectField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  dictCode,
+  required = false,
+  disabled = false,
+  placeholder,
+  valueType = 'string',
+  allowClear = false
+}: DictSelectFieldProps<T>) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="grid grid-cols-4 items-center gap-4">
+          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+            {label}
+            {required && <span className="text-red-500 text-xs">●</span>}
+          </FormLabel>
+          <div className="col-span-3">
+            <FormControl>
+              <DictSelect
+                dictCode={dictCode}
+                value={field.value}
+                onValueChange={field.onChange}
+                placeholder={placeholder || `请选择${label}`}
+                disabled={disabled}
+                valueType={valueType}
+                allowClear={allowClear}
+                className="w-full"
+              />
+            </FormControl>
+            <FormMessage />
+          </div>
+        </FormItem>
+      )}
+    />
+  )
+}

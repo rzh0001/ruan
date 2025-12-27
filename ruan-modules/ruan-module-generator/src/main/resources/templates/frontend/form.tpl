@@ -3,24 +3,10 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { TextField, NumberField, TextareaField, DictSelectField } from '@/modules/commons/components/FormField'
+import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
 import type { #(entityClassName), #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'
 
 // 表单验证Schema
@@ -83,85 +69,67 @@ export function #(frontendComponentName)Form({
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-2">
 #for(column : table.columns)
   #if(column.property != "id" && column.property != "created" && column.property != "updated" && column.property != "createdBy" && column.property != "updatedBy" && column.property != "version")
-        <FormField
+    #if(column.property.contains("remark") || column.property.contains("description"))
+        <TextareaField
           control={form.control}
           name="#(column.property)"
-          render={({ field }) => (
-    #if(column.property.contains("remark") || column.property.contains("description"))
-            <FormItem className="grid grid-cols-4 items-start gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium pt-2">
-                #(processColumnComment(column.comment))#if(column.nullable == 0)
-                <span className="text-red-500 text-xs ml-1">●</span>#end
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-                  <Textarea 
-                    placeholder="请输入#(processColumnComment(column.comment))"
-                    {...field}
-                    disabled={loading}
-                    rows={3}
-                  />
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-    #else
-            <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                #(processColumnComment(column.comment))#if(column.nullable == 0)
-                <span className="text-red-500 text-xs">●</span>#end
-              </FormLabel>
-              <div className="col-span-3">
-                <FormControl>
-      #if(column.property == "status")
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择状态" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">启用</SelectItem>
-                      <SelectItem value="0">禁用</SelectItem>
-                    </SelectContent>
-                  </Select>
-      #elseif(column.property.endsWith("Type") || column.property.endsWith("Status"))
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择#(processColumnComment(column.comment))" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="0">选项1</SelectItem>
-                      <SelectItem value="1">选项2</SelectItem>
-                    </SelectContent>
-                  </Select>
-      #elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")
-                  <Input 
-                    type="number"
-                    placeholder="请输入#(processColumnComment(column.comment))"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    disabled={loading}
-                  />
-      #elseif(column.propertySimpleType == "LocalDateTime")
-                  <Input 
-                    type="datetime-local"
-                    placeholder="请选择#(processColumnComment(column.comment))"
-                    {...field}
-                    disabled={loading}
-                  />
-      #else
-                  <Input 
-                    placeholder="请输入#(processColumnComment(column.comment))"
-                    {...field}
-                    disabled={loading}
-                  />
-      #end
-                </FormControl>
-                <FormMessage />
-              </div>
-            </FormItem>
-    #end
-          )}
+          label="#(processColumnComment(column.comment))"#if(column.nullable == 0)
+          required#end
+          placeholder="请输入#(processColumnComment(column.comment))"
+          rows={3}
+          disabled={loading}
         />
+    #elseif(column.property == "status")
+        <DictSelectField
+          control={form.control}
+          name="#(column.property)"
+          label="#(processColumnComment(column.comment))"#if(column.nullable == 0)
+          required#end
+          dictCode={COMMON_DICT_CODES.ENABLE_DISABLE}
+          valueType="number"
+          placeholder="请选择#(processColumnComment(column.comment))"
+          disabled={loading}
+        />
+    #elseif(column.property.endsWith("Type") || column.property.endsWith("Status"))
+        <DictSelectField
+          control={form.control}
+          name="#(column.property)"
+          label="#(processColumnComment(column.comment))"#if(column.nullable == 0)
+          required#end
+          dictCode="TODO_DICT_CODE" // TODO: 请根据实际业务设置正确的字典编码
+          valueType="number"
+          placeholder="请选择#(processColumnComment(column.comment))"
+          disabled={loading}
+        />
+    #elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")
+        <NumberField
+          control={form.control}
+          name="#(column.property)"
+          label="#(processColumnComment(column.comment))"#if(column.nullable == 0)
+          required#end
+          placeholder="请输入#(processColumnComment(column.comment))"
+          disabled={loading}
+        />
+    #elseif(column.propertySimpleType == "LocalDateTime")
+        <TextField
+          control={form.control}
+          name="#(column.property)"
+          label="#(processColumnComment(column.comment))"
+          type="datetime-local"#if(column.nullable == 0)
+          required#end
+          placeholder="请选择#(processColumnComment(column.comment))"
+          disabled={loading}
+        />
+    #else
+        <TextField
+          control={form.control}
+          name="#(column.property)"
+          label="#(processColumnComment(column.comment))"#if(column.nullable == 0)
+          required#end
+          placeholder="请输入#(processColumnComment(column.comment))"
+          disabled={loading}
+        />
+    #end
   #end
 #end
 

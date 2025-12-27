@@ -20,6 +20,8 @@ import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDi
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
+import { DictLabel } from '@/modules/commons/components/DictLabel'
+import { ACCOUNT_DICT_CODES, COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
 
 import { AccountForm } from './AccountForm'
 import type { SysAccount, AccountQueryDto, AccountCreateDto, AccountUpdateDto } from './account.types'
@@ -347,23 +349,58 @@ export function AccountListPanel({
     if (!data) return '-'
     
     const parent = data.find((item: SysAccount) => item.id === parentId)
-    return parent ? parent.name : '-'
+    return parent ? (parent.nickname || parent.realName || parent.loginName) : '-'
   }
 
   // 渲染单元格内容
   const renderCell = (record: SysAccount, columnKey: string) => {
     switch (columnKey) {
-      case 'status':
+      case 'accountType':
         return (
-          <StatusBadge 
-            status={record.status || 0} 
-            options={commonStatusOptions.enableDisable}
+          <DictLabel 
+            dictCode={ACCOUNT_DICT_CODES.ACCOUNT_TYPE} 
+            value={record.accountType}
+            mode="badge"
+            useTagColor={true}
           />
         )
+      case 'dataScope':
+        return (
+          <DictLabel 
+            dictCode={ACCOUNT_DICT_CODES.DATA_SCOPE} 
+            value={record.dataScope}
+            mode="text"
+          />
+        )
+      case 'status':
+        return (
+          <DictLabel 
+            dictCode={COMMON_DICT_CODES.ENABLE_DISABLE} 
+            value={record.status}
+            mode="badge"
+            useTagColor={true}
+          />
+        )
+      case 'isDeptLeader':
+        return (
+          <DictLabel 
+            dictCode={COMMON_DICT_CODES.YES_NO} 
+            value={record.isDeptLeader}
+            mode="text"
+          />
+        )
+      case 'password':
+        // 密码字段不显示明文，只显示占位符
+        return '●●●●●●'
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
         return record.updated ? new Date(record.updated).toLocaleString() : '-'
+      case 'activationExpired':
+      case 'activationDate':
+        // 日期时间字段格式化
+        const dateValue = (record as any)[columnKey]
+        return dateValue ? new Date(dateValue).toLocaleString() : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -396,7 +433,7 @@ export function AccountListPanel({
     if (!selectedAccountId || !data) return null
     
     const selectedAccount = data.find((item: SysAccount) => item.id === selectedAccountId)
-    return selectedAccount ? selectedAccount.name : `账户ID: ${selectedAccountId}`
+    return selectedAccount ? (selectedAccount.nickname || selectedAccount.realName || selectedAccount.loginName) : `账户ID: ${selectedAccountId}`
   }
 
   return (
@@ -547,7 +584,7 @@ export function AccountListPanel({
                 <div>
                   <label className="text-sm font-medium text-gray-500">密码</label>
                   <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.password || '-'}
+                    ●●●●●●
                   </p>
                 </div>
                 <div>
@@ -636,9 +673,13 @@ export function AccountListPanel({
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-500">是否部门主管</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.isDeptLeader || '-'}
-                  </p>
+                  <div className="mt-1">
+                    <DictLabel 
+                      dictCode={COMMON_DICT_CODES.YES_NO} 
+                      value={detailItem.isDeptLeader}
+                      mode="text"
+                    />
+                  </div>
                 </div>
               </div>
               

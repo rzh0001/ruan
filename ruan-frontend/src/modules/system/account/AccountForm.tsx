@@ -14,14 +14,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
+import { DictSelect } from '@/modules/commons/components/DictSelect'
+import { DictLabel } from '@/modules/commons/components/DictLabel'
+import { ACCOUNT_DICT_CODES, COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
 import type { SysAccount, AccountCreateDto, AccountUpdateDto } from './account.types'
 
 // 表单验证Schema
@@ -182,18 +178,24 @@ export function AccountForm({
         </div>
         <div className="grid grid-cols-4 items-center gap-4">
           <Label className="text-center font-medium">账户类型</Label>
-          <div className="col-span-3">{initialData.accountType === 1 ? '管理员' : '普通用户'}</div>
+          <div className="col-span-3">
+            <DictLabel 
+              dictCode={ACCOUNT_DICT_CODES.ACCOUNT_TYPE} 
+              value={initialData.accountType}
+              mode="badge"
+              useTagColor={true}
+            />
+          </div>
         </div>
         <div className="grid grid-cols-4 items-center gap-4">
           <Label className="text-center font-medium">状态</Label>
           <div className="col-span-3">
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-              initialData.status === 1 
-                ? 'bg-green-100 text-green-800' 
-                : 'bg-red-100 text-red-800'
-            }`}>
-              {initialData.status === 1 ? '启用' : '禁用'}
-            </span>
+            <DictLabel 
+              dictCode={COMMON_DICT_CODES.ENABLE_DISABLE} 
+              value={initialData.status}
+              mode="badge"
+              useTagColor={true}
+            />
           </div>
         </div>
         {initialData.remark && (
@@ -267,15 +269,14 @@ export function AccountForm({
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择账户类型" />
-                    </SelectTrigger>
-                    <SelectContent>
-                    <SelectItem value="1">管理员</SelectItem>
-                    <SelectItem value="2">普通用户</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <DictSelect
+                    dictCode={ACCOUNT_DICT_CODES.ACCOUNT_TYPE}
+                    value={field.value}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    placeholder="请选择账户类型"
+                    disabled={loading}
+                    valueType="number"
+                  />
                 </FormControl>
                 <FormMessage />
               </div>
@@ -372,16 +373,17 @@ export function AccountForm({
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                数据权限类型
+                数据权限范围
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
-                  <Input 
-                    type="number"
-                    placeholder="请输入数据权限类型"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
+                  <DictSelect
+                    dictCode={ACCOUNT_DICT_CODES.DATA_SCOPE}
+                    value={field.value}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    placeholder="请选择数据权限范围"
                     disabled={loading}
+                    valueType="number"
                   />
                 </FormControl>
                 <FormMessage />
@@ -395,19 +397,18 @@ export function AccountForm({
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
               <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
-                数据状态                <span className="text-red-500 text-xs">●</span>
+                状态                <span className="text-red-500 text-xs">●</span>
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
-                  <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value || 0)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="请选择状态" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">启用</SelectItem>
-                      <SelectItem value="0">禁用</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <DictSelect
+                    dictCode={COMMON_DICT_CODES.ENABLE_DISABLE}
+                    value={field.value}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    placeholder="请选择状态"
+                    disabled={loading}
+                    valueType="number"
+                  />
                 </FormControl>
                 <FormMessage />
               </div>
@@ -578,12 +579,13 @@ export function AccountForm({
               </FormLabel>
               <div className="col-span-3">
                 <FormControl>
-                  <Input 
-                    type="number"
-                    placeholder="请输入是否部门主管"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
+                  <DictSelect
+                    dictCode={COMMON_DICT_CODES.YES_NO}
+                    value={field.value}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    placeholder="请选择是否部门主管"
                     disabled={loading}
+                    valueType="number"
                   />
                 </FormControl>
                 <FormMessage />

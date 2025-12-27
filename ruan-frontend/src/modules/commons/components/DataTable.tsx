@@ -79,9 +79,9 @@ const DataTableHeader = memo(function DataTableHeader({
           </TableHead>
         ))}
         
-        {/* 操作列 */}
+        {/* 操作列 - 固定在右侧 */}
         {showActions && (
-          <TableHead className="text-right pr-6 w-24 py-2">
+          <TableHead className="text-right pr-6 w-24 py-2 sticky right-0 bg-white border-l shadow-sm z-10">
             操作
           </TableHead>
         )}
@@ -164,63 +164,66 @@ export function DataTable<T>({
         </div>
       )}
       
-      <Table className="[&_tr]:h-12">
-        <DataTableHeader
-          columns={columns}
-          showSelection={showSelection}
-          showActions={showActions}
-          isAllSelected={isAllSelected}
-          onSelectAll={onSelectAll}
-          loading={loading || false}
-          dataLength={data.length}
-        />
-        
-        <TableBody>
-          <TableDataState
-            colSpan={totalColumns}
-            loading={loading}
-            error={error}
-            empty={data.length === 0}
-            emptyText={emptyText}
-            loadingText={loadingText}
-            onRetry={onRetry}
-          >
-            {data.map((item) => {
-              const rowId = getRowId(item)
-              return (
-                <TableRow key={rowId} className="h-12">
-                  {/* 选择列 */}
-                  {showSelection && (
-                    <TableCell className="pl-6 py-2">
-                      <Checkbox
-                        checked={selectedIds.includes(rowId)}
-                        onCheckedChange={(checked) => onSelectOne?.(rowId, checked as boolean)}
-                      />
-                    </TableCell>
-                  )}
-                  
-                  {/* 数据列 */}
-                  {visibleColumns.map(column => (
-                    <TableCell 
-                      key={column.key}
-                      style={{ textAlign: column.align || 'left' }}
-                    >
-                      {renderCell(item, column.key)}
-                    </TableCell>
-                  ))}
-                  
-                  {/* 操作列 */}
-                  {showActions && (
-                    <TableCell className="text-right pr-6 py-2">
-                      {renderActions?.(item)}
-                    </TableCell>
-                  )}
-                </TableRow>
-              )
-            })}
-          </TableDataState>
-        </TableBody>
-      </Table>
+      {/* 表格容器 - 支持水平滚动 */}
+      <div className="overflow-x-auto">
+        <Table className="[&_tr]:h-12 min-w-full">
+          <DataTableHeader
+            columns={columns}
+            showSelection={showSelection}
+            showActions={showActions}
+            isAllSelected={isAllSelected}
+            onSelectAll={onSelectAll}
+            loading={loading || false}
+            dataLength={data.length}
+          />
+          
+          <TableBody>
+            <TableDataState
+              colSpan={totalColumns}
+              loading={loading}
+              error={error}
+              empty={data.length === 0}
+              emptyText={emptyText}
+              loadingText={loadingText}
+              onRetry={onRetry}
+            >
+              {data.map((item) => {
+                const rowId = getRowId(item)
+                return (
+                  <TableRow key={rowId} className="h-12">
+                    {/* 选择列 */}
+                    {showSelection && (
+                      <TableCell className="pl-6 py-2">
+                        <Checkbox
+                          checked={selectedIds.includes(rowId)}
+                          onCheckedChange={(checked) => onSelectOne?.(rowId, checked as boolean)}
+                        />
+                      </TableCell>
+                    )}
+                    
+                    {/* 数据列 */}
+                    {visibleColumns.map(column => (
+                      <TableCell 
+                        key={column.key}
+                        style={{ textAlign: column.align || 'left' }}
+                      >
+                        {renderCell(item, column.key)}
+                      </TableCell>
+                    ))}
+                    
+                    {/* 操作列 - 固定在右侧 */}
+                    {showActions && (
+                      <TableCell className="text-right pr-6 py-2 sticky right-0 bg-white border-l shadow-sm z-10">
+                        {renderActions?.(item)}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                )
+              })}
+            </TableDataState>
+          </TableBody>
+        </Table>
+      </div>
     </div>
   )
 }

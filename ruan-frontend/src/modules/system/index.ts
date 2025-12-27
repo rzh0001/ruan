@@ -6,13 +6,13 @@
 // Account 账户管理模块
 export * from './account'
 
-// SysRole 角色管理模块
-export * from './sysRole'
+// Role 角色管理模块
+export * from './role'
 
 // SysDept 部门管理模块
 export * from './sysDept'
 
-// SysMenu 菜单管理模块
+// Menu 菜单管理模块
 export * from './menu'
 
 // Dict 字典管理模块

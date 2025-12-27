@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Search, RotateCcw } from 'lucide-react'
+import { Search, RotateCcw, ChevronsDown, ChevronsUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -19,6 +19,7 @@ import {
  * - 支持常见的搜索字段类型
  * - 自动处理表单状态
  * - 提供搜索和重置功能
+ * - 支持查询条件过多时的折叠/展开功能
  */
 
 export interface SearchField {
@@ -36,15 +37,39 @@ interface SearchFormProps {
   onSearch: (values: Record<string, any>) => void
   onReset: () => void
   loading?: boolean
+  /** 默认显示的字段数量，超过此数量时会折叠 */
+  defaultVisibleCount?: number
+  /** 是否禁用折叠功能 */
+  disableCollapse?: boolean
+  /** 额外的按钮组件，会显示在按钮区域的右侧 */
+  extraButtons?: React.ReactNode
 }
 
-export function SearchForm({ fields, initialValues = {}, onSearch, onReset, loading }: SearchFormProps) {
+export function SearchForm({ 
+  fields, 
+  initialValues = {}, 
+  onSearch, 
+  onReset, 
+  loading,
+  defaultVisibleCount = 4,
+  disableCollapse = false,
+  extraButtons
+}: SearchFormProps) {
   const [values, setValues] = useState<Record<string, any>>(initialValues)
+  const [isExpanded, setIsExpanded] = useState(false)
 
   // 当初始值变化时，更新表单值
   React.useEffect(() => {
     setValues(initialValues)
   }, [initialValues])
+
+  // 判断是否需要显示折叠功能
+  const shouldShowCollapse = !disableCollapse && fields.length > defaultVisibleCount
+
+  // 获取当前显示的字段
+  const visibleFields = shouldShowCollapse && !isExpanded 
+    ? fields.slice(0, defaultVisibleCount)
+    : fields
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -69,6 +94,8 @@ export function SearchForm({ fields, initialValues = {}, onSearch, onReset, load
 
   const renderField = (field: SearchField) => {
     const value = values[field.key]
+    // 统一的默认宽度，让所有字段看起来更整齐
+    const defaultWidth = field.width || '160px'
     
     switch (field.type) {
       case 'select':
@@ -80,7 +107,7 @@ export function SearchForm({ fields, initialValues = {}, onSearch, onReset, load
               setValues(prev => ({ ...prev, [field.key]: newValue === '__all__' ? undefined : newValue }))
             }
           >
-            <SelectTrigger className="bg-white" style={{ width: field.width || '120px' }}>
+            <SelectTrigger className="bg-white" style={{ width: defaultWidth }}>
               <SelectValue placeholder={field.placeholder || field.label} />
             </SelectTrigger>
             <SelectContent>
@@ -108,7 +135,7 @@ export function SearchForm({ fields, initialValues = {}, onSearch, onReset, load
               }))
             }
             className="bg-white"
-            style={{ width: field.width || '120px' }}
+            style={{ width: defaultWidth }}
           />
         )
       
@@ -122,27 +149,61 @@ export function SearchForm({ fields, initialValues = {}, onSearch, onReset, load
               setValues(prev => ({ ...prev, [field.key]: e.target.value || undefined }))
             }
             className="bg-white"
-            style={{ width: field.width || '160px' }}
+            style={{ width: defaultWidth }}
           />
         )
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-4 flex-wrap">
-      {fields.map(renderField)}
+    <form onSubmit={handleSubmit} className="space-y-3">
+      {/* 上方：输入字段区域 */}
+      <div className="flex items-center gap-3 flex-wrap">
+        {/* 显示的字段（默认字段 + 展开时的额外字段） */}
+        {(shouldShowCollapse && !isExpanded ? visibleFields : fields).map(renderField)}
+      </div>
       
-      <Button type="submit" disabled={loading}>
-        <Search className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-        {loading ? '查询中...' : '搜索'}
-      </Button>
-      
-      {hasValues && (
-        <Button type="button" variant="outline" onClick={handleReset} disabled={loading}>
-          <RotateCcw className="mr-2 h-4 w-4" />
-          重置
-        </Button>
-      )}
+      {/* 下方：操作按钮区域 */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Button type="submit" disabled={loading}>
+            <Search className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? '查询中...' : '搜索'}
+          </Button>
+          
+          {hasValues && (
+            <Button type="button" variant="outline" onClick={handleReset} disabled={loading}>
+              <RotateCcw className="mr-2 h-4 w-4" />
+              重置
+            </Button>
+          )}
+          
+          {/* 展开/收起按钮 - 放在按钮区域 */}
+          {shouldShowCollapse && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="px-2"
+              title={isExpanded ? '收起更多条件' : `展开更多条件 (${fields.length - defaultVisibleCount} 个)`}
+            >
+              {isExpanded ? (
+                <ChevronsUp className="h-4 w-4" />
+              ) : (
+                <ChevronsDown className="h-4 w-4" />
+              )}
+            </Button>
+          )}
+        </div>
+        
+        {/* 右侧额外按钮区域 */}
+        {extraButtons && (
+          <div className="flex items-center gap-2">
+            {extraButtons}
+          </div>
+        )}
+      </div>
     </form>
   )
 }

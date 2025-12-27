@@ -33,49 +33,57 @@ interface DictDataListPanelProps {
   onClearSelection?: () => void
 }
 
-// 搜索字段配置
+// 搜索字段配置 - 按重要性排序，前4个为常用字段，统一宽度
 const searchFields: SearchField[] = [
   {
     key: 'dictCode',
     label: '字典标识',
     type: 'text',
     placeholder: '请输入字典标识',
+    width: '160px'
   },
   {
     key: 'dictLabel',
     label: '字典标签',
     type: 'text',
     placeholder: '请输入字典标签',
+    width: '160px'
   },
   {
     key: 'dictValue',
     label: '字典键值',
     type: 'text',
     placeholder: '请输入字典键值',
-  },
-  {
-    key: 'parentId',
-    label: '父级字典ID',
-    type: 'text',
-    placeholder: '请输入父级字典ID',
+    width: '160px'
   },
   {
     key: 'sortOrder',
     label: '显示顺序',
-    type: 'text',
+    type: 'number',
     placeholder: '请输入显示顺序',
+    width: '160px'
+  },
+  // 以下为展开后显示的字段
+  {
+    key: 'parentId',
+    label: '父级字典ID',
+    type: 'number',
+    placeholder: '请输入父级字典ID',
+    width: '160px'
   },
   {
     key: 'tagColor',
     label: '标签颜色',
     type: 'text',
     placeholder: '请输入标签颜色',
+    width: '160px'
   },
   {
     key: 'remark',
     label: '备注',
     type: 'text',
     placeholder: '请输入备注',
+    width: '160px'
   },
 ]
 
@@ -330,8 +338,8 @@ export function DictDataListPanel({
         </div>
       )}
 
-      {/* 搜索表单和列控制 */}
-      <div className="flex items-center justify-between gap-4 mb-4">
+      {/* 搜索表单 - 包含所有按钮 */}
+      <div className="mb-4">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams}
@@ -346,24 +354,24 @@ export function DictDataListPanel({
             handleParamsUpdate(resetParams)
           }}
           loading={false}
+          defaultVisibleCount={4}
+          extraButtons={
+            <ColumnControl
+              columns={visibleColumns.map(col => ({
+                key: col.key,
+                label: col.label,
+                visible: col.visible
+              }))}
+              onColumnChange={(updatedColumns) => {
+                const newVisibleColumns = visibleColumns.map(col => {
+                  const updated = updatedColumns.find(c => c.key === col.key)
+                  return updated ? { ...col, visible: updated.visible } : col
+                })
+                setVisibleColumns(newVisibleColumns)
+              }}
+            />
+          }
         />
-        
-        <div className="flex items-center gap-2">
-          <ColumnControl
-            columns={visibleColumns.map(col => ({
-              key: col.key,
-              label: col.label,
-              visible: col.visible
-            }))}
-            onColumnChange={(updatedColumns) => {
-              const newVisibleColumns = visibleColumns.map(col => {
-                const updated = updatedColumns.find(c => c.key === col.key)
-                return updated ? { ...col, visible: updated.visible } : col
-              })
-              setVisibleColumns(newVisibleColumns)
-            }}
-          />
-        </div>
       </div>
 
       {/* 数据表格 */}

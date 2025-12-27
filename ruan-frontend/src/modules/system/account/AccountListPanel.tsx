@@ -34,110 +34,97 @@ interface AccountListPanelProps {
   onClearSelection?: () => void
 }
 
-// 搜索字段配置
+// 搜索字段配置 - 按重要性排序，前4个为常用字段，统一宽度
 const searchFields: SearchField[] = [
   {
     key: 'loginName',
     label: '登录账号',
     type: 'text',
     placeholder: '请输入登录账号',
-  },
-  {
-    key: 'password',
-    label: '密码',
-    type: 'text',
-    placeholder: '请输入密码',
-  },
-  {
-    key: 'accountType',
-    label: '账户类型',
-    type: 'text',
-    placeholder: '请输入账户类型',
+    width: '160px'
   },
   {
     key: 'nickname',
     label: '昵称',
     type: 'text',
     placeholder: '请输入昵称',
-  },
-  {
-    key: 'mobile',
-    label: '手机电话',
-    type: 'text',
-    placeholder: '请输入手机电话',
-  },
-  {
-    key: 'email',
-    label: '邮件',
-    type: 'text',
-    placeholder: '请输入邮件',
-  },
-  {
-    key: 'avatar',
-    label: '账户头像',
-    type: 'text',
-    placeholder: '请输入账户头像',
-  },
-  {
-    key: 'dataScope',
-    label: '数据权限类型',
-    type: 'text',
-    placeholder: '请输入数据权限类型',
+    width: '160px'
   },
   {
     key: 'status',
-    label: '数据状态',
+    label: '状态',
     type: 'select',
     options: commonStatusOptions.enableDisable,
-    placeholder: '请输入数据状态',
-  },
-  {
-    key: 'remark',
-    label: '备注',
-    type: 'text',
-    placeholder: '请输入备注',
-  },
-  {
-    key: 'activationToken',
-    label: '激活链接',
-    type: 'text',
-    placeholder: '请输入激活链接',
-  },
-  {
-    key: 'activationExpired',
-    label: '过期时间',
-    type: 'text',
-    placeholder: '请输入过期时间',
-  },
-  {
-    key: 'activationDate',
-    label: '激活时间',
-    type: 'text',
-    placeholder: '请输入激活时间',
-  },
-  {
-    key: 'deptId',
-    label: '所属部门ID',
-    type: 'text',
-    placeholder: '请输入所属部门ID',
-  },
-  {
-    key: 'positionId',
-    label: '职位ID',
-    type: 'text',
-    placeholder: '请输入职位ID',
+    placeholder: '请选择状态',
+    width: '160px'
   },
   {
     key: 'realName',
     label: '真实姓名',
     type: 'text',
     placeholder: '请输入真实姓名',
+    width: '160px'
+  },
+  // 以下为展开后显示的字段
+  {
+    key: 'email',
+    label: '邮箱',
+    type: 'text',
+    placeholder: '请输入邮箱',
+    width: '200px'
+  },
+  {
+    key: 'mobile',
+    label: '手机号',
+    type: 'text',
+    placeholder: '请输入手机号',
+    width: '160px'
+  },
+  {
+    key: 'accountType',
+    label: '账户类型',
+    type: 'text',
+    placeholder: '请输入账户类型',
+    width: '160px'
+  },
+  {
+    key: 'dataScope',
+    label: '数据权限',
+    type: 'text',
+    placeholder: '请输入数据权限类型',
+    width: '160px'
+  },
+  {
+    key: 'deptId',
+    label: '部门ID',
+    type: 'number',
+    placeholder: '请输入部门ID',
+    width: '160px'
+  },
+  {
+    key: 'positionId',
+    label: '职位ID',
+    type: 'number',
+    placeholder: '请输入职位ID',
+    width: '160px'
   },
   {
     key: 'isDeptLeader',
-    label: '是否部门主管',
+    label: '部门主管',
+    type: 'select',
+    options: [
+      { label: '是', value: 1 },
+      { label: '否', value: 0 }
+    ],
+    placeholder: '请选择',
+    width: '160px'
+  },
+  {
+    key: 'remark',
+    label: '备注',
     type: 'text',
-    placeholder: '请输入是否部门主管',
+    placeholder: '请输入备注',
+    width: '160px'
   },
 ]
 
@@ -464,8 +451,8 @@ export function AccountListPanel({
         </div>
       )}
 
-      {/* 搜索表单和列控制 */}
-      <div className="flex items-center justify-between gap-4 mb-4">
+      {/* 搜索表单 - 包含所有按钮 */}
+      <div className="mb-4">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams}
@@ -480,24 +467,24 @@ export function AccountListPanel({
             handleParamsUpdate(resetParams)
           }}
           loading={false}
+          defaultVisibleCount={4}
+          extraButtons={
+            <ColumnControl
+              columns={visibleColumns.map(col => ({
+                key: col.key,
+                label: col.label,
+                visible: col.visible
+              }))}
+              onColumnChange={(updatedColumns) => {
+                const newVisibleColumns = visibleColumns.map(col => {
+                  const updated = updatedColumns.find(c => c.key === col.key)
+                  return updated ? { ...col, visible: updated.visible } : col
+                })
+                setVisibleColumns(newVisibleColumns)
+              }}
+            />
+          }
         />
-        
-        <div className="flex items-center gap-2">
-          <ColumnControl
-            columns={visibleColumns.map(col => ({
-              key: col.key,
-              label: col.label,
-              visible: col.visible
-            }))}
-            onColumnChange={(updatedColumns) => {
-              const newVisibleColumns = visibleColumns.map(col => {
-                const updated = updatedColumns.find(c => c.key === col.key)
-                return updated ? { ...col, visible: updated.visible } : col
-              })
-              setVisibleColumns(newVisibleColumns)
-            }}
-          />
-        </div>
       </div>
 
       {/* 数据表格 */}

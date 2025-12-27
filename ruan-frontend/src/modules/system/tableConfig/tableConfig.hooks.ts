@@ -1,0 +1,112 @@
+'use client'
+
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
+import { tableConfigApi } from './tableConfig.api'
+import type { DevTableConfig, TableConfigQueryDto, TableConfigCreateDto, TableConfigUpdateDto} from './tableConfig.types'
+import { toast } from 'sonner'
+
+/**
+ * 开发工具表配置列表数据管理 - 使用React Query
+ */
+export function useTableConfigTableData(queryParams: TableConfigQueryDto) {
+  return useQuery({
+    queryKey: ['tableConfig', queryParams],
+    queryFn: () => tableConfigApi.getList(queryParams),
+    staleTime: 30 * 1000, // 30秒内不重新获取
+  })
+}
+
+/**
+ * 创建开发工具表配置
+ */
+export function useCreateTableConfig() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (data: TableConfigCreateDto) => tableConfigApi.create(data),
+    onSuccess: () => {
+      toast.success('创建开发工具表配置成功')
+      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '创建开发工具表配置失败')
+    },
+  })
+}
+
+/**
+ * 更新开发工具表配置
+ */
+export function useUpdateTableConfig() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (data: TableConfigUpdateDto) => tableConfigApi.update(data),
+    onSuccess: () => {
+      toast.success('更新开发工具表配置成功')
+      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '更新开发工具表配置失败')
+    },
+  })
+}
+
+/**
+ * 删除开发工具表配置
+ */
+export function useDeleteTableConfig() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (id: number) => tableConfigApi.delete(id),
+    onSuccess: () => {
+      toast.success('删除开发工具表配置成功')
+      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '删除开发工具表配置失败')
+    },
+  })
+}
+
+/**
+ * 批量删除开发工具表配置
+ */
+export function useBatchDeleteTableConfigs() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (ids: number[]) => tableConfigApi.batchDelete(ids),
+    onSuccess: (_, variables) => {
+      toast.success(`成功删除 ${variables.length} 个开发工具表配置`)
+      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '批量删除失败')
+    },
+  })
+}
+
+/**
+ * 导入开发工具表配置
+ */
+export function useImportTableConfigs() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (file: File) => tableConfigApi.import(file),
+    onSuccess: (result) => {
+      const data = result.data
+      if (data.failCount > 0) {
+        toast.warning(`导入完成：成功 ${data.successCount} 条，失败 ${data.failCount} 条`)
+      } else {
+        toast.success(`导入成功：${data.successCount} 条数据`)
+      }
+      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '导入失败')
+    },
+  })
+}

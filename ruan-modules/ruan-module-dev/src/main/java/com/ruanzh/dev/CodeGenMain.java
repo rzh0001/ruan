@@ -85,12 +85,13 @@ public class CodeGenMain {
         list.add(new Module("ruan-module-system", "com.ruanzh.sys", "sys_", true));
         list.add(new Module("ruan-module-binance", "com.ruanzh.binance", "binance_", true));
         list.add(new Module("ruan-module-job", "com.ruanzh.job", "job_", true));
+        list.add(new Module("ruan-module-dev", "com.ruanzh.dev", "dev_", true));
 
         String author = "ruanzh";
         String version = "1.0";
 
         // 只生成特定表时的配置
-        String targetTable = "sys_account";
+        String targetTable = "dev_column_config";
 //        String targetTable = "";
 
         // 是否生成前端代码

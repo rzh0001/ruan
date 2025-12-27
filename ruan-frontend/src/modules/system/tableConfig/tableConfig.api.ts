@@ -1,0 +1,57 @@
+import { apiClient } from '@/modules/commons/lib/api/client'
+import type { DevTableConfig, TableConfigQueryDto, TableConfigCreateDto, TableConfigUpdateDto} from './tableConfig.types'
+import type { Page } from '@/modules/commons/types/api'
+
+export const tableConfigApi = {
+  // 分页查询开发工具表配置列表
+  getList: (params: TableConfigQueryDto) => 
+    apiClient.get<Page<DevTableConfig>>('/api/devTableConfig/page', { params }),
+  
+  // 根据ID查询开发工具表配置详情
+  getById: (id: number) => 
+    apiClient.get<DevTableConfig>(`/api/devTableConfig/${id}`),
+  
+  // 创建开发工具表配置
+  create: (data: TableConfigCreateDto) => 
+    apiClient.post<DevTableConfig>('/api/devTableConfig', data),
+  
+  // 更新开发工具表配置
+  update: (data: TableConfigUpdateDto) => 
+    apiClient.put<DevTableConfig>('/api/devTableConfig', data),
+  
+  // 删除开发工具表配置
+  delete: (id: number) => 
+    apiClient.delete<boolean>(`/api/devTableConfig/${id}`),
+  
+  // 批量删除开发工具表配置
+  batchDelete: (ids: number[]) => 
+    apiClient.delete<boolean>('/api/devTableConfig/batch', { data: ids }),
+
+  // 导出开发工具表配置数据
+  export: (params: TableConfigQueryDto) =>
+    apiClient.get('/api/devTableConfig/export', { 
+      params, 
+      responseType: 'blob' 
+    }),
+
+  // 下载导入模板
+  downloadTemplate: () =>
+    apiClient.get('/api/devTableConfig/template', { 
+      responseType: 'blob' 
+    }),
+
+  // 导入开发工具表配置数据
+  import: (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return apiClient.post<{ successCount: number; failCount: number; errors?: string[] }>(
+      '/api/devTableConfig/import', 
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    )
+  },
+}

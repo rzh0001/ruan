@@ -46,6 +46,17 @@ public class CustomEnjoyTemplate implements ITemplate {
     @Override
     public void generate(Map<String, Object> params, String templateFilePath, File generateFile) {
         try {
+            // 确保父目录存在
+            File parentDir = generateFile.getParentFile();
+            if (parentDir != null && !parentDir.exists()) {
+                boolean created = parentDir.mkdirs();
+                if (created) {
+                    log.debug("创建目录: {}", parentDir.getAbsolutePath());
+                } else {
+                    log.warn("目录创建失败或已存在: {}", parentDir.getAbsolutePath());
+                }
+            }
+            
             engine.getTemplate(templateFilePath).render(params, generateFile);
         } catch (Exception e) {
             log.error("模板生成失败: templateFilePath={}, generateFile={}", 

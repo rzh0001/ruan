@@ -230,6 +230,26 @@ public interface BaseService<T> {
     }
 
     /**
+     * 根据条件检查实体是否存在
+     * 
+     * @param queryWrapper 查询条件
+     * @return 是否存在
+     */
+    default boolean exists(QueryWrapper queryWrapper) {
+        return count(queryWrapper) > 0;
+    }
+
+    /**
+     * 根据条件查询单个实体
+     * 
+     * @param queryWrapper 查询条件
+     * @return 实体对象，如果不存在则返回null
+     */
+    default T getOne(QueryWrapper queryWrapper) {
+        return getMapper().selectOneByQuery(queryWrapper);
+    }
+
+    /**
      * 获取实体详情（带异常处理）
      * 
      * @param id 实体ID

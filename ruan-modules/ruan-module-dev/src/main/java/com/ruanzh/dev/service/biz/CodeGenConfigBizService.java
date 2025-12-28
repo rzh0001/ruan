@@ -57,7 +57,7 @@ public class CodeGenConfigBizService {
         // 1. 检查表是否已存在配置
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where("table_name = ?", tableName);
-        if (configService.count(queryWrapper) > 0) {
+        if (configService.exists(queryWrapper)) {
             throw new BusinessException("表 " + tableName + " 的配置已存在");
         }
         
@@ -87,13 +87,11 @@ public class CodeGenConfigBizService {
     public CodeGenConfigVO getTableConfig(String tableName) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where("table_name = ?", tableName);
-        List<DevTableConfig> configs = configService.list(queryWrapper);
+        DevTableConfig config = configService.getOne(queryWrapper);
         
-        if (configs.isEmpty()) {
+        if (config == null) {
             throw new BusinessException("表 " + tableName + " 的配置不存在");
         }
-        
-        DevTableConfig config = configs.get(0);
         
         QueryWrapper fieldQueryWrapper = QueryWrapper.create()
                 .where("config_id = ?", config.getId())

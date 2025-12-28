@@ -1,6 +1,6 @@
 package com.ruanzh.sys.service;
 
-import com.ruanzh.service.BaseService;
+import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
 

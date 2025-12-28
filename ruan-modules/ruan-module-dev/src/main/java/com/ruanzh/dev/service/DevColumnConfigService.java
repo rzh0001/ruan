@@ -1,6 +1,6 @@
 package com.ruanzh.dev.service;
 
-import com.ruanzh.service.BaseService;
+import com.ruanzh.base.BaseService;
 import com.ruanzh.dev.entity.DevColumnConfig;
 
 /**

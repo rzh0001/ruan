@@ -1,6 +1,6 @@
 package #(packageConfig.servicePackage);
 
-import com.ruanzh.service.BaseService;
+import com.ruanzh.base.BaseService;
 import #(packageConfig.entityPackage).#(table.buildEntityClassName());
 #if(isTreeType)
 import #(packageConfig.entityPackage).vo.#(table.buildEntityClassName())TreeVO;

@@ -1,4 +1,4 @@
-package com.ruanzh.service;
+package com.ruanzh.base;
 
 import java.io.Serializable;
 import java.util.Collection;

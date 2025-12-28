@@ -1,5 +1,6 @@
 package com.ruanzh.dev.service.biz;
 
+import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.dev.config.CodeGenConstants;
 import com.ruanzh.dev.entity.DevColumnConfig;
 import com.ruanzh.dev.entity.DevGlobalConfig;
@@ -54,7 +55,9 @@ public class CodeGenConfigBizService {
         log.info("开始为表 {} 创建配置", tableName);
         
         // 1. 检查表是否已存在配置
-        if (configService.exists(query -> query.where("table_name = ?", tableName))) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where("table_name = ?", tableName);
+        if (configService.count(queryWrapper) > 0) {
             throw new BusinessException("表 " + tableName + " 的配置已存在");
         }
         
@@ -82,13 +85,20 @@ public class CodeGenConfigBizService {
      * @return 配置信息
      */
     public CodeGenConfigVO getTableConfig(String tableName) {
-        DevTableConfig config = configService.getOne(query -> query.where("table_name = ?", tableName));
-        if (config == null) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where("table_name = ?", tableName);
+        List<DevTableConfig> configs = configService.list(queryWrapper);
+        
+        if (configs.isEmpty()) {
             throw new BusinessException("表 " + tableName + " 的配置不存在");
         }
         
-        List<DevColumnConfig> fieldConfigs = fieldConfigService.list(query -> 
-            query.where("config_id = ?", config.getId()).orderBy("sort_order ASC"));
+        DevTableConfig config = configs.get(0);
+        
+        QueryWrapper fieldQueryWrapper = QueryWrapper.create()
+                .where("config_id = ?", config.getId())
+                .orderBy("sort_order ASC");
+        List<DevColumnConfig> fieldConfigs = fieldConfigService.list(fieldQueryWrapper);
         
         return new CodeGenConfigVO(config, fieldConfigs);
     }

@@ -27,7 +27,7 @@
         </dependency>
         <dependency>
             <groupId>com.ruanzh</groupId>
-            <artifactId>ruan-module-generator</artifactId>
+            <artifactId>ruan-module-dev</artifactId>
         </dependency>
         <dependency>
             <groupId>com.ruanzh</groupId>

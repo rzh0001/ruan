@@ -213,7 +213,7 @@
             </dependency>
             <dependency>
                 <groupId>com.ruanzh</groupId>
-                <artifactId>ruan-module-generator</artifactId>
+                <artifactId>ruan-module-dev</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>

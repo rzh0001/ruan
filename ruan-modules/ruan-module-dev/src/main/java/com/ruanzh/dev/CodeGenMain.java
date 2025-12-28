@@ -91,7 +91,7 @@ public class CodeGenMain {
         String version = "1.0";
 
         // 只生成特定表时的配置
-        String targetTable = "dev_column_config";
+        String targetTable = "dev_global_config";
 //        String targetTable = "";
 
         // 是否生成前端代码

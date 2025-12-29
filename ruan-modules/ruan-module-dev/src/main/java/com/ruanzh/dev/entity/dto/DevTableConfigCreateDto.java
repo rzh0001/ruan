@@ -15,8 +15,8 @@ import com.ruanzh.dev.entity.DevTableConfig;
  */
 public record DevTableConfigCreateDto(
         /* 表名 */
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "表名不能为空")
+        @Size(max = 100, message = "表名长度不能超过100个字符")
         @Schema(description = "表名")
         String tableName,
         /* 表注释 */
@@ -24,23 +24,23 @@ public record DevTableConfigCreateDto(
         @Schema(description = "表注释")
         String tableComment,
         /* 模块名称 */
-        @NotBlank
-        @Size(max = 50)
+        @NotBlank(message = "模块名称不能为空")
+        @Size(max = 50, message = "模块名称长度不能超过50个字符")
         @Schema(description = "模块名称")
         String moduleName,
         /* 包名 */
-        @NotBlank
-        @Size(max = 200)
+        @NotBlank(message = "包名不能为空")
+        @Size(max = 200, message = "包名长度不能超过200个字符")
         @Schema(description = "包名")
         String packageName,
         /* 类名 */
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "类名不能为空")
+        @Size(max = 100, message = "类名长度不能超过100个字符")
         @Schema(description = "类名")
         String className,
         /* 功能名称 */
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "功能名称不能为空")
+        @Size(max = 100, message = "功能名称长度不能超过100个字符")
         @Schema(description = "功能名称")
         String functionName,
         /* 作者 */

@@ -42,6 +42,17 @@ import java.util.stream.Collectors;
 @Slf4j
 public class CodeGenMain {
 
+    /**
+     * 从后端模块名称推导出前端模块名称
+     * 例如：ruan-module-system -> system, ruan-module-dev -> dev
+     */
+    private static String deriveFrontendModuleName(String backendModuleName) {
+        if (backendModuleName.startsWith("ruan-module-")) {
+            return backendModuleName.substring("ruan-module-".length());
+        }
+        return backendModuleName;
+    }
+
     static void main(String[] args) {
 
         // 配置数据源
@@ -61,10 +72,9 @@ public class CodeGenMain {
         GeneratorFactory.registerGenerator(DevConstants.TREE_VO,
                 new TreeVOGenerator("/templates/code/treeVO.tpl"));
 
-        // 前端代码生成配置
+        // 前端代码生成配置（基础配置，模块名称将在处理每个模块时动态设置）
         FrontendConfig frontendConfig = new FrontendConfig();
         frontendConfig.setFrontendDir("ruan-frontend");
-        frontendConfig.setModuleName("system");
         frontendConfig.setOverwriteEnable(true);
         frontendConfig.setGenerateRoute(true);
         frontendConfig.setGenerateReadme(false);
@@ -104,6 +114,11 @@ public class CodeGenMain {
             }
 
             log.info("开始处理模块: {} (表前缀: {})", module.getModuleName(), module.getTablePrefix());
+
+            // 为当前模块设置前端模块名称
+            String frontendModuleName = deriveFrontendModuleName(module.getModuleName());
+            frontendConfig.setModuleName(frontendModuleName);
+            log.info("设置前端模块名称: {} -> {}", module.getModuleName(), frontendModuleName);
 
             List<Table> moduleTables = new ArrayList<>();
             Map<String, Boolean> tableTypeMap = new HashMap<>(); // 存储表类型检测结果

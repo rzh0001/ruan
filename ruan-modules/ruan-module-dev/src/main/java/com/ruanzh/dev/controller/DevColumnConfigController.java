@@ -3,6 +3,7 @@ package com.ruanzh.dev.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import com.ruanzh.dev.entity.DevColumnConfig;
 import com.ruanzh.dev.service.DevColumnConfigService;
 import com.ruanzh.web.domain.Result;
@@ -23,8 +24,9 @@ import jakarta.validation.Valid;
  * @author ruanzh
  * @since 1.0
  */
+@Slf4j
 @RestController
-@Tag(name = "开发工具字段配置表管理接口")
+@Tag(name = "开发工具字段配置表管理接口", description = "提供字段配置的增删改查功能")
 @RequestMapping("/api/devColumnConfig")
 @RequiredArgsConstructor
 public class DevColumnConfigController {
@@ -38,14 +40,19 @@ public class DevColumnConfigController {
      * @return 创建的开发工具字段配置表
      */
     @PostMapping
-    @Operation(summary = "创建开发工具字段配置表")
+    @Operation(summary = "创建开发工具字段配置表", description = "为指定的表配置创建新的字段配置")
     public Result<DevColumnConfig> create(@Valid @RequestBody @Parameter(description = "开发工具字段配置表创建参数")DevColumnConfigCreateDto createDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
-        DevColumnConfig devColumnConfig = createDto.toEntity();
-        
-        // 使用BaseService的createEntity方法
-        DevColumnConfig result = devColumnConfigService.createEntity(devColumnConfig);
-        return Result.success(result);
+        try {
+            // DTO转换在Controller层处理 - 使用Record的toEntity方法
+            DevColumnConfig devColumnConfig = createDto.toEntity();
+            
+            // 使用BaseService的createEntity方法
+            DevColumnConfig result = devColumnConfigService.createEntity(devColumnConfig);
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("创建字段配置失败: {}", e.getMessage(), e);
+            return Result.error("创建字段配置失败: " + e.getMessage());
+        }
     }
 
     /**

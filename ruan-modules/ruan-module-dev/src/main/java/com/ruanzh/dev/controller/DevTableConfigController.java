@@ -3,6 +3,7 @@ package com.ruanzh.dev.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import com.ruanzh.dev.entity.DevTableConfig;
 import com.ruanzh.dev.service.DevTableConfigService;
 import com.ruanzh.web.domain.Result;
@@ -23,8 +24,9 @@ import jakarta.validation.Valid;
  * @author ruanzh
  * @since 1.0
  */
+@Slf4j
 @RestController
-@Tag(name = "开发工具表配置表管理接口")
+@Tag(name = "开发工具表配置表管理接口", description = "提供表配置的增删改查功能")
 @RequestMapping("/api/devTableConfig")
 @RequiredArgsConstructor
 public class DevTableConfigController {
@@ -38,14 +40,19 @@ public class DevTableConfigController {
      * @return 创建的开发工具表配置表
      */
     @PostMapping
-    @Operation(summary = "创建开发工具表配置表")
+    @Operation(summary = "创建开发工具表配置表", description = "根据提供的参数创建新的表配置")
     public Result<DevTableConfig> create(@Valid @RequestBody @Parameter(description = "开发工具表配置表创建参数")DevTableConfigCreateDto createDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
-        DevTableConfig devTableConfig = createDto.toEntity();
-        
-        // 使用BaseService的createEntity方法
-        DevTableConfig result = devTableConfigService.createEntity(devTableConfig);
-        return Result.success(result);
+        try {
+            // DTO转换在Controller层处理 - 使用Record的toEntity方法
+            DevTableConfig devTableConfig = createDto.toEntity();
+            
+            // 使用BaseService的createEntity方法
+            DevTableConfig result = devTableConfigService.createEntity(devTableConfig);
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("创建表配置失败: {}", e.getMessage(), e);
+            return Result.error("创建表配置失败: " + e.getMessage());
+        }
     }
 
     /**
@@ -55,10 +62,15 @@ public class DevTableConfigController {
      * @return 删除结果
      */
     @DeleteMapping("/{id}")
-    @Operation(summary = "删除开发工具表配置表")
+    @Operation(summary = "删除开发工具表配置表", description = "根据ID删除表配置，同时删除关联的字段配置")
     public Result<Boolean> remove(@PathVariable @Parameter(description = "开发工具表配置表ID") Long id) {
-        boolean success = devTableConfigService.deleteEntity(id);
-        return Result.success(success);
+        try {
+            boolean success = devTableConfigService.deleteEntity(id);
+            return Result.success(success);
+        } catch (Exception e) {
+            log.error("删除表配置失败: {}", e.getMessage(), e);
+            return Result.error("删除表配置失败: " + e.getMessage());
+        }
     }
 
     /**
@@ -81,19 +93,24 @@ public class DevTableConfigController {
      * @return 更新后的开发工具表配置表
      */
     @PutMapping
-    @Operation(summary = "更新开发工具表配置表信息")
+    @Operation(summary = "更新开发工具表配置表信息", description = "根据ID更新表配置信息")
     public Result<DevTableConfig> update(@Valid @RequestBody @Parameter(description = "开发工具表配置表更新参数")DevTableConfigUpdateDto updateDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
-        DevTableConfig existingDevTableConfig = devTableConfigService.getById(updateDto.id());
-        if (existingDevTableConfig == null) {
-            return Result.error("开发工具表配置表不存在");
+        try {
+            // DTO转换在Controller层处理 - 使用Record的toEntity方法
+            DevTableConfig existingDevTableConfig = devTableConfigService.getById(updateDto.id());
+            if (existingDevTableConfig == null) {
+                return Result.error("开发工具表配置表不存在");
+            }
+            
+            DevTableConfig devTableConfig = updateDto.toEntity(existingDevTableConfig);
+            
+            // 使用BaseService的updateEntity方法
+            DevTableConfig result = devTableConfigService.updateEntity(devTableConfig);
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("更新表配置失败: {}", e.getMessage(), e);
+            return Result.error("更新表配置失败: " + e.getMessage());
         }
-        
-        DevTableConfig devTableConfig = updateDto.toEntity(existingDevTableConfig);
-        
-        // 使用BaseService的updateEntity方法
-        DevTableConfig result = devTableConfigService.updateEntity(devTableConfig);
-        return Result.success(result);
     }
 
     /**

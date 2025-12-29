@@ -102,6 +102,81 @@ public class CodeGenConfigBizService {
     }
     
     /**
+     * 保存配置
+     * @param saveConfigDto 保存配置参数
+     * @return 保存后的配置信息
+     */
+    public CodeGenConfigVO saveConfig(SaveConfigDto saveConfigDto) {
+        log.info("开始保存表 {} 的配置", saveConfigDto.config().getTableName());
+        
+        // 1. 保存表配置
+        DevTableConfig config = saveConfigDto.config();
+        DevTableConfig savedConfig;
+        if (config.getId() != null) {
+            // 更新现有配置
+            savedConfig = configService.updateById(config);
+        } else {
+            // 创建新配置
+            savedConfig = configService.save(config);
+        }
+        
+        // 2. 删除原有字段配置
+        QueryWrapper deleteWrapper = QueryWrapper.create()
+                .where("config_id = ?", savedConfig.getId());
+        List<DevColumnConfig> existingConfigs = fieldConfigService.list(deleteWrapper);
+        if (!existingConfigs.isEmpty()) {
+            List<Long> configIds = existingConfigs.stream()
+                    .map(DevColumnConfig::getId)
+                    .collect(Collectors.toList());
+            fieldConfigService.removeByIds(configIds);
+        }
+        
+        // 3. 保存新的字段配置
+        List<DevColumnConfig> fieldConfigs = saveConfigDto.fieldConfigs();
+        fieldConfigs.forEach(fieldConfig -> fieldConfig.setConfigId(savedConfig.getId()));
+        fieldConfigService.saveBatch(fieldConfigs);
+        
+        log.info("成功保存表 {} 的配置，包含 {} 个字段", savedConfig.getTableName(), fieldConfigs.size());
+        
+        return new CodeGenConfigVO(savedConfig, fieldConfigs);
+    }
+    
+    /**
+     * 删除配置
+     * @param tableName 表名
+     * @return 删除结果
+     */
+    public boolean deleteConfig(String tableName) {
+        log.info("开始删除表 {} 的配置", tableName);
+        
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where("table_name = ?", tableName);
+        DevTableConfig config = configService.getOne(queryWrapper);
+        
+        if (config == null) {
+            throw new BusinessException("表 " + tableName + " 的配置不存在");
+        }
+        
+        // 1. 删除字段配置
+        QueryWrapper fieldDeleteWrapper = QueryWrapper.create()
+                .where("config_id = ?", config.getId());
+        List<DevColumnConfig> fieldConfigs = fieldConfigService.list(fieldDeleteWrapper);
+        if (!fieldConfigs.isEmpty()) {
+            List<Long> fieldConfigIds = fieldConfigs.stream()
+                    .map(DevColumnConfig::getId)
+                    .collect(Collectors.toList());
+            fieldConfigService.removeByIds(fieldConfigIds);
+        }
+        
+        // 2. 删除表配置
+        boolean result = configService.removeById(config.getId());
+        
+        log.info("成功删除表 {} 的配置", tableName);
+        
+        return result;
+    }
+    
+    /**
      * 获取全局配置
      * @return 全局配置
      */

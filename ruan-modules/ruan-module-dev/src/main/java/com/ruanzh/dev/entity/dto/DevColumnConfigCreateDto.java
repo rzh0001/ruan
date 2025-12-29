@@ -16,24 +16,24 @@ import java.math.BigDecimal;
  */
 public record DevColumnConfigCreateDto(
         /* 配置ID */
-        @NotNull
+        @NotNull(message = "配置ID不能为空")
         @Schema(description = "配置ID")
         Long configId,
         /* 数据库字段名 */
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "数据库字段名不能为空")
+        @Size(max = 100, message = "数据库字段名长度不能超过100个字符")
         @Schema(description = "数据库字段名")
         String columnName,
         /* 数据库字段类型 */
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "数据库字段类型不能为空")
+        @Size(max = 100, message = "数据库字段类型长度不能超过100个字符")
         @Schema(description = "数据库字段类型")
         String columnType,
         /* 字段长度 */
         @Schema(description = "字段长度")
         Integer columnLength,
         /* 是否可为空：0-否 1-是 */
-        @NotNull
+        @NotNull(message = "是否可为空标识不能为空")
         @Schema(description = "是否可为空：0-否 1-是")
         Integer isNullable,
         /* 默认值 */
@@ -48,18 +48,18 @@ public record DevColumnConfigCreateDto(
         @Schema(description = "是否主键：0-否 1-是")
         Integer isPrimaryKey,
         /* Java字段名 */
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "Java字段名不能为空")
+        @Size(max = 100, message = "Java字段名长度不能超过100个字符")
         @Schema(description = "Java字段名")
         String javaFieldName,
         /* Java类型 */
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "Java类型不能为空")
+        @Size(max = 100, message = "Java类型长度不能超过100个字符")
         @Schema(description = "Java类型")
         String javaType,
         /* 字段显示名称 */
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "字段显示名称不能为空")
+        @Size(max = 100, message = "字段显示名称长度不能超过100个字符")
         @Schema(description = "字段显示名称")
         String fieldLabel,
         /* 字段描述 */

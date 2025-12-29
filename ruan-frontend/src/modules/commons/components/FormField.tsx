@@ -103,8 +103,12 @@ export function NumberField<T extends FieldValues>({
                 placeholder={placeholder || `请输入${label}`}
                 disabled={disabled}
                 className="w-full"
-                {...field}
-                onChange={(e) => field.onChange(Number(e.target.value))}
+                value={field.value ?? ''}
+                onChange={(e) => {
+                  const value = e.target.value
+                  // 如果输入框为空，设置为 undefined；否则转换为数字
+                  field.onChange(value === '' ? undefined : Number(value))
+                }}
               />
             </FormControl>
             <FormMessage />

@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { TableConfigPage } from '@/modules/system/tableConfig'
+import { TableConfigPage } from '@/modules/dev/tableConfig'
 
 export default function TableConfigPageRoute() {
   return (

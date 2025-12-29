@@ -10,32 +10,12 @@ CREATE TABLE dev_table_config (
     package_name VARCHAR(200) NOT NULL COMMENT '包名',
     class_name VARCHAR(100) NOT NULL COMMENT '类名',
     function_name VARCHAR(100) NOT NULL COMMENT '功能名称',
-    author VARCHAR(50) COMMENT '作者',
-    
-    -- 生成选项
-    gen_entity TINYINT DEFAULT 1 COMMENT '是否生成实体类：0-否 1-是',
-    gen_controller TINYINT DEFAULT 1 COMMENT '是否生成控制器：0-否 1-是',
-    gen_service TINYINT DEFAULT 1 COMMENT '是否生成服务层：0-否 1-是',
-    gen_mapper TINYINT DEFAULT 1 COMMENT '是否生成Mapper：0-否 1-是',
-    gen_dto TINYINT DEFAULT 1 COMMENT '是否生成DTO：0-否 1-是',
-    gen_vo TINYINT DEFAULT 1 COMMENT '是否生成VO：0-否 1-是',
-    gen_frontend TINYINT DEFAULT 1 COMMENT '是否生成前端代码：0-否 1-是',
-    
-    -- 路径配置
-    backend_path VARCHAR(500) COMMENT '后端代码路径',
-    frontend_path VARCHAR(500) COMMENT '前端代码路径',
     
     -- 树形结构配置
-    is_tree_structure TINYINT DEFAULT 0 COMMENT '是否树形结构：0-否 1-是',
-    parent_id_field VARCHAR(100) COMMENT '父ID字段名',
+    is_tree TINYINT DEFAULT 0 COMMENT '是否树形结构：0-否 1-是',
+    tree_node_field VARCHAR(100) COMMENT '树节点字段名',
     tree_name_field VARCHAR(100) COMMENT '树节点名称字段',
     tree_code_field VARCHAR(100) COMMENT '树节点编码字段',
-    tree_sort_field VARCHAR(100) COMMENT '树节点排序字段',
-    tree_level_field VARCHAR(100) COMMENT '树层级字段',
-    tree_path_field VARCHAR(100) COMMENT '树路径字段',
-    
-    -- 配置状态
-    config_status TINYINT DEFAULT 0 COMMENT '配置状态：0-草稿 1-已完成',
     
     -- 审计字段
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -46,8 +26,7 @@ CREATE TABLE dev_table_config (
     
     -- 索引
     UNIQUE KEY uk_table_name (table_name),
-    INDEX idx_module_name (module_name),
-    INDEX idx_config_status (config_status)
+    INDEX idx_module_name (module_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开发工具表配置表';
 
 -- 2. 字段配置表
@@ -60,8 +39,8 @@ CREATE TABLE dev_column_config (
     column_type VARCHAR(100) NOT NULL COMMENT '数据库字段类型',
     column_length INT COMMENT '字段长度',
     is_nullable TINYINT NOT NULL COMMENT '是否可为空：0-否 1-是',
-    column_default VARCHAR(500) COMMENT '默认值',
-    column_comment VARCHAR(500) COMMENT '字段注释',
+    column_default VARCHAR(50) COMMENT '默认值',
+    column_comment VARCHAR(100) COMMENT '字段注释',
     is_primary_key TINYINT DEFAULT 0 COMMENT '是否主键：0-否 1-是',
     
     -- Java字段信息
@@ -70,14 +49,13 @@ CREATE TABLE dev_column_config (
     
     -- 显示配置
     field_label VARCHAR(100) NOT NULL COMMENT '字段显示名称',
-    field_description VARCHAR(500) COMMENT '字段描述',
+    field_description VARCHAR(100) COMMENT '字段描述',
     sort_order INT DEFAULT 0 COMMENT '排序',
     
     -- 表单配置
     form_type VARCHAR(50) DEFAULT 'input' COMMENT '表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox',
     is_required TINYINT DEFAULT 0 COMMENT '是否必填：0-否 1-是',
     is_readonly TINYINT DEFAULT 0 COMMENT '是否只读：0-否 1-是',
-    placeholder VARCHAR(200) COMMENT '占位符',
     
     -- 验证规则
     min_length INT COMMENT '最小长度',

@@ -1,12 +1,10 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
 import { 
   Code, 
   Download, 
@@ -14,9 +12,7 @@ import {
   RefreshCw, 
   FileText, 
   Settings,
-  Eye,
-  AlertCircle,
-  CheckCircle
+  Eye
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Loading } from '@/modules/commons/components/Loading'
@@ -64,30 +60,8 @@ export function CodePreview({ config, fieldConfigs }: CodePreviewProps) {
   const previewCodeMutation = usePreviewCode()
   const downloadCodeMutation = useDownloadCode()
 
-  // 根据配置初始化生成选项
-  useEffect(() => {
-    if (config) {
-      setGenerationOptions({
-        genEntity: (config.genEntity || 0) === 1,
-        genController: (config.genController || 0) === 1,
-        genService: (config.genService || 0) === 1,
-        genMapper: (config.genMapper || 0) === 1,
-        genDto: (config.genDto || 0) === 1,
-        genVo: (config.genVo || 0) === 1,
-        genFrontend: (config.genFrontend || 0) === 1,
-      })
-    }
-  }, [config])
-
-  // 自动刷新预览
-  useEffect(() => {
-    if (autoRefresh && config && fieldConfigs.length > 0) {
-      handlePreview()
-    }
-  }, [config, fieldConfigs, generationOptions, autoRefresh])
-
   // 处理预览
-  const handlePreview = async () => {
+  const handlePreview = useCallback(async () => {
     if (!config) {
       toast.error('请先选择表并完成基础配置')
       return
@@ -116,7 +90,28 @@ export function CodePreview({ config, fieldConfigs }: CodePreviewProps) {
       console.error('预览代码失败:', error)
       setPreviewFiles([])
     }
-  }
+  }, [config, generationOptions, previewCodeMutation, selectedFile])
+
+  // 根据配置初始化生成选项
+  useEffect(() => {
+    // 使用默认的生成选项，不再从config中读取
+    setGenerationOptions({
+      genEntity: true,
+      genController: true,
+      genService: true,
+      genMapper: true,
+      genDto: true,
+      genVo: true,
+      genFrontend: true,
+    })
+  }, [config])
+
+  // 自动刷新预览
+  useEffect(() => {
+    if (autoRefresh && config && fieldConfigs.length > 0) {
+      handlePreview()
+    }
+  }, [config, fieldConfigs, generationOptions, autoRefresh, handlePreview])
 
   // 处理下载
   const handleDownload = async () => {

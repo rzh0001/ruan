@@ -17,7 +17,6 @@ import {
   Database,
   Folder
 } from 'lucide-react'
-import { toast } from 'sonner'
 import { useGenerateCode, useDownloadCode } from '../hooks/useGenerator'
 
 import type { 
@@ -31,24 +30,22 @@ interface GenerationPanelProps {
   config: CodeGenConfig
   /** 生成回调 */
   onGenerate: (options: GenerationOptions) => void
-  /** 加载状态 */
-  loading?: boolean
 }
 
 /**
  * 代码生成面板组件
  * 提供代码生成选项配置和执行功能
  */
-export function GenerationPanel({ config, onGenerate, loading = false }: GenerationPanelProps) {
+export function GenerationPanel({ config, onGenerate }: GenerationPanelProps) {
   // 状态管理
   const [generationOptions, setGenerationOptions] = useState<GenerationOptions>({
-    genEntity: (config.genEntity || 0) === 1,
-    genController: (config.genController || 0) === 1,
-    genService: (config.genService || 0) === 1,
-    genMapper: (config.genMapper || 0) === 1,
-    genDto: (config.genDto || 0) === 1,
-    genVo: (config.genVo || 0) === 1,
-    genFrontend: (config.genFrontend || 0) === 1,
+    genEntity: true,
+    genController: true,
+    genService: true,
+    genMapper: true,
+    genDto: true,
+    genVo: true,
+    genFrontend: true,
   })
   const [generationResult, setGenerationResult] = useState<GenerationResult | null>(null)
 
@@ -364,17 +361,17 @@ export function GenerationPanel({ config, onGenerate, loading = false }: Generat
             <div className="flex items-center justify-between">
               <span className="text-gray-600">后端代码路径:</span>
               <code className="bg-gray-100 px-2 py-1 rounded text-xs">
-                {config.backendPath || '使用默认路径'}
+                使用默认路径
               </code>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-gray-600">前端代码路径:</span>
               <code className="bg-gray-100 px-2 py-1 rounded text-xs">
-                {config.frontendPath || '使用默认路径'}
+                使用默认路径
               </code>
             </div>
             <p className="text-xs text-gray-500 mt-2">
-              如需修改生成路径，请在"基础配置"页面中设置
+              如需修改生成路径，请在&quot;基础配置&quot;页面中设置
             </p>
           </div>
         </CardContent>

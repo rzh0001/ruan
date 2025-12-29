@@ -37,7 +37,8 @@ import type {
   CodeGenConfig, 
   CodeGenFieldConfig, 
   CodeGenConfigUpdateDto,
-  CodeGenFieldConfigUpdateDto
+  CodeGenFieldConfigUpdateDto,
+  TableInfo
 } from '../types'
 
 /**
@@ -101,23 +102,10 @@ export function ConfigurationPage() {
         className: currentConfig.className,
         functionName: currentConfig.functionName,
         author: currentConfig.author,
-        genEntity: currentConfig.genEntity,
-        genController: currentConfig.genController,
-        genService: currentConfig.genService,
-        genMapper: currentConfig.genMapper,
-        genDto: currentConfig.genDto,
-        genVo: currentConfig.genVo,
-        genFrontend: currentConfig.genFrontend,
-        backendPath: currentConfig.backendPath,
-        frontendPath: currentConfig.frontendPath,
-        isTreeStructure: currentConfig.isTreeStructure,
-        parentIdField: currentConfig.parentIdField,
+        isTree: currentConfig.isTree,
+        treeNodeField: currentConfig.treeNodeField,
         treeNameField: currentConfig.treeNameField,
         treeCodeField: currentConfig.treeCodeField,
-        treeSortField: currentConfig.treeSortField,
-        treeLevelField: currentConfig.treeLevelField,
-        treePathField: currentConfig.treePathField,
-        configStatus: currentConfig.configStatus,
         version: currentConfig.version,
       }
 
@@ -164,10 +152,12 @@ export function ConfigurationPage() {
 
   // 防抖保存函数
   const debouncedSave = React.useMemo(() => {
-    let timeoutId: NodeJS.Timeout
+    const timeoutRef = { current: null as NodeJS.Timeout | null }
     return (config: CodeGenConfig, fieldConfigs: CodeGenFieldConfig[]) => {
-      clearTimeout(timeoutId)
-      timeoutId = setTimeout(() => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+      timeoutRef.current = setTimeout(() => {
         handleSave(config, fieldConfigs)
       }, 1000) // 1秒后自动保存
     }
@@ -252,20 +242,11 @@ export function ConfigurationPage() {
       }
     }
 
-    if (config.configStatus === 1) {
-      return {
-        icon: <CheckCircle className="h-4 w-4" />,
-        text: '配置已完成',
-        color: 'text-green-600',
-        bgColor: 'bg-green-100'
-      }
-    }
-
     return {
-      icon: <FileText className="h-4 w-4" />,
-      text: '草稿状态',
-      color: 'text-gray-600',
-      bgColor: 'bg-gray-100'
+      icon: <CheckCircle className="h-4 w-4" />,
+      text: '配置已保存',
+      color: 'text-green-600',
+      bgColor: 'bg-green-100'
     }
   }
 
@@ -311,7 +292,7 @@ export function ConfigurationPage() {
         {/* 左侧：表选择 */}
         <div className="lg:col-span-1">
           <TableSelector
-            tables={((tables as any)?.data || tables || []) as any[]}
+            tables={((tables as { data?: TableInfo[] })?.data || tables || []) as TableInfo[]}
             selectedTable={selectedTable}
             onTableSelect={handleTableSelect}
             loading={tablesLoading}
@@ -389,7 +370,6 @@ export function ConfigurationPage() {
                   onGenerate={(options) => {
                     console.log('生成选项:', options)
                   }}
-                  loading={generateCodeMutation.isPending}
                 />
               </TabsContent>
             </Tabs>

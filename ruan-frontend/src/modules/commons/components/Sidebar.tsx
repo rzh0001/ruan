@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { 
   Home, 
   Users, 
@@ -11,7 +10,12 @@ import {
   Clock,
   TrendingUp,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Code,
+  Settings,
+  Database,
+  FileText,
+  Cog
 } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -57,6 +61,37 @@ const menuItems: MenuItem[] = [
         title: '字典管理',
         href: '/system/dict',
         icon: MenuIcon,
+      },
+      {
+        title: '系统配置',
+        href: '/system/config',
+        icon: Cog,
+      },
+    ],
+  },
+  {
+    title: '开发工具',
+    icon: Code,
+    children: [
+      {
+        title: '代码生成器',
+        href: '/dev/generator',
+        icon: Code,
+      },
+      {
+        title: '表配置',
+        href: '/dev/tableConfig',
+        icon: Database,
+      },
+      {
+        title: '字段配置',
+        href: '/dev/columnConfig',
+        icon: Settings,
+      },
+      {
+        title: '全局配置',
+        href: '/dev/globalConfig',
+        icon: FileText,
       },
     ],
   },
@@ -141,13 +176,13 @@ export function Sidebar({ currentPath }: SidebarProps) {
             )}
           >
             <div className="flex items-center">
-              <item.icon className="mr-3 h-4 w-4 flex-shrink-0" />
+              <item.icon className="mr-3 h-4 w-4 shrink-0" />
               <span>{item.title}</span>
             </div>
             {isExpanded ? (
-              <ChevronDown className="h-4 w-4 flex-shrink-0" />
+              <ChevronDown className="h-4 w-4 shrink-0" />
             ) : (
-              <ChevronRight className="h-4 w-4 flex-shrink-0" />
+              <ChevronRight className="h-4 w-4 shrink-0" />
             )}
           </button>
           {isExpanded && (
@@ -171,7 +206,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
             : 'text-gray-700 hover:bg-gray-100'
         )}
       >
-        <item.icon className="mr-3 h-4 w-4 flex-shrink-0" />
+        <item.icon className="mr-3 h-4 w-4 shrink-0" />
         <span className="flex-1">{item.title}</span>
       </Link>
     )

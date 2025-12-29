@@ -101,7 +101,7 @@ public class CodeGenMain {
         String version = "1.0";
 
         // 只生成特定表时的配置
-        String targetTable = "dev_column_config";
+        String targetTable = "sys_config";
 //        String targetTable = "";
 
         // 是否生成前端代码
@@ -159,22 +159,22 @@ public class CodeGenMain {
                         log.error("表 {} - {} 字段没有注释", table.getName(), column.getName());
                         allGood = false;
                     }
-                    
+
                     // 检测是否为树结构表
                     if (!isTreeType) {
                         String columnName = column.getName().toLowerCase();
                         String propertyName = column.getProperty(); // 保持原始大小写
-                        
+
                         if (columnName.equals("parent_id") || propertyName.equals("parentId") ||
-                            columnName.equals("pid") || propertyName.equals("pid") ||
-                            columnName.equals("p_id") || propertyName.equals("pId")) {
+                                columnName.equals("pid") || propertyName.equals("pid") ||
+                                columnName.equals("p_id") || propertyName.equals("pId")) {
                             isTreeType = true;
-                            log.info("检测到树结构表: {} (字段: {} -> {})", 
+                            log.info("检测到树结构表: {} (字段: {} -> {})",
                                     table.getName(), column.getName(), column.getProperty());
                         }
                     }
                 }
-                
+
                 // 将表类型信息存储到Map中
                 tableTypeMap.put(table.getName(), isTreeType);
                 log.info("表 {} 类型检测结果: {}", table.getName(), isTreeType ? "TREE" : "CRUD");
@@ -262,14 +262,14 @@ public class CodeGenMain {
             customConfig.put("enableValidate", true);
             customConfig.put("generateFrontend", generateFrontend);
             customConfig.put("backendConfig", backendConfig);
-            
+
             // 为每个表设置isTreeType变量供模板使用
             for (Table table : moduleTables) {
                 Boolean isTreeType = tableTypeMap.get(table.getName());
-                
+
                 // 在生成代码前设置isTreeType变量
                 customConfig.put("isTreeType", Boolean.TRUE.equals(isTreeType));
-                
+
                 // 设置前端生成类型
                 if (generateFrontend) {
                     if (Boolean.TRUE.equals(isTreeType)) {
@@ -280,7 +280,7 @@ public class CodeGenMain {
                         frontendConfig.setGenerationType(FrontendConfig.FrontendGenerationType.CRUD);
                     }
                 }
-                
+
                 // 创建代码生成器并生成单个表的代码（包括前端代码）
                 Generator generator = new Generator(dataSource, globalConfig);
                 generator.getGlobalConfig().getStrategyConfig().setGenerateTables(Set.of(table.getName()));

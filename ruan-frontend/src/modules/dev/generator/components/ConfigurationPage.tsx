@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -29,8 +29,7 @@ import {
   useTableConfig, 
   useCreateTableConfig, 
   useSaveConfig,
-  useUpdateConfig,
-  useGenerateCode
+  useUpdateConfig
 } from '../hooks/useGenerator'
 
 import type { 
@@ -64,7 +63,6 @@ export function ConfigurationPage() {
   const createTableConfigMutation = useCreateTableConfig()
   const updateConfigMutation = useUpdateConfig()
   const saveConfigMutation = useSaveConfig()
-  const generateCodeMutation = useGenerateCode()
 
   // 创建表配置
   const handleCreateTableConfig = useCallback(async (tableName: string) => {
@@ -151,24 +149,25 @@ export function ConfigurationPage() {
   }, [config, fieldConfigs, saveConfigMutation])
 
   // 防抖保存函数
-  const debouncedSave = React.useMemo(() => {
-    const timeoutRef = { current: null as NodeJS.Timeout | null }
-    return (config: CodeGenConfig, fieldConfigs: CodeGenFieldConfig[]) => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current)
-      }
-      timeoutRef.current = setTimeout(() => {
-        handleSave(config, fieldConfigs)
-      }, 1000) // 1秒后自动保存
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const debouncedSave = useCallback((config: CodeGenConfig, fieldConfigs: CodeGenFieldConfig[]) => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current)
     }
+    timeoutRef.current = setTimeout(() => {
+      handleSave(config, fieldConfigs)
+    }, 1000) // 1秒后自动保存
   }, [handleSave])
 
   // 当选择表时，加载或创建配置
   useEffect(() => {
     if (!selectedTable) {
-      setConfig(null)
-      setFieldConfigs([])
-      return
+      // 使用setTimeout来避免同步setState警告
+      const timer = setTimeout(() => {
+        setConfig(null)
+        setFieldConfigs([])
+      }, 0)
+      return () => clearTimeout(timer)
     }
 
     if (tableConfigData) {

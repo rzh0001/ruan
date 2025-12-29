@@ -258,19 +258,12 @@ export function DictDataListPanel({
     if (!data) return '-'
     
     const parent = data.find((item: SysDictData) => item.id === parentId)
-    return parent ? parent.name : '-'
+    return parent ? parent.dictLabel : '-'
   }
 
   // 渲染单元格内容
   const renderCell = (record: SysDictData, columnKey: string) => {
     switch (columnKey) {
-      case 'status':
-        return (
-          <StatusBadge 
-            status={record.status || 0} 
-            options={commonStatusOptions.enableDisable}
-          />
-        )
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
@@ -307,7 +300,7 @@ export function DictDataListPanel({
     if (!selectedDictDataId || !data) return null
     
     const selectedDictData = data.find((item: SysDictData) => item.id === selectedDictDataId)
-    return selectedDictData ? selectedDictData.name : `字典数据ID: ${selectedDictDataId}`
+    return selectedDictData ? selectedDictData.dictLabel : `字典数据ID: ${selectedDictDataId}`
   }
 
   return (

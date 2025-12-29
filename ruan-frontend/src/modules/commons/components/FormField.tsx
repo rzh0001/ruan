@@ -32,30 +32,31 @@ export function TextField<T extends FieldValues>({
   type = 'text',
   required = false,
   disabled = false,
-  placeholder
-}: TextFieldProps<T>) {
+  placeholder,
+  description
+}: TextFieldProps<T> & { description?: string }) {
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="grid grid-cols-4 items-center gap-4">
-          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+        <FormItem>
+          <FormLabel className="flex items-center gap-1 text-sm font-medium">
             {label}
-            {required && <span className="text-red-500 text-xs">●</span>}
+            {required && <span className="text-red-500 text-xs">*</span>}
           </FormLabel>
-          <div className="col-span-3">
-            <FormControl>
-              <Input
-                type={type}
-                placeholder={placeholder || `请输入${label}`}
-                disabled={disabled}
-                className="w-full"
-                {...field}
-              />
-            </FormControl>
-            <FormMessage />
-          </div>
+          <FormControl>
+            <Input
+              type={type}
+              placeholder={placeholder || `请输入${label}`}
+              disabled={disabled}
+              {...field}
+            />
+          </FormControl>
+          {description && (
+            <p className="text-xs text-gray-500">{description}</p>
+          )}
+          <FormMessage />
         </FormItem>
       )}
     />
@@ -131,30 +132,31 @@ export function TextareaField<T extends FieldValues>({
   required = false,
   disabled = false,
   placeholder,
-  rows = 3
-}: TextareaFieldProps<T>) {
+  rows = 3,
+  description
+}: TextareaFieldProps<T> & { description?: string }) {
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="grid grid-cols-4 items-start gap-4">
-          <FormLabel className="flex items-center justify-center text-sm font-medium pt-2">
+        <FormItem>
+          <FormLabel className="flex items-center gap-1 text-sm font-medium">
             {label}
-            {required && <span className="text-red-500 text-xs">●</span>}
+            {required && <span className="text-red-500 text-xs">*</span>}
           </FormLabel>
-          <div className="col-span-3">
-            <FormControl>
-              <Textarea
-                placeholder={placeholder || `请输入${label}`}
-                disabled={disabled}
-                rows={rows}
-                className="w-full"
-                {...field}
-              />
-            </FormControl>
-            <FormMessage />
-          </div>
+          <FormControl>
+            <Textarea
+              placeholder={placeholder || `请输入${label}`}
+              disabled={disabled}
+              rows={rows}
+              {...field}
+            />
+          </FormControl>
+          {description && (
+            <p className="text-xs text-gray-500">{description}</p>
+          )}
+          <FormMessage />
         </FormItem>
       )}
     />

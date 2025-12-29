@@ -458,19 +458,12 @@ export function ColumnConfigListPanel({
     if (!data) return '-'
     
     const parent = data.find((item: DevColumnConfig) => item.id === parentId)
-    return parent ? parent.name : '-'
+    return parent ? parent.fieldLabel : '-'
   }
 
   // 渲染单元格内容
   const renderCell = (record: DevColumnConfig, columnKey: string) => {
     switch (columnKey) {
-      case 'status':
-        return (
-          <StatusBadge 
-            status={record.status || 0} 
-            options={commonStatusOptions.enableDisable}
-          />
-        )
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
@@ -507,7 +500,7 @@ export function ColumnConfigListPanel({
     if (!selectedColumnConfigId || !data) return null
     
     const selectedColumnConfig = data.find((item: DevColumnConfig) => item.id === selectedColumnConfigId)
-    return selectedColumnConfig ? selectedColumnConfig.name : `开发工具字段配置ID: ${selectedColumnConfigId}`
+    return selectedColumnConfig ? selectedColumnConfig.fieldLabel : `开发工具字段配置ID: ${selectedColumnConfigId}`
   }
 
   return (

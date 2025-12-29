@@ -6,7 +6,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { ColumnConfigListPanel } from '@/modules/system/columnConfig/ColumnConfigListPanel'
-import { ColumnConfigForm } from './ColumnConfigForm'
 import { useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig} from './columnConfig.hooks'
 import { columnConfigApi } from './columnConfig.api'
 import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
@@ -136,12 +135,9 @@ export function ColumnConfigPage() {
             </DialogTitle>
           </DialogHeader>
           
-          <ColumnConfigForm
-            initialData={editingItem || undefined}
-            onSubmit={handleFormSubmit}
-            onCancel={() => setIsFormOpen(false)}
-            loading={createMutation.isPending || updateMutation.isPending}
-          />
+          <div className="p-4">
+            <p>表单组件已移除</p>
+          </div>
         </DialogContent>
       </Dialog>
 

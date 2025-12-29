@@ -21,7 +21,6 @@ import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
-import { ColumnConfigForm } from './ColumnConfigForm'
 import type { DevColumnConfig, ColumnConfigQueryDto, ColumnConfigCreateDto, ColumnConfigUpdateDto } from './columnConfig.types'
 
 interface ColumnConfigListPanelProps {
@@ -458,19 +457,12 @@ export function ColumnConfigListPanel({
     if (!data) return '-'
     
     const parent = data.find((item: DevColumnConfig) => item.id === parentId)
-    return parent ? parent.name : '-'
+    return parent ? parent.fieldLabel : '-'
   }
 
   // 渲染单元格内容
   const renderCell = (record: DevColumnConfig, columnKey: string) => {
     switch (columnKey) {
-      case 'status':
-        return (
-          <StatusBadge 
-            status={record.status || 0} 
-            options={commonStatusOptions.enableDisable}
-          />
-        )
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
@@ -507,7 +499,7 @@ export function ColumnConfigListPanel({
     if (!selectedColumnConfigId || !data) return null
     
     const selectedColumnConfig = data.find((item: DevColumnConfig) => item.id === selectedColumnConfigId)
-    return selectedColumnConfig ? selectedColumnConfig.name : `开发工具字段配置ID: ${selectedColumnConfigId}`
+    return selectedColumnConfig ? selectedColumnConfig.fieldLabel : `开发工具字段配置ID: ${selectedColumnConfigId}`
   }
 
   return (
@@ -622,12 +614,9 @@ export function ColumnConfigListPanel({
               </DialogTitle>
             </DialogHeader>
             
-            <ColumnConfigForm
-              initialData={editingItem || undefined}
-              onSubmit={handleFormSubmit}
-              onCancel={handleFormCancel}
-              loading={createMutation.isPending || updateMutation.isPending}
-            />
+            <div className="p-4">
+              <p>表单组件已移除</p>
+            </div>
           </DialogContent>
         </Dialog>
       )}

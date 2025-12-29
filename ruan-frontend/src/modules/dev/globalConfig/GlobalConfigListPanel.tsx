@@ -332,19 +332,12 @@ export function GlobalConfigListPanel({
     if (!data) return '-'
     
     const parent = data.find((item: DevGlobalConfig) => item.id === parentId)
-    return parent ? parent.name : '-'
+    return parent ? `配置-${parent.id}` : '-'
   }
 
   // 渲染单元格内容
   const renderCell = (record: DevGlobalConfig, columnKey: string) => {
     switch (columnKey) {
-      case 'status':
-        return (
-          <StatusBadge 
-            status={record.status || 0} 
-            options={commonStatusOptions.enableDisable}
-          />
-        )
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
@@ -381,7 +374,7 @@ export function GlobalConfigListPanel({
     if (!selectedGlobalConfigId || !data) return null
     
     const selectedGlobalConfig = data.find((item: DevGlobalConfig) => item.id === selectedGlobalConfigId)
-    return selectedGlobalConfig ? selectedGlobalConfig.name : `开发工具全局配置ID: ${selectedGlobalConfigId}`
+    return selectedGlobalConfig ? `配置-${selectedGlobalConfig.id}` : `开发工具全局配置ID: ${selectedGlobalConfigId}`
   }
 
   return (

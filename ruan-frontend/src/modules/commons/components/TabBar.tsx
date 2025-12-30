@@ -28,16 +28,47 @@ export function TabBar({ className }: TabBarProps) {
 
   const handleTabClose = (e: React.MouseEvent, tabId: string) => {
     e.stopPropagation()
-    removeTab(tabId)
+    
+    const remainingTabs = tabs.filter(tab => tab.id !== tabId)
     
     // 如果关闭后没有tab了，跳转到首页
-    const remainingTabs = tabs.filter(tab => tab.id !== tabId)
     if (remainingTabs.length === 0) {
+      removeTab(tabId)
       router.push('/dashboard')
-    } else if (activeTabId === tabId) {
-      // 如果关闭的是当前tab，跳转到新的活跃tab
-      const newActiveTab = remainingTabs[0]
-      router.push(newActiveTab.href)
+      return
+    }
+    
+    // 如果关闭的是当前活跃标签页，先激活另一个标签页
+    if (activeTabId === tabId) {
+      // 找到要关闭的标签页在数组中的位置
+      const currentIndex = tabs.findIndex(tab => tab.id === tabId)
+      
+      // 选择下一个要激活的标签页（优先选择右边的，如果没有则选择左边的）
+      let nextTab: TabItem | undefined
+      if (currentIndex < tabs.length - 1) {
+        // 有右边的标签页，选择右边的
+        nextTab = tabs[currentIndex + 1]
+      } else if (currentIndex > 0) {
+        // 没有右边的，选择左边的
+        nextTab = tabs[currentIndex - 1]
+      }
+      
+      if (nextTab) {
+        // 先激活下一个标签页
+        setActiveTab(nextTab.id)
+        router.push(nextTab.href)
+        
+        // 然后移除要关闭的标签页
+        setTimeout(() => {
+          removeTab(tabId)
+        }, 10)
+      } else {
+        // 这种情况理论上不应该发生，因为我们已经检查了remainingTabs.length
+        removeTab(tabId)
+      }
+    } else {
+      // 如果关闭的不是当前活跃标签页，直接移除
+      removeTab(tabId)
     }
   }
 

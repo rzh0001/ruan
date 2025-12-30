@@ -3,6 +3,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { useEffect } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, TextareaField, DictSelectField } from '@/modules/commons/components/FormField'
@@ -45,6 +46,8 @@ interface TableConfigFormProps {
   onSubmit: (data: TableConfigCreateDto | TableConfigUpdateDto) => void
   onCancel: () => void
   loading?: boolean
+  defaultTableName?: string
+  onFormChange?: () => void
 }
 
 export function TableConfigForm({ 
@@ -52,12 +55,14 @@ export function TableConfigForm({
   defaultParentId,
   onSubmit, 
   onCancel, 
-  loading = false 
+  loading = false,
+  defaultTableName,
+  onFormChange
 }: TableConfigFormProps) {
   const form = useForm<TableConfigFormData>({
     resolver: zodResolver(tableConfigSchema),
     defaultValues: {
-      tableName: initialData?.tableName || '',
+      tableName: initialData?.tableName || defaultTableName || '',
       tableComment: initialData?.tableComment || '',
       moduleName: initialData?.moduleName || '',
       packageName: initialData?.packageName || '',
@@ -84,6 +89,16 @@ export function TableConfigForm({
     },
   })
 
+  // 监听表单变化
+  const { watch } = form
+  const watchedValues = watch()
+  
+  useEffect(() => {
+    if (onFormChange) {
+      onFormChange()
+    }
+  }, [watchedValues, onFormChange])
+
   const handleSubmit = (data: TableConfigFormData) => {
     if (initialData) {
       // 更新模式
@@ -100,14 +115,14 @@ export function TableConfigForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6 py-2">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-8">
         {/* 基础信息 */}
         <div className="space-y-4">
-          <h3 className="text-lg font-medium flex items-center gap-2">
-            <span className="w-1 h-6 bg-blue-500 rounded"></span>
-            基础信息
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+            <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
+            <h3 className="text-lg font-semibold text-gray-900">基础信息</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <TextField
               control={form.control}
               name="tableName"
@@ -176,11 +191,11 @@ export function TableConfigForm({
 
         {/* 代码生成配置 */}
         <div className="space-y-4">
-          <h3 className="text-lg font-medium flex items-center gap-2">
-            <span className="w-1 h-6 bg-green-500 rounded"></span>
-            代码生成配置
-          </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+            <div className="w-1 h-6 bg-green-500 rounded-full"></div>
+            <h3 className="text-lg font-semibold text-gray-900">代码生成配置</h3>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6">
             <NumberField
               control={form.control}
               name="genEntity"
@@ -235,11 +250,11 @@ export function TableConfigForm({
 
         {/* 路径配置 */}
         <div className="space-y-4">
-          <h3 className="text-lg font-medium flex items-center gap-2">
-            <span className="w-1 h-6 bg-purple-500 rounded"></span>
-            路径配置
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+            <div className="w-1 h-6 bg-purple-500 rounded-full"></div>
+            <h3 className="text-lg font-semibold text-gray-900">路径配置</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <TextField
               control={form.control}
               name="backendPath"
@@ -259,11 +274,11 @@ export function TableConfigForm({
 
         {/* 树形结构配置 */}
         <div className="space-y-4">
-          <h3 className="text-lg font-medium flex items-center gap-2">
-            <span className="w-1 h-6 bg-orange-500 rounded"></span>
-            树形结构配置
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+            <div className="w-1 h-6 bg-orange-500 rounded-full"></div>
+            <h3 className="text-lg font-semibold text-gray-900">树形结构配置</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <NumberField
               control={form.control}
               name="isTreeStructure"
@@ -316,11 +331,11 @@ export function TableConfigForm({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-6 border-t">
-          <Button type="button" variant="outline" onClick={onCancel}>
+        <div className="flex justify-end gap-3 pt-6 border-t border-gray-200">
+          <Button type="button" variant="outline" onClick={onCancel} size="lg">
             取消
           </Button>
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" disabled={loading} size="lg">
             {loading ? '提交中...' : (initialData ? '更新' : '创建')}
           </Button>
         </div>

@@ -307,6 +307,7 @@ export function TableConfigListPanel({
 
   // CRUD 操作处理
   const openCreateDialog = () => {
+    console.log('TableConfigListPanel - openCreateDialog被调用, onAdd存在:', !!onAdd)
     if (onAdd) {
       onAdd()
     } else {
@@ -316,6 +317,7 @@ export function TableConfigListPanel({
   }
 
   const openEditDialog = (record: DevTableConfig) => {
+    console.log('TableConfigListPanel - openEditDialog被调用, onEdit存在:', !!onEdit)
     if (onEdit) {
       onEdit(record)
     } else {
@@ -549,7 +551,11 @@ export function TableConfigListPanel({
       />
 
       {/* 表单对话框 - 仅在没有外部处理时显示 */}
-      {!onEdit && !onAdd && (
+      {(() => {
+        const shouldShow = !onEdit && !onAdd
+        console.log('TableConfigListPanel - 表单对话框显示条件:', { onEdit: !!onEdit, onAdd: !!onAdd, shouldShow, isFormOpen })
+        return shouldShow
+      })() && (
         <LargeDialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <LargeDialogContent>
             <LargeDialogHeader>

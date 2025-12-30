@@ -24,6 +24,16 @@ const getDefaultTitle = (href: string): string => {
     '/binance/klines': 'K线数据',
   }
   
+  // 处理动态路径
+  if (href.startsWith('/dev/tableConfig/new')) {
+    const urlParams = new URLSearchParams(href.split('?')[1] || '')
+    const tableName = urlParams.get('tableName')
+    return tableName ? `新增表配置 - ${tableName}` : '新增表配置'
+  }
+  if (href.startsWith('/dev/tableConfig/edit/')) {
+    return '编辑表配置'
+  }
+  
   return pathMap[href] || href.split('/').pop() || '未知页面'
 }
 
@@ -32,26 +42,35 @@ const getDefaultTitle = (href: string): string => {
  */
 export function useTabSync() {
   const pathname = usePathname()
-  const { tabs, activeTabId, addTab, setActiveTab } = useTabsStore()
+  const { tabs, activeTabId, setActiveTab } = useTabsStore()
 
   useEffect(() => {
     if (!pathname || pathname === '/') return
 
-    // 查找是否已存在对应的tab
-    const existingTab = tabs.find(tab => tab.href === pathname)
+    // 查找是否已存在对应的tab（精确匹配或模糊匹配）
+    let existingTab = tabs.find(tab => tab.href === pathname)
+    
+    // 对于动态路径，尝试模糊匹配
+    if (!existingTab && pathname.startsWith('/dev/tableConfig/new')) {
+      const urlParams = new URLSearchParams(pathname.split('?')[1] || '')
+      const tableName = urlParams.get('tableName')
+      if (tableName) {
+        existingTab = tabs.find(tab => tab.id === `table-config-new-${tableName}`)
+      }
+    } else if (!existingTab && pathname.startsWith('/dev/tableConfig/edit/')) {
+      const configId = pathname.split('/').pop()
+      if (configId) {
+        existingTab = tabs.find(tab => tab.id === `table-config-edit-${configId}`)
+      }
+    }
     
     if (existingTab) {
       // 如果tab存在但不是当前活跃tab，则激活它
       if (activeTabId !== existingTab.id) {
         setActiveTab(existingTab.id)
       }
-    } else {
-      // 如果tab不存在，则创建新tab
-      addTab({
-        title: getDefaultTitle(pathname),
-        href: pathname,
-        closable: pathname !== '/dashboard',
-      })
     }
-  }, [pathname, tabs, activeTabId, addTab, setActiveTab])
+    // 注意：这里我们不再自动创建新标签页
+    // 新标签页只能通过用户的明确操作来创建（比如点击新增按钮、侧边栏导航等）
+  }, [pathname, tabs, activeTabId, setActiveTab])
 }

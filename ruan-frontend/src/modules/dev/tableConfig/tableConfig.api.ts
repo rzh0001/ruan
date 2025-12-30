@@ -54,4 +54,8 @@ export const tableConfigApi = {
       }
     )
   },
+
+  // 获取可用的数据库表列表
+  getAvailableTables: () =>
+    apiClient.get<any[]>('/api/database/metadata/tables'),
 }

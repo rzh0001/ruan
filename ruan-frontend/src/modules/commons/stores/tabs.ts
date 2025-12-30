@@ -46,6 +46,14 @@ const getDefaultTitle = (href: string): string => {
     '/binance/klines': 'K线数据',
   }
   
+  // 处理动态路径
+  if (href.startsWith('/dev/tableConfig/new')) {
+    return '新增表配置'
+  }
+  if (href.startsWith('/dev/tableConfig/edit/')) {
+    return '编辑表配置'
+  }
+  
   return pathMap[href] || href.split('/').pop() || '未知页面'
 }
 
@@ -72,9 +80,22 @@ export const useTabsStore = create<TabsState>()(
           return
         }
 
+        // 为动态路径生成特殊ID
+        let tabId: string
+        if (tabData.href.startsWith('/dev/tableConfig/new')) {
+          const urlParams = new URLSearchParams(tabData.href.split('?')[1] || '')
+          const tableName = urlParams.get('tableName')
+          tabId = `table-config-new-${tableName || 'unknown'}`
+        } else if (tabData.href.startsWith('/dev/tableConfig/edit/')) {
+          const configId = tabData.href.split('/').pop()
+          tabId = `table-config-edit-${configId || 'unknown'}`
+        } else {
+          tabId = generateTabId(tabData.href)
+        }
+
         // 创建新tab
         const newTab: TabItem = {
-          id: generateTabId(tabData.href),
+          id: tabId,
           title: tabData.title || getDefaultTitle(tabData.href),
           href: tabData.href,
           closable: tabData.closable !== false, // 默认可关闭

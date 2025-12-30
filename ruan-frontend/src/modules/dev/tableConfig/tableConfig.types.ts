@@ -182,3 +182,17 @@ export interface TableConfigVO extends DevTableConfig {
   // 可以在这里添加额外的显示字段
 }
 
+/**
+ * 数据库表信息
+ */
+export interface TableInfo {
+  /** 表名 */
+  tableName: string
+  /** 表注释 */
+  tableComment?: string
+  /** 表类型 */
+  tableType: string
+  /** 数据库名 */
+  schemaName: string
+}
+

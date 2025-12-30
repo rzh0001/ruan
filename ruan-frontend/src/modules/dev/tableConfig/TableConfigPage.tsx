@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LargeDialog, LargeDialogContent, LargeDialogHeader, LargeDialogTitle } from '@/components/ui/large-dialog'
@@ -8,27 +9,56 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { TableConfigListPanel } from '@/modules/dev/tableConfig/TableConfigListPanel'
 import { TableConfigForm } from './TableConfigForm'
+import { TableSelectorDialog } from './TableSelectorDialog'
 import { useCreateTableConfig, useUpdateTableConfig, useDeleteTableConfig} from './tableConfig.hooks'
 import { tableConfigApi } from './tableConfig.api'
 import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
+import { useTabsStore } from '@/modules/commons/stores/tabs'
 import { toast } from 'sonner'
 import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
 
 export function TableConfigPage() {
+  const router = useRouter()
+  const { addTab } = useTabsStore()
   
   // 表单状态
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<DevTableConfig | null>(null)
+  
+  // 表选择器状态
+  const [selectorDialogOpen, setSelectorDialogOpen] = useState(false)
 
   // CRUD 操作
   const createMutation = useCreateTableConfig()
   const updateMutation = useUpdateTableConfig()
   const deleteMutation = useDeleteTableConfig()
 
-  // 打开创建对话框
+  // 打开表选择器对话框
   const openCreateDialog = () => {
-    setEditingItem(null)
-    setIsFormOpen(true)
+    setSelectorDialogOpen(true)
+  }
+
+  // 处理表选择
+  const handleTableSelect = (tableName: string) => {
+    console.log('TableConfigPage - 收到表选择:', tableName)
+    
+    // 关闭选择器对话框
+    setSelectorDialogOpen(false)
+    
+    // 打开新tab
+    const tabHref = `/dev/tableConfig/new?tableName=${encodeURIComponent(tableName)}`
+    console.log('TableConfigPage - 准备添加tab:', tabHref)
+    
+    addTab({
+      title: `新增表配置 - ${tableName}`,
+      href: tabHref,
+      closable: true,
+    })
+    
+    console.log('TableConfigPage - 准备导航到:', tabHref)
+    
+    // 导航到新tab
+    router.push(tabHref)
   }
 
   // 打开编辑对话框
@@ -109,7 +139,7 @@ export function TableConfigPage() {
         </div>
         
         <ActionButtons
-          onAdd={() => openCreateDialog()}
+          onAdd={openCreateDialog}
           onRefresh={handleRefresh}
           onExport={handleExport}
           onImport={handleImport}
@@ -128,12 +158,19 @@ export function TableConfigPage() {
         />
       </div>
 
-      {/* 表单对话框 */}
+      {/* 表选择器对话框 */}
+      <TableSelectorDialog
+        open={selectorDialogOpen}
+        onOpenChange={setSelectorDialogOpen}
+        onTableSelect={handleTableSelect}
+      />
+
+      {/* 编辑表单对话框 */}
       <LargeDialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <LargeDialogContent>
           <LargeDialogHeader>
             <LargeDialogTitle>
-              {editingItem ? '编辑开发工具表配置' : '新增开发工具表配置'}
+              编辑开发工具表配置
             </LargeDialogTitle>
           </LargeDialogHeader>
           

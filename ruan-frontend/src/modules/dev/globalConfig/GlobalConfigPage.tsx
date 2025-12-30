@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Loading } from '@/modules/commons/components/Loading'
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 
 // 全局配置接口
 interface GlobalConfig {
@@ -54,6 +55,7 @@ export function GlobalConfigPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
+  const [resetDialogOpen, setResetDialogOpen] = useState(false)
 
   // 模拟加载配置数据
   useEffect(() => {
@@ -127,10 +129,11 @@ export function GlobalConfigPage() {
 
   // 重置配置
   const handleReset = () => {
-    if (!confirm('确定要重置所有配置吗？此操作将恢复默认设置。')) {
-      return
-    }
-    
+    setResetDialogOpen(true)
+  }
+
+  // 确认重置配置
+  const confirmReset = () => {
     // 重新加载默认配置
     setLoading(true)
     setTimeout(() => {
@@ -154,6 +157,7 @@ export function GlobalConfigPage() {
       setConfig(defaultConfig)
       setHasChanges(true)
       setLoading(false)
+      setResetDialogOpen(false)
       toast.success('配置已重置为默认值')
     }, 500)
   }
@@ -440,6 +444,29 @@ export function GlobalConfigPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* 重置配置确认对话框 */}
+      <AlertDialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认重置配置</AlertDialogTitle>
+            <AlertDialogDescription>
+              确定要重置所有配置吗？此操作将恢复默认设置，所有自定义配置将会丢失。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setResetDialogOpen(false)}>
+              取消
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmReset}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              确定重置
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

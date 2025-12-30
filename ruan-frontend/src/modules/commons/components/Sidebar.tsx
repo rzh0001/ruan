@@ -74,11 +74,6 @@ const menuItems: MenuItem[] = [
     icon: Code,
     children: [
       {
-        title: '代码生成器',
-        href: '/dev/generator',
-        icon: Code,
-      },
-      {
         title: '表配置',
         href: '/dev/tableConfig',
         icon: Database,

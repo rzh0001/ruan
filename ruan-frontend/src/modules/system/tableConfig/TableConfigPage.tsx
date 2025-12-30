@@ -7,6 +7,8 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { TableConfigListPanel } from '@/modules/system/tableConfig/TableConfigListPanel'
 import { TableConfigForm } from './TableConfigForm'
+import { TableSelectorDialog } from './TableSelectorDialog'
+import { TableConfigDialog } from './TableConfigDialog'
 import { useCreateTableConfig, useUpdateTableConfig, useDeleteTableConfig} from './tableConfig.hooks'
 import { tableConfigApi } from './tableConfig.api'
 import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
@@ -19,24 +21,44 @@ export function TableConfigPage() {
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<DevTableConfig | null>(null)
 
+  // 新增流程状态
+  const [selectorDialogOpen, setSelectorDialogOpen] = useState(false)
+  const [configDialogOpen, setConfigDialogOpen] = useState(false)
+  const [selectedTableName, setSelectedTableName] = useState<string>('')
+
   // CRUD 操作
   const createMutation = useCreateTableConfig()
   const updateMutation = useUpdateTableConfig()
   const deleteMutation = useDeleteTableConfig()
 
-  // 打开创建对话框
+  // 打开创建对话框 - 新流程：先选择表
   const openCreateDialog = () => {
-    setEditingItem(null)
-    setIsFormOpen(true)
+    setSelectorDialogOpen(true)
   }
 
-  // 打开编辑对话框
+  // 表选择完成后，打开配置对话框
+  const handleTableSelected = (tableName: string) => {
+    setSelectedTableName(tableName)
+    setEditingItem(null)
+    setSelectorDialogOpen(false)
+    setConfigDialogOpen(true)
+  }
+
+  // 打开编辑对话框 - 直接打开配置对话框
   const openEditDialog = (tableConfig: DevTableConfig) => {
     setEditingItem(tableConfig)
-    setIsFormOpen(true)
+    setSelectedTableName(tableConfig.tableName)
+    setConfigDialogOpen(true)
   }
 
-  // 处理表单提交
+  // 配置对话框成功回调
+  const handleConfigSuccess = () => {
+    setConfigDialogOpen(false)
+    setEditingItem(null)
+    setSelectedTableName('')
+  }
+
+  // 处理表单提交（保留原有的简单表单）
   const handleFormSubmit = async (data: TableConfigCreateDto | TableConfigUpdateDto) => {
     try {
       if (editingItem) {
@@ -127,7 +149,23 @@ export function TableConfigPage() {
         />
       </div>
 
-      {/* 表单对话框 */}
+      {/* 表选择对话框 */}
+      <TableSelectorDialog
+        open={selectorDialogOpen}
+        onOpenChange={setSelectorDialogOpen}
+        onTableSelect={handleTableSelected}
+      />
+
+      {/* 表配置对话框 */}
+      <TableConfigDialog
+        open={configDialogOpen}
+        onOpenChange={setConfigDialogOpen}
+        editingConfig={editingItem}
+        selectedTableName={selectedTableName}
+        onSuccess={handleConfigSuccess}
+      />
+
+      {/* 原有的简单表单对话框（保留作为备用） */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>

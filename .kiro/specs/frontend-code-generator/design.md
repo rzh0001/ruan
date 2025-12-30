@@ -1,13 +1,13 @@
-# 开发工具代码生成器设计文档
+# 简化代码生成器设计文档
 
 ## 概述
 
-本文档设计一个基于Web界面的代码生成器系统，该系统允许用户通过前端界面配置数据库表的代码生成规则，并生成完整的前后端代码。系统采用前后端分离架构，后端提供RESTful API，前端使用React + TypeScript实现。
+本文档设计一个简化的代码生成器系统，专注于两个核心功能：全局配置管理和表配置管理。系统采用前后端分离架构，后端提供RESTful API，前端使用React + TypeScript实现。
 
-**重要特性**：
-- 支持普通CRUD表和树形结构表的代码生成
-- 属于开发工具模块（dev模块）
-- 简化的功能设计，专注于配置管理和代码生成
+**核心特性**：
+- 全局配置管理：统一管理代码生成的全局参数
+- 表配置管理：选择未配置的表，配置字段信息并保存
+- 简化的功能设计，专注于配置管理
 
 ## 系统架构
 
@@ -16,36 +16,39 @@
 ```mermaid
 graph TB
     subgraph "前端层"
-        A[代码生成器页面] --> B[配置管理界面]
-        A --> C[模板管理界面]
-        A --> D[代码预览界面]
-        A --> E[批量操作界面]
+        A[全局配置页面] --> B[表配置页面]
+        B --> C[字段配置表单]
+        B --> D[已配置表管理]
     end
     
     subgraph "后端API层"
-        F[数据库元数据API] --> G[配置管理API]
-        G --> H[代码生成API]
-        H --> I[模板管理API]
-        I --> J[权限控制API]
+        E[全局配置API] --> F[数据库元数据API]
+        F --> G[表配置API]
+        G --> H[字段配置API]
     end
     
     subgraph "业务逻辑层"
-        K[元数据读取服务] --> L[配置管理服务]
-        L --> M[代码生成引擎]
-        M --> N[模板引擎]
-        N --> O[文件管理服务]
+        I[全局配置服务] --> J[元数据读取服务]
+        J --> K[表配置管理服务]
+        K --> L[字段配置管理服务]
     end
     
     subgraph "数据存储层"
-        P[(业务数据库)] --> Q[(配置数据库)]
-        Q --> R[文件系统]
+        M[(业务数据库)] --> N[(配置数据库)]
     end
     
-    A --> F
-    F --> K
-    K --> P
-    L --> Q
-    M --> R
+    A --> E
+    B --> F
+    C --> G
+    D --> H
+    E --> I
+    F --> J
+    G --> K
+    H --> L
+    I --> N
+    J --> M
+    K --> N
+    L --> N
 ```
 
 ### 技术栈选择
@@ -66,11 +69,47 @@ graph TB
 - **Monaco Editor**: 代码编辑器
 - **React Hook Form + Zod**: 表单处理
 
-## 数据模型设计
+### 数据模型设计
 
 ### 核心数据表
 
-#### 1. 表配置表 (dev_table_config)
+#### 1. 全局配置表 (dev_global_config)
+
+```sql
+CREATE TABLE dev_global_config (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '主键ID',
+    config_key VARCHAR(100) NOT NULL COMMENT '配置键',
+    config_value VARCHAR(1000) COMMENT '配置值',
+    config_description VARCHAR(500) COMMENT '配置描述',
+    config_type VARCHAR(50) DEFAULT 'string' COMMENT '配置类型：string,number,boolean,json',
+    
+    -- 审计字段
+    created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    created_by BIGINT COMMENT '创建人ID',
+    updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    updated_by BIGINT COMMENT '更新人ID',
+    version BIGINT NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    
+    -- 索引
+    UNIQUE KEY uk_config_key (config_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开发工具全局配置表';
+
+-- 插入默认配置
+INSERT INTO dev_global_config (config_key, config_value, config_description, config_type) VALUES
+('base_package', 'com.ruanzh', '基础包名', 'string'),
+('author', 'ruanzh', '作者', 'string'),
+('backend_path', 'ruan-modules', '后端代码路径', 'string'),
+('frontend_path', 'ruan-frontend/src/modules', '前端代码路径', 'string'),
+('gen_entity', 'true', '是否生成实体类', 'boolean'),
+('gen_controller', 'true', '是否生成控制器', 'boolean'),
+('gen_service', 'true', '是否生成服务层', 'boolean'),
+('gen_mapper', 'true', '是否生成Mapper', 'boolean'),
+('gen_dto', 'true', '是否生成DTO', 'boolean'),
+('gen_vo', 'true', '是否生成VO', 'boolean'),
+('gen_frontend', 'true', '是否生成前端代码', 'boolean');
+```
+
+#### 2. 表配置表 (dev_table_config)
 
 ```sql
 CREATE TABLE dev_table_config (
@@ -78,23 +117,8 @@ CREATE TABLE dev_table_config (
     table_name VARCHAR(100) NOT NULL COMMENT '表名',
     table_comment VARCHAR(500) COMMENT '表注释',
     module_name VARCHAR(50) NOT NULL COMMENT '模块名称',
-    package_name VARCHAR(200) NOT NULL COMMENT '包名',
     class_name VARCHAR(100) NOT NULL COMMENT '类名',
     function_name VARCHAR(100) NOT NULL COMMENT '功能名称',
-    author VARCHAR(50) COMMENT '作者',
-    
-    -- 生成选项
-    gen_entity TINYINT DEFAULT 1 COMMENT '是否生成实体类：0-否 1-是',
-    gen_controller TINYINT DEFAULT 1 COMMENT '是否生成控制器：0-否 1-是',
-    gen_service TINYINT DEFAULT 1 COMMENT '是否生成服务层：0-否 1-是',
-    gen_mapper TINYINT DEFAULT 1 COMMENT '是否生成Mapper：0-否 1-是',
-    gen_dto TINYINT DEFAULT 1 COMMENT '是否生成DTO：0-否 1-是',
-    gen_vo TINYINT DEFAULT 1 COMMENT '是否生成VO：0-否 1-是',
-    gen_frontend TINYINT DEFAULT 1 COMMENT '是否生成前端代码：0-否 1-是',
-    
-    -- 路径配置
-    backend_path VARCHAR(500) COMMENT '后端代码路径',
-    frontend_path VARCHAR(500) COMMENT '前端代码路径',
     
     -- 树形结构配置
     is_tree_structure TINYINT DEFAULT 0 COMMENT '是否树形结构：0-否 1-是',
@@ -102,11 +126,9 @@ CREATE TABLE dev_table_config (
     tree_name_field VARCHAR(100) COMMENT '树节点名称字段',
     tree_code_field VARCHAR(100) COMMENT '树节点编码字段',
     tree_sort_field VARCHAR(100) COMMENT '树节点排序字段',
-    tree_level_field VARCHAR(100) COMMENT '树层级字段',
-    tree_path_field VARCHAR(100) COMMENT '树路径字段',
     
     -- 配置状态
-    config_status TINYINT DEFAULT 0 COMMENT '配置状态：0-草稿 1-已完成',
+    config_status TINYINT DEFAULT 1 COMMENT '配置状态：0-草稿 1-已完成',
     
     -- 审计字段
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -122,7 +144,7 @@ CREATE TABLE dev_table_config (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开发工具表配置表';
 ```
 
-#### 2. 字段配置表 (dev_column_config)
+#### 3. 字段配置表 (dev_column_config)
 
 ```sql
 CREATE TABLE dev_column_config (
@@ -173,12 +195,6 @@ CREATE TABLE dev_column_config (
     -- 数据字典配置
     dict_code VARCHAR(100) COMMENT '数据字典编码',
     
-    -- 自定义选择框配置
-    custom_options TEXT COMMENT '自定义选项JSON',
-    options_api_url VARCHAR(500) COMMENT '选项数据API地址',
-    option_label_field VARCHAR(100) COMMENT '选项标签字段',
-    option_value_field VARCHAR(100) COMMENT '选项值字段',
-    
     -- 审计字段
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     created_by BIGINT COMMENT '创建人ID',
@@ -195,8 +211,6 @@ CREATE TABLE dev_column_config (
     CONSTRAINT fk_dev_column_config_id FOREIGN KEY (config_id) REFERENCES dev_table_config(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开发工具字段配置表';
 ```
-
-**注意**：简化设计，移除了模板表和日志表，模板逻辑在后端代码中实现，专注于核心的配置管理功能。
 
 ## 核心组件设计
 

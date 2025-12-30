@@ -69,6 +69,111 @@ public interface BaseService<T> {
     }
 
     /**
+     * 根据条件删除
+     * 
+     * @param queryWrapper 查询条件
+     * @return 删除成功标识
+     */
+    default boolean remove(QueryWrapper queryWrapper) {
+        return getMapper().deleteByQuery(queryWrapper) > 0;
+    }
+
+    /**
+     * 批量更新
+     * 
+     * @param entities 实体列表
+     * @return 更新成功标识
+     */
+    default boolean updateBatch(Collection<T> entities) {
+        if (entities == null || entities.isEmpty()) {
+            return true;
+        }
+        
+        int successCount = 0;
+        for (T entity : entities) {
+            if (getMapper().update(entity) > 0) {
+                successCount++;
+            }
+        }
+        return successCount == entities.size();
+    }
+
+    /**
+     * 根据条件更新实体
+     * 
+     * @param entity 实体对象
+     * @param queryWrapper 查询条件
+     * @return 更新成功标识
+     */
+    default boolean update(T entity, QueryWrapper queryWrapper) {
+        return getMapper().updateByQuery(entity, queryWrapper) > 0;
+    }
+
+    /**
+     * 根据条件查询第一个实体
+     * 
+     * @param queryWrapper 查询条件
+     * @return 实体对象，如果不存在则返回null
+     */
+    default T getFirst(QueryWrapper queryWrapper) {
+        queryWrapper.limit(1);
+        List<T> list = list(queryWrapper);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /**
+     * 根据条件查询最后一个实体
+     * 
+     * @param queryWrapper 查询条件
+     * @return 实体对象，如果不存在则返回null
+     */
+    default T getLast(QueryWrapper queryWrapper) {
+        queryWrapper.orderBy("id DESC").limit(1);
+        List<T> list = list(queryWrapper);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /**
+     * 保存或更新实体
+     * 如果实体ID为空则插入，否则更新
+     * 
+     * @param entity 实体对象
+     * @return 保存或更新后的实体
+     */
+    default T saveOrUpdate(T entity) {
+        try {
+            // 通过反射获取ID字段
+            java.lang.reflect.Field idField = entity.getClass().getDeclaredField("id");
+            idField.setAccessible(true);
+            Object id = idField.get(entity);
+            
+            if (id == null) {
+                return save(entity);
+            } else {
+                return updateById(entity);
+            }
+        } catch (Exception e) {
+            // 如果获取ID失败，默认执行插入
+            return save(entity);
+        }
+    }
+
+    /**
+     * 批量保存或更新
+     * 
+     * @param entities 实体列表
+     * @return 操作成功的数量
+     */
+    default int saveOrUpdateBatch(Collection<T> entities) {
+        int count = 0;
+        for (T entity : entities) {
+            saveOrUpdate(entity);
+            count++;
+        }
+        return count;
+    }
+
+    /**
      * 根据ID列表批量删除
      * 
      * @param ids ID列表
@@ -468,6 +573,26 @@ public interface BaseService<T> {
         // 默认空实现，子类可以重写
     }
 
+    // ========== 链式操作方法 ==========
+
+    /**
+     * 创建查询链
+     * 
+     * @return 查询链对象
+     */
+    default BaseServiceQueryChain<T> queryChain() {
+        return new BaseServiceQueryChain<>(this);
+    }
+
+    /**
+     * 创建更新链
+     * 
+     * @return 更新链对象
+     */
+    default BaseServiceUpdateChain<T> updateChain() {
+        return new BaseServiceUpdateChain<>(this);
+    }
+
     // ========== 导入导出方法 ==========
 
     /**
@@ -490,5 +615,149 @@ public interface BaseService<T> {
      */
     default int importData(List<T> dataList) {
         return saveBatch(dataList);
+    }
+
+    // ========== 状态管理方法 ==========
+
+    /**
+     * 启用实体（设置状态为1）
+     * 适用于有status字段的实体
+     * 
+     * @param id 实体ID
+     * @return 更新成功标识
+     */
+    default boolean enable(Serializable id) {
+        return updateChain()
+                .set("status", 1)
+                .eq("id", id)
+                .update();
+    }
+
+    /**
+     * 禁用实体（设置状态为0）
+     * 适用于有status字段的实体
+     * 
+     * @param id 实体ID
+     * @return 更新成功标识
+     */
+    default boolean disable(Serializable id) {
+        return updateChain()
+                .set("status", 0)
+                .eq("id", id)
+                .update();
+    }
+
+    /**
+     * 批量启用实体
+     * 
+     * @param ids ID列表
+     * @return 更新成功标识
+     */
+    default boolean batchEnable(List<? extends Serializable> ids) {
+        return updateChain()
+                .set("status", 1)
+                .in("id", ids.toArray())
+                .update();
+    }
+
+    /**
+     * 批量禁用实体
+     * 
+     * @param ids ID列表
+     * @return 更新成功标识
+     */
+    default boolean batchDisable(List<? extends Serializable> ids) {
+        return updateChain()
+                .set("status", 0)
+                .in("id", ids.toArray())
+                .update();
+    }
+
+    /**
+     * 切换实体状态
+     * 
+     * @param id 实体ID
+     * @return 更新成功标识
+     */
+    default boolean toggleStatus(Serializable id) {
+        T entity = getById(id);
+        if (entity == null) {
+            return false;
+        }
+        
+        try {
+            java.lang.reflect.Field statusField = entity.getClass().getDeclaredField("status");
+            statusField.setAccessible(true);
+            Integer currentStatus = (Integer) statusField.get(entity);
+            Integer newStatus = (currentStatus == 1) ? 0 : 1;
+            
+            return updateChain()
+                    .set("status", newStatus)
+                    .eq("id", id)
+                    .update();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // ========== 排序管理方法 ==========
+
+    /**
+     * 更新排序
+     * 适用于有sortOrder字段的实体
+     * 
+     * @param id 实体ID
+     * @param sortOrder 新的排序值
+     * @return 更新成功标识
+     */
+    default boolean updateSort(Serializable id, Integer sortOrder) {
+        return updateChain()
+                .set("sortOrder", sortOrder)
+                .eq("id", id)
+                .update();
+    }
+
+    /**
+     * 获取下一个排序值
+     * 
+     * @return 下一个排序值
+     */
+    default Integer getNextSortOrder() {
+        T lastEntity = queryChain()
+                .orderByDesc("sortOrder")
+                .limit(1)
+                .one();
+        
+        if (lastEntity == null) {
+            return 1;
+        }
+        
+        try {
+            java.lang.reflect.Field sortField = lastEntity.getClass().getDeclaredField("sortOrder");
+            sortField.setAccessible(true);
+            Integer maxSort = (Integer) sortField.get(lastEntity);
+            return (maxSort == null ? 0 : maxSort) + 1;
+        } catch (Exception e) {
+            return 1;
+        }
+    }
+
+    // ========== 缓存相关方法 ==========
+
+    /**
+     * 清除缓存
+     * 子类可以重写此方法实现具体的缓存清除逻辑
+     */
+    default void clearCache() {
+        // 默认空实现，子类可以重写
+    }
+
+    /**
+     * 刷新缓存
+     * 子类可以重写此方法实现具体的缓存刷新逻辑
+     */
+    default void refreshCache() {
+        clearCache();
+        // 子类可以重写添加缓存预热逻辑
     }
 }

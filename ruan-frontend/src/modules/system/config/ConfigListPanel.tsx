@@ -249,14 +249,7 @@ export function ConfigListPanel({
     }
   }
 
-  // 获取父系统配置名称
-  const getParentConfigName = (parentId: number | undefined) => {
-    if (!parentId || parentId === 0) return '顶级系统配置'
-    if (!data) return '-'
-    
-    const parent = data.find((item: SysConfig) => item.id === parentId)
-    return parent ? parent.name : '-'
-  }
+
 
   // 渲染单元格内容
   const renderCell = (record: SysConfig, columnKey: string) => {

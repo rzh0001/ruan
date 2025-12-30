@@ -181,6 +181,59 @@ public class DatabaseMetadataService {
     }
     
     /**
+     * 获取可用的数据表（未配置的表）
+     * @return 可用表列表
+     */
+    public List<TableStructure> getAvailableTables() {
+        try {
+            // 1. 获取所有表
+            List<TableInfo> allTables = getAllTables();
+            
+            // 2. 获取已配置的表名
+            Set<String> configuredTables = getConfiguredTableNames();
+            
+            // 3. 过滤出未配置的表
+            List<TableStructure> availableTables = new ArrayList<>();
+            for (TableInfo tableInfo : allTables) {
+                if (!configuredTables.contains(tableInfo.tableName())) {
+                    // 获取表结构
+                    TableStructure structure = getTableStructure(tableInfo.tableName());
+                    availableTables.add(structure);
+                }
+            }
+            
+            log.info("获取到 {} 个可用表（未配置）", availableTables.size());
+            return availableTables;
+            
+        } catch (Exception e) {
+            log.error("获取可用表列表失败", e);
+            throw new RuntimeException("获取可用表列表失败: " + e.getMessage(), e);
+        }
+    }
+    
+    /**
+     * 获取已配置的表名集合
+     * @return 已配置的表名集合
+     */
+    private Set<String> getConfiguredTableNames() {
+        Set<String> configuredTables = new HashSet<>();
+        
+        try (Connection connection = dataSource.getConnection()) {
+            String sql = "SELECT table_name FROM dev_table_config";
+            try (PreparedStatement stmt = connection.prepareStatement(sql);
+                 ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    configuredTables.add(rs.getString("table_name"));
+                }
+            }
+        } catch (SQLException e) {
+            log.warn("获取已配置表名失败，将返回所有表: {}", e.getMessage());
+        }
+        
+        return configuredTables;
+    }
+    
+    /**
      * 判断是否为用户表（过滤系统表）
      * @param tableName 表名
      * @return 是否为用户表

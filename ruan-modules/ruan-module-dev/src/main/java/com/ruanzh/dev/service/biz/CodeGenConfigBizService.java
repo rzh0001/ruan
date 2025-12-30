@@ -211,6 +211,293 @@ public class CodeGenConfigBizService {
         
         return globalConfigService.updateGlobalConfig(config);
     }
+
+    /**
+     * 更新全局配置（简化版）
+     * @param config 全局配置
+     * @return 更新后的配置
+     */
+    public DevGlobalConfig updateGlobalConfig(DevGlobalConfig config) {
+        return globalConfigService.updateGlobalConfig(config);
+    }
+
+    /**
+     * 获取所有表配置
+     * @return 表配置列表
+     */
+    public List<DevTableConfigVO> getAllTableConfigs() {
+        List<DevTableConfig> configs = configService.list();
+        return configs.stream()
+                .map(this::convertToVO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 创建表配置（简化版）
+     * @param createDto 创建参数
+     */
+    public void createTableConfig(DevTableConfigCreateDto createDto) {
+        log.info("开始创建表配置: {}", createDto.tableName());
+        
+        // 1. 检查表是否已存在配置
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where("table_name = ?", createDto.tableName());
+        if (configService.exists(queryWrapper)) {
+            throw new BusinessException("表 " + createDto.tableName() + " 的配置已存在");
+        }
+        
+        // 2. 创建表配置
+        DevTableConfig config = convertFromCreateDto(createDto);
+        DevTableConfig savedConfig = configService.save(config);
+        
+        // 3. 创建字段配置
+        if (createDto.columnConfigs() != null && !createDto.columnConfigs().isEmpty()) {
+            List<DevColumnConfig> fieldConfigs = createDto.columnConfigs().stream()
+                    .map(dto -> convertFromColumnCreateDto(dto, savedConfig.getId()))
+                    .collect(Collectors.toList());
+            fieldConfigService.saveBatch(fieldConfigs);
+        }
+        
+        log.info("成功创建表配置: {}", createDto.tableName());
+    }
+
+    /**
+     * 更新表配置（简化版）
+     * @param updateDto 更新参数
+     */
+    public void updateTableConfig(DevTableConfigUpdateDto updateDto) {
+        log.info("开始更新表配置: {}", updateDto.tableName());
+        
+        // 1. 检查配置是否存在
+        DevTableConfig existingConfig = configService.getById(updateDto.id());
+        if (existingConfig == null) {
+            throw new BusinessException("配置不存在");
+        }
+        
+        // 2. 更新表配置
+        DevTableConfig config = convertFromUpdateDto(updateDto);
+        configService.updateById(config);
+        
+        // 3. 删除原有字段配置
+        fieldConfigService.remove(QueryWrapper.create()
+                .where("config_id = ?", updateDto.id()));
+        
+        // 4. 创建新的字段配置
+        if (updateDto.columnConfigs() != null && !updateDto.columnConfigs().isEmpty()) {
+            List<DevColumnConfig> fieldConfigs = updateDto.columnConfigs().stream()
+                    .map(dto -> convertFromColumnCreateDto(dto, updateDto.id()))
+                    .collect(Collectors.toList());
+            fieldConfigService.saveBatch(fieldConfigs);
+        }
+        
+        log.info("成功更新表配置: {}", updateDto.tableName());
+    }
+
+    /**
+     * 删除表配置（简化版）
+     * @param id 配置ID
+     */
+    public void deleteTableConfig(Long id) {
+        log.info("开始删除表配置: {}", id);
+        
+        DevTableConfig config = configService.getById(id);
+        if (config == null) {
+            throw new BusinessException("配置不存在");
+        }
+        
+        // 1. 删除字段配置
+        fieldConfigService.remove(QueryWrapper.create()
+                .where("config_id = ?", id));
+        
+        // 2. 删除表配置
+        configService.removeById(id);
+        
+        log.info("成功删除表配置: {}", id);
+    }
+
+    /**
+     * 生成代码
+     * @param tableId 表配置ID
+     */
+    public void generateCode(Long tableId) {
+        log.info("开始生成代码: {}", tableId);
+        
+        DevTableConfig config = configService.getById(tableId);
+        if (config == null) {
+            throw new BusinessException("配置不存在");
+        }
+        
+        // TODO: 实现代码生成逻辑
+        log.info("代码生成功能待实现");
+    }
+
+    /**
+     * 转换为VO
+     * @param config 表配置
+     * @return VO
+     */
+    private DevTableConfigVO convertToVO(DevTableConfig config) {
+        return new DevTableConfigVO(
+                config.getId(),
+                config.getTableName(),
+                config.getTableComment(),
+                config.getModuleName(),
+                config.getPackageName(),
+                config.getClassName(),
+                config.getFunctionName(),
+                config.getAuthor(),
+                config.getGenEntity(),
+                config.getGenController(),
+                config.getGenService(),
+                config.getGenMapper(),
+                config.getGenDto(),
+                config.getGenVo(),
+                config.getGenFrontend(),
+                config.getBackendPath(),
+                config.getFrontendPath(),
+                config.getIsTreeStructure(),
+                config.getParentIdField(),
+                config.getTreeNameField(),
+                config.getTreeCodeField(),
+                config.getTreeSortField(),
+                config.getTreeLevelField(),
+                config.getTreePathField(),
+                config.getConfigStatus(),
+                config.getCreated(),
+                config.getCreatedBy(),
+                config.getUpdated(),
+                config.getUpdatedBy(),
+                config.getVersion()
+        );
+    }
+
+    /**
+     * 从创建DTO转换为实体
+     * @param createDto 创建DTO
+     * @return 实体
+     */
+    private DevTableConfig convertFromCreateDto(DevTableConfigCreateDto createDto) {
+        DevGlobalConfig globalConfig = globalConfigService.getGlobalConfig();
+        
+        DevTableConfig config = new DevTableConfig();
+        config.setTableName(createDto.tableName());
+        config.setTableComment(createDto.tableComment());
+        config.setModuleName(createDto.moduleName());
+        config.setPackageName(createDto.packageName());
+        config.setClassName(createDto.className());
+        config.setFunctionName(createDto.functionName());
+        config.setAuthor(globalConfig.getDefaultAuthor());
+        
+        // 设置树形结构
+        config.setIsTreeStructure(createDto.isTree() != null && createDto.isTree() ? 1 : 0);
+        config.setParentIdField(createDto.treeNodeField());
+        config.setTreeNameField(createDto.treeNameField());
+        config.setTreeCodeField(createDto.treeCodeField());
+        
+        // 使用全局配置设置生成选项
+        config.setGenEntity(globalConfig.getBackendEnable());
+        config.setGenController(globalConfig.getBackendEnable());
+        config.setGenService(globalConfig.getBackendEnable());
+        config.setGenMapper(globalConfig.getBackendEnable());
+        config.setGenDto(globalConfig.getBackendEnable());
+        config.setGenVo(globalConfig.getBackendEnable());
+        config.setGenFrontend(globalConfig.getFrontendEnable());
+        
+        // 设置路径
+        config.setBackendPath(globalConfig.getBackendModulesPath() + "/ruan-module-" + createDto.moduleName());
+        config.setFrontendPath(globalConfig.getFrontendModulesPath() + "/" + createDto.moduleName());
+        
+        config.setConfigStatus(0); // 草稿状态
+        
+        return config;
+    }
+
+    /**
+     * 从更新DTO转换为实体
+     * @param updateDto 更新DTO
+     * @return 实体
+     */
+    private DevTableConfig convertFromUpdateDto(DevTableConfigUpdateDto updateDto) {
+        DevGlobalConfig globalConfig = globalConfigService.getGlobalConfig();
+        
+        DevTableConfig config = new DevTableConfig();
+        config.setId(updateDto.id());
+        config.setTableName(updateDto.tableName());
+        config.setTableComment(updateDto.tableComment());
+        config.setModuleName(updateDto.moduleName());
+        config.setPackageName(updateDto.packageName());
+        config.setClassName(updateDto.className());
+        config.setFunctionName(updateDto.functionName());
+        config.setAuthor(globalConfig.getDefaultAuthor());
+        
+        // 设置树形结构
+        config.setIsTreeStructure(updateDto.isTree() != null && updateDto.isTree() ? 1 : 0);
+        config.setParentIdField(updateDto.treeNodeField());
+        config.setTreeNameField(updateDto.treeNameField());
+        config.setTreeCodeField(updateDto.treeCodeField());
+        
+        // 使用全局配置设置生成选项
+        config.setGenEntity(globalConfig.getBackendEnable());
+        config.setGenController(globalConfig.getBackendEnable());
+        config.setGenService(globalConfig.getBackendEnable());
+        config.setGenMapper(globalConfig.getBackendEnable());
+        config.setGenDto(globalConfig.getBackendEnable());
+        config.setGenVo(globalConfig.getBackendEnable());
+        config.setGenFrontend(globalConfig.getFrontendEnable());
+        
+        // 设置路径
+        config.setBackendPath(globalConfig.getBackendModulesPath() + "/ruan-module-" + updateDto.moduleName());
+        config.setFrontendPath(globalConfig.getFrontendModulesPath() + "/" + updateDto.moduleName());
+        
+        config.setConfigStatus(1); // 已完成状态
+        
+        return config;
+    }
+
+    /**
+     * 从字段创建DTO转换为实体
+     * @param createDto 字段创建DTO
+     * @param configId 配置ID
+     * @return 字段实体
+     */
+    private DevColumnConfig convertFromColumnCreateDto(DevColumnConfigCreateDto createDto, Long configId) {
+        DevColumnConfig fieldConfig = new DevColumnConfig();
+        fieldConfig.setConfigId(configId);
+        fieldConfig.setColumnName(createDto.columnName());
+        fieldConfig.setColumnType(createDto.columnType());
+        fieldConfig.setColumnLength(createDto.columnLength());
+        fieldConfig.setIsNullable(createDto.isNullable() ? 1 : 0);
+        fieldConfig.setColumnDefault(createDto.columnDefault());
+        fieldConfig.setColumnComment(createDto.columnComment());
+        fieldConfig.setIsPrimaryKey(createDto.isPrimaryKey() ? 1 : 0);
+        fieldConfig.setJavaFieldName(createDto.javaFieldName());
+        fieldConfig.setJavaType(createDto.javaType());
+        fieldConfig.setFieldLabel(createDto.fieldLabel());
+        fieldConfig.setFieldDescription(createDto.fieldDescription());
+        fieldConfig.setSortOrder(createDto.sortOrder());
+        fieldConfig.setFormType(createDto.formType());
+        fieldConfig.setIsRequired(createDto.isRequired() ? 1 : 0);
+        fieldConfig.setIsReadonly(createDto.isReadonly() ? 1 : 0);
+        fieldConfig.setMinLength(createDto.minLength());
+        fieldConfig.setMaxLength(createDto.maxLength());
+        fieldConfig.setMinValue(createDto.minValue());
+        fieldConfig.setMaxValue(createDto.maxValue());
+        fieldConfig.setRegexPattern(createDto.regexPattern());
+        fieldConfig.setValidationMessage(createDto.validationMessage());
+        fieldConfig.setIsQueryField(createDto.isQueryField() ? 1 : 0);
+        fieldConfig.setQueryType(createDto.queryType());
+        fieldConfig.setIsListShow(createDto.isListShow() ? 1 : 0);
+        fieldConfig.setListWidth(createDto.listWidth());
+        fieldConfig.setIsSortable(createDto.isSortable() ? 1 : 0);
+        fieldConfig.setDictCode(createDto.dictCode());
+        fieldConfig.setCustomOptions(createDto.customOptions());
+        fieldConfig.setOptionsApiUrl(createDto.optionsApiUrl());
+        fieldConfig.setOptionLabelField(createDto.optionLabelField());
+        fieldConfig.setOptionValueField(createDto.optionValueField());
+        fieldConfig.setIsIgnored(createDto.isIgnored() ? 1 : 0);
+        
+        return fieldConfig;
+    }
     
     /**
      * 生成默认配置

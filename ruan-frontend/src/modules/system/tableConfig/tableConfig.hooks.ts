@@ -110,3 +110,32 @@ export function useImportTableConfigs() {
     },
   })
 }
+
+/**
+ * 获取可用的数据库表列表（用于表选择器）
+ */
+export function useAvailableTables() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['database', 'tables'],
+    queryFn: () => tableConfigApi.getAvailableTables(),
+    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+  })
+  
+  return {
+    availableTables: data?.data || [],
+    loading: isLoading,
+    error
+  }
+}
+
+/**
+ * 获取表结构信息
+ */
+export function useTableStructure(tableName: string, enabled = true) {
+  return useQuery({
+    queryKey: ['database', 'table-structure', tableName],
+    queryFn: () => tableConfigApi.getTableStructure(tableName),
+    enabled: enabled && !!tableName,
+    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+  })
+}

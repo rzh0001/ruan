@@ -83,6 +83,9 @@ CREATE TABLE dev_column_config (
     option_label_field VARCHAR(100) COMMENT '选项标签字段',
     option_value_field VARCHAR(100) COMMENT '选项值字段',
     
+    -- JSON序列化配置
+    is_ignored TINYINT DEFAULT 0 COMMENT '是否忽略：0-否 1-是（用于@JsonIgnore）',
+    
     -- 审计字段
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     created_by BIGINT COMMENT '创建人ID',

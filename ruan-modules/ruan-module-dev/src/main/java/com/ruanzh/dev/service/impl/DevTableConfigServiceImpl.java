@@ -134,5 +134,62 @@ public class DevTableConfigServiceImpl  implements DevTableConfigService{
         return entity;
     }
 
+    // ========== 重写状态管理方法以适配configStatus字段 ==========
+
+    /**
+     * 启用配置（设置configStatus为1）
+     */
+    @Override
+    public boolean enable(java.io.Serializable id) {
+        return updateChain()
+                .set("configStatus", 1)
+                .eq("id", id)
+                .update();
+    }
+
+    /**
+     * 禁用配置（设置configStatus为0）
+     */
+    @Override
+    public boolean disable(java.io.Serializable id) {
+        return updateChain()
+                .set("configStatus", 0)
+                .eq("id", id)
+                .update();
+    }
+
+    /**
+     * 切换配置状态
+     */
+    @Override
+    public boolean toggleStatus(java.io.Serializable id) {
+        DevTableConfig config = getById(id);
+        if (config == null) {
+            return false;
+        }
+        
+        Integer currentStatus = config.getConfigStatus();
+        Integer newStatus = (currentStatus == 1) ? 0 : 1;
+        
+        return updateChain()
+                .set("configStatus", newStatus)
+                .eq("id", id)
+                .update();
+    }
+
+    /**
+     * 完成配置（设置为已完成状态）
+     */
+    public boolean completeConfig(java.io.Serializable id) {
+        return enable(id);
+    }
+
+    /**
+     * 设为草稿（设置为草稿状态）
+     */
+    public boolean draftConfig(java.io.Serializable id) {
+        return disable(id);
+    }
+
 
 }

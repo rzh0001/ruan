@@ -1,6 +1,7 @@
 'use client'
 
-import Link from 'next/link'
+import React from 'react'
+import { useRouter } from 'next/navigation'
 import { 
   Home, 
   Users, 
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { useTabsStore } from '../stores/tabs'
 
 interface MenuItem {
   title: string
@@ -134,7 +136,54 @@ interface SidebarProps {
 }
 
 export function Sidebar({ currentPath }: SidebarProps) {
-  const [expandedItems, setExpandedItems] = useState<string[]>(['系统管理'])
+  const router = useRouter()
+  const { addTab } = useTabsStore()
+  
+  // 根据当前路径自动确定应该展开的菜单项
+  const getInitialExpandedItems = () => {
+    const expandedItems: string[] = []
+    
+    if (currentPath.startsWith('/system/')) {
+      expandedItems.push('系统管理')
+    }
+    if (currentPath.startsWith('/dev/')) {
+      expandedItems.push('开发工具')
+    }
+    if (currentPath.startsWith('/job/')) {
+      expandedItems.push('任务调度')
+    }
+    if (currentPath.startsWith('/binance/')) {
+      expandedItems.push('币安模块')
+    }
+    
+    return expandedItems
+  }
+  
+  const [expandedItems, setExpandedItems] = useState<string[]>(getInitialExpandedItems)
+  
+  // 当路径变化时，更新展开状态
+  React.useEffect(() => {
+    const newExpandedItems: string[] = []
+    
+    if (currentPath.startsWith('/system/')) {
+      newExpandedItems.push('系统管理')
+    }
+    if (currentPath.startsWith('/dev/')) {
+      newExpandedItems.push('开发工具')
+    }
+    if (currentPath.startsWith('/job/')) {
+      newExpandedItems.push('任务调度')
+    }
+    if (currentPath.startsWith('/binance/')) {
+      newExpandedItems.push('币安模块')
+    }
+    
+    setExpandedItems(prev => {
+      // 合并当前展开的项目和新的展开项目，避免折叠用户手动展开的菜单
+      const combined = [...new Set([...prev, ...newExpandedItems])]
+      return combined
+    })
+  }, [currentPath])
 
   const toggleExpanded = (title: string) => {
     setExpandedItems(prev => 
@@ -142,6 +191,18 @@ export function Sidebar({ currentPath }: SidebarProps) {
         ? prev.filter(item => item !== title)
         : [...prev, title]
     )
+  }
+
+  const handleMenuClick = (item: MenuItem) => {
+    if (item.href) {
+      // 添加到tab并导航
+      addTab({
+        title: item.title,
+        href: item.href,
+        closable: item.href !== '/dashboard', // 首页不可关闭
+      })
+      router.push(item.href)
+    }
   }
 
   const isActive = (href: string) => {
@@ -190,11 +251,11 @@ export function Sidebar({ currentPath }: SidebarProps) {
     }
 
     return (
-      <Link
+      <button
         key={item.title}
-        href={item.href!}
+        onClick={() => handleMenuClick(item)}
         className={cn(
-          'flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',
+          'w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors text-left',
           level > 0 ? 'pl-6' : '',
           isItemActive
             ? 'bg-blue-100 text-blue-700'
@@ -203,7 +264,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       >
         <item.icon className="mr-3 h-4 w-4 shrink-0" />
         <span className="flex-1">{item.title}</span>
-      </Link>
+      </button>
     )
   }
 

@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { TabDemo } from '@/components/demo/TabDemo'
 import { Users, Shield, Clock, TrendingUp } from 'lucide-react'
 
 export default function DashboardPage() {
@@ -138,6 +139,9 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* 多标签页功能演示 */}
+      <TabDemo />
     </div>
   )
 }

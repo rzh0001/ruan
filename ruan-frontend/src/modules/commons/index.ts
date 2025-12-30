@@ -27,12 +27,14 @@ export * from './components/StatusBadge'
 export * from './hooks/useCrudActions'
 export * from './hooks/useTableData'
 export * from './hooks/useUrlSearchParams'
+export * from './hooks/useTabSync'
 
 // 工具函数
 export * from './utils/import-export'
 
 // 状态管理
 export * from './stores/auth'
+export * from './stores/tabs'
 
 // 提供者
 export * from './components/Providers'

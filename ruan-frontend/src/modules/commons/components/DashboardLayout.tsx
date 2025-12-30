@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { Menu, X, User, LogOut, Settings } from 'lucide-react'
 
@@ -14,9 +14,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import { useAuthStore } from '../stores/auth'
+import { useTabSync } from '../hooks/useTabSync'
 import { Sidebar } from './Sidebar'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Breadcrumb } from './Breadcrumb'
+import { TabBar } from './TabBar'
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -26,6 +28,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const pathname = usePathname()
   const { user, logout } = useAuthStore()
+  
+  // 使用tab同步hook
+  useTabSync()
 
   const handleLogout = () => {
     logout()
@@ -34,22 +39,100 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   // 根据路径生成面包屑
   const getBreadcrumbItems = () => {
-    const pathSegments = pathname.split('/').filter(Boolean)
-    
-    if (pathname.includes('/system/accounts')) {
+    // 系统管理模块
+    if (pathname.includes('/system/account')) {
       return [
-        { label: '系统管理', href: '/dashboard/system' },
+        { label: '系统管理', href: '/system' },
         { label: '账户管理' }
       ]
     }
-    
-    if (pathname.includes('/system')) {
+    if (pathname.includes('/system/role')) {
       return [
-        { label: '系统管理' }
+        { label: '系统管理', href: '/system' },
+        { label: '角色管理' }
+      ]
+    }
+    if (pathname.includes('/system/departments')) {
+      return [
+        { label: '系统管理', href: '/system' },
+        { label: '部门管理' }
+      ]
+    }
+    if (pathname.includes('/system/menu')) {
+      return [
+        { label: '系统管理', href: '/system' },
+        { label: '菜单管理' }
+      ]
+    }
+    if (pathname.includes('/system/dict')) {
+      return [
+        { label: '系统管理', href: '/system' },
+        { label: '字典管理' }
+      ]
+    }
+    if (pathname.includes('/system/config')) {
+      return [
+        { label: '系统管理', href: '/system' },
+        { label: '系统配置' }
       ]
     }
     
-    if (pathname.includes('/dashboard')) {
+    // 开发工具模块
+    if (pathname.includes('/dev/tableConfig')) {
+      return [
+        { label: '开发工具', href: '/dev' },
+        { label: '表配置' }
+      ]
+    }
+    if (pathname.includes('/dev/columnConfig')) {
+      return [
+        { label: '开发工具', href: '/dev' },
+        { label: '字段配置' }
+      ]
+    }
+    if (pathname.includes('/dev/globalConfig')) {
+      return [
+        { label: '开发工具', href: '/dev' },
+        { label: '全局配置' }
+      ]
+    }
+    
+    // 任务调度模块
+    if (pathname.includes('/job/tasks')) {
+      return [
+        { label: '任务调度', href: '/job' },
+        { label: '任务管理' }
+      ]
+    }
+    if (pathname.includes('/job/logs')) {
+      return [
+        { label: '任务调度', href: '/job' },
+        { label: '执行日志' }
+      ]
+    }
+    
+    // 币安模块
+    if (pathname.includes('/binance/accounts')) {
+      return [
+        { label: '币安模块', href: '/binance' },
+        { label: '账户管理' }
+      ]
+    }
+    if (pathname.includes('/binance/balances')) {
+      return [
+        { label: '币安模块', href: '/binance' },
+        { label: '余额监控' }
+      ]
+    }
+    if (pathname.includes('/binance/klines')) {
+      return [
+        { label: '币安模块', href: '/binance' },
+        { label: 'K线数据' }
+      ]
+    }
+    
+    // 首页
+    if (pathname === '/dashboard') {
       return [
         { label: '仪表板' }
       ]
@@ -138,6 +221,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             </div>
           </div>
         </header>
+
+        {/* Tab栏 */}
+        <TabBar />
 
         {/* 页面内容 */}
         <main className="flex-1 overflow-y-auto p-6 bg-white">

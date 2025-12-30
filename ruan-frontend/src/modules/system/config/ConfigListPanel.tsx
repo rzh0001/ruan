@@ -254,13 +254,6 @@ export function ConfigListPanel({
   // 渲染单元格内容
   const renderCell = (record: SysConfig, columnKey: string) => {
     switch (columnKey) {
-      case 'status':
-        return (
-          <StatusBadge 
-            status={record.status || 0} 
-            options={commonStatusOptions.enableDisable}
-          />
-        )
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
@@ -297,7 +290,7 @@ export function ConfigListPanel({
     if (!selectedConfigId || !data) return null
     
     const selectedConfig = data.find((item: SysConfig) => item.id === selectedConfigId)
-    return selectedConfig ? selectedConfig.name : `系统配置ID: ${selectedConfigId}`
+    return selectedConfig ? `${selectedConfig.module}-${selectedConfig.code}` : `系统配置ID: ${selectedConfigId}`
   }
 
   return (

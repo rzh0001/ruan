@@ -62,7 +62,7 @@ export function SysDeptForm({
       phone: initialData?.phone || '',
       email: initialData?.email || '',
       status: initialData?.status ?? 1, // 默认启用
-      sortOrder: initialData?.sortOrder || 0,
+      sortOrder: initialData?.sortOrder,
     },
   })
 

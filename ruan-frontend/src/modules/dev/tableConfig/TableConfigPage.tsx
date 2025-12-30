@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { LargeDialog, LargeDialogContent, LargeDialogHeader, LargeDialogTitle } from '@/components/ui/large-dialog'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { TableConfigListPanel } from '@/modules/dev/tableConfig/TableConfigListPanel'
@@ -128,13 +129,13 @@ export function TableConfigPage() {
       </div>
 
       {/* 表单对话框 */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
+      <LargeDialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <LargeDialogContent>
+          <LargeDialogHeader>
+            <LargeDialogTitle>
               {editingItem ? '编辑开发工具表配置' : '新增开发工具表配置'}
-            </DialogTitle>
-          </DialogHeader>
+            </LargeDialogTitle>
+          </LargeDialogHeader>
           
           <TableConfigForm
             initialData={editingItem || undefined}
@@ -142,8 +143,8 @@ export function TableConfigPage() {
             onCancel={() => setIsFormOpen(false)}
             loading={createMutation.isPending || updateMutation.isPending}
           />
-        </DialogContent>
-      </Dialog>
+        </LargeDialogContent>
+      </LargeDialog>
 
       {/* 删除确认对话框 */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

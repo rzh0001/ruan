@@ -40,12 +40,12 @@ export function TextField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="grid grid-cols-4 items-center gap-4">
-          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+        <FormItem className="grid grid-cols-5 items-center gap-4">
+          <FormLabel className="flex items-center gap-1 text-sm font-medium">
             {label}
             {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
-          <div className="col-span-3">
+          <div className="col-span-4">
             <FormControl>
               <Input
                 type={type}
@@ -91,19 +91,19 @@ export function NumberField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="grid grid-cols-4 items-center gap-4">
-          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+        <FormItem className="grid grid-cols-5 items-center gap-4">
+          <FormLabel className="flex items-center gap-1 text-sm font-medium">
             {label}
             {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
-          <div className="col-span-3">
+          <div className="col-span-4">
             <FormControl>
               <Input
                 type="number"
                 placeholder={placeholder || `请输入${label}`}
                 disabled={disabled}
                 className="w-full"
-                value={field.value ?? ''}
+                value={field.value === null || field.value === undefined ? '' : field.value.toString()}
                 onChange={(e) => {
                   const value = e.target.value
                   // 如果输入框为空，设置为 undefined；否则转换为数字
@@ -147,12 +147,12 @@ export function TextareaField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="grid grid-cols-4 items-start gap-4">
-          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium pt-2">
+        <FormItem className="grid grid-cols-5 items-start gap-4">
+          <FormLabel className="flex items-center gap-1 text-sm font-medium pt-2">
             {label}
             {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
-          <div className="col-span-3">
+          <div className="col-span-4">
             <FormControl>
               <Textarea
                 placeholder={placeholder || `请输入${label}`}
@@ -204,12 +204,12 @@ export function DictSelectField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="grid grid-cols-4 items-center gap-4">
-          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
+        <FormItem className="grid grid-cols-5 items-center gap-4">
+          <FormLabel className="flex items-center gap-1 text-sm font-medium">
             {label}
             {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
-          <div className="col-span-3">
+          <div className="col-span-4">
             <FormControl>
               <DictSelect
                 dictCode={dictCode}

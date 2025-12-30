@@ -110,19 +110,19 @@ export function MenuForm({
     defaultValues: {
       menuName: initialData?.menuName || '',
       menuCode: initialData?.menuCode || '',
-      parentId: initialData?.parentId || defaultParentId || 0,
+      parentId: initialData?.parentId || defaultParentId,
       menuType: initialData?.menuType || MENU_TYPES.DIRECTORY,
       path: initialData?.path || '',
       component: initialData?.component || '',
       redirect: initialData?.redirect || '',
       icon: initialData?.icon || '',
       title: initialData?.title || '',
-      isHidden: initialData?.isHidden || 0,
-      isCache: initialData?.isCache || 0,
-      isAffix: initialData?.isAffix || 0,
+      isHidden: initialData?.isHidden,
+      isCache: initialData?.isCache,
+      isAffix: initialData?.isAffix,
       permissionCode: initialData?.permissionCode || '',
-      sortOrder: initialData?.sortOrder || 0,
-      status: initialData?.status || 1,
+      sortOrder: initialData?.sortOrder,
+      status: initialData?.status ?? 1, // 默认启用
     },
   })
 

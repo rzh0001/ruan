@@ -8,7 +8,7 @@ import { useTableStructure } from './tableConfig.hooks'
 import { useCreateTableConfig, useUpdateTableConfig } from './tableConfig.hooks'
 import { BasicConfigPanel } from './BasicConfigPanel'
 import { ColumnConfigPanel } from './ColumnConfigPanel'
-import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
+import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto, ColumnInfo } from './tableConfig.types'
 
 interface TableConfigDialogProps {
   open: boolean
@@ -100,7 +100,7 @@ export function TableConfigDialog({
       }))
 
       // 初始化字段配置
-      const initialColumnConfigs = tableStructure.columns.map((column, index) => ({
+      const initialColumnConfigs = tableStructure.columns.map((column: ColumnInfo, index: number) => ({
         columnName: column.columnName,
         columnType: column.columnType,
         columnLength: column.columnLength,
@@ -142,13 +142,18 @@ export function TableConfigDialog({
     try {
       const configData = {
         ...formData,
-        isTreeStructure: formData.isTree,
+        isTreeStructure: formData.isTree ? 1 : 0,
         parentIdField: formData.treeNodeField,
         columnConfigs
       }
 
       if (editingConfig) {
-        await updateMutation.mutateAsync(configData as TableConfigUpdateDto)
+        const updateData = {
+          ...configData,
+          id: editingConfig.id,
+          version: editingConfig.version
+        }
+        await updateMutation.mutateAsync(updateData as TableConfigUpdateDto)
         toast.success('更新配置成功')
       } else {
         await createMutation.mutateAsync(configData as TableConfigCreateDto)

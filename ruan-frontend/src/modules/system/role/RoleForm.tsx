@@ -42,9 +42,9 @@ export function RoleForm({
       roleName: initialData?.roleName || '',
       roleCode: initialData?.roleCode || '',
       description: initialData?.description || '',
-      dataScope: initialData?.dataScope || 0,
-      status: initialData?.status || 0,
-      sortOrder: initialData?.sortOrder || 0,
+      dataScope: initialData?.dataScope,
+      status: initialData?.status ?? 1, // 默认启用
+      sortOrder: initialData?.sortOrder,
     },
   })
 

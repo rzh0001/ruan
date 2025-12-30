@@ -7,6 +7,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  LargeDialog,
+  LargeDialogContent,
+  LargeDialogHeader,
+  LargeDialogTitle,
+} from '@/components/ui/large-dialog'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
@@ -544,13 +550,13 @@ export function TableConfigListPanel({
 
       {/* 表单对话框 - 仅在没有外部处理时显示 */}
       {!onEdit && !onAdd && (
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>
+        <LargeDialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <LargeDialogContent>
+            <LargeDialogHeader>
+              <LargeDialogTitle>
                 {editingItem ? '编辑开发工具表配置' : '新增开发工具表配置'}
-              </DialogTitle>
-            </DialogHeader>
+              </LargeDialogTitle>
+            </LargeDialogHeader>
             
             <TableConfigForm
               initialData={editingItem || undefined}
@@ -558,8 +564,8 @@ export function TableConfigListPanel({
               onCancel={handleFormCancel}
               loading={createMutation.isPending || updateMutation.isPending}
             />
-          </DialogContent>
-        </Dialog>
+          </LargeDialogContent>
+        </LargeDialog>
       )}
 
       {/* 详情查看对话框 */}

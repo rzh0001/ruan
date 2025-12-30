@@ -67,10 +67,10 @@ export function AccountForm({
       activationToken: initialData?.activationToken || '',
       activationExpired: initialData?.activationExpired || '',
       activationDate: initialData?.activationDate || '',
-      deptId: initialData?.deptId || 0,
-      positionId: initialData?.positionId || 0,
+      deptId: initialData?.deptId,
+      positionId: initialData?.positionId,
       realName: initialData?.realName || '',
-      isDeptLeader: initialData?.isDeptLeader || 0,
+      isDeptLeader: initialData?.isDeptLeader,
     },
   })
 
@@ -136,8 +136,8 @@ export function AccountForm({
         activationDate: initialData.activationDate,
         deptId: initialData.deptId,
         positionId: initialData.positionId,
-        isDeptLeader: initialData.isDeptLeader || 0,
-        version: initialData.version || 0,
+        isDeptLeader: initialData.isDeptLeader,
+        version: initialData.version,
       }
       onSubmit(updateData)
     }

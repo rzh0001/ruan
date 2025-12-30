@@ -151,7 +151,7 @@ export function BasicConfigPanel({
                 <div>
                   <span className="text-gray-500">主键字段：</span>
                   <span className="font-medium">
-                    {selectedTable.columns.find(c => c.isPrimaryKey)?.columnName || '无'}
+                    {selectedTable.columns.find(c => c.primaryKey)?.columnName || '无'}
                   </span>
                 </div>
               </div>

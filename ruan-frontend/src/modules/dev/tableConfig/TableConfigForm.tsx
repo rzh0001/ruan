@@ -64,23 +64,23 @@ export function TableConfigForm({
       className: initialData?.className || '',
       functionName: initialData?.functionName || '',
       author: initialData?.author || '',
-      genEntity: initialData?.genEntity || 0,
-      genController: initialData?.genController || 0,
-      genService: initialData?.genService || 0,
-      genMapper: initialData?.genMapper || 0,
-      genDto: initialData?.genDto || 0,
-      genVo: initialData?.genVo || 0,
-      genFrontend: initialData?.genFrontend || 0,
+      genEntity: initialData?.genEntity,
+      genController: initialData?.genController,
+      genService: initialData?.genService,
+      genMapper: initialData?.genMapper,
+      genDto: initialData?.genDto,
+      genVo: initialData?.genVo,
+      genFrontend: initialData?.genFrontend,
       backendPath: initialData?.backendPath || '',
       frontendPath: initialData?.frontendPath || '',
-      isTreeStructure: initialData?.isTreeStructure || 0,
+      isTreeStructure: initialData?.isTreeStructure,
       parentIdField: initialData?.parentIdField || '',
       treeNameField: initialData?.treeNameField || '',
       treeCodeField: initialData?.treeCodeField || '',
       treeSortField: initialData?.treeSortField || '',
       treeLevelField: initialData?.treeLevelField || '',
       treePathField: initialData?.treePathField || '',
-      configStatus: initialData?.configStatus || 0,
+      configStatus: initialData?.configStatus,
     },
   })
 
@@ -100,184 +100,223 @@ export function TableConfigForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-2">
-        <TextField
-          control={form.control}
-          name="tableName"
-          label="表名"
-          required
-          placeholder="请输入表名"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="tableComment"
-          label="表注释"
-          placeholder="请输入表注释"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="moduleName"
-          label="模块名称"
-          required
-          placeholder="请输入模块名称"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="packageName"
-          label="包名"
-          required
-          placeholder="请输入包名"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="className"
-          label="类名"
-          required
-          placeholder="请输入类名"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="functionName"
-          label="功能名称"
-          required
-          placeholder="请输入功能名称"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="author"
-          label="作者"
-          placeholder="请输入作者"
-          disabled={loading}
-        />
-        <NumberField
-          control={form.control}
-          name="genEntity"
-          label="是否生成实体类"
-          placeholder="请输入是否生成实体类"
-          disabled={loading}
-        />
-        <NumberField
-          control={form.control}
-          name="genController"
-          label="是否生成控制器"
-          placeholder="请输入是否生成控制器"
-          disabled={loading}
-        />
-        <NumberField
-          control={form.control}
-          name="genService"
-          label="是否生成服务层"
-          placeholder="请输入是否生成服务层"
-          disabled={loading}
-        />
-        <NumberField
-          control={form.control}
-          name="genMapper"
-          label="是否生成Mapper"
-          placeholder="请输入是否生成Mapper"
-          disabled={loading}
-        />
-        <NumberField
-          control={form.control}
-          name="genDto"
-          label="是否生成DTO"
-          placeholder="请输入是否生成DTO"
-          disabled={loading}
-        />
-        <NumberField
-          control={form.control}
-          name="genVo"
-          label="是否生成VO"
-          placeholder="请输入是否生成VO"
-          disabled={loading}
-        />
-        <NumberField
-          control={form.control}
-          name="genFrontend"
-          label="是否生成前端代码"
-          placeholder="请输入是否生成前端代码"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="backendPath"
-          label="后端代码路径"
-          placeholder="请输入后端代码路径"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="frontendPath"
-          label="前端代码路径"
-          placeholder="请输入前端代码路径"
-          disabled={loading}
-        />
-        <NumberField
-          control={form.control}
-          name="isTreeStructure"
-          label="是否树形结构"
-          placeholder="请输入是否树形结构"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="parentIdField"
-          label="父ID字段名"
-          placeholder="请输入父ID字段名"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="treeNameField"
-          label="树节点名称字段"
-          placeholder="请输入树节点名称字段"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="treeCodeField"
-          label="树节点编码字段"
-          placeholder="请输入树节点编码字段"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="treeSortField"
-          label="树节点排序字段"
-          placeholder="请输入树节点排序字段"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="treeLevelField"
-          label="树层级字段"
-          placeholder="请输入树层级字段"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="treePathField"
-          label="树路径字段"
-          placeholder="请输入树路径字段"
-          disabled={loading}
-        />
-        <DictSelectField
-          control={form.control}
-          name="configStatus"
-          label="配置状态"
-          dictCode="TODO_DICT_CODE" // TODO: 请根据实际业务设置正确的字典编码
-          valueType="number"
-          placeholder="请选择配置状态"
-          disabled={loading}
-        />
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6 py-2">
+        {/* 基础信息 */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-medium flex items-center gap-2">
+            <span className="w-1 h-6 bg-blue-500 rounded"></span>
+            基础信息
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <TextField
+              control={form.control}
+              name="tableName"
+              label="表名"
+              required
+              placeholder="请输入表名"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="tableComment"
+              label="表注释"
+              placeholder="请输入表注释"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="moduleName"
+              label="模块名称"
+              required
+              placeholder="请输入模块名称"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="packageName"
+              label="包名"
+              required
+              placeholder="请输入包名"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="className"
+              label="类名"
+              required
+              placeholder="请输入类名"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="functionName"
+              label="功能名称"
+              required
+              placeholder="请输入功能名称"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="author"
+              label="作者"
+              placeholder="请输入作者"
+              disabled={loading}
+            />
+            <DictSelectField
+              control={form.control}
+              name="configStatus"
+              label="配置状态"
+              dictCode="TODO_DICT_CODE" // TODO: 请根据实际业务设置正确的字典编码
+              valueType="number"
+              placeholder="请选择配置状态"
+              disabled={loading}
+            />
+          </div>
+        </div>
 
-        <div className="flex justify-end gap-2 pt-4">
+        {/* 代码生成配置 */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-medium flex items-center gap-2">
+            <span className="w-1 h-6 bg-green-500 rounded"></span>
+            代码生成配置
+          </h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <NumberField
+              control={form.control}
+              name="genEntity"
+              label="生成实体类"
+              placeholder="0或1"
+              disabled={loading}
+            />
+            <NumberField
+              control={form.control}
+              name="genController"
+              label="生成控制器"
+              placeholder="0或1"
+              disabled={loading}
+            />
+            <NumberField
+              control={form.control}
+              name="genService"
+              label="生成服务层"
+              placeholder="0或1"
+              disabled={loading}
+            />
+            <NumberField
+              control={form.control}
+              name="genMapper"
+              label="生成Mapper"
+              placeholder="0或1"
+              disabled={loading}
+            />
+            <NumberField
+              control={form.control}
+              name="genDto"
+              label="生成DTO"
+              placeholder="0或1"
+              disabled={loading}
+            />
+            <NumberField
+              control={form.control}
+              name="genVo"
+              label="生成VO"
+              placeholder="0或1"
+              disabled={loading}
+            />
+            <NumberField
+              control={form.control}
+              name="genFrontend"
+              label="生成前端代码"
+              placeholder="0或1"
+              disabled={loading}
+            />
+          </div>
+        </div>
+
+        {/* 路径配置 */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-medium flex items-center gap-2">
+            <span className="w-1 h-6 bg-purple-500 rounded"></span>
+            路径配置
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <TextField
+              control={form.control}
+              name="backendPath"
+              label="后端代码路径"
+              placeholder="请输入后端代码路径"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="frontendPath"
+              label="前端代码路径"
+              placeholder="请输入前端代码路径"
+              disabled={loading}
+            />
+          </div>
+        </div>
+
+        {/* 树形结构配置 */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-medium flex items-center gap-2">
+            <span className="w-1 h-6 bg-orange-500 rounded"></span>
+            树形结构配置
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <NumberField
+              control={form.control}
+              name="isTreeStructure"
+              label="是否树形结构"
+              placeholder="0或1"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="parentIdField"
+              label="父ID字段名"
+              placeholder="请输入父ID字段名"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="treeNameField"
+              label="树节点名称字段"
+              placeholder="请输入树节点名称字段"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="treeCodeField"
+              label="树节点编码字段"
+              placeholder="请输入树节点编码字段"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="treeSortField"
+              label="树节点排序字段"
+              placeholder="请输入树节点排序字段"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="treeLevelField"
+              label="树层级字段"
+              placeholder="请输入树层级字段"
+              disabled={loading}
+            />
+            <TextField
+              control={form.control}
+              name="treePathField"
+              label="树路径字段"
+              placeholder="请输入树路径字段"
+              disabled={loading}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-6 border-t">
           <Button type="button" variant="outline" onClick={onCancel}>
             取消
           </Button>

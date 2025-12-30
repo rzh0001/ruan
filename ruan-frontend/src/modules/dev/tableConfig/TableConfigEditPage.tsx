@@ -3,14 +3,16 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { TableConfigForm } from './TableConfigForm'
+import { ColumnConfigListPanel } from '@/modules/dev/columnConfig/ColumnConfigListPanel'
 import { useUpdateTableConfig } from './tableConfig.hooks'
 import { tableConfigApi } from './tableConfig.api'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
 import { toast } from 'sonner'
 import type { DevTableConfig, TableConfigUpdateDto } from './tableConfig.types'
+import type { DevColumnConfig } from '@/modules/dev/columnConfig/columnConfig.types'
 
 export function TableConfigEditPage() {
   const router = useRouter()
@@ -40,7 +42,7 @@ export function TableConfigEditPage() {
           `table-config-edit-${configId}`,
           `编辑表配置 - ${response.data.tableName}`
         )
-      } catch (error) {
+      } catch {
         toast.error('加载表配置失败')
         router.push('/dev/tableConfig')
       } finally {
@@ -96,16 +98,12 @@ export function TableConfigEditPage() {
   }
 
   // 处理表单提交
-  const handleFormSubmit = async (data: TableConfigUpdateDto) => {
+  const handleFormSubmit = async (data: TableConfigCreateDto | TableConfigUpdateDto) => {
     try {
-      await updateMutation.mutateAsync(data)
+      await updateMutation.mutateAsync(data as TableConfigUpdateDto)
       toast.success('表配置更新成功')
       setHasUnsavedChanges(false)
-      
-      // 关闭当前tab并返回列表页
-      removeTab(`table-config-edit-${configId}`)
-      router.push('/dev/tableConfig')
-    } catch (error) {
+    } catch {
       // 错误已在hooks中处理
     }
   }
@@ -147,10 +145,23 @@ export function TableConfigEditPage() {
     setPendingAction(null)
   }
 
+  // 处理字段配置的编辑和删除（暂时使用toast提示）
+  const handleColumnEdit = (columnConfig: DevColumnConfig) => {
+    toast.info(`编辑字段配置：${columnConfig.columnName}`)
+  }
+
+  const handleColumnDelete = (columnConfig: DevColumnConfig) => {
+    toast.info(`删除字段配置：${columnConfig.columnName}`)
+  }
+
+  const handleColumnAdd = () => {
+    toast.info('新增字段配置')
+  }
+
   return (
     <div className="h-full flex flex-col">
       {/* 页面头部 */}
-      <div className="flex items-center justify-between p-6 border-b bg-white">
+      <div className="flex items-center justify-between p-6 border-b bg-white shrink-0">
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
@@ -179,16 +190,58 @@ export function TableConfigEditPage() {
         </div>
       </div>
 
-      {/* 表单内容区域 */}
-      <div className="flex-1 overflow-y-auto bg-gray-50">
-        <div className="max-w-6xl mx-auto p-6">
-          <div className="bg-white rounded-lg shadow-sm border p-6">
+      {/* 主要内容区域 - 上下分布 */}
+      <div className="flex-1 overflow-hidden flex flex-col">
+        {/* 上半部分：表配置表单 */}
+        <div className="shrink-0 border-b bg-white">
+          <div className="p-6">
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <div className="w-1 h-6 bg-blue-500 rounded"></div>
+                表配置信息
+              </h2>
+              <p className="text-sm text-gray-600 mt-1">配置数据表的基本信息和生成选项</p>
+            </div>
+            
             <TableConfigForm
               initialData={tableConfig}
               onSubmit={handleFormSubmit}
               onCancel={handleCancel}
               loading={updateMutation.isPending}
               onFormChange={() => setHasUnsavedChanges(true)}
+              compact={true} // 紧凑模式，减少内边距
+            />
+          </div>
+        </div>
+
+        {/* 下半部分：字段配置列表 */}
+        <div className="flex-1 overflow-hidden flex flex-col bg-gray-50">
+          <div className="p-6 pb-4 bg-white border-b">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                  <div className="w-1 h-6 bg-green-500 rounded"></div>
+                  字段配置列表
+                </h2>
+                <p className="text-sm text-gray-600 mt-1">配置表中各个字段的属性和行为</p>
+              </div>
+              
+              <Button
+                onClick={handleColumnAdd}
+                className="flex items-center gap-2"
+              >
+                <Plus className="h-4 w-4" />
+                新增字段配置
+              </Button>
+            </div>
+          </div>
+          
+          <div className="flex-1 overflow-hidden">
+            <ColumnConfigListPanel
+              selectedColumnConfigId={Number(configId)}
+              onEdit={handleColumnEdit}
+              onDelete={handleColumnDelete}
+              onAdd={handleColumnAdd}
             />
           </div>
         </div>

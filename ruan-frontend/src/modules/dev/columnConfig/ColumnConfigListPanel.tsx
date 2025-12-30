@@ -584,7 +584,7 @@ export function ColumnConfigListPanel({
       </div>
 
       {/* 分页 */}
-      <div className="mt-4 flex-shrink-0">
+      <div className="mt-4 shrink-0">
         <Pagination
           current={(queryParams as any).pageNum || 1}
           pageSize={(queryParams as any).pageSize || 10}
@@ -860,7 +860,6 @@ export function ColumnConfigListPanel({
         loading={deleteMutation.isPending}
         getRecordName={(item: DevColumnConfig) => {
           return item?.columnName || `ID: ${item?.id}`
-          return `ID: ${item?.id}` // 如果没有找到名称字段，使用ID
         }}
       />
 

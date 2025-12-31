@@ -17,7 +17,7 @@ export function TableConfigFormPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tableName = searchParams.get('tableName')
-  const { removeTab, updateTabTitle } = useTabsStore()
+  const { removeTab } = useTabsStore()
   
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [tableConfigId, setTableConfigId] = useState<number | null>(null)
@@ -27,14 +27,6 @@ export function TableConfigFormPage() {
   const [pendingAction, setPendingAction] = useState<'cancel' | 'back' | null>(null)
   
   const createMutation = useCreateTableConfig()
-
-  // 更新tab标题
-  useEffect(() => {
-    if (tableName) {
-      const tabId = `table-config-new-${tableName}`
-      updateTabTitle(tabId, `新增表配置 - ${tableName}`)
-    }
-  }, [tableName, updateTabTitle])
 
   // 如果没有表名参数，返回错误页面
   if (!tableName) {
@@ -123,8 +115,8 @@ export function TableConfigFormPage() {
 
   return (
     <div className="h-full flex flex-col">
-      {/* 页面头部 */}
-      <div className="flex items-center justify-between p-6 border-b bg-white shrink-0">
+      {/* 页面头部
+      <div className="flex items-center justify-between p-2 border-b bg-white shrink-0">
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
@@ -136,10 +128,7 @@ export function TableConfigFormPage() {
             返回列表
           </Button>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">新增表配置</h1>
-            <p className="text-sm text-gray-600 mt-1">
-              为数据表 <code className="bg-gray-100 px-2 py-1 rounded text-sm font-mono">{tableName}</code> 创建配置
-            </p>
+            <h3 className="text-2xl font-bold text-gray-900">新增表配置</h3>
           </div>
         </div>
         
@@ -151,20 +140,20 @@ export function TableConfigFormPage() {
             </span>
           )}
         </div>
-      </div>
+      </div> */}
 
       {/* 主要内容区域 - 上下分布 */}
       <div className="flex-1 overflow-hidden flex flex-col">
         {/* 上半部分：表配置表单 */}
         <div className="shrink-0 border-b bg-white">
-          <div className="p-6">
-            <div className="mb-4">
+          <div className="p-1">
+            {/* <div className="mb-4">
               <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                 <div className="w-1 h-6 bg-blue-500 rounded"></div>
                 表配置信息
               </h2>
               <p className="text-sm text-gray-600 mt-1">配置数据表的基本信息和生成选项</p>
-            </div>
+            </div> */}
             
             <TableConfigForm
               initialData={undefined}
@@ -180,19 +169,13 @@ export function TableConfigFormPage() {
 
         {/* 下半部分：字段配置列表 */}
         <div className="flex-1 overflow-hidden flex flex-col bg-gray-50">
-          <div className="p-6 pb-4 bg-white border-b">
+          <div className="p-1 pb-4 bg-white border-b">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                   <div className="w-1 h-6 bg-green-500 rounded"></div>
                   字段配置列表
                 </h2>
-                <p className="text-sm text-gray-600 mt-1">
-                  {tableConfigId 
-                    ? '配置表中各个字段的属性和行为' 
-                    : '请先保存表配置后再配置字段信息'
-                  }
-                </p>
               </div>
               
               {tableConfigId && (

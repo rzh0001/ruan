@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { useEffect } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, DictSelectField } from '@/modules/commons/components/FormField'
+import { TextField, CheckboxField, DictSelectField } from '@/modules/commons/components/FormField'
 import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
 
 // 表单验证Schema
@@ -191,68 +191,47 @@ export function TableConfigForm({
             <div className="w-1 h-6 bg-green-500 rounded-full"></div>
             <h3 className={compact ? "text-base font-semibold text-gray-900" : "text-lg font-semibold text-gray-900"}>代码生成配置</h3>
           </div>
-          <div className={compact ? "grid grid-cols-4 md:grid-cols-7 gap-4" : "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6"}>
-            <DictSelectField
+          <div className={compact ? "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4" : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"}>
+            <CheckboxField
               control={form.control}
               name="genEntity"
-              label="生成实体类"
-              dictCode="YES_NO"
-              valueType="number"
-              placeholder="是否生成"
+              label="实体类"
               disabled={loading}
             />
-            <DictSelectField
+            <CheckboxField
               control={form.control}
               name="genController"
-              label="生成控制器"
-              dictCode="YES_NO"
-              valueType="number"
-              placeholder="是否生成"
+              label="控制器"
               disabled={loading}
             />
-            <DictSelectField
+            <CheckboxField
               control={form.control}
               name="genService"
-              label="生成服务层"
-              dictCode="YES_NO"
-              valueType="number"
-              placeholder="是否生成"
+              label="服务层"
               disabled={loading}
             />
-            <DictSelectField
+            <CheckboxField
               control={form.control}
               name="genMapper"
-              label="生成Mapper"
-              dictCode="YES_NO"
-              valueType="number"
-              placeholder="是否生成"
+              label="Mapper"
               disabled={loading}
             />
-            <DictSelectField
+            <CheckboxField
               control={form.control}
               name="genDto"
-              label="生成DTO"
-              dictCode="YES_NO"
-              valueType="number"
-              placeholder="是否生成"
+              label="DTO"
               disabled={loading}
             />
-            <DictSelectField
+            <CheckboxField
               control={form.control}
               name="genVo"
-              label="生成VO"
-              dictCode="YES_NO"
-              valueType="number"
-              placeholder="是否生成"
+              label="VO"
               disabled={loading}
             />
-            <DictSelectField
+            <CheckboxField
               control={form.control}
               name="genFrontend"
-              label="生成前端代码"
-              dictCode="YES_NO"
-              valueType="number"
-              placeholder="是否生成"
+              label="前端代码"
               disabled={loading}
             />
           </div>

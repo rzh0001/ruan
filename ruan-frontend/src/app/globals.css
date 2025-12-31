@@ -174,83 +174,34 @@
   display: none;  /* Chrome, Safari and Opera */
 }
 
-/* Chrome 风格标签页样式 - 真实谷歌浏览器效果 */
-.chrome-tab {
+/* 现代风格标签页样式 - VS Code风格 */
+.modern-tab {
   position: relative;
-  z-index: 1;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* 活跃标签页的反向圆角效果 */
-.chrome-tab-active {
-  border-radius: 8px 8px 0 0;
-}
-
-/* 活跃标签页的左侧反向圆角 */
-.chrome-tab-active::before {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: -8px;
-  width: 8px;
-  height: 8px;
-  background: transparent;
-  border-bottom-right-radius: 8px;
-  box-shadow: 2px 2px 0 0 white;
-  z-index: 1;
-}
-
-/* 活跃标签页的右侧反向圆角 */
-.chrome-tab-active::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  right: -8px;
-  width: 8px;
-  height: 8px;
-  background: transparent;
-  border-bottom-left-radius: 8px;
-  box-shadow: -2px 2px 0 0 white;
-  z-index: 1;
-}
-
-/* 暗色主题的反向圆角 */
-.dark .chrome-tab-active::before {
-  box-shadow: 2px 2px 0 0 rgb(31 41 55); /* gray-800 */
-}
-
-.dark .chrome-tab-active::after {
-  box-shadow: -2px 2px 0 0 rgb(31 41 55); /* gray-800 */
-}
-
-/* 非活跃标签页样式 */
-.chrome-tab-inactive {
-  border-radius: 8px 8px 0 0;
-  margin-bottom: 2px;
-}
-
 /* 标签页悬停效果 */
-.chrome-tab:hover {
-  z-index: 5;
+.modern-tab:hover {
+  transform: translateY(-1px);
 }
 
 /* 标签页关闭按钮样式 */
-.chrome-tab .close-button {
+.modern-tab .close-button {
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   border-radius: 50%;
 }
 
-.chrome-tab .close-button:hover {
+.modern-tab .close-button:hover {
   background-color: rgba(0, 0, 0, 0.1);
   transform: scale(1.1);
 }
 
-.chrome-tab .close-button:active {
+.modern-tab .close-button:active {
   transform: scale(0.95);
 }
 
 /* 标签页文字选择禁用 */
-.chrome-tab {
+.modern-tab {
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
@@ -258,24 +209,24 @@
 }
 
 /* 标签页容器背景 */
-.chrome-tab-container {
-  background: white;
+.modern-tab-container {
+  background: rgb(249 250 251); /* gray-50 */
 }
 
 /* 暗色主题适配 */
-.dark .chrome-tab .close-button:hover {
+.dark .modern-tab .close-button:hover {
   background-color: rgba(255, 255, 255, 0.1);
 }
 
-.dark .chrome-tab-container {
-  background: rgb(31 41 55); /* gray-800 */
+.dark .modern-tab-container {
+  background: rgb(17 24 39); /* gray-900 */
 }
 
 /* 标签页动画效果 */
-@keyframes tabSlideIn {
+@keyframes modernTabSlideIn {
   from {
     opacity: 0;
-    transform: translateX(-20px) scale(0.9);
+    transform: translateX(-10px) scale(0.95);
   }
   to {
     opacity: 1;
@@ -283,12 +234,12 @@
   }
 }
 
-.chrome-tab {
-  animation: tabSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+.modern-tab {
+  animation: modernTabSlideIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* 标签页关闭动画 */
-@keyframes tabSlideOut {
+@keyframes modernTabSlideOut {
   from {
     opacity: 1;
     transform: translateX(0) scale(1);
@@ -296,11 +247,11 @@
   }
   to {
     opacity: 0;
-    transform: translateX(-20px) scale(0.9);
+    transform: translateX(-10px) scale(0.95);
     max-width: 0;
   }
 }
 
-.chrome-tab.closing {
-  animation: tabSlideOut 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.modern-tab.closing {
+  animation: modernTabSlideOut 0.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }

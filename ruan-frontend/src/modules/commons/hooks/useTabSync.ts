@@ -47,30 +47,28 @@ export function useTabSync() {
   useEffect(() => {
     if (!pathname || pathname === '/') return
 
-    // 查找是否已存在对应的tab（精确匹配或模糊匹配）
+    // 查找是否已存在对应的tab
     let existingTab = tabs.find(tab => tab.href === pathname)
     
-    // 对于动态路径，尝试模糊匹配
+    // 对于动态路径，尝试通过ID匹配
     if (!existingTab && pathname.startsWith('/dev/tableConfig/new')) {
       const urlParams = new URLSearchParams(pathname.split('?')[1] || '')
       const tableName = urlParams.get('tableName')
       if (tableName) {
-        existingTab = tabs.find(tab => tab.id === `table-config-new-${tableName}`)
+        const expectedTabId = `table-config-new-${tableName}`
+        existingTab = tabs.find(tab => tab.id === expectedTabId)
       }
     } else if (!existingTab && pathname.startsWith('/dev/tableConfig/edit/')) {
       const configId = pathname.split('/').pop()
       if (configId) {
-        existingTab = tabs.find(tab => tab.id === `table-config-edit-${configId}`)
+        const expectedTabId = `table-config-edit-${configId}`
+        existingTab = tabs.find(tab => tab.id === expectedTabId)
       }
     }
     
-    if (existingTab) {
-      // 如果tab存在但不是当前活跃tab，则激活它
-      if (activeTabId !== existingTab.id) {
-        setActiveTab(existingTab.id)
-      }
+    // 只有当找到对应的标签页，且当前没有活跃标签页或活跃标签页不匹配时，才激活
+    if (existingTab && (!activeTabId || activeTabId !== existingTab.id)) {
+      setActiveTab(existingTab.id)
     }
-    // 注意：这里我们不再自动创建新标签页
-    // 新标签页只能通过用户的明确操作来创建（比如点击新增按钮、侧边栏导航等）
-  }, [pathname, tabs, activeTabId, setActiveTab])
+  }, [pathname]) // 只依赖pathname
 }

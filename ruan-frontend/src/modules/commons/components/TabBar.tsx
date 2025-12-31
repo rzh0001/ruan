@@ -90,10 +90,10 @@ export function TabBar({ className }: TabBarProps) {
   }
 
   return (
-    <div className={cn('chrome-tab-container flex items-end bg-white dark:bg-gray-800 px-2 pt-1', className)}>
+    <div className={cn('modern-tab-container flex items-center bg-gray-50 dark:bg-gray-900 px-2 border-b border-gray-200 dark:border-gray-700', className)}>
       {/* Tab列表 */}
-      <div className="flex-1 flex items-end overflow-x-auto scrollbar-hide">
-        <div className="flex items-end min-w-max">
+      <div className="flex-1 flex items-center overflow-x-auto scrollbar-hide">
+        <div className="flex items-center min-w-max">
           {tabs.map((tab) => {
             const isActive = activeTabId === tab.id
             
@@ -101,11 +101,11 @@ export function TabBar({ className }: TabBarProps) {
               <div
                 key={tab.id}
                 className={cn(
-                  'chrome-tab group relative flex items-center cursor-pointer transition-all duration-200 min-w-0',
-                  'h-9 px-4 mx-1 select-none',
+                  'modern-tab group relative flex items-center cursor-pointer transition-all duration-200 min-w-0',
+                  'h-10 px-4 mx-0.5 select-none rounded-t-lg border-b-2',
                   isActive
-                    ? 'bg-white dark:bg-gray-800 text-blue-700 dark:text-blue-400 z-10 chrome-tab-active'
-                    : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 chrome-tab-inactive',
+                    ? 'bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 border-blue-500 dark:border-blue-400 shadow-sm'
+                    : 'bg-transparent text-gray-600 dark:text-gray-400 border-transparent hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200',
                 )}
                 style={{
                   minWidth: '120px',
@@ -117,7 +117,7 @@ export function TabBar({ className }: TabBarProps) {
                 <div className="flex items-center min-w-0 w-full relative z-10">
                   <span className={cn(
                     'text-sm font-medium truncate flex-1',
-                    isActive ? 'text-blue-700 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300'
+                    isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400'
                   )}>
                     {tab.title}
                   </span>
@@ -143,16 +143,16 @@ export function TabBar({ className }: TabBarProps) {
       </div>
 
       {/* Tab操作菜单 */}
-      <div className="shrink-0 ml-2 mb-2">
+      <div className="shrink-0 ml-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button 
               variant="ghost" 
               size="sm" 
-              className="h-7 w-7 p-0 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+              className="h-8 w-8 p-0 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
               title="标签页选项"
             >
-              <MoreHorizontal className="h-3 w-3 text-gray-600 dark:text-gray-300" />
+              <MoreHorizontal className="h-4 w-4 text-gray-500 dark:text-gray-400" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">

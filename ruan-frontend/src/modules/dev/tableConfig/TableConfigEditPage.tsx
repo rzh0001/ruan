@@ -13,6 +13,7 @@ import { useTabsStore } from '@/modules/commons/stores/tabs'
 import { toast } from 'sonner'
 import type { DevTableConfig, TableConfigUpdateDto } from './tableConfig.types'
 import type { DevColumnConfig } from '@/modules/dev/columnConfig/columnConfig.types'
+import { TableConfigCreateDto } from '@/modules/system/tableConfig'
 
 export function TableConfigEditPage() {
   const router = useRouter()
@@ -37,11 +38,10 @@ export function TableConfigEditPage() {
         const response = await tableConfigApi.getById(Number(configId))
         setTableConfig(response.data)
         
-        // 更新tab标题
-        updateTabTitle(
-          `table-config-edit-${configId}`,
-          `编辑表配置 - ${response.data.tableName}`
-        )
+        // 更新tab标题（只有在标题不包含表名时才更新）
+        const expectedTitle = `编辑 - ${response.data.tableName}`
+        const tabId = `table-config-edit-${configId}`
+        updateTabTitle(tabId, expectedTitle)
       } catch {
         toast.error('加载表配置失败')
         router.push('/dev/tableConfig')

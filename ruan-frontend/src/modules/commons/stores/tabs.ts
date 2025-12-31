@@ -71,15 +71,8 @@ export const useTabsStore = create<TabsState>()(
       activeTabId: 'dashboard',
 
       addTab: (tabData) => {
-        const { tabs } = get()
+        const { tabs, activeTabId } = get()
         
-        // 检查是否已存在相同href的tab
-        const existingTab = tabs.find(tab => tab.href === tabData.href)
-        if (existingTab) {
-          set({ activeTabId: existingTab.id })
-          return
-        }
-
         // 为动态路径生成特殊ID
         let tabId: string
         if (tabData.href.startsWith('/dev/tableConfig/new')) {
@@ -91,6 +84,22 @@ export const useTabsStore = create<TabsState>()(
           tabId = `table-config-edit-${configId || 'unknown'}`
         } else {
           tabId = generateTabId(tabData.href)
+        }
+
+        // 检查是否已存在相同ID的tab
+        const existingTab = tabs.find(tab => tab.id === tabId)
+        if (existingTab) {
+          // 如果存在，更新href和title，然后激活
+          const updatedTabs = tabs.map(tab => 
+            tab.id === tabId 
+              ? { ...tab, href: tabData.href, title: tabData.title || tab.title }
+              : tab
+          )
+          set({ 
+            tabs: updatedTabs,
+            activeTabId: tabId 
+          })
+          return
         }
 
         // 创建新tab

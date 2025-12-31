@@ -42,7 +42,7 @@ export function TableConfigPageNew() {
     console.log('准备添加tab:', tabHref)
     
     addTab({
-      title: `新增表配置 - ${tableName}`,
+      title: `新增 - ${tableName}`,
       href: tabHref,
       closable: true,
     })
@@ -57,7 +57,7 @@ export function TableConfigPageNew() {
   const handleEdit = (tableConfig: DevTableConfig) => {
     const tabHref = `/dev/tableConfig/edit/${tableConfig.id}`
     addTab({
-      title: `编辑表配置 - ${tableConfig.tableName}`,
+      title: `编辑 - ${tableConfig.tableName}`,
       href: tabHref,
       closable: true,
     })

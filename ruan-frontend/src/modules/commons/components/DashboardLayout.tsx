@@ -90,7 +90,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         { label: '字段配置' }
       ]
     }
-    if (pathname.includes('/dev/globalConfig')) {
+    if (pathname.includes('/dev/code-generator-config')) {
       return [
         { label: '开发工具', href: '/dev' },
         { label: '全局配置' }

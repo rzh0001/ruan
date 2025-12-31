@@ -27,7 +27,7 @@ import jakarta.validation.Valid;
 @Slf4j
 @RestController
 @Tag(name = "开发工具表配置表管理接口", description = "提供表配置的增删改查功能")
-@RequestMapping("/api/devTableConfig")
+@RequestMapping("/api/dev/table-config")
 @RequiredArgsConstructor
 public class DevTableConfigController {
 

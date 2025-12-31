@@ -16,7 +16,7 @@ const getDefaultTitle = (href: string): string => {
     '/system/config': '系统配置',
     '/dev/tableConfig': '表配置',
     '/dev/columnConfig': '字段配置',
-    '/dev/globalConfig': '全局配置',
+    '/dev/globalConfig': '代码生成器配置',
     '/job/tasks': '任务管理',
     '/job/logs': '执行日志',
     '/binance/accounts': '币安账户',

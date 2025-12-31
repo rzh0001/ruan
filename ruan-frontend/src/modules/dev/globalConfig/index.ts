@@ -1,6 +1,0 @@
-export * from './globalConfig.types'
-export * from './globalConfig.api'
-export * from './globalConfig.hooks'
-export * from './GlobalConfigForm'
-export * from './GlobalConfigPage'
-export * from './GlobalConfigListPanel'

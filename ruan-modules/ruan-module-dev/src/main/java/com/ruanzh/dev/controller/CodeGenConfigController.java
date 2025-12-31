@@ -1,8 +1,6 @@
 package com.ruanzh.dev.controller;
 
-import com.ruanzh.dev.entity.DevGlobalConfig;
 import com.ruanzh.dev.entity.dto.CodeGenConfigVO;
-import com.ruanzh.dev.entity.dto.GlobalConfigUpdateDto;
 import com.ruanzh.dev.entity.dto.SaveConfigDto;
 import com.ruanzh.dev.service.biz.CodeGenConfigBizService;
 import com.ruanzh.web.domain.Result;
@@ -24,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 @RestController
 @Tag(name = "代码生成配置管理接口", description = "提供代码生成配置的统一管理功能")
-@RequestMapping("/api/codeGenConfig")
+@RequestMapping("/api/dev/code-gen-config")
 @RequiredArgsConstructor
 public class CodeGenConfigController {
 
@@ -121,42 +119,6 @@ public class CodeGenConfigController {
             return Result.success(true);
         } catch (Exception e) {
             return Result.success(false);
-        }
-    }
-
-    /**
-     * 获取全局配置
-     *
-     * @return 全局配置
-     */
-    @GetMapping("/global")
-    @Operation(summary = "获取全局配置", description = "获取代码生成的全局配置")
-    public Result<DevGlobalConfig> getGlobalConfig() {
-        try {
-            DevGlobalConfig result = codeGenConfigBizService.getGlobalConfig();
-            return Result.success(result);
-        } catch (Exception e) {
-            log.error("获取全局配置失败: {}", e.getMessage(), e);
-            return Result.error("获取全局配置失败: " + e.getMessage());
-        }
-    }
-
-    /**
-     * 更新全局配置
-     *
-     * @param updateDto 全局配置更新参数
-     * @return 更新后的全局配置
-     */
-    @PutMapping("/global")
-    @Operation(summary = "更新全局配置", description = "更新代码生成的全局配置")
-    public Result<DevGlobalConfig> updateGlobalConfig(
-            @Valid @RequestBody @Parameter(description = "全局配置更新参数") GlobalConfigUpdateDto updateDto) {
-        try {
-            DevGlobalConfig result = codeGenConfigBizService.updateGlobalConfig(updateDto);
-            return Result.success(result);
-        } catch (Exception e) {
-            log.error("更新全局配置失败: {}", e.getMessage(), e);
-            return Result.error("更新全局配置失败: " + e.getMessage());
         }
     }
 }

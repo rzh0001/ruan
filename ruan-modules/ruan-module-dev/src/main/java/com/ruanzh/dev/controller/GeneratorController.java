@@ -1,6 +1,5 @@
 package com.ruanzh.dev.controller;
 
-import com.ruanzh.dev.entity.DevGlobalConfig;
 import com.ruanzh.dev.entity.dto.*;
 import com.ruanzh.dev.service.DatabaseMetadataService;
 import com.ruanzh.dev.service.biz.CodeGenConfigBizService;
@@ -31,40 +30,7 @@ public class GeneratorController {
 
     private final CodeGenConfigBizService codeGenConfigBizService;
     private final DatabaseMetadataService databaseMetadataService;
-
-    // ==================== 全局配置相关 ====================
-
-    /**
-     * 获取全局配置
-     */
-    @GetMapping("/global-config")
-    @Operation(summary = "获取全局配置", description = "获取代码生成的全局配置")
-    public Result<DevGlobalConfig> getGlobalConfig() {
-        try {
-            DevGlobalConfig result = codeGenConfigBizService.getGlobalConfig();
-            return Result.success(result);
-        } catch (Exception e) {
-            log.error("获取全局配置失败: {}", e.getMessage(), e);
-            return Result.error("获取全局配置失败: " + e.getMessage());
-        }
-    }
-
-    /**
-     * 更新全局配置
-     */
-    @PutMapping("/global-config")
-    @Operation(summary = "更新全局配置", description = "更新代码生成的全局配置")
-    public Result<Boolean> updateGlobalConfig(
-            @Valid @RequestBody @Parameter(description = "全局配置") DevGlobalConfig config) {
-        try {
-            codeGenConfigBizService.updateGlobalConfig(config);
-            return Result.success(true);
-        } catch (Exception e) {
-            log.error("更新全局配置失败: {}", e.getMessage(), e);
-            return Result.error("更新全局配置失败: " + e.getMessage());
-        }
-    }
-
+    
     // ==================== 表配置相关 ====================
 
     /**
@@ -109,18 +75,18 @@ public class GeneratorController {
         try {
             // 由于Record不可变，需要创建新的实例来设置ID
             DevTableConfigUpdateDto updateDtoWithId = new DevTableConfigUpdateDto(
-                id,
-                updateDto.tableName(),
-                updateDto.tableComment(),
-                updateDto.moduleName(),
-                updateDto.packageName(),
-                updateDto.className(),
-                updateDto.functionName(),
-                updateDto.isTree(),
-                updateDto.treeNodeField(),
-                updateDto.treeNameField(),
-                updateDto.treeCodeField(),
-                updateDto.columnConfigs()
+                    id,
+                    updateDto.tableName(),
+                    updateDto.tableComment(),
+                    updateDto.moduleName(),
+                    updateDto.packageName(),
+                    updateDto.className(),
+                    updateDto.functionName(),
+                    updateDto.isTree(),
+                    updateDto.treeNodeField(),
+                    updateDto.treeNameField(),
+                    updateDto.treeCodeField(),
+                    updateDto.columnConfigs()
             );
             codeGenConfigBizService.updateTableConfig(updateDtoWithId);
             return Result.success(true);

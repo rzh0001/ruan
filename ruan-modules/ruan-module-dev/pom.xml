@@ -15,6 +15,10 @@
             <artifactId>ruan-commons</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-system</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.mybatis-flex</groupId>
             <artifactId>mybatis-flex-codegen</artifactId>
         </dependency>

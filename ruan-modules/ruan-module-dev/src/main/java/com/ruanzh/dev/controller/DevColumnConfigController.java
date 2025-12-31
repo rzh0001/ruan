@@ -27,7 +27,7 @@ import jakarta.validation.Valid;
 @Slf4j
 @RestController
 @Tag(name = "开发工具字段配置表管理接口", description = "提供字段配置的增删改查功能")
-@RequestMapping("/api/devColumnConfig")
+@RequestMapping("/api/dev/column-config")
 @RequiredArgsConstructor
 public class DevColumnConfigController {
 

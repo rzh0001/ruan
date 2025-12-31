@@ -5,38 +5,38 @@ import type { Page } from '@/modules/commons/types/api'
 export const tableConfigApi = {
   // 分页查询开发工具表配置列表
   getList: (params: TableConfigQueryDto) => 
-    apiClient.get<Page<DevTableConfig>>('/api/devTableConfig/page', { params }),
+    apiClient.get<Page<DevTableConfig>>('/api/dev/table-config/page', { params }),
   
   // 根据ID查询开发工具表配置详情
   getById: (id: number) => 
-    apiClient.get<DevTableConfig>(`/api/devTableConfig/${id}`),
+    apiClient.get<DevTableConfig>(`/api/dev/table-config/${id}`),
   
   // 创建开发工具表配置
   create: (data: TableConfigCreateDto) => 
-    apiClient.post<DevTableConfig>('/api/devTableConfig', data),
+    apiClient.post<DevTableConfig>('/api/dev/table-config', data),
   
   // 更新开发工具表配置
   update: (data: TableConfigUpdateDto) => 
-    apiClient.put<DevTableConfig>('/api/devTableConfig', data),
+    apiClient.put<DevTableConfig>('/api/dev/table-config', data),
   
   // 删除开发工具表配置
   delete: (id: number) => 
-    apiClient.delete<boolean>(`/api/devTableConfig/${id}`),
+    apiClient.delete<boolean>(`/api/dev/table-config/${id}`),
   
   // 批量删除开发工具表配置
   batchDelete: (ids: number[]) => 
-    apiClient.delete<boolean>('/api/devTableConfig/batch', { data: ids }),
+    apiClient.delete<boolean>('/api/dev/table-config/batch', { data: ids }),
 
   // 导出开发工具表配置数据
   export: (params: TableConfigQueryDto) =>
-    apiClient.get('/api/devTableConfig/export', { 
+    apiClient.get('/api/dev/table-config/export', { 
       params, 
       responseType: 'blob' 
     }),
 
   // 下载导入模板
   downloadTemplate: () =>
-    apiClient.get('/api/devTableConfig/template', { 
+    apiClient.get('/api/dev/table-config/template', { 
       responseType: 'blob' 
     }),
 
@@ -45,7 +45,7 @@ export const tableConfigApi = {
     const formData = new FormData()
     formData.append('file', file)
     return apiClient.post<{ successCount: number; failCount: number; errors?: string[] }>(
-      '/api/devTableConfig/import', 
+      '/api/dev/table-config/import', 
       formData,
       {
         headers: {

@@ -43,6 +43,12 @@ public class SysConfig extends BaseEntity {
     private String module;
 
     /**
+     * 配置组
+     */
+    @Schema(description = "配置组")
+    private String group;
+
+    /**
      * 键
      */
     @Schema(description = "键")

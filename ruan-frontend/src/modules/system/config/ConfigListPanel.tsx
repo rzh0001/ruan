@@ -15,21 +15,18 @@ import { SearchForm, type SearchField } from '@/modules/commons/components/Searc
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
-import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
 import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
 import { ConfigForm } from './ConfigForm'
-import type { SysConfig, ConfigQueryDto, ConfigCreateDto, ConfigUpdateDto } from './config.types'
+import type { SysConfig, ConfigCreateDto, ConfigUpdateDto } from './config.types'
 
 interface ConfigListPanelProps {
-  selectedConfigId?: number | null
   onEdit?: (config: SysConfig) => void
   onDelete?: (config: SysConfig) => void
-  onAdd?: (parentId?: number) => void
-  onClearSelection?: () => void
+  onAdd?: () => void
 }
 
 // 搜索字段配置
@@ -39,6 +36,12 @@ const searchFields: SearchField[] = [
     label: '模块',
     type: 'text',
     placeholder: '请输入模块',
+  },
+  {
+    key: 'group',
+    label: '配置组',
+    type: 'text',
+    placeholder: '请输入配置组',
   },
   {
     key: 'code',
@@ -64,6 +67,7 @@ const searchFields: SearchField[] = [
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: 'ID', visible: true, width: '80px'},
   { key: 'module', label: '模块', visible: true, width: ''},
+  { key: 'group', label: '配置组', visible: true, width: ''},
   { key: 'code', label: '键', visible: true, width: ''},
   { key: 'value', label: '值', visible: true, width: ''},
   { key: 'remark', label: '描述', visible: true, width: ''},
@@ -73,24 +77,12 @@ const defaultColumns: TableColumn[] = [
 const ConfigDeleteDialog = createDeleteDialog<SysConfig>('default')
 
 export function ConfigListPanel({ 
-  selectedConfigId, 
   onEdit, 
   onDelete, 
-  onAdd,
-  onClearSelection
+  onAdd
 }: ConfigListPanelProps) {
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
-
-  // 添加额外的参数（不在搜索表单中的）
-  React.useEffect(() => {
-    if (selectedConfigId !== undefined) {
-      handleParamsUpdate({
-        pageNum: 1, // 重置到第一页
-        parentId: selectedConfigId || undefined,
-      })
-    }
-  }, [selectedConfigId])
 
   // 表格数据管理 - 使用React Query
   const {
@@ -125,8 +117,6 @@ export function ConfigListPanel({
   const clearSelection = () => {
     setSelectedIds([])
   }
-
-  const isAllSelected = data.length > 0 && selectedIds.length === data.length
 
   // CRUD 操作
   const createMutation = useCreateConfig()
@@ -249,8 +239,6 @@ export function ConfigListPanel({
     }
   }
 
-
-
   // 渲染单元格内容
   const renderCell = (record: SysConfig, columnKey: string) => {
     switch (columnKey) {
@@ -285,42 +273,8 @@ export function ConfigListPanel({
     />
   )
 
-  // 获取当前选中系统配置的名称（用于显示过滤状态）
-  const getSelectedConfigName = () => {
-    if (!selectedConfigId || !data) return null
-    
-    const selectedConfig = data.find((item: SysConfig) => item.id === selectedConfigId)
-    return selectedConfig ? `${selectedConfig.module}-${selectedConfig.code}` : `系统配置ID: ${selectedConfigId}`
-  }
-
   return (
     <div className="h-full flex flex-col">
-      {/* 过滤状态提示 */}
-      {selectedConfigId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-blue-800">
-                当前查看：{getSelectedConfigName()} 下的子系统配置
-              </span>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                // 清除过滤，显示所有系统配置
-                handleParamsUpdate({ pageNum: 1, parentId: undefined })
-                // 通知父组件清除选择状态
-                onClearSelection?.()
-              }}
-              className="text-blue-600 hover:text-blue-800"
-            >
-              显示所有系统配置
-            </Button>
-          </div>
-        </div>
-      )}
-
       {/* 搜索表单和列控制 */}
       <div className="flex items-center justify-between gap-4 mb-4">
         <SearchForm
@@ -328,11 +282,10 @@ export function ConfigListPanel({
           initialValues={queryParams}
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时只保留分页参数和parentId（如果有选中的系统配置）
+            // 重置时只保留分页参数
             const resetParams = {
               pageNum: 1,
               pageSize: (queryParams as any).pageSize,
-              ...(selectedConfigId && { parentId: selectedConfigId })
             }
             handleParamsUpdate(resetParams)
           }}
@@ -340,6 +293,9 @@ export function ConfigListPanel({
         />
         
         <div className="flex items-center gap-2">
+          <Button onClick={openCreateDialog}>
+            新增配置
+          </Button>
           <ColumnControl
             columns={visibleColumns.map(col => ({
               key: col.key,
@@ -438,6 +394,12 @@ export function ConfigListPanel({
                   </p>
                 </div>
                 <div>
+                  <label className="text-sm font-medium text-gray-500">配置组</label>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.group || '-'}
+                  </p>
+                </div>
+                <div>
                   <label className="text-sm font-medium text-gray-500">键</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.code || '-'}
@@ -475,7 +437,7 @@ export function ConfigListPanel({
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
         getRecordName={(item: SysConfig) => {
-          return `ID: ${item?.id}` // 如果没有找到名称字段，使用ID
+          return `${item?.module}-${item?.code}` || `ID: ${item?.id}`
         }}
       />
 

@@ -23,13 +23,18 @@ public record SysConfigUpdateDto(
         @Size(max = 50)
         @Schema(description = "模块")
         String module,
+        /* 配置组 */
+        @Size(max = 30)
+        @Schema(description = "配置组")
+        String group,
         /* 键 */
         @NotBlank
         @Size(max = 50)
         @Schema(description = "键")
         String code,
         /* 值 */
-        @Size(max = 200)
+        @NotBlank
+        @Size(max = 100)
         @Schema(description = "值")
         String value,
         /* 描述 */
@@ -47,6 +52,7 @@ public record SysConfigUpdateDto(
     public SysConfig toEntity(SysConfig existingEntity) {
         existingEntity.setId(this.id());
         existingEntity.setModule(this.module());
+        existingEntity.setGroup(this.group());
         existingEntity.setCode(this.code());
         existingEntity.setValue(this.value());
         existingEntity.setRemark(this.remark());

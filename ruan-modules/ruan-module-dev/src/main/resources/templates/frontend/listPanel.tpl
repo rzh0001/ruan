@@ -15,7 +15,12 @@ import { SearchForm, type SearchField } from '@/modules/commons/components/Searc
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
+#for(column : table.columns)
+#if(column.name == 'status')
 import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
+#break
+#end
+#end
 import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
@@ -25,11 +30,17 @@ import { #(frontendComponentName)Form } from './#(frontendComponentName)Form'
 import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'
 
 interface #(frontendComponentName)ListPanelProps {
+#if(isTreeMode)
   selected#(frontendComponentName)Id?: number | null
   onEdit?: (#(frontendEntityName): #(entityClassName)) => void
   onDelete?: (#(frontendEntityName): #(entityClassName)) => void
   onAdd?: (parentId?: number) => void
   onClearSelection?: () => void
+#else
+  onEdit?: (#(frontendEntityName): #(entityClassName)) => void
+  onDelete?: (#(frontendEntityName): #(entityClassName)) => void
+  onAdd?: () => void
+#end
 }
 
 // 搜索字段配置
@@ -64,15 +75,22 @@ const defaultColumns: TableColumn[] = [
 const #(frontendComponentName)DeleteDialog = createDeleteDialog<#(entityClassName)>('default')
 
 export function #(frontendComponentName)ListPanel({ 
+#if(isTreeMode)
   selected#(frontendComponentName)Id, 
   onEdit, 
   onDelete, 
   onAdd,
   onClearSelection
+#else
+  onEdit, 
+  onDelete, 
+  onAdd
+#end
 }: #(frontendComponentName)ListPanelProps) {
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
+#if(isTreeMode)
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
     if (selected#(frontendComponentName)Id !== undefined) {
@@ -82,6 +100,7 @@ export function #(frontendComponentName)ListPanel({
       })
     }
   }, [selected#(frontendComponentName)Id])
+#end
 
   // 表格数据管理 - 使用React Query
   const {
@@ -153,7 +172,11 @@ export function #(frontendComponentName)ListPanel({
   // CRUD 操作处理
   const openCreateDialog = () => {
     if (onAdd) {
+#if(isTreeMode)
       onAdd()
+#else
+      onAdd()
+#end
     } else {
       setEditingItem(null)
       setIsFormOpen(true)
@@ -240,6 +263,7 @@ export function #(frontendComponentName)ListPanel({
     }
   }
 
+#if(isTreeMode)
   // 获取父#(tableComment)名称
   const getParent#(frontendComponentName)Name = (parentId: number | undefined) => {
     if (!parentId || parentId === 0) return '顶级#(tableComment)'
@@ -248,10 +272,13 @@ export function #(frontendComponentName)ListPanel({
     const parent = data.find((item: #(entityClassName)) => item.id === parentId)
     return parent ? parent.name : '-'
   }
+#end
 
   // 渲染单元格内容
   const renderCell = (record: #(entityClassName), columnKey: string) => {
     switch (columnKey) {
+#for(column : table.columns)
+#if(column.name == 'status')
       case 'status':
         return (
           <StatusBadge 
@@ -259,6 +286,8 @@ export function #(frontendComponentName)ListPanel({
             options={commonStatusOptions.enableDisable}
           />
         )
+#end
+#end
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':
@@ -290,6 +319,7 @@ export function #(frontendComponentName)ListPanel({
     />
   )
 
+#if(isTreeMode)
   // 获取当前选中#(tableComment)的名称（用于显示过滤状态）
   const getSelected#(frontendComponentName)Name = () => {
     if (!selected#(frontendComponentName)Id || !data) return null
@@ -297,9 +327,11 @@ export function #(frontendComponentName)ListPanel({
     const selected#(frontendComponentName) = data.find((item: #(entityClassName)) => item.id === selected#(frontendComponentName)Id)
     return selected#(frontendComponentName) ? selected#(frontendComponentName).name : `#(tableComment)ID: ${selected#(frontendComponentName)Id}`
   }
+#end
 
   return (
     <div className="h-full flex flex-col">
+#if(isTreeMode)
       {/* 过滤状态提示 */}
       {selected#(frontendComponentName)Id && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
@@ -325,6 +357,7 @@ export function #(frontendComponentName)ListPanel({
           </div>
         </div>
       )}
+#end
 
       {/* 搜索表单和列控制 */}
       <div className="flex items-center justify-between gap-4 mb-4">
@@ -333,18 +366,31 @@ export function #(frontendComponentName)ListPanel({
           initialValues={queryParams}
           onSearch={handleParamsUpdate}
           onReset={() => {
+#if(isTreeMode)
             // 重置时只保留分页参数和parentId（如果有选中的#(tableComment)）
             const resetParams = {
               pageNum: 1,
               pageSize: (queryParams as any).pageSize,
               ...(selected#(frontendComponentName)Id && { parentId: selected#(frontendComponentName)Id })
             }
+#else
+            // 重置时只保留分页参数
+            const resetParams = {
+              pageNum: 1,
+              pageSize: (queryParams as any).pageSize,
+            }
+#end
             handleParamsUpdate(resetParams)
           }}
           loading={false}
         />
         
         <div className="flex items-center gap-2">
+#if(!isTreeMode)
+          <Button onClick={openCreateDialog}>
+            新增#(tableComment)
+          </Button>
+#end
           <ColumnControl
             columns={visibleColumns.map(col => ({
               key: col.key,

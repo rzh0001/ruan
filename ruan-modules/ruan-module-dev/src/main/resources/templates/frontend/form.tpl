@@ -6,7 +6,12 @@ import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, TextareaField, DictSelectField } from '@/modules/commons/components/FormField'
+#for(column : table.columns)
+#if(column.name == 'status' || column.property.endsWith("Type") || column.property.endsWith("Status"))
 import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
+#break
+#end
+#end
 import type { #(entityClassName), #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'
 
 // 表单验证Schema
@@ -22,7 +27,9 @@ type #(frontendComponentName)FormData = z.infer<typeof #(frontendEntityName)Sche
 
 interface #(frontendComponentName)FormProps {
   initialData?: #(entityClassName)
+#if(isTreeMode)
   defaultParentId?: number
+#end
   onSubmit: (data: #(frontendComponentName)CreateDto | #(frontendComponentName)UpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -30,7 +37,9 @@ interface #(frontendComponentName)FormProps {
 
 export function #(frontendComponentName)Form({ 
   initialData, 
+#if(isTreeMode)
   defaultParentId,
+#end
   onSubmit, 
   onCancel, 
   loading = false 
@@ -40,7 +49,7 @@ export function #(frontendComponentName)Form({
     defaultValues: {
 #for(column : table.columns)
   #if(column.property != "id" && column.property != "created" && column.property != "updated" && column.property != "createdBy" && column.property != "updatedBy" && column.property != "version")
-    #if(column.property == "parentId")
+    #if(column.property == "parentId" && isTreeMode)
       #(column.property): initialData?.#(column.property) || defaultParentId || 0,
     #else
       #(column.property): initialData?.#(column.property) #if(column.propertySimpleType == "String")|| ''#elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")|| 0#elseif(column.propertySimpleType == "LocalDateTime")|| ''#else|| undefined#end,

@@ -8,10 +8,12 @@ export interface SysConfig extends BaseEntity {
   id: number
   /** 模块 */
   module: string
+  /** 配置组 */
+  group?: string
   /** 键 */
   code: string
   /** 值 */
-  value?: string
+  value: string
   /** 描述 */
   remark?: string
 }
@@ -22,10 +24,12 @@ export interface SysConfig extends BaseEntity {
 export interface ConfigCreateDto {
   /** 模块 */
   module: string
+  /** 配置组 */
+  group?: string
   /** 键 */
   code: string
   /** 值 */
-  value?: string
+  value: string
   /** 描述 */
   remark?: string
 }
@@ -47,6 +51,8 @@ export interface ConfigUpdateDto extends ConfigCreateDto {
 export interface ConfigQueryDto extends BaseQuery {
   /** 模块 */
   module?: string
+  /** 配置组 */
+  group?: string
   /** 键 */
   code?: string
   /** 值 */

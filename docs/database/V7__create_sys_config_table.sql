@@ -4,7 +4,7 @@ CREATE TABLE sys_config (
 
     -- 业务字段
                             module VARCHAR(50) NOT NULL COMMENT '模块',
-
+                            `group` VARCHAR(30) COMMENT '配置组',
                             code VARCHAR(50) NOT NULL COMMENT '键',
                             value VARCHAR(200) COMMENT '值',
                             remark VARCHAR(200) COMMENT '描述',

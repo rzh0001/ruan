@@ -6,7 +6,12 @@ import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, TextareaField, DictSelectField } from '@/modules/commons/components/FormField'
+#for(column : table.columns)
+#if(column.name == 'status' || column.property.endsWith("Type") || column.property.endsWith("Status"))
 import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
+#break
+#end
+#end
 import type { #(entityClassName), #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'
 
 // 表单验证Schema

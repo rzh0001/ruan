@@ -15,7 +15,12 @@ import { SearchForm, type SearchField } from '@/modules/commons/components/Searc
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
+#for(column : table.columns)
+#if(column.name == 'status')
 import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
+#break
+#end
+#end
 import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
@@ -272,6 +277,8 @@ export function #(frontendComponentName)ListPanel({
   // 渲染单元格内容
   const renderCell = (record: #(entityClassName), columnKey: string) => {
     switch (columnKey) {
+#for(column : table.columns)
+#if(column.name == 'status')
       case 'status':
         return (
           <StatusBadge 
@@ -279,6 +286,8 @@ export function #(frontendComponentName)ListPanel({
             options={commonStatusOptions.enableDisable}
           />
         )
+#end
+#end
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
       case 'updated':

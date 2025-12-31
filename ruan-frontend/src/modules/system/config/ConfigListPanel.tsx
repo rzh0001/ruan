@@ -21,7 +21,7 @@ import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
 import { ConfigForm } from './ConfigForm'
-import type { SysConfig, ConfigCreateDto, ConfigUpdateDto } from './config.types'
+import type { SysConfig, ConfigQueryDto, ConfigCreateDto, ConfigUpdateDto } from './config.types'
 
 interface ConfigListPanelProps {
   onEdit?: (config: SysConfig) => void
@@ -117,6 +117,8 @@ export function ConfigListPanel({
   const clearSelection = () => {
     setSelectedIds([])
   }
+
+  const isAllSelected = data.length > 0 && selectedIds.length === data.length
 
   // CRUD 操作
   const createMutation = useCreateConfig()

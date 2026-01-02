@@ -86,7 +86,7 @@ const menuItems: MenuItem[] = [
         icon: Settings,
       },
       {
-        title: '代码生成器配置',
+        title: '全局配置',
         href: '/dev/code-generator-config',
         icon: FileText,
       },

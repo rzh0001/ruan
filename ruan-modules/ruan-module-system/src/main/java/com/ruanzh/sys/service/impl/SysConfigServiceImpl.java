@@ -1,12 +1,20 @@
 package com.ruanzh.sys.service.impl;
 
+import com.mybatisflex.core.BaseMapper;
+import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.SysConfig;
 import com.ruanzh.sys.dao.SysConfigMapper;
 import com.ruanzh.sys.service.SysConfigService;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.mybatisflex.core.BaseMapper;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import static com.ruanzh.sys.entity.table.SysConfigTableDef.SYS_CONFIG;
 
 /**
  * 系统配置表 服务层实现。
@@ -86,6 +94,90 @@ public class SysConfigServiceImpl  implements SysConfigService{
         // TODO: 添加具体的业务检查逻辑
         
         return entity;
+    }
+
+    @Override
+    public List<SysConfig> getConfigsByModuleAndGroup(String module, String group) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_CONFIG.MODULE.eq(module));
+        
+        if (group != null) {
+            queryWrapper.and(SYS_CONFIG.GROUP.eq(group));
+        }
+        
+        return list(queryWrapper);
+    }
+
+    @Override
+    public Map<String, String> getConfigMapByModuleAndGroup(String module, String group) {
+        List<SysConfig> configs = getConfigsByModuleAndGroup(module, group);
+        return configs.stream()
+                .collect(Collectors.toMap(SysConfig::getCode, SysConfig::getValue));
+    }
+
+    @Override
+    public String getConfigValue(String module, String group, String code) {
+        return getConfigValue(module, group, code, null);
+    }
+
+    @Override
+    public String getConfigValue(String module, String group, String code, String defaultValue) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_CONFIG.MODULE.eq(module))
+                .and(SYS_CONFIG.CODE.eq(code));
+        
+        if (group != null) {
+            queryWrapper.and(SYS_CONFIG.GROUP.eq(group));
+        }
+        
+        SysConfig config = getOne(queryWrapper);
+        return config != null ? config.getValue() : defaultValue;
+    }
+
+    @Override
+    public void saveOrUpdateConfig(String module, String group, String code, String value, String remark) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_CONFIG.MODULE.eq(module))
+                .and(SYS_CONFIG.CODE.eq(code));
+        
+        if (group != null) {
+            queryWrapper.and(SYS_CONFIG.GROUP.eq(group));
+        }
+        
+        SysConfig existingConfig = getOne(queryWrapper);
+        
+        if (existingConfig != null) {
+            // 更新现有配置
+            existingConfig.setValue(value);
+            existingConfig.setRemark(remark);
+            existingConfig.setUpdated(LocalDateTime.now());
+            updateById(existingConfig);
+            log.debug("更新配置: module={}, group={}, code={}, value={}", module, group, code, value);
+        } else {
+            // 插入新配置
+            SysConfig newConfig = SysConfig.builder()
+                    .module(module)
+                    .group(group)
+                    .code(code)
+                    .value(value)
+                    .remark(remark)
+                    .build();
+            save(newConfig);
+            log.debug("新增配置: module={}, group={}, code={}, value={}", module, group, code, value);
+        }
+    }
+
+    @Override
+    public void deleteConfigsByModuleAndGroup(String module, String group) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_CONFIG.MODULE.eq(module));
+        
+        if (group != null) {
+            queryWrapper.and(SYS_CONFIG.GROUP.eq(group));
+        }
+        
+        remove(queryWrapper);
+        log.info("删除配置: module={}, group={}", module, group);
     }
 
 

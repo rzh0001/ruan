@@ -122,19 +122,6 @@ export function CodeGeneratorConfigPage() {
 
   return (
     <div className="container mx-auto py-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">代码生成器配置</h1>
-        <p className="text-gray-600 mt-2">配置代码生成器的基本信息和路径设置</p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>全局配置</CardTitle>
-          <CardDescription>
-            设置代码生成器的全局配置信息，这些配置将应用于所有生成的代码
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
           <form onSubmit={form.handleSubmit(handleSave)} className="space-y-6">
             {/* 基本信息配置 */}
             <div className="space-y-4">
@@ -280,8 +267,6 @@ export function CodeGeneratorConfigPage() {
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
     </div>
   )
 }

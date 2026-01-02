@@ -55,7 +55,7 @@ const searchFields: SearchField[] = [
 #if(column.name == 'status')
     options: commonStatusOptions.enableDisable,
 #end
-    placeholder: '请输入#(processColumnComment(column.comment))',
+    placeholder: '#(processColumnComment(column.comment))',
   },
 #end
 #end

@@ -170,12 +170,11 @@ export function TableConfigEditPage() {
             className="flex items-center gap-2"
           >
             <ArrowLeft className="h-4 w-4" />
-            返回列表
+            返回
           </Button>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">编辑表配置</h1>
             <p className="text-sm text-gray-600 mt-1">
-              编辑数据表 <code className="bg-gray-100 px-2 py-1 rounded text-sm font-mono">{tableConfig.tableName}</code> 的配置
+              编辑 <code className="bg-gray-100 px-2 py-1 rounded text-sm font-mono">{tableConfig.tableName}</code> 的配置
             </p>
           </div>
         </div>
@@ -195,13 +194,6 @@ export function TableConfigEditPage() {
         {/* 表配置表单 */}
         <div className="bg-white border-b">
           <div className="p-6">
-            <div className="mb-4">
-              <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                <div className="w-1 h-6 bg-blue-500 rounded"></div>
-                表配置信息
-              </h2>
-              <p className="text-sm text-gray-600 mt-1">配置数据表的基本信息和生成选项</p>
-            </div>
             
             <TableConfigForm
               initialData={tableConfig}

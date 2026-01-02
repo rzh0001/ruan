@@ -15,12 +15,14 @@ interface TableSelectorDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onTableSelect: (tableName: string) => void
+  loading?: boolean // 添加loading状态
 }
 
 export function TableSelectorDialog({
   open,
   onOpenChange,
-  onTableSelect
+  onTableSelect,
+  loading = false
 }: TableSelectorDialogProps) {
   const { availableTables, loading: tablesLoading } = useAvailableTables()
   const [searchTerm, setSearchTerm] = useState('')
@@ -140,8 +142,9 @@ export function TableSelectorDialog({
       variant="ghost"
       size="sm"
       onClick={() => handleTableClick(item)}
+      disabled={loading}
     >
-      选择
+      {loading ? '生成中...' : '选择'}
     </Button>
   )
 
@@ -154,7 +157,7 @@ export function TableSelectorDialog({
             选择数据表
           </DialogTitle>
           <DialogDescription>
-            选择需要生成代码的数据表，将在新标签页中打开配置表单
+            选择需要生成代码的数据表，系统将自动生成推荐的表配置和字段配置
           </DialogDescription>
         </DialogHeader>
 
@@ -219,7 +222,7 @@ export function TableSelectorDialog({
           {/* 底部统计信息 */}
           {filteredTables.length > 0 && (
             <div className="text-sm text-gray-500 text-center pt-2 border-t">
-              显示 {filteredTables.length} 个表，双击表名或点击选择按钮进行选择
+              显示 {filteredTables.length} 个表，点击选择按钮将自动生成默认配置
             </div>
           )}
         </div>

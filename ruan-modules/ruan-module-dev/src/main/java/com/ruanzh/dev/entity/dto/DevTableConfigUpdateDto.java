@@ -86,8 +86,8 @@ public record DevTableConfigUpdateDto(
         existingEntity.setPackageName(this.packageName);
         existingEntity.setClassName(this.className);
         existingEntity.setFunctionName(this.functionName);
-        existingEntity.setIsTreeStructure(this.isTree != null ? (this.isTree ? 1 : 0) : 0);
-        existingEntity.setParentIdField(this.treeNodeField);
+        existingEntity.setIsTree(this.isTree != null ? (this.isTree ? 1 : 0) : 0);
+        existingEntity.setTreeNodeField(this.treeNodeField);
         existingEntity.setTreeNameField(this.treeNameField);
         existingEntity.setTreeCodeField(this.treeCodeField);
         return existingEntity;

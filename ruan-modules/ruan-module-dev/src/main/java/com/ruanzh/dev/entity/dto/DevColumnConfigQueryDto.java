@@ -69,10 +69,6 @@ public record DevColumnConfigQueryDto(
         /* 是否只读：0-否 1-是 */
         @Schema(description = "是否只读：0-否 1-是")
         Integer isReadonly,
-        /* 占位符 */
-        @Size(max = 200)
-        @Schema(description = "占位符")
-        String placeholder,
         /* 最小长度 */
         @Schema(description = "最小长度")
         Integer minLength,

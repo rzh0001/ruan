@@ -2,11 +2,7 @@ package com.ruanzh.dev.entity.dto;
 
 import com.ruanzh.dev.entity.DevTableConfig;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-
-import java.util.List;
 
 /**
  * 表配置创建DTO
@@ -59,12 +55,7 @@ public record DevTableConfigCreateDto(
     
     /** 树节点编码字段 */
     @Schema(description = "树节点编码字段")
-    String treeCodeField,
-    
-    /** 字段配置列表 */
-    @Schema(description = "字段配置列表")
-    @Valid
-    List<DevColumnConfigCreateDto> columnConfigs
+    String treeCodeField
 ) {
     
     /**
@@ -80,8 +71,8 @@ public record DevTableConfigCreateDto(
         entity.setPackageName(this.packageName);
         entity.setClassName(this.className);
         entity.setFunctionName(this.functionName);
-        entity.setIsTreeStructure(this.isTree != null ? (this.isTree ? 1 : 0) : 0);
-        entity.setParentIdField(this.treeNodeField);
+        entity.setIsTree(this.isTree != null ? (this.isTree ? 1 : 0) : 0);
+        entity.setTreeNodeField(this.treeNodeField);
         entity.setTreeNameField(this.treeNameField);
         entity.setTreeCodeField(this.treeCodeField);
         return entity;

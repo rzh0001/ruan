@@ -127,3 +127,21 @@ export function useAvailableTables() {
     error
   }
 }
+
+/**
+ * 生成默认表配置
+ */
+export function useGenerateDefaultConfig() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (tableName: string) => tableConfigApi.generateDefaultConfig(tableName),
+    onSuccess: (result) => {
+      toast.success(`成功为表 "${result.data.tableName}" 生成默认配置`)
+      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || '生成默认配置失败')
+    },
+  })
+}

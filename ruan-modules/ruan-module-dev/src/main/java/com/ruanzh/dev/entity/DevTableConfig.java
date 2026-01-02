@@ -73,76 +73,16 @@ public class DevTableConfig extends BaseEntity {
     private String functionName;
 
     /**
-     * 作者
-     */
-    @Schema(description = "作者")
-    private String author;
-
-    /**
-     * 是否生成实体类：0-否 1-是
-     */
-    @Schema(description = "是否生成实体类：0-否 1-是")
-    private Integer genEntity;
-
-    /**
-     * 是否生成控制器：0-否 1-是
-     */
-    @Schema(description = "是否生成控制器：0-否 1-是")
-    private Integer genController;
-
-    /**
-     * 是否生成服务层：0-否 1-是
-     */
-    @Schema(description = "是否生成服务层：0-否 1-是")
-    private Integer genService;
-
-    /**
-     * 是否生成Mapper：0-否 1-是
-     */
-    @Schema(description = "是否生成Mapper：0-否 1-是")
-    private Integer genMapper;
-
-    /**
-     * 是否生成DTO：0-否 1-是
-     */
-    @Schema(description = "是否生成DTO：0-否 1-是")
-    private Integer genDto;
-
-    /**
-     * 是否生成VO：0-否 1-是
-     */
-    @Schema(description = "是否生成VO：0-否 1-是")
-    private Integer genVo;
-
-    /**
-     * 是否生成前端代码：0-否 1-是
-     */
-    @Schema(description = "是否生成前端代码：0-否 1-是")
-    private Integer genFrontend;
-
-    /**
-     * 后端代码路径
-     */
-    @Schema(description = "后端代码路径")
-    private String backendPath;
-
-    /**
-     * 前端代码路径
-     */
-    @Schema(description = "前端代码路径")
-    private String frontendPath;
-
-    /**
      * 是否树形结构：0-否 1-是
      */
     @Schema(description = "是否树形结构：0-否 1-是")
-    private Integer isTreeStructure;
+    private Integer isTree;
 
     /**
-     * 父ID字段名
+     * 树节点字段名
      */
-    @Schema(description = "父ID字段名")
-    private String parentIdField;
+    @Schema(description = "树节点字段名")
+    private String treeNodeField;
 
     /**
      * 树节点名称字段
@@ -155,29 +95,5 @@ public class DevTableConfig extends BaseEntity {
      */
     @Schema(description = "树节点编码字段")
     private String treeCodeField;
-
-    /**
-     * 树节点排序字段
-     */
-    @Schema(description = "树节点排序字段")
-    private String treeSortField;
-
-    /**
-     * 树层级字段
-     */
-    @Schema(description = "树层级字段")
-    private String treeLevelField;
-
-    /**
-     * 树路径字段
-     */
-    @Schema(description = "树路径字段")
-    private String treePathField;
-
-    /**
-     * 配置状态：0-草稿 1-已完成
-     */
-    @Schema(description = "配置状态：0-草稿 1-已完成")
-    private Integer configStatus;
 
 }

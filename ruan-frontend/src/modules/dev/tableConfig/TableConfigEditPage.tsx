@@ -159,7 +159,7 @@ export function TableConfigEditPage() {
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="min-h-full flex flex-col">
       {/* 页面头部 */}
       <div className="flex items-center justify-between p-6 border-b bg-white shrink-0">
         <div className="flex items-center gap-4">
@@ -190,10 +190,10 @@ export function TableConfigEditPage() {
         </div>
       </div>
 
-      {/* 主要内容区域 - 上下分布 */}
-      <div className="flex-1 overflow-hidden flex flex-col">
-        {/* 上半部分：表配置表单 */}
-        <div className="shrink-0 border-b bg-white">
+      {/* 主要内容区域 - 自然流动布局 */}
+      <div className="flex-1">
+        {/* 表配置表单 */}
+        <div className="bg-white border-b">
           <div className="p-6">
             <div className="mb-4">
               <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
@@ -214,8 +214,8 @@ export function TableConfigEditPage() {
           </div>
         </div>
 
-        {/* 下半部分：字段配置列表 */}
-        <div className="flex-1 overflow-hidden flex flex-col bg-gray-50">
+        {/* 字段配置列表 */}
+        <div className="bg-gray-50">
           <div className="p-6 pb-4 bg-white border-b">
             <div className="flex items-center justify-between">
               <div>
@@ -236,7 +236,7 @@ export function TableConfigEditPage() {
             </div>
           </div>
           
-          <div className="flex-1 overflow-hidden">
+          <div className="p-6">
             <ColumnConfigListPanel
               selectedColumnConfigId={Number(configId)}
               onEdit={handleColumnEdit}

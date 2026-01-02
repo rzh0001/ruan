@@ -134,12 +134,6 @@ public class DevColumnConfig extends BaseEntity {
     private Integer isReadonly;
 
     /**
-     * 占位符
-     */
-    @Schema(description = "占位符")
-    private String placeholder;
-
-    /**
      * 最小长度
      */
     @Schema(description = "最小长度")
@@ -234,11 +228,5 @@ public class DevColumnConfig extends BaseEntity {
      */
     @Schema(description = "选项值字段")
     private String optionValueField;
-
-    /**
-     * 是否忽略：0-否 1-是（用于@JsonIgnore）
-     */
-    @Schema(description = "是否忽略：0-否 1-是（用于@JsonIgnore）")
-    private Integer isIgnored;
 
 }

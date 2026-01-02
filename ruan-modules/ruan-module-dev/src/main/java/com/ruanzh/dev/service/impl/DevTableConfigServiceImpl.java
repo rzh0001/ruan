@@ -1,18 +1,24 @@
 package com.ruanzh.dev.service.impl;
 
-import com.mybatisflex.core.query.QueryWrapper;
-import com.ruanzh.dev.entity.DevTableConfig;
+import com.mybatisflex.core.BaseMapper;
 import com.ruanzh.dev.dao.DevTableConfigMapper;
+import com.ruanzh.dev.entity.DevTableConfig;
+import com.ruanzh.dev.entity.DevColumnConfig;
+import com.ruanzh.dev.entity.dto.TableStructure;
+import com.ruanzh.dev.entity.dto.ColumnInfo;
 import com.ruanzh.dev.service.DevTableConfigService;
-import org.springframework.stereotype.Service;
+import com.ruanzh.dev.service.DevColumnConfigService;
+import com.ruanzh.dev.service.DatabaseMetadataService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.mybatisflex.core.BaseMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import static com.ruanzh.dev.entity.table.DevTableConfigTableDef.DEV_TABLE_CONFIG;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * 开发工具表配置表 服务层实现。
+ * 开发工具表配置表 服务实现层
  *
  * @author ruanzh
  * @since 1.0
@@ -20,9 +26,11 @@ import static com.ruanzh.dev.entity.table.DevTableConfigTableDef.DEV_TABLE_CONFI
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class DevTableConfigServiceImpl  implements DevTableConfigService{
+public class DevTableConfigServiceImpl implements DevTableConfigService {
 
     private final DevTableConfigMapper devTableConfigMapper;
+    private final DatabaseMetadataService databaseMetadataService;
+    private final DevColumnConfigService devColumnConfigService;
 
     @Override
     public BaseMapper<DevTableConfig> getMapper() {
@@ -35,161 +43,396 @@ public class DevTableConfigServiceImpl  implements DevTableConfigService{
     }
 
     /**
-     * 创建前检查
-     * 子类可以重写此方法实现创建前的业务检查和数据处理
+     * 根据表名生成默认配置
      * 
-     * @param entity 实体对象
-     * @return 处理后的实体
+     * @param tableName 表名
+     * @return 生成的表配置（包含字段配置）
      */
     @Override
-    public DevTableConfig createCheck(DevTableConfig entity) {
-        log.debug("执行创建前检查: {}", entity);
+    @Transactional
+    public DevTableConfig generateDefaultConfig(String tableName) {
+        log.info("开始为表 {} 生成默认配置", tableName);
         
-        // 1. 验证表名是否已存在
-        if (entity.getTableName() != null) {
-            QueryWrapper queryWrapper = QueryWrapper.create()
-                    .where(DEV_TABLE_CONFIG.TABLE_NAME.eq(entity.getTableName()));
-            long count = count(queryWrapper);
-            if (count > 0) {
-                throw new RuntimeException("表名已存在: " + entity.getTableName());
+        try {
+            // 1. 获取表结构信息
+            TableStructure tableStructure = databaseMetadataService.getTableStructure(tableName);
+            
+            // 2. 生成表配置
+            DevTableConfig tableConfig = generateTableConfig(tableStructure);
+            
+            // 3. 保存表配置
+            DevTableConfig savedTableConfig = this.createEntity(tableConfig);
+            
+            // 4. 生成字段配置
+            List<DevColumnConfig> columnConfigs = generateColumnConfigs(savedTableConfig.getId(), tableStructure.columns());
+            
+            // 5. 批量保存字段配置
+            for (DevColumnConfig columnConfig : columnConfigs) {
+                devColumnConfigService.createEntity(columnConfig);
+            }
+            
+            log.info("成功为表 {} 生成默认配置，包含 {} 个字段配置", tableName, columnConfigs.size());
+            
+            return savedTableConfig;
+            
+        } catch (Exception e) {
+            log.error("为表 {} 生成默认配置失败", tableName, e);
+            throw new RuntimeException("生成默认配置失败: " + e.getMessage(), e);
+        }
+    }
+    
+    /**
+     * 生成表配置
+     */
+    private DevTableConfig generateTableConfig(TableStructure tableStructure) {
+        String tableName = tableStructure.tableName();
+        String tableComment = tableStructure.tableComment();
+        
+        // 生成类名：去掉前缀，转换为驼峰命名
+        String className = generateClassName(tableName);
+        
+        // 生成模块名：根据表名前缀推断
+        String moduleName = generateModuleName(tableName);
+        
+        // 生成包名
+        String packageName = generatePackageName(moduleName);
+        
+        // 生成功能名称：使用表注释或类名
+        String functionName = tableComment != null && !tableComment.trim().isEmpty() 
+            ? tableComment.trim() 
+            : className;
+        
+        DevTableConfig config = new DevTableConfig();
+        config.setTableName(tableName);
+        config.setTableComment(tableComment);
+        config.setModuleName(moduleName);
+        config.setPackageName(packageName);
+        config.setClassName(className);
+        config.setFunctionName(functionName);
+        
+        // 检查是否为树形结构（包含parent_id字段）
+        boolean isTreeStructure = tableStructure.columns().stream()
+            .anyMatch(col -> "parent_id".equalsIgnoreCase(col.columnName()));
+        
+        config.setIsTree(isTreeStructure ? 1 : 0);
+        
+        if (isTreeStructure) {
+            // 设置树形结构字段
+            config.setTreeNodeField("parent_id");
+            config.setTreeNameField("name");
+            config.setTreeCodeField("code");
+        }
+        
+        return config;
+    }
+    
+    /**
+     * 生成字段配置列表
+     */
+    private List<DevColumnConfig> generateColumnConfigs(Long configId, List<ColumnInfo> columns) {
+        List<DevColumnConfig> columnConfigs = new ArrayList<>();
+        
+        int sortOrder = 1;
+        for (ColumnInfo columnInfo : columns) {
+            DevColumnConfig columnConfig = generateColumnConfig(configId, columnInfo, sortOrder++);
+            columnConfigs.add(columnConfig);
+        }
+        
+        return columnConfigs;
+    }
+    
+    /**
+     * 生成单个字段配置
+     */
+    private DevColumnConfig generateColumnConfig(Long configId, ColumnInfo columnInfo, int sortOrder) {
+        DevColumnConfig config = new DevColumnConfig();
+        
+        // 基础信息
+        config.setConfigId(configId);
+        config.setColumnName(columnInfo.columnName());
+        config.setColumnType(columnInfo.columnType());
+        config.setColumnLength(columnInfo.columnLength());
+        config.setIsNullable(columnInfo.nullable() ? 1 : 0);
+        config.setColumnDefault(columnInfo.columnDefault());
+        config.setColumnComment(columnInfo.columnComment());
+        config.setIsPrimaryKey(columnInfo.primaryKey() ? 1 : 0);
+        
+        // Java字段信息
+        String javaFieldName = convertToJavaFieldName(columnInfo.columnName());
+        config.setJavaFieldName(javaFieldName);
+        config.setJavaType(convertToJavaType(columnInfo.columnType()));
+        
+        // 显示信息
+        String fieldLabel = columnInfo.columnComment() != null && !columnInfo.columnComment().trim().isEmpty()
+            ? columnInfo.columnComment().trim()
+            : javaFieldName;
+        config.setFieldLabel(fieldLabel);
+        config.setFieldDescription(columnInfo.columnComment());
+        config.setSortOrder(sortOrder);
+        
+        // 表单配置
+        config.setFormType(generateFormType(columnInfo));
+        config.setIsRequired(columnInfo.nullable() ? 0 : 1);
+        config.setIsReadonly(columnInfo.primaryKey() ? 1 : 0);
+        
+        // 验证配置
+        if ("String".equals(config.getJavaType()) && columnInfo.columnLength() != null) {
+            config.setMaxLength(columnInfo.columnLength());
+        }
+        
+        // 查询配置
+        config.setIsQueryField(shouldBeQueryField(columnInfo) ? 1 : 0);
+        config.setQueryType(generateQueryType(columnInfo));
+        
+        // 列表显示配置
+        config.setIsListShow(shouldShowInList(columnInfo) ? 1 : 0);
+        config.setListWidth(generateListWidth(columnInfo));
+        config.setIsSortable(shouldBeSortable(columnInfo) ? 1 : 0);
+        
+        // 特殊字段处理
+        if (isStatusField(columnInfo.columnName())) {
+            config.setDictCode("ENABLE_STATUS");
+            config.setFormType("select");
+        } else if (isTypeField(columnInfo.columnName())) {
+            config.setFormType("select");
+        }
+        
+        return config;
+    }
+    
+    /**
+     * 生成类名
+     */
+    private String generateClassName(String tableName) {
+        // 去掉常见前缀
+        String name = tableName;
+        if (name.startsWith("sys_")) {
+            name = name.substring(4);
+        } else if (name.startsWith("dev_")) {
+            name = name.substring(4);
+        }
+        
+        // 转换为驼峰命名
+        return convertToCamelCase(name, true);
+    }
+    
+    /**
+     * 生成模块名
+     */
+    private String generateModuleName(String tableName) {
+        if (tableName.startsWith("sys_")) {
+            return "system";
+        } else if (tableName.startsWith("dev_")) {
+            return "dev";
+        } else {
+            return "business";
+        }
+    }
+    
+    /**
+     * 生成包名
+     */
+    private String generatePackageName(String moduleName) {
+        return "com.ruanzh." + moduleName;
+    }
+    
+    /**
+     * 转换为Java字段名
+     */
+    private String convertToJavaFieldName(String columnName) {
+        return convertToCamelCase(columnName, false);
+    }
+    
+    /**
+     * 转换为驼峰命名
+     */
+    private String convertToCamelCase(String str, boolean capitalizeFirst) {
+        if (str == null || str.isEmpty()) {
+            return str;
+        }
+        
+        StringBuilder result = new StringBuilder();
+        boolean capitalizeNext = capitalizeFirst;
+        
+        for (char c : str.toCharArray()) {
+            if (c == '_') {
+                capitalizeNext = true;
+            } else {
+                if (capitalizeNext) {
+                    result.append(Character.toUpperCase(c));
+                    capitalizeNext = false;
+                } else {
+                    result.append(Character.toLowerCase(c));
+                }
             }
         }
         
-        // 2. 设置默认值
-        if (entity.getGenEntity() == null) entity.setGenEntity(1);
-        if (entity.getGenController() == null) entity.setGenController(1);
-        if (entity.getGenService() == null) entity.setGenService(1);
-        if (entity.getGenMapper() == null) entity.setGenMapper(1);
-        if (entity.getGenDto() == null) entity.setGenDto(1);
-        if (entity.getGenVo() == null) entity.setGenVo(1);
-        if (entity.getGenFrontend() == null) entity.setGenFrontend(1);
-        if (entity.getIsTreeStructure() == null) entity.setIsTreeStructure(0);
-        if (entity.getConfigStatus() == null) entity.setConfigStatus(0);
+        return result.toString();
+    }
+    
+    /**
+     * 转换为Java类型
+     */
+    private String convertToJavaType(String columnType) {
+        String type = columnType.toLowerCase();
         
-        // 3. 设置默认作者
-        if (entity.getAuthor() == null || entity.getAuthor().trim().isEmpty()) {
-            entity.setAuthor("ruanzh");
+        if (type.contains("varchar") || type.contains("char") || type.contains("text")) {
+            return "String";
+        } else if (type.contains("bigint")) {
+            return "Long";
+        } else if (type.contains("int")) {
+            return "Integer";
+        } else if (type.contains("decimal") || type.contains("numeric")) {
+            return "BigDecimal";
+        } else if (type.contains("datetime") || type.contains("timestamp")) {
+            return "LocalDateTime";
+        } else if (type.contains("date")) {
+            return "LocalDate";
+        } else if (type.contains("time")) {
+            return "LocalTime";
+        } else if (type.contains("tinyint")) {
+            return "Integer";
+        } else if (type.contains("double")) {
+            return "Double";
+        } else if (type.contains("float")) {
+            return "Float";
+        } else {
+            return "String";
         }
-        
-        return entity;
     }
-
+    
     /**
-     * 更新前检查
-     * 子类可以重写此方法实现更新前的业务检查和数据处理
-     * 
-     * @param entity 实体对象
-     * @return 处理后的实体
+     * 生成表单类型
      */
-    @Override
-    public DevTableConfig updateCheck(DevTableConfig entity) {
-        log.debug("执行更新前检查: {}", entity);
+    private String generateFormType(ColumnInfo columnInfo) {
+        String columnName = columnInfo.columnName().toLowerCase();
+        String columnType = columnInfo.columnType().toLowerCase();
         
-        // 1. 验证表名是否与其他记录重复（排除自己）
-        if (entity.getTableName() != null && entity.getId() != null) {
-            QueryWrapper queryWrapper = QueryWrapper.create()
-                    .where(DEV_TABLE_CONFIG.TABLE_NAME.eq(entity.getTableName()))
-                    .and(DEV_TABLE_CONFIG.ID.ne(entity.getId()));
-            long count = count(queryWrapper);
-            if (count > 0) {
-                throw new RuntimeException("表名已存在: " + entity.getTableName());
-            }
+        if (columnName.contains("password")) {
+            return "password";
+        } else if (columnName.contains("email")) {
+            return "email";
+        } else if (columnName.contains("phone") || columnName.contains("mobile")) {
+            return "tel";
+        } else if (columnName.contains("url") || columnName.contains("link")) {
+            return "url";
+        } else if (columnName.contains("status") || columnName.contains("type") || columnName.contains("gender")) {
+            return "select";
+        } else if (columnType.contains("text")) {
+            return "textarea";
+        } else if (columnType.contains("datetime") || columnType.contains("timestamp")) {
+            return "datetime";
+        } else if (columnType.contains("date")) {
+            return "date";
+        } else if (columnType.contains("time")) {
+            return "time";
+        } else if (columnType.contains("int") || columnType.contains("decimal") || columnType.contains("numeric")) {
+            return "number";
+        } else {
+            return "input";
         }
+    }
+    
+    /**
+     * 生成查询类型
+     */
+    private String generateQueryType(ColumnInfo columnInfo) {
+        String columnName = columnInfo.columnName().toLowerCase();
+        String columnType = columnInfo.columnType().toLowerCase();
         
-        // 2. 验证树形结构配置的完整性
-        if (entity.getIsTreeStructure() != null && entity.getIsTreeStructure() == 1) {
-            if (entity.getParentIdField() == null || entity.getParentIdField().trim().isEmpty()) {
-                throw new RuntimeException("树形结构必须配置父ID字段");
-            }
-            if (entity.getTreeNameField() == null || entity.getTreeNameField().trim().isEmpty()) {
-                throw new RuntimeException("树形结构必须配置名称字段");
-            }
+        if (columnName.contains("name") || columnName.contains("title") || columnName.contains("description")) {
+            return "like";
+        } else if (columnName.contains("status") || columnName.contains("type") || columnInfo.primaryKey()) {
+            return "eq";
+        } else if (columnType.contains("datetime") || columnType.contains("date")) {
+            return "between";
+        } else if (columnType.contains("int") || columnType.contains("decimal")) {
+            return "eq";
+        } else {
+            return "like";
         }
-        
-        return entity;
     }
-
+    
     /**
-     * 删除前检查
-     * 子类可以重写此方法实现删除前的业务检查
-     * 
-     * @param id 实体ID
-     * @return 要删除的实体（用于删除后处理）
-     * @throws RuntimeException 当实体不存在或不允许删除时抛出异常
+     * 是否应该作为查询字段
      */
-    @Override
-    public DevTableConfig deleteCheck(java.io.Serializable id) {
-        log.debug("执行删除前检查: id={}", id);
+    private boolean shouldBeQueryField(ColumnInfo columnInfo) {
+        String columnName = columnInfo.columnName().toLowerCase();
         
-        // 检查实体是否存在
-        DevTableConfig entity = getById(id);
-        if (entity == null) {
-            throw new RuntimeException("开发工具表配置表不存在，无法删除，ID: " + id);
-        }
-        
-        // 检查是否有关联的字段配置
-        // 注意：由于外键约束设置了CASCADE删除，这里只是记录日志
-        log.info("删除表配置将同时删除关联的字段配置，表名: {}", entity.getTableName());
-        
-        return entity;
-    }
-
-    // ========== 重写状态管理方法以适配configStatus字段 ==========
-
-    /**
-     * 启用配置（设置configStatus为1）
-     */
-    @Override
-    public boolean enable(java.io.Serializable id) {
-        return updateChain()
-                .set("configStatus", 1)
-                .eq("id", id)
-                .update();
-    }
-
-    /**
-     * 禁用配置（设置configStatus为0）
-     */
-    @Override
-    public boolean disable(java.io.Serializable id) {
-        return updateChain()
-                .set("configStatus", 0)
-                .eq("id", id)
-                .update();
-    }
-
-    /**
-     * 切换配置状态
-     */
-    @Override
-    public boolean toggleStatus(java.io.Serializable id) {
-        DevTableConfig config = getById(id);
-        if (config == null) {
+        // 排除不需要查询的字段
+        if (columnName.equals("id") || columnName.equals("created") || columnName.equals("updated") 
+            || columnName.equals("created_by") || columnName.equals("updated_by") || columnName.equals("version")) {
             return false;
         }
         
-        Integer currentStatus = config.getConfigStatus();
-        Integer newStatus = (currentStatus == 1) ? 0 : 1;
+        // 包含这些关键词的字段通常需要查询
+        return columnName.contains("name") || columnName.contains("code") || columnName.contains("status") 
+            || columnName.contains("type") || columnName.contains("title");
+    }
+    
+    /**
+     * 是否应该在列表中显示
+     */
+    private boolean shouldShowInList(ColumnInfo columnInfo) {
+        String columnName = columnInfo.columnName().toLowerCase();
         
-        return updateChain()
-                .set("configStatus", newStatus)
-                .eq("id", id)
-                .update();
+        // 排除不需要在列表显示的字段
+        if (columnName.contains("password") || columnName.contains("description") 
+            || columnName.contains("content") || columnName.contains("remark")) {
+            return false;
+        }
+        
+        // 排除审计字段中的部分字段
+        if (columnName.equals("created_by") || columnName.equals("updated_by") || columnName.equals("version")) {
+            return false;
+        }
+        
+        return true;
     }
-
+    
     /**
-     * 完成配置（设置为已完成状态）
+     * 是否应该可排序
      */
-    public boolean completeConfig(java.io.Serializable id) {
-        return enable(id);
+    private boolean shouldBeSortable(ColumnInfo columnInfo) {
+        String columnName = columnInfo.columnName().toLowerCase();
+        
+        return columnName.equals("id") || columnName.contains("sort") || columnName.contains("order") 
+            || columnName.equals("created") || columnName.equals("updated");
     }
-
+    
     /**
-     * 设为草稿（设置为草稿状态）
+     * 生成列表宽度
      */
-    public boolean draftConfig(java.io.Serializable id) {
-        return disable(id);
+    private Integer generateListWidth(ColumnInfo columnInfo) {
+        String columnName = columnInfo.columnName().toLowerCase();
+        String columnType = columnInfo.columnType().toLowerCase();
+        
+        if (columnName.equals("id")) {
+            return 80;
+        } else if (columnName.contains("status") || columnName.contains("type")) {
+            return 100;
+        } else if (columnType.contains("datetime") || columnType.contains("timestamp")) {
+            return 160;
+        } else if (columnType.contains("date")) {
+            return 120;
+        } else if (columnInfo.columnLength() != null && columnInfo.columnLength() > 200) {
+            return 200;
+        } else {
+            return 150;
+        }
     }
-
-
+    
+    /**
+     * 是否为状态字段
+     */
+    private boolean isStatusField(String columnName) {
+        return columnName.toLowerCase().contains("status");
+    }
+    
+    /**
+     * 是否为类型字段
+     */
+    private boolean isTypeField(String columnName) {
+        return columnName.toLowerCase().contains("type");
+    }
 }

@@ -11,5 +11,11 @@ import com.ruanzh.dev.entity.DevTableConfig;
  */
 public interface DevTableConfigService extends BaseService<DevTableConfig> {
 
-
+    /**
+     * 根据表名生成默认配置
+     * 
+     * @param tableName 表名
+     * @return 生成的表配置（包含字段配置）
+     */
+    DevTableConfig generateDefaultConfig(String tableName);
 }

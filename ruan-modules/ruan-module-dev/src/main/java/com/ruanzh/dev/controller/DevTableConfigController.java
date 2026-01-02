@@ -179,5 +179,24 @@ public class DevTableConfigController {
         return Result.success(count);
     }
 
+    /**
+     * 根据表名生成默认配置
+     *
+     * @param tableName 表名
+     * @return 生成的表配置（包含字段配置）
+     */
+    @PostMapping("/generate-default/{tableName}")
+    @Operation(summary = "根据表名生成默认配置", description = "根据数据库表结构自动生成推荐的表配置和字段配置")
+    public Result<DevTableConfig> generateDefaultConfig(
+            @PathVariable @Parameter(description = "表名") String tableName) {
+        try {
+            DevTableConfig result = devTableConfigService.generateDefaultConfig(tableName);
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("生成默认配置失败: {}", e.getMessage(), e);
+            return Result.error("生成默认配置失败: " + e.getMessage());
+        }
+    }
+
 
 }

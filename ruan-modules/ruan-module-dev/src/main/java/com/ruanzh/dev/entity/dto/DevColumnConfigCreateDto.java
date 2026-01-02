@@ -9,20 +9,25 @@ import java.math.BigDecimal;
 
 /**
  * 字段配置创建DTO
- * 用于创建字段配置
+ * 用于创建新的字段配置
  *
  * @author ruanzh
  * @since 1.0
  */
 public record DevColumnConfigCreateDto(
+    /** 配置ID */
+    @Schema(description = "配置ID")
+    @NotNull(message = "配置ID不能为空")
+    Long configId,
+    
     /** 数据库字段名 */
     @Schema(description = "数据库字段名")
-    @NotBlank(message = "字段名不能为空")
+    @NotBlank(message = "数据库字段名不能为空")
     String columnName,
     
     /** 数据库字段类型 */
     @Schema(description = "数据库字段类型")
-    @NotBlank(message = "字段类型不能为空")
+    @NotBlank(message = "数据库字段类型不能为空")
     String columnType,
     
     /** 字段长度 */
@@ -31,8 +36,7 @@ public record DevColumnConfigCreateDto(
     
     /** 是否可为空 */
     @Schema(description = "是否可为空")
-    @NotNull(message = "是否可为空不能为空")
-    Boolean isNullable,
+    Integer isNullable,
     
     /** 默认值 */
     @Schema(description = "默认值")
@@ -44,8 +48,7 @@ public record DevColumnConfigCreateDto(
     
     /** 是否主键 */
     @Schema(description = "是否主键")
-    @NotNull(message = "是否主键不能为空")
-    Boolean isPrimaryKey,
+    Integer isPrimaryKey,
     
     /** Java字段名 */
     @Schema(description = "Java字段名")
@@ -68,23 +71,19 @@ public record DevColumnConfigCreateDto(
     
     /** 排序 */
     @Schema(description = "排序")
-    @NotNull(message = "排序不能为空")
     Integer sortOrder,
     
     /** 表单类型 */
     @Schema(description = "表单类型")
-    @NotBlank(message = "表单类型不能为空")
     String formType,
     
     /** 是否必填 */
     @Schema(description = "是否必填")
-    @NotNull(message = "是否必填不能为空")
-    Boolean isRequired,
+    Integer isRequired,
     
     /** 是否只读 */
     @Schema(description = "是否只读")
-    @NotNull(message = "是否只读不能为空")
-    Boolean isReadonly,
+    Integer isReadonly,
     
     /** 最小长度 */
     @Schema(description = "最小长度")
@@ -112,18 +111,15 @@ public record DevColumnConfigCreateDto(
     
     /** 是否查询字段 */
     @Schema(description = "是否查询字段")
-    @NotNull(message = "是否查询字段不能为空")
-    Boolean isQueryField,
+    Integer isQueryField,
     
     /** 查询类型 */
     @Schema(description = "查询类型")
-    @NotBlank(message = "查询类型不能为空")
     String queryType,
     
     /** 是否在列表显示 */
     @Schema(description = "是否在列表显示")
-    @NotNull(message = "是否在列表显示不能为空")
-    Boolean isListShow,
+    Integer isListShow,
     
     /** 列表列宽度 */
     @Schema(description = "列表列宽度")
@@ -131,8 +127,7 @@ public record DevColumnConfigCreateDto(
     
     /** 是否可排序 */
     @Schema(description = "是否可排序")
-    @NotNull(message = "是否可排序不能为空")
-    Boolean isSortable,
+    Integer isSortable,
     
     /** 数据字典编码 */
     @Schema(description = "数据字典编码")
@@ -152,12 +147,7 @@ public record DevColumnConfigCreateDto(
     
     /** 选项值字段 */
     @Schema(description = "选项值字段")
-    String optionValueField,
-    
-    /** 是否忽略字段 */
-    @Schema(description = "是否忽略字段（用于@JsonIgnore）")
-    @NotNull(message = "是否忽略字段不能为空")
-    Boolean isIgnored
+    String optionValueField
 ) {
     
     /**
@@ -167,38 +157,38 @@ public record DevColumnConfigCreateDto(
      */
     public DevColumnConfig toEntity() {
         DevColumnConfig entity = new DevColumnConfig();
+        entity.setConfigId(this.configId);
         entity.setColumnName(this.columnName);
         entity.setColumnType(this.columnType);
         entity.setColumnLength(this.columnLength);
-        entity.setIsNullable(this.isNullable ? 1 : 0);
+        entity.setIsNullable(this.isNullable);
         entity.setColumnDefault(this.columnDefault);
         entity.setColumnComment(this.columnComment);
-        entity.setIsPrimaryKey(this.isPrimaryKey ? 1 : 0);
+        entity.setIsPrimaryKey(this.isPrimaryKey);
         entity.setJavaFieldName(this.javaFieldName);
         entity.setJavaType(this.javaType);
         entity.setFieldLabel(this.fieldLabel);
         entity.setFieldDescription(this.fieldDescription);
         entity.setSortOrder(this.sortOrder);
         entity.setFormType(this.formType);
-        entity.setIsRequired(this.isRequired ? 1 : 0);
-        entity.setIsReadonly(this.isReadonly ? 1 : 0);
+        entity.setIsRequired(this.isRequired);
+        entity.setIsReadonly(this.isReadonly);
         entity.setMinLength(this.minLength);
         entity.setMaxLength(this.maxLength);
         entity.setMinValue(this.minValue);
         entity.setMaxValue(this.maxValue);
         entity.setRegexPattern(this.regexPattern);
         entity.setValidationMessage(this.validationMessage);
-        entity.setIsQueryField(this.isQueryField ? 1 : 0);
+        entity.setIsQueryField(this.isQueryField);
         entity.setQueryType(this.queryType);
-        entity.setIsListShow(this.isListShow ? 1 : 0);
+        entity.setIsListShow(this.isListShow);
         entity.setListWidth(this.listWidth);
-        entity.setIsSortable(this.isSortable ? 1 : 0);
+        entity.setIsSortable(this.isSortable);
         entity.setDictCode(this.dictCode);
         entity.setCustomOptions(this.customOptions);
         entity.setOptionsApiUrl(this.optionsApiUrl);
         entity.setOptionLabelField(this.optionLabelField);
         entity.setOptionValueField(this.optionValueField);
-        entity.setIsIgnored(this.isIgnored ? 1 : 0);
         return entity;
     }
 }

@@ -58,4 +58,8 @@ export const tableConfigApi = {
   // 获取可用的数据库表列表
   getAvailableTables: () =>
     apiClient.get<any[]>('/api/database/metadata/tables'),
+
+  // 根据表名生成默认配置
+  generateDefaultConfig: (tableName: string) =>
+    apiClient.post<DevTableConfig>(`/api/dev/table-config/generate-default/${encodeURIComponent(tableName)}`),
 }

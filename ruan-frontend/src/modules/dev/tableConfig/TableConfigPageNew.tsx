@@ -7,7 +7,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { TableConfigListPanel } from '@/modules/dev/tableConfig/TableConfigListPanel'
 import { TableSelectorDialog } from './TableSelectorDialog'
-import { useDeleteTableConfig} from './tableConfig.hooks'
+import { useDeleteTableConfig, useGenerateDefaultConfig} from './tableConfig.hooks'
 import { tableConfigApi } from './tableConfig.api'
 import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
@@ -23,6 +23,7 @@ export function TableConfigPageNew() {
 
   // CRUD 操作
   const deleteMutation = useDeleteTableConfig()
+  const generateDefaultConfigMutation = useGenerateDefaultConfig()
 
   // 打开表选择器对话框
   const openCreateDialog = () => {
@@ -30,27 +31,32 @@ export function TableConfigPageNew() {
     setSelectorDialogOpen(true)
   }
 
-  // 处理表选择
-  const handleTableSelect = (tableName: string) => {
+  // 处理表选择 - 新的逻辑：直接生成默认配置
+  const handleTableSelect = async (tableName: string) => {
     console.log('选择了表:', tableName)
     
     // 关闭选择器对话框
     setSelectorDialogOpen(false)
     
-    // 打开新tab
-    const tabHref = `/dev/tableConfig/new?tableName=${encodeURIComponent(tableName)}`
-    console.log('准备添加tab:', tabHref)
-    
-    addTab({
-      title: `新增 - ${tableName}`,
-      href: tabHref,
-      closable: true,
-    })
-    
-    console.log('准备导航到:', tabHref)
-    
-    // 导航到新tab
-    router.push(tabHref)
+    try {
+      // 调用后端生成默认配置
+      const result = await generateDefaultConfigMutation.mutateAsync(tableName)
+      
+      // 生成成功后，打开编辑页面查看配置
+      const tabHref = `/dev/tableConfig/edit/${result.data.id}`
+      addTab({
+        title: `配置 - ${tableName}`,
+        href: tabHref,
+        closable: true,
+      })
+      
+      // 导航到编辑页面
+      router.push(tabHref)
+      
+    } catch (error) {
+      // 错误已在mutation中处理，这里不需要额外处理
+      console.error('生成默认配置失败:', error)
+    }
   }
 
   // 处理编辑 - 使用新tab
@@ -143,6 +149,7 @@ export function TableConfigPageNew() {
         open={selectorDialogOpen}
         onOpenChange={setSelectorDialogOpen}
         onTableSelect={handleTableSelect}
+        loading={generateDefaultConfigMutation.isPending}
       />
 
       {/* 删除确认对话框 */}

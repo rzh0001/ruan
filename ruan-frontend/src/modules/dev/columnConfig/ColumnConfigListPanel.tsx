@@ -504,10 +504,10 @@ export function ColumnConfigListPanel({
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="space-y-6">
       {/* 过滤状态提示 */}
       {selectedColumnConfigId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-blue-800">
@@ -532,7 +532,7 @@ export function ColumnConfigListPanel({
       )}
 
       {/* 搜索表单和列控制 */}
-      <div className="flex items-center justify-between gap-4 mb-4">
+      <div className="flex items-center justify-between gap-4">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams}
@@ -568,7 +568,7 @@ export function ColumnConfigListPanel({
       </div>
 
       {/* 数据表格 */}
-      <div className="flex-1">
+      <div>
         <DataTable
           data={data || []}
           columns={visibleColumns}
@@ -584,7 +584,7 @@ export function ColumnConfigListPanel({
       </div>
 
       {/* 分页 */}
-      <div className="mt-4 shrink-0">
+      <div>
         <Pagination
           current={(queryParams as any).pageNum || 1}
           pageSize={(queryParams as any).pageSize || 10}

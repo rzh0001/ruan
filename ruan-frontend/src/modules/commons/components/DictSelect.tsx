@@ -47,7 +47,7 @@ export function DictSelect({
   // 获取字典数据
   const { data: dictItems, isLoading: loading, error } = useDictData(dictCode)
 
-  // 转换值类型
+  // 转换值类型（暂时保留，可能在其他地方需要）
   const convertValue = (val: string) => {
     if (valueType === 'number') {
       return Number(val)
@@ -60,6 +60,7 @@ export function DictSelect({
     if (val === undefined || val === null || val === '') {
       return undefined
     }
+    // 确保返回字符串，支持数字类型的初始值
     return String(val)
   }
 
@@ -70,8 +71,8 @@ export function DictSelect({
       return
     }
     
-    const convertedValue = valueType === 'number' ? selectedValue : selectedValue
-    onValueChange?.(convertedValue)
+    // 直接传递字符串值，让上层组件处理类型转换
+    onValueChange?.(selectedValue)
   }
 
   // 如果加载中，显示加载状态

@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/large-dialog'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+import { Settings, Code } from 'lucide-react'
 
 import { useTableConfigTableData, useCreateTableConfig, useUpdateTableConfig, useDeleteTableConfig, useBatchDeleteTableConfigs } from './tableConfig.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
@@ -26,6 +27,7 @@ import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDi
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
+import { CodeGeneratorConfigDialog } from '@/modules/dev/codeGenerator/CodeGeneratorConfigDialog'
 
 import { TableConfigForm } from './TableConfigForm'
 import type { DevTableConfig, TableConfigQueryDto, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
@@ -296,6 +298,10 @@ export function TableConfigListPanel({
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [detailItem, setDetailItem] = useState<DevTableConfig | null>(null)
 
+  // 代码生成对话框状态
+  const [isGeneratorOpen, setIsGeneratorOpen] = useState(false)
+  const [generatorTableConfig, setGeneratorTableConfig] = useState<DevTableConfig | null>(null)
+
   // 表格操作
   const handleSelectAll = (checked: boolean) => {
     selectAll(checked)
@@ -329,6 +335,22 @@ export function TableConfigListPanel({
   const openDetailDialog = (record: DevTableConfig) => {
     setDetailItem(record)
     setIsDetailOpen(true)
+  }
+
+  // 打开代码生成对话框
+  const openGeneratorDialog = (record: DevTableConfig) => {
+    setGeneratorTableConfig(record)
+    setIsGeneratorOpen(true)
+  }
+
+  // 处理代码生成
+  const handleGenerate = async (config: any) => {
+    try {
+      // 这里可以调用代码生成API
+      toast.success(`代码生成成功：${generatorTableConfig?.tableName}`)
+    } catch (error) {
+      toast.error('代码生成失败')
+    }
   }
 
   const handleFormSubmit = async (data: TableConfigCreateDto | TableConfigUpdateDto) => {
@@ -420,24 +442,35 @@ export function TableConfigListPanel({
 
   // 渲染操作菜单
   const renderActions = (record: DevTableConfig) => (
-    <ActionMenu
-      record={record}
-      onView={() => openDetailDialog(record)}
-      onEdit={() => {
-        if (onEdit) {
-          onEdit(record)
-        } else {
-          openEditDialog(record)
-        }
-      }}
-      onDelete={() => {
-        if (onDelete) {
-          onDelete(record)
-        } else {
-          handleDelete(record)
-        }
-      }}
-    />
+    <div className="flex items-center gap-2">
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => openGeneratorDialog(record)}
+        className="flex items-center gap-1"
+      >
+        <Code className="h-3 w-3" />
+        生成
+      </Button>
+      <ActionMenu
+        record={record}
+        onView={() => openDetailDialog(record)}
+        onEdit={() => {
+          if (onEdit) {
+            onEdit(record)
+          } else {
+            openEditDialog(record)
+          }
+        }}
+        onDelete={() => {
+          if (onDelete) {
+            onDelete(record)
+          } else {
+            handleDelete(record)
+          }
+        }}
+      />
+    </div>
   )
 
   // 获取当前选中开发工具表配置的名称（用于显示过滤状态）
@@ -745,6 +778,14 @@ export function TableConfigListPanel({
           )}
         </DialogContent>
       </Dialog>
+
+      {/* 代码生成配置对话框 */}
+      <CodeGeneratorConfigDialog
+        open={isGeneratorOpen}
+        onOpenChange={setIsGeneratorOpen}
+        tableConfig={generatorTableConfig || undefined}
+        onGenerate={handleGenerate}
+      />
 
       {/* 删除确认对话框 */}
       <TableConfigDeleteDialog

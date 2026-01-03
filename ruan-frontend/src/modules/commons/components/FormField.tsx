@@ -42,7 +42,7 @@ export function TextField<T extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem className="grid grid-cols-5 items-center gap-4">
-          <FormLabel className="flex items-center gap-1 text-sm font-medium">
+          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
             {label}
             {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
@@ -93,7 +93,7 @@ export function NumberField<T extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem className="grid grid-cols-5 items-center gap-4">
-          <FormLabel className="flex items-center gap-1 text-sm font-medium">
+          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
             {label}
             {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
@@ -149,7 +149,7 @@ export function TextareaField<T extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem className="grid grid-cols-5 items-start gap-4">
-          <FormLabel className="flex items-center gap-1 text-sm font-medium pt-2">
+          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium pt-2">
             {label}
             {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
@@ -211,7 +211,7 @@ export function CheckboxField<T extends FieldValues>({
             />
           </FormControl>
           <div className="space-y-1 leading-none">
-            <FormLabel className="flex items-center gap-1 text-sm font-medium">
+            <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
               {label}
               {required && <span className="text-red-500 text-xs">●</span>}
             </FormLabel>
@@ -258,7 +258,7 @@ export function DictSelectField<T extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem className="grid grid-cols-5 items-center gap-4">
-          <FormLabel className="flex items-center gap-1 text-sm font-medium">
+          <FormLabel className="flex items-center justify-center gap-1 text-sm font-medium">
             {label}
             {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
@@ -267,7 +267,18 @@ export function DictSelectField<T extends FieldValues>({
               <DictSelect
                 dictCode={dictCode}
                 value={field.value}
-                onValueChange={field.onChange}
+                onValueChange={(value) => {
+                  // 根据valueType转换值
+                  if (valueType === 'number' && value !== '' && value !== undefined) {
+                    const numValue = Number(value)
+                    field.onChange(isNaN(numValue) ? value : numValue)
+                  } else if (value === '') {
+                    // 处理清空的情况
+                    field.onChange(valueType === 'number' ? 0 : '')
+                  } else {
+                    field.onChange(value)
+                  }
+                }}
                 placeholder={placeholder || `请选择${label}`}
                 disabled={disabled}
                 valueType={valueType}

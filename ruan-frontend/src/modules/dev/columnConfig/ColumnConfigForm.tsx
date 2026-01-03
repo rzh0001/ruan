@@ -51,6 +51,7 @@ type ColumnConfigFormData = z.infer<typeof columnConfigSchema>
 interface ColumnConfigFormProps {
   initialData?: DevColumnConfig
   defaultParentId?: number
+  defaultConfigId?: number
   onSubmit: (data: ColumnConfigCreateDto | ColumnConfigUpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -59,6 +60,7 @@ interface ColumnConfigFormProps {
 export function ColumnConfigForm({ 
   initialData, 
   defaultParentId,
+  defaultConfigId,
   onSubmit, 
   onCancel, 
   loading = false 
@@ -66,7 +68,7 @@ export function ColumnConfigForm({
   const form = useForm<ColumnConfigFormData>({
     resolver: zodResolver(columnConfigSchema),
     defaultValues: {
-      configId: initialData?.configId,
+      configId: initialData?.configId || defaultConfigId,
       columnName: initialData?.columnName || '',
       columnType: initialData?.columnType || '',
       columnLength: initialData?.columnLength,

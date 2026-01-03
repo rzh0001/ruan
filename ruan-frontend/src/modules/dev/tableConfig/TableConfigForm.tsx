@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { useEffect } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, CheckboxField, DictSelectField } from '@/modules/commons/components/FormField'
+import { TextField, DictSelectField } from '@/modules/commons/components/FormField'
 import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
 
 // 表单验证Schema
@@ -17,21 +17,10 @@ const tableConfigSchema = z.object({
   packageName: z.string().max(200, '包名长度不能超过200个字符').min(1, '包名不能为空'),
   className: z.string().max(100, '类名长度不能超过100个字符').min(1, '类名不能为空'),
   functionName: z.string().max(100, '功能名称长度不能超过100个字符').min(1, '功能名称不能为空'),
-  isTreeStructure: z.number().optional(),
-  genEntity: z.number().optional(),
-  genController: z.number().optional(),
-  genService: z.number().optional(),
-  genMapper: z.number().optional(),
-  genDto: z.number().optional(),
-  genVo: z.number().optional(),
-  genFrontend: z.number().optional(),
-  parentIdField: z.string().max(100, '父ID字段名长度不能超过100个字符').optional(),
+  isTree: z.number().optional(),
+  treeNodeField: z.string().max(100, '树节点字段名长度不能超过100个字符').optional(),
   treeNameField: z.string().max(100, '树节点名称字段长度不能超过100个字符').optional(),
   treeCodeField: z.string().max(100, '树节点编码字段长度不能超过100个字符').optional(),
-  treeSortField: z.string().max(100, '树节点排序字段长度不能超过100个字符').optional(),
-  treeLevelField: z.string().max(100, '树层级字段长度不能超过100个字符').optional(),
-  treePathField: z.string().max(100, '树路径字段长度不能超过100个字符').optional(),
-  configStatus: z.number().optional(),
 })
 
 type TableConfigFormData = z.infer<typeof tableConfigSchema>
@@ -64,28 +53,38 @@ export function TableConfigForm({
       packageName: initialData?.packageName || '',
       className: initialData?.className || '',
       functionName: initialData?.functionName || '',
-      isTreeStructure: initialData?.isTreeStructure || 0,
-      genEntity: initialData?.genEntity || 1,
-      genController: initialData?.genController || 1,
-      genService: initialData?.genService || 1,
-      genMapper: initialData?.genMapper || 1,
-      genDto: initialData?.genDto || 1,
-      genVo: initialData?.genVo || 1,
-      genFrontend: initialData?.genFrontend || 1,
-      parentIdField: initialData?.parentIdField || '',
+      isTree: initialData?.isTree ?? 0, // 使用 ?? 而不是 ||，确保 0 值也能正确处理
+      treeNodeField: initialData?.treeNodeField || '',
       treeNameField: initialData?.treeNameField || '',
       treeCodeField: initialData?.treeCodeField || '',
-      treeSortField: initialData?.treeSortField || '',
-      treeLevelField: initialData?.treeLevelField || '',
-      treePathField: initialData?.treePathField || '',
-      configStatus: initialData?.configStatus || 1,
     },
   })
 
   // 监听表单变化
-  const { watch } = form
+  const { watch, reset } = form
   const watchedValues = watch()
-  const isTreeStructure = watch('isTreeStructure') === 1 // 监听是否为树形结构
+  const isTreeValue = watch('isTree')
+  
+  // 支持多种值类型的判断：数字1或字符串'1'都表示启用树形结构
+  const isTree = isTreeValue === 1 || String(isTreeValue) === '1'
+  
+  // 当初始数据变化时，重置表单
+  useEffect(() => {
+    if (initialData) {
+      reset({
+        tableName: initialData.tableName || defaultTableName || '',
+        tableComment: initialData.tableComment || '',
+        moduleName: initialData.moduleName || '',
+        packageName: initialData.packageName || '',
+        className: initialData.className || '',
+        functionName: initialData.functionName || '',
+        isTree: initialData.isTree ?? 0,
+        treeNodeField: initialData.treeNodeField || '',
+        treeNameField: initialData.treeNameField || '',
+        treeCodeField: initialData.treeCodeField || '',
+      })
+    }
+  }, [initialData, defaultTableName, reset])
   
   useEffect(() => {
     if (onFormChange) {
@@ -112,11 +111,11 @@ export function TableConfigForm({
       <form onSubmit={form.handleSubmit(handleSubmit)} className={compact ? "space-y-4" : "space-y-8"}>
         {/* 基础信息 */}
         <div className={compact ? "space-y-3" : "space-y-4"}>
-          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+          <div className="flex items-center gap-3 pb-2 border-gray-200">
             <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
             <h3 className={compact ? "text-base font-semibold text-gray-900" : "text-lg font-semibold text-gray-900"}>基础信息</h3>
           </div>
-          <div className={compact ? "grid grid-cols-1 md:grid-cols-4 gap-4" : "grid grid-cols-1 md:grid-cols-3 gap-6"}>
+          <div className={compact ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "grid grid-cols-1 md:grid-cols-2 gap-6"}>
             <TextField
               control={form.control}
               name="tableName"
@@ -166,133 +165,51 @@ export function TableConfigForm({
             />
             <DictSelectField
               control={form.control}
-              name="isTreeStructure"
-              label="是否树形结构"
+              name="isTree"
+              label="树形结构"
               dictCode="YES_NO" // 是否类型字典
               valueType="number"
               placeholder="请选择是否树形结构"
-              disabled={loading}
-            />
-            <DictSelectField
-              control={form.control}
-              name="configStatus"
-              label="配置状态"
-              dictCode="ENABLE_STATUS" // 启用状态字典
-              valueType="number"
-              placeholder="请选择配置状态"
-              disabled={loading}
-            />
-          </div>
-        </div>
-
-        {/* 代码生成配置 */}
-        <div className={compact ? "space-y-3" : "space-y-4"}>
-          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-6 bg-green-500 rounded-full"></div>
-            <h3 className={compact ? "text-base font-semibold text-gray-900" : "text-lg font-semibold text-gray-900"}>代码生成配置</h3>
-          </div>
-          <div className={compact ? "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4" : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"}>
-            <CheckboxField
-              control={form.control}
-              name="genEntity"
-              label="实体类"
-              disabled={loading}
-            />
-            <CheckboxField
-              control={form.control}
-              name="genController"
-              label="控制器"
-              disabled={loading}
-            />
-            <CheckboxField
-              control={form.control}
-              name="genService"
-              label="服务层"
-              disabled={loading}
-            />
-            <CheckboxField
-              control={form.control}
-              name="genMapper"
-              label="Mapper"
-              disabled={loading}
-            />
-            <CheckboxField
-              control={form.control}
-              name="genDto"
-              label="DTO"
-              disabled={loading}
-            />
-            <CheckboxField
-              control={form.control}
-              name="genVo"
-              label="VO"
-              disabled={loading}
-            />
-            <CheckboxField
-              control={form.control}
-              name="genFrontend"
-              label="前端代码"
               disabled={loading}
             />
           </div>
         </div>
 
         {/* 树形结构配置 - 只有选择了树形结构才显示 */}
-        {isTreeStructure && (
+        {isTree && (
           <div className={compact ? "space-y-3" : "space-y-4"}>
             <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
               <div className="w-1 h-6 bg-orange-500 rounded-full"></div>
               <h3 className={compact ? "text-base font-semibold text-gray-900" : "text-lg font-semibold text-gray-900"}>树形结构配置</h3>
               <span className="text-xs text-gray-500 bg-orange-50 px-2 py-1 rounded">仅树形结构需要配置</span>
             </div>
-            <div className={compact ? "grid grid-cols-1 md:grid-cols-3 gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
+            <div className={compact ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
               <TextField
                 control={form.control}
-                name="parentIdField"
-                label="父ID字段名"
+                name="treeNodeField"
+                label="节点字段"
                 placeholder="如：parent_id"
                 disabled={loading}
               />
               <TextField
                 control={form.control}
                 name="treeNameField"
-                label="树节点名称字段"
+                label="名称字段"
                 placeholder="如：name"
                 disabled={loading}
               />
               <TextField
                 control={form.control}
                 name="treeCodeField"
-                label="树节点编码字段"
+                label="编码字段"
                 placeholder="如：code"
-                disabled={loading}
-              />
-              <TextField
-                control={form.control}
-                name="treeSortField"
-                label="树节点排序字段"
-                placeholder="如：sort_order"
-                disabled={loading}
-              />
-              <TextField
-                control={form.control}
-                name="treeLevelField"
-                label="树层级字段"
-                placeholder="如：level"
-                disabled={loading}
-              />
-              <TextField
-                control={form.control}
-                name="treePathField"
-                label="树路径字段"
-                placeholder="如：path"
                 disabled={loading}
               />
             </div>
           </div>
         )}
 
-        <div className={compact ? "flex justify-end gap-2 pt-4 border-t border-gray-200" : "flex justify-end gap-3 pt-6 border-t border-gray-200"}>
+        <div className={compact ? "flex justify-end gap-2 pt-4 border-gray-200" : "flex justify-end gap-3 pt-6 border-gray-200"}>
           <Button type="button" variant="outline" onClick={onCancel} size={compact ? "default" : "lg"}>
             取消
           </Button>

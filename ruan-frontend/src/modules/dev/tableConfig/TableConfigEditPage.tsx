@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { TableConfigForm } from './TableConfigForm'
-import { ColumnConfigListPanel } from '@/modules/dev/columnConfig/ColumnConfigListPanel'
+import { ColumnConfigSimpleList } from '@/modules/dev/columnConfig/ColumnConfigSimpleList'
 import { useUpdateTableConfig } from './tableConfig.hooks'
 import { tableConfigApi } from './tableConfig.api'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
@@ -161,7 +161,7 @@ export function TableConfigEditPage() {
   return (
     <div className="min-h-full flex flex-col">
       {/* 页面头部 */}
-      <div className="flex items-center justify-between p-6 border-b bg-white shrink-0">
+      <div className="flex items-center justify-between p-1  bg-white shrink-0">
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
@@ -192,8 +192,8 @@ export function TableConfigEditPage() {
       {/* 主要内容区域 - 自然流动布局 */}
       <div className="flex-1">
         {/* 表配置表单 */}
-        <div className="bg-white border-b">
-          <div className="p-6">
+        <div className="bg-white">
+          <div className="p-2">
             
             <TableConfigForm
               initialData={tableConfig}
@@ -208,14 +208,13 @@ export function TableConfigEditPage() {
 
         {/* 字段配置列表 */}
         <div className="bg-gray-50">
-          <div className="p-6 pb-4 bg-white border-b">
+          <div className="p-2 pb-4 bg-white">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                   <div className="w-1 h-6 bg-green-500 rounded"></div>
                   字段配置列表
                 </h2>
-                <p className="text-sm text-gray-600 mt-1">配置表中各个字段的属性和行为</p>
               </div>
               
               <Button
@@ -228,9 +227,9 @@ export function TableConfigEditPage() {
             </div>
           </div>
           
-          <div className="p-6">
-            <ColumnConfigListPanel
-              selectedColumnConfigId={Number(configId)}
+          <div className="p-2">
+            <ColumnConfigSimpleList
+              tableConfigId={Number(configId)}
               onEdit={handleColumnEdit}
               onDelete={handleColumnDelete}
               onAdd={handleColumnAdd}

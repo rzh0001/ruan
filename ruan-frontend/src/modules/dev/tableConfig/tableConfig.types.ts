@@ -18,42 +18,14 @@ export interface DevTableConfig extends BaseEntity {
   className: string
   /** 功能名称 */
   functionName: string
-  /** 作者 */
-  author?: string
-  /** 是否生成实体类 */
-  genEntity?: number
-  /** 是否生成控制器 */
-  genController?: number
-  /** 是否生成服务层 */
-  genService?: number
-  /** 是否生成Mapper */
-  genMapper?: number
-  /** 是否生成DTO */
-  genDto?: number
-  /** 是否生成VO */
-  genVo?: number
-  /** 是否生成前端代码 */
-  genFrontend?: number
-  /** 后端代码路径 */
-  backendPath?: string
-  /** 前端代码路径 */
-  frontendPath?: string
-  /** 是否树形结构 */
-  isTreeStructure?: number
-  /** 父ID字段名 */
-  parentIdField?: string
+  /** 是否树形结构：0-否 1-是 */
+  isTree?: number
+  /** 树节点字段名 */
+  treeNodeField?: string
   /** 树节点名称字段 */
   treeNameField?: string
   /** 树节点编码字段 */
   treeCodeField?: string
-  /** 树节点排序字段 */
-  treeSortField?: string
-  /** 树层级字段 */
-  treeLevelField?: string
-  /** 树路径字段 */
-  treePathField?: string
-  /** 配置状态 */
-  configStatus?: number
 }
 
 /**
@@ -72,42 +44,14 @@ export interface TableConfigCreateDto {
   className: string
   /** 功能名称 */
   functionName: string
-  /** 作者 */
-  author?: string
-  /** 是否生成实体类 */
-  genEntity?: number
-  /** 是否生成控制器 */
-  genController?: number
-  /** 是否生成服务层 */
-  genService?: number
-  /** 是否生成Mapper */
-  genMapper?: number
-  /** 是否生成DTO */
-  genDto?: number
-  /** 是否生成VO */
-  genVo?: number
-  /** 是否生成前端代码 */
-  genFrontend?: number
-  /** 后端代码路径 */
-  backendPath?: string
-  /** 前端代码路径 */
-  frontendPath?: string
-  /** 是否树形结构 */
-  isTreeStructure?: number
-  /** 父ID字段名 */
-  parentIdField?: string
+  /** 是否树形结构：0-否 1-是 */
+  isTree?: number
+  /** 树节点字段名 */
+  treeNodeField?: string
   /** 树节点名称字段 */
   treeNameField?: string
   /** 树节点编码字段 */
   treeCodeField?: string
-  /** 树节点排序字段 */
-  treeSortField?: string
-  /** 树层级字段 */
-  treeLevelField?: string
-  /** 树路径字段 */
-  treePathField?: string
-  /** 配置状态 */
-  configStatus?: number
 }
 
 /**
@@ -137,49 +81,21 @@ export interface TableConfigQueryDto extends BaseQuery {
   className?: string
   /** 功能名称 */
   functionName?: string
-  /** 作者 */
-  author?: string
-  /** 是否生成实体类 */
-  genEntity?: number
-  /** 是否生成控制器 */
-  genController?: number
-  /** 是否生成服务层 */
-  genService?: number
-  /** 是否生成Mapper */
-  genMapper?: number
-  /** 是否生成DTO */
-  genDto?: number
-  /** 是否生成VO */
-  genVo?: number
-  /** 是否生成前端代码 */
-  genFrontend?: number
-  /** 后端代码路径 */
-  backendPath?: string
-  /** 前端代码路径 */
-  frontendPath?: string
-  /** 是否树形结构 */
-  isTreeStructure?: number
-  /** 父ID字段名 */
-  parentIdField?: string
+  /** 是否树形结构：0-否 1-是 */
+  isTree?: number
+  /** 树节点字段名 */
+  treeNodeField?: string
   /** 树节点名称字段 */
   treeNameField?: string
   /** 树节点编码字段 */
   treeCodeField?: string
-  /** 树节点排序字段 */
-  treeSortField?: string
-  /** 树层级字段 */
-  treeLevelField?: string
-  /** 树路径字段 */
-  treePathField?: string
-  /** 配置状态 */
-  configStatus?: number
 }
 
 /**
- * 开发工具表配置视图对象
+ * 开发工具表配置视图对象 - 与Entity相同，不使用VO
  */
 export interface TableConfigVO extends DevTableConfig {
-  // 可以在这里添加额外的显示字段
+  // 与Entity完全相同，不添加额外字段
 }
 
 /**
@@ -195,4 +111,3 @@ export interface TableInfo {
   /** 数据库名 */
   schemaName: string
 }
-

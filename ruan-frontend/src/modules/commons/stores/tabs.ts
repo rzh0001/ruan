@@ -23,7 +23,8 @@ interface TabsState {
 
 // 生成唯一ID
 const generateTabId = (href: string): string => {
-  return `tab-${href.replace(/\//g, '-')}-${Date.now()}`
+  // 移除时间戳，使用路径作为唯一标识
+  return `tab-${href.replace(/\//g, '-').replace(/[?&=]/g, '-')}`
 }
 
 // 根据href获取默认标题
@@ -71,7 +72,7 @@ export const useTabsStore = create<TabsState>()(
       activeTabId: 'dashboard',
 
       addTab: (tabData) => {
-        const { tabs, activeTabId } = get()
+        const { tabs } = get()
         
         // 为动态路径生成特殊ID
         let tabId: string
@@ -80,25 +81,18 @@ export const useTabsStore = create<TabsState>()(
           const tableName = urlParams.get('tableName')
           tabId = `table-config-new-${tableName || 'unknown'}`
         } else if (tabData.href.startsWith('/dev/tableConfig/edit/')) {
-          const configId = tabData.href.split('/').pop()
+          const configId = tabData.href.split('/').pop()?.split('?')[0] // 移除查询参数
           tabId = `table-config-edit-${configId || 'unknown'}`
         } else {
+          // 对于普通路径，直接使用路径作为ID（不包含时间戳）
           tabId = generateTabId(tabData.href)
         }
 
-        // 检查是否已存在相同ID的tab
-        const existingTab = tabs.find(tab => tab.id === tabId)
+        // 检查是否已存在相同href的tab（更严格的检查）
+        const existingTab = tabs.find(tab => tab.href === tabData.href)
         if (existingTab) {
-          // 如果存在，更新href和title，然后激活
-          const updatedTabs = tabs.map(tab => 
-            tab.id === tabId 
-              ? { ...tab, href: tabData.href, title: tabData.title || tab.title }
-              : tab
-          )
-          set({ 
-            tabs: updatedTabs,
-            activeTabId: tabId 
-          })
+          // 如果存在相同href的tab，直接激活
+          set({ activeTabId: existingTab.id })
           return
         }
 

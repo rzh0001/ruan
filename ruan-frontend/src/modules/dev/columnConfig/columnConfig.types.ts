@@ -1,238 +1,237 @@
 ﻿import { BaseQuery, BaseEntity } from '@/modules/commons/types/api'
 
 /**
- * 寮€鍙戝伐鍏峰瓧娈甸厤缃疄浣撶被鍨?- 涓庡悗绔疍evColumnConfig瀹屽叏瀵瑰簲
+ * 开发工具字段配置实体类型 - 与后端DevColumnConfig完全对应
  */
 export interface DevColumnConfig extends BaseEntity {
-  /** 涓婚敭ID */
+  /** 主键ID */
   id: number
-  /** 閰嶇疆ID */
+  /** 配置ID */
   configId: number
-  /** 鏁版嵁搴撳瓧娈靛悕 */
+  /** 数据库字段名 */
   columnName: string
-  /** 鏁版嵁搴撳瓧娈电被鍨?*/
+  /** 数据库字段类型 */
   columnType: string
-  /** 瀛楁闀垮害 */
+  /** 字段长度 */
   columnLength?: number
-  /** 鏄惁鍙负绌?*/
+  /** 是否可为空：0-否 1-是 */
   isNullable: number
-  /** 榛樿鍊?*/
+  /** 默认值 */
   columnDefault?: string
-  /** 瀛楁娉ㄩ噴 */
+  /** 字段注释 */
   columnComment?: string
-  /** 鏄惁涓婚敭 */
+  /** 是否主键：0-否 1-是 */
   isPrimaryKey?: number
-  /** Java瀛楁鍚?*/
+  /** Java字段名 */
   javaFieldName: string
-  /** Java绫诲瀷 */
+  /** Java类型 */
   javaType: string
-  /** 瀛楁鏄剧ず鍚嶇О */
+  /** 字段显示名称 */
   fieldLabel: string
-  /** 瀛楁鎻忚堪 */
+  /** 字段描述 */
   fieldDescription?: string
-  /** 鎺掑簭 */
+  /** 排序 */
   sortOrder?: number
-  /** 琛ㄥ崟绫诲瀷 */
+  /** 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox */
   formType?: string
-  /** 鏄惁蹇呭～ */
+  /** 是否必填：0-否 1-是 */
   isRequired?: number
-  /** 鏄惁鍙 */
+  /** 是否只读：0-否 1-是 */
   isReadonly?: number
-  /** 鍗犱綅绗?*/
-  placeholder?: string
-  /** 鏈€灏忛暱搴?*/
+  /** 最小长度 */
   minLength?: number
-  /** 鏈€澶ч暱搴?*/
+  /** 最大长度 */
   maxLength?: number
-  /** 鏈€灏忓€?*/
+  /** 最小值 */
   minValue?: number
-  /** 鏈€澶у€?*/
+  /** 最大值 */
   maxValue?: number
-  /** 姝ｅ垯琛ㄨ揪寮?*/
+  /** 正则表达式 */
   regexPattern?: string
-  /** 楠岃瘉澶辫触娑堟伅 */
+  /** 验证失败消息 */
   validationMessage?: string
-  /** 鏄惁鏌ヨ瀛楁 */
+  /** 是否查询字段：0-否 1-是 */
   isQueryField?: number
-  /** 鏌ヨ绫诲瀷 */
+  /** 查询类型：eq,ne,like,gt,ge,lt,le,in,between */
   queryType?: string
-  /** 鏄惁鍦ㄥ垪琛ㄦ樉绀?*/
+  /** 是否在列表显示：0-否 1-是 */
   isListShow?: number
-  /** 鍒楄〃鍒楀搴?*/
+  /** 列表列宽度 */
   listWidth?: number
-  /** 鏄惁鍙帓搴?*/
+  /** 是否可排序：0-否 1-是 */
   isSortable?: number
-  /** 鏁版嵁瀛楀吀缂栫爜 */
+  /** 数据字典编码 */
   dictCode?: string
-  /** 鑷畾涔夐€夐」JSON */
+  /** 自定义选项JSON */
   customOptions?: string
-  /** 閫夐」鏁版嵁API鍦板潃 */
+  /** 选项数据API地址 */
   optionsApiUrl?: string
-  /** 閫夐」鏍囩瀛楁 */
+  /** 选项标签字段 */
   optionLabelField?: string
-  /** 閫夐」鍊煎瓧娈?*/
+  /** 选项值字段 */
   optionValueField?: string
+  /** 是否忽略：0-否 1-是（用于@JsonIgnore） */
+  isIgnored?: number
 }
 
 /**
- * 寮€鍙戝伐鍏峰瓧娈甸厤缃垱寤篋TO
+ * 开发工具字段配置创建DTO
  */
 export interface ColumnConfigCreateDto {
-  /** 閰嶇疆ID */
+  /** 配置ID */
   configId: number
-  /** 鏁版嵁搴撳瓧娈靛悕 */
+  /** 数据库字段名 */
   columnName: string
-  /** 鏁版嵁搴撳瓧娈电被鍨?*/
+  /** 数据库字段类型 */
   columnType: string
-  /** 瀛楁闀垮害 */
+  /** 字段长度 */
   columnLength?: number
-  /** 鏄惁鍙负绌?*/
+  /** 是否可为空：0-否 1-是 */
   isNullable: number
-  /** 榛樿鍊?*/
+  /** 默认值 */
   columnDefault?: string
-  /** 瀛楁娉ㄩ噴 */
+  /** 字段注释 */
   columnComment?: string
-  /** 鏄惁涓婚敭 */
+  /** 是否主键：0-否 1-是 */
   isPrimaryKey?: number
-  /** Java瀛楁鍚?*/
+  /** Java字段名 */
   javaFieldName: string
-  /** Java绫诲瀷 */
+  /** Java类型 */
   javaType: string
-  /** 瀛楁鏄剧ず鍚嶇О */
+  /** 字段显示名称 */
   fieldLabel: string
-  /** 瀛楁鎻忚堪 */
+  /** 字段描述 */
   fieldDescription?: string
-  /** 鎺掑簭 */
+  /** 排序 */
   sortOrder?: number
-  /** 琛ㄥ崟绫诲瀷 */
+  /** 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox */
   formType?: string
-  /** 鏄惁蹇呭～ */
+  /** 是否必填：0-否 1-是 */
   isRequired?: number
-  /** 鏄惁鍙 */
+  /** 是否只读：0-否 1-是 */
   isReadonly?: number
-  /** 鍗犱綅绗?*/
-  placeholder?: string
-  /** 鏈€灏忛暱搴?*/
+  /** 最小长度 */
   minLength?: number
-  /** 鏈€澶ч暱搴?*/
+  /** 最大长度 */
   maxLength?: number
-  /** 鏈€灏忓€?*/
+  /** 最小值 */
   minValue?: number
-  /** 鏈€澶у€?*/
+  /** 最大值 */
   maxValue?: number
-  /** 姝ｅ垯琛ㄨ揪寮?*/
+  /** 正则表达式 */
   regexPattern?: string
-  /** 楠岃瘉澶辫触娑堟伅 */
+  /** 验证失败消息 */
   validationMessage?: string
-  /** 鏄惁鏌ヨ瀛楁 */
+  /** 是否查询字段：0-否 1-是 */
   isQueryField?: number
-  /** 鏌ヨ绫诲瀷 */
+  /** 查询类型：eq,ne,like,gt,ge,lt,le,in,between */
   queryType?: string
-  /** 鏄惁鍦ㄥ垪琛ㄦ樉绀?*/
+  /** 是否在列表显示：0-否 1-是 */
   isListShow?: number
-  /** 鍒楄〃鍒楀搴?*/
+  /** 列表列宽度 */
   listWidth?: number
-  /** 鏄惁鍙帓搴?*/
+  /** 是否可排序：0-否 1-是 */
   isSortable?: number
-  /** 鏁版嵁瀛楀吀缂栫爜 */
+  /** 数据字典编码 */
   dictCode?: string
-  /** 鑷畾涔夐€夐」JSON */
+  /** 自定义选项JSON */
   customOptions?: string
-  /** 閫夐」鏁版嵁API鍦板潃 */
+  /** 选项数据API地址 */
   optionsApiUrl?: string
-  /** 閫夐」鏍囩瀛楁 */
+  /** 选项标签字段 */
   optionLabelField?: string
-  /** 閫夐」鍊煎瓧娈?*/
+  /** 选项值字段 */
   optionValueField?: string
+  /** 是否忽略：0-否 1-是（用于@JsonIgnore） */
+  isIgnored?: number
 }
 
 /**
- * 寮€鍙戝伐鍏峰瓧娈甸厤缃洿鏂癉TO
+ * 开发工具字段配置更新DTO
  */
 export interface ColumnConfigUpdateDto extends ColumnConfigCreateDto {
   /** ID */
   id: number
   
-  /** 鐗堟湰鍙?*/
+  /** 版本号 */
   version?: number
 }
 
 /**
- * 寮€鍙戝伐鍏峰瓧娈甸厤缃煡璇TO
+ * 开发工具字段配置查询DTO
  */
 export interface ColumnConfigQueryDto extends BaseQuery {
-  /** 閰嶇疆ID */
+  /** 配置ID */
   configId?: number
-  /** 鏁版嵁搴撳瓧娈靛悕 */
+  /** 数据库字段名 */
   columnName?: string
-  /** 鏁版嵁搴撳瓧娈电被鍨?*/
+  /** 数据库字段类型 */
   columnType?: string
-  /** 瀛楁闀垮害 */
+  /** 字段长度 */
   columnLength?: number
-  /** 鏄惁鍙负绌?*/
+  /** 是否可为空：0-否 1-是 */
   isNullable?: number
-  /** 榛樿鍊?*/
+  /** 默认值 */
   columnDefault?: string
-  /** 瀛楁娉ㄩ噴 */
+  /** 字段注释 */
   columnComment?: string
-  /** 鏄惁涓婚敭 */
+  /** 是否主键：0-否 1-是 */
   isPrimaryKey?: number
-  /** Java瀛楁鍚?*/
+  /** Java字段名 */
   javaFieldName?: string
-  /** Java绫诲瀷 */
+  /** Java类型 */
   javaType?: string
-  /** 瀛楁鏄剧ず鍚嶇О */
+  /** 字段显示名称 */
   fieldLabel?: string
-  /** 瀛楁鎻忚堪 */
+  /** 字段描述 */
   fieldDescription?: string
-  /** 鎺掑簭 */
+  /** 排序 */
   sortOrder?: number
-  /** 琛ㄥ崟绫诲瀷 */
+  /** 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox */
   formType?: string
-  /** 鏄惁蹇呭～ */
+  /** 是否必填：0-否 1-是 */
   isRequired?: number
-  /** 鏄惁鍙 */
+  /** 是否只读：0-否 1-是 */
   isReadonly?: number
-  /** 鍗犱綅绗?*/
-  placeholder?: string
-  /** 鏈€灏忛暱搴?*/
+  /** 最小长度 */
   minLength?: number
-  /** 鏈€澶ч暱搴?*/
+  /** 最大长度 */
   maxLength?: number
-  /** 鏈€灏忓€?*/
+  /** 最小值 */
   minValue?: number
-  /** 鏈€澶у€?*/
+  /** 最大值 */
   maxValue?: number
-  /** 姝ｅ垯琛ㄨ揪寮?*/
+  /** 正则表达式 */
   regexPattern?: string
-  /** 楠岃瘉澶辫触娑堟伅 */
+  /** 验证失败消息 */
   validationMessage?: string
-  /** 鏄惁鏌ヨ瀛楁 */
+  /** 是否查询字段：0-否 1-是 */
   isQueryField?: number
-  /** 鏌ヨ绫诲瀷 */
+  /** 查询类型：eq,ne,like,gt,ge,lt,le,in,between */
   queryType?: string
-  /** 鏄惁鍦ㄥ垪琛ㄦ樉绀?*/
+  /** 是否在列表显示：0-否 1-是 */
   isListShow?: number
-  /** 鍒楄〃鍒楀搴?*/
+  /** 列表列宽度 */
   listWidth?: number
-  /** 鏄惁鍙帓搴?*/
+  /** 是否可排序：0-否 1-是 */
   isSortable?: number
-  /** 鏁版嵁瀛楀吀缂栫爜 */
+  /** 数据字典编码 */
   dictCode?: string
-  /** 鑷畾涔夐€夐」JSON */
+  /** 自定义选项JSON */
   customOptions?: string
-  /** 閫夐」鏁版嵁API鍦板潃 */
+  /** 选项数据API地址 */
   optionsApiUrl?: string
-  /** 閫夐」鏍囩瀛楁 */
+  /** 选项标签字段 */
   optionLabelField?: string
-  /** 閫夐」鍊煎瓧娈?*/
+  /** 选项值字段 */
   optionValueField?: string
+  /** 是否忽略：0-否 1-是（用于@JsonIgnore） */
+  isIgnored?: number
 }
 
 /**
- * 寮€鍙戝伐鍏峰瓧娈甸厤缃鍥惧璞?
+ * 开发工具字段配置视图对象 - 与Entity相同，不使用VO
  */
 export interface ColumnConfigVO extends DevColumnConfig {
-  // 鍙互鍦ㄨ繖閲屾坊鍔犻澶栫殑鏄剧ず瀛楁
+  // 与Entity完全相同，不添加额外字段
 }
-

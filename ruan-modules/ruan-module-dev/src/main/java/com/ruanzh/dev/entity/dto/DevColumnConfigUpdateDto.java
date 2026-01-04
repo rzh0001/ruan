@@ -138,7 +138,10 @@ public record DevColumnConfigUpdateDto(
         /* 选项值字段 */
         @Size(max = 100)
         @Schema(description = "选项值字段")
-        String optionValueField
+        String optionValueField,
+        /* 是否忽略：0-否 1-是（用于@JsonIgnore） */
+        @Schema(description = "是否忽略：0-否 1-是（用于@JsonIgnore）")
+        Integer isIgnored
 ) {
     
     /**
@@ -181,6 +184,7 @@ public record DevColumnConfigUpdateDto(
         existingEntity.setOptionsApiUrl(this.optionsApiUrl());
         existingEntity.setOptionLabelField(this.optionLabelField());
         existingEntity.setOptionValueField(this.optionValueField());
+        existingEntity.setIsIgnored(this.isIgnored());
         return existingEntity;
     }
 }

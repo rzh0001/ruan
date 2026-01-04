@@ -1,19 +1,20 @@
 'use client'
 
-import { useTableData } from '@/modules/commons/hooks/useTableData'
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { dictApi } from './dict.api'
 import type { SysDict, DictQueryDto, DictCreateDto, DictUpdateDto, SysDictTreeVO } from './dict.types'
 import { toast } from 'sonner'
+import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
 
 /**
- * 字典表格数据管理
+ * 字典表格数据管理 - 使用React Query
  */
-export function useDictTableData(defaultParams: DictQueryDto) {
-  return useTableData<SysDict>(
-    (params) => dictApi.getList(params),
-    defaultParams
-  )
+export function useDictTableData(queryParams: DictQueryDto) {
+  return useQuery({
+    queryKey: ['dicts', queryParams],
+    queryFn: () => dictApi.getList(queryParams),
+    ...defaultQueryConfig,
+  })
 }
 
 /**
@@ -23,7 +24,7 @@ export function useDictTree() {
   return useQuery({
     queryKey: ['dict-tree'],
     queryFn: () => dictApi.getTree(),
-    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+    ...defaultQueryConfig,
   })
 }
 
@@ -37,7 +38,9 @@ export function useCreateDict() {
     mutationFn: (data: DictCreateDto) => dictApi.create(data),
     onSuccess: () => {
       toast.success('创建字典成功')
+      // 刷新相关查询
       queryClient.invalidateQueries({ queryKey: ['dicts'] })
+      queryClient.invalidateQueries({ queryKey: ['dict-tree'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '创建字典失败')
@@ -55,7 +58,9 @@ export function useUpdateDict() {
     mutationFn: (data: DictUpdateDto) => dictApi.update(data),
     onSuccess: () => {
       toast.success('更新字典成功')
+      // 刷新相关查询
       queryClient.invalidateQueries({ queryKey: ['dicts'] })
+      queryClient.invalidateQueries({ queryKey: ['dict-tree'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新字典失败')
@@ -73,7 +78,9 @@ export function useDeleteDict() {
     mutationFn: (id: number) => dictApi.delete(id),
     onSuccess: () => {
       toast.success('删除字典成功')
+      // 刷新相关查询
       queryClient.invalidateQueries({ queryKey: ['dicts'] })
+      queryClient.invalidateQueries({ queryKey: ['dict-tree'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '删除字典失败')
@@ -91,7 +98,9 @@ export function useBatchDeleteDicts() {
     mutationFn: (ids: number[]) => dictApi.batchDelete(ids),
     onSuccess: (_, variables) => {
       toast.success(`成功删除 ${variables.length} 个字典`)
+      // 刷新相关查询
       queryClient.invalidateQueries({ queryKey: ['dicts'] })
+      queryClient.invalidateQueries({ queryKey: ['dict-tree'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')

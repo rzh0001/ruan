@@ -70,8 +70,7 @@ export function DictDataPage() {
       setIsFormOpen(false)
       setEditingItem(null)
       setParentId(undefined)
-      // 刷新树数据
-      refetchTree()
+      // React Query 会自动刷新数据
     } catch (error) {
       // 错误已在hooks中处理
     }
@@ -94,8 +93,7 @@ export function DictDataPage() {
         await deleteMutation.mutateAsync(deletingDictData.id)
         setDeleteDialogOpen(false)
         setDeletingDictData(null)
-        // 刷新树数据
-        refetchTree()
+        // React Query 会自动刷新数据
       } catch (error) {
         // 错误已在hooks中处理
       }
@@ -104,6 +102,7 @@ export function DictDataPage() {
 
   // 刷新数据
   const handleRefresh = () => {
+    // React Query 会自动刷新数据，这里可以手动触发
     refetchTree()
   }
 

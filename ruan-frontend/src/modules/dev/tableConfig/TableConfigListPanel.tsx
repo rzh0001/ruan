@@ -30,7 +30,8 @@ import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 import { CodeGeneratorConfigDialog } from '@/modules/dev/codeGenerator/CodeGeneratorConfigDialog'
 
 import { TableConfigForm } from './TableConfigForm'
-import type { DevTableConfig, TableConfigQueryDto, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
+import { tableConfigApi } from './tableConfig.api'
+import type { DevTableConfig, TableConfigQueryDto, TableConfigCreateDto, TableConfigUpdateDto, CodeGenerationOptions } from './tableConfig.types'
 
 interface TableConfigListPanelProps {
   selectedTableConfigId?: number | null
@@ -78,114 +79,6 @@ const searchFields: SearchField[] = [
     type: 'text',
     placeholder: '请输入功能名称',
   },
-  {
-    key: 'author',
-    label: '作者',
-    type: 'text',
-    placeholder: '请输入作者',
-  },
-  {
-    key: 'genEntity',
-    label: '是否生成实体类',
-    type: 'text',
-    placeholder: '请输入是否生成实体类',
-  },
-  {
-    key: 'genController',
-    label: '是否生成控制器',
-    type: 'text',
-    placeholder: '请输入是否生成控制器',
-  },
-  {
-    key: 'genService',
-    label: '是否生成服务层',
-    type: 'text',
-    placeholder: '请输入是否生成服务层',
-  },
-  {
-    key: 'genMapper',
-    label: '是否生成Mapper',
-    type: 'text',
-    placeholder: '请输入是否生成Mapper',
-  },
-  {
-    key: 'genDto',
-    label: '是否生成DTO',
-    type: 'text',
-    placeholder: '请输入是否生成DTO',
-  },
-  {
-    key: 'genVo',
-    label: '是否生成VO',
-    type: 'text',
-    placeholder: '请输入是否生成VO',
-  },
-  {
-    key: 'genFrontend',
-    label: '是否生成前端代码',
-    type: 'text',
-    placeholder: '请输入是否生成前端代码',
-  },
-  {
-    key: 'backendPath',
-    label: '后端代码路径',
-    type: 'text',
-    placeholder: '请输入后端代码路径',
-  },
-  {
-    key: 'frontendPath',
-    label: '前端代码路径',
-    type: 'text',
-    placeholder: '请输入前端代码路径',
-  },
-  {
-    key: 'isTreeStructure',
-    label: '是否树形结构',
-    type: 'text',
-    placeholder: '请输入是否树形结构',
-  },
-  {
-    key: 'parentIdField',
-    label: '父ID字段名',
-    type: 'text',
-    placeholder: '请输入父ID字段名',
-  },
-  {
-    key: 'treeNameField',
-    label: '树节点名称字段',
-    type: 'text',
-    placeholder: '请输入树节点名称字段',
-  },
-  {
-    key: 'treeCodeField',
-    label: '树节点编码字段',
-    type: 'text',
-    placeholder: '请输入树节点编码字段',
-  },
-  {
-    key: 'treeSortField',
-    label: '树节点排序字段',
-    type: 'text',
-    placeholder: '请输入树节点排序字段',
-  },
-  {
-    key: 'treeLevelField',
-    label: '树层级字段',
-    type: 'text',
-    placeholder: '请输入树层级字段',
-  },
-  {
-    key: 'treePathField',
-    label: '树路径字段',
-    type: 'text',
-    placeholder: '请输入树路径字段',
-  },
-  {
-    key: 'configStatus',
-    label: '配置状态',
-    type: 'text',
-    placeholder: '请输入配置状态',
-  },
 ]
 
 // 表格列配置
@@ -197,24 +90,6 @@ const defaultColumns: TableColumn[] = [
   { key: 'packageName', label: '包名', visible: true, width: ''},
   { key: 'className', label: '类名', visible: true, width: ''},
   { key: 'functionName', label: '功能名称', visible: true, width: ''},
-  { key: 'author', label: '作者', visible: true, width: ''},
-  { key: 'genEntity', label: '是否生成实体类', visible: true, width: ''},
-  { key: 'genController', label: '是否生成控制器', visible: true, width: ''},
-  { key: 'genService', label: '是否生成服务层', visible: true, width: ''},
-  { key: 'genMapper', label: '是否生成Mapper', visible: true, width: ''},
-  { key: 'genDto', label: '是否生成DTO', visible: true, width: ''},
-  { key: 'genVo', label: '是否生成VO', visible: true, width: ''},
-  { key: 'genFrontend', label: '是否生成前端代码', visible: true, width: ''},
-  { key: 'backendPath', label: '后端代码路径', visible: true, width: ''},
-  { key: 'frontendPath', label: '前端代码路径', visible: true, width: ''},
-  { key: 'isTreeStructure', label: '是否树形结构', visible: true, width: ''},
-  { key: 'parentIdField', label: '父ID字段名', visible: true, width: ''},
-  { key: 'treeNameField', label: '树节点名称字段', visible: true, width: ''},
-  { key: 'treeCodeField', label: '树节点编码字段', visible: true, width: ''},
-  { key: 'treeSortField', label: '树节点排序字段', visible: true, width: ''},
-  { key: 'treeLevelField', label: '树层级字段', visible: true, width: ''},
-  { key: 'treePathField', label: '树路径字段', visible: true, width: ''},
-  { key: 'configStatus', label: '配置状态', visible: true, width: ''},
 ]
 
 // 创建专用的删除对话框
@@ -301,6 +176,8 @@ export function TableConfigListPanel({
   // 代码生成对话框状态
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false)
   const [generatorTableConfig, setGeneratorTableConfig] = useState<DevTableConfig | null>(null)
+  const [generationOptions, setGenerationOptions] = useState<CodeGenerationOptions | null>(null)
+  const [loadingGenerationOptions, setLoadingGenerationOptions] = useState(false)
 
   // 表格操作
   const handleSelectAll = (checked: boolean) => {
@@ -338,9 +215,40 @@ export function TableConfigListPanel({
   }
 
   // 打开代码生成对话框
-  const openGeneratorDialog = (record: DevTableConfig) => {
+  const openGeneratorDialog = async (record: DevTableConfig) => {
     setGeneratorTableConfig(record)
     setIsGeneratorOpen(true)
+    
+    // 暂时使用默认的代码生成选项，后续可以从后端获取
+    setGenerationOptions({
+      genEntity: 1,
+      genController: 1,
+      genService: 1,
+      genMapper: 1,
+      genDto: 1,
+      genVo: 1,
+      genFrontend: 1,
+    })
+    
+    // TODO: 后续可以添加从后端获取代码生成选项的逻辑
+    // try {
+    //   setLoadingGenerationOptions(true)
+    //   const response = await tableConfigApi.getGenerationOptions(record.id)
+    //   setGenerationOptions(response.data)
+    // } catch (error) {
+    //   console.warn('获取代码生成选项失败，使用默认配置:', error)
+    //   setGenerationOptions({
+    //     genEntity: 1,
+    //     genController: 1,
+    //     genService: 1,
+    //     genMapper: 1,
+    //     genDto: 1,
+    //     genVo: 1,
+    //     genFrontend: 1,
+    //   })
+    // } finally {
+    //   setLoadingGenerationOptions(false)
+    // }
   }
 
   // 处理代码生成
@@ -607,183 +515,13 @@ export function TableConfigListPanel({
         </LargeDialog>
       )}
 
-      {/* 详情查看对话框 */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>开发工具表配置详情</DialogTitle>
-          </DialogHeader>
-          
-          {detailItem && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-500">主键ID</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.id || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">表名</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.tableName || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">表注释</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.tableComment || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">模块名称</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.moduleName || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">包名</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.packageName || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">类名</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.className || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">功能名称</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.functionName || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">作者</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.author || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否生成实体类</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.genEntity || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否生成控制器</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.genController || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否生成服务层</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.genService || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否生成Mapper</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.genMapper || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否生成DTO</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.genDto || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否生成VO</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.genVo || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否生成前端代码</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.genFrontend || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">后端代码路径</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.backendPath || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">前端代码路径</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.frontendPath || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否树形结构</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.isTreeStructure || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">父ID字段名</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.parentIdField || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">树节点名称字段</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.treeNameField || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">树节点编码字段</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.treeCodeField || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">树节点排序字段</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.treeSortField || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">树层级字段</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.treeLevelField || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">树路径字段</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.treePathField || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">配置状态</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.configStatus || '-'}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="flex justify-end pt-4">
-                <Button variant="outline" onClick={() => setIsDetailOpen(false)}>
-                  关闭
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* 代码生成配置对话框 */}
       <CodeGeneratorConfigDialog
         open={isGeneratorOpen}
         onOpenChange={setIsGeneratorOpen}
         tableConfig={generatorTableConfig || undefined}
+        generationOptions={generationOptions || undefined}
         onGenerate={handleGenerate}
       />
 

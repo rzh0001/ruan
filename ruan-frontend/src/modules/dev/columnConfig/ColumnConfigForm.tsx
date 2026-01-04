@@ -44,6 +44,7 @@ const columnConfigSchema = z.object({
   optionsApiUrl: z.string().max(500, '选项数据API地址长度不能超过500个字符').optional(),
   optionLabelField: z.string().max(100, '选项标签字段长度不能超过100个字符').optional(),
   optionValueField: z.string().max(100, '选项值字段长度不能超过100个字符').optional(),
+  isIgnored: z.number().optional(),
 })
 
 type ColumnConfigFormData = z.infer<typeof columnConfigSchema>
@@ -101,6 +102,7 @@ export function ColumnConfigForm({
       optionsApiUrl: initialData?.optionsApiUrl || '',
       optionLabelField: initialData?.optionLabelField || '',
       optionValueField: initialData?.optionValueField || '',
+      isIgnored: initialData?.isIgnored || 0,
     },
   })
 
@@ -432,6 +434,13 @@ export function ColumnConfigForm({
                 disabled={loading}
               />
             </div>
+            <NumberField
+              control={form.control}
+              name="isIgnored"
+              label="是否忽略"
+              placeholder="0-否 1-是"
+              disabled={loading}
+            />
           </div>
         </div>
 

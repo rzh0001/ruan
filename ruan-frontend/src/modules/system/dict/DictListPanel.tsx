@@ -91,22 +91,23 @@ export function DictListPanel({
     }
   }, [selectedDictId])
 
-  // 表格数据管理
+  // 表格数据管理 - 使用React Query
   const {
-    data,
-    total,
-    loading,
+    data: queryResult,
+    isLoading: loading,
     error,
-    updateParams: updateTableParams,
   } = useDictTableData(queryParams as any)
+
+  // 从React Query结果中提取数据
+  const data = queryResult?.data?.records || []
+  const total = queryResult?.data?.totalRow || 0
 
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
-  // 同步URL参数和表格参数
+  // 同步URL参数
   const handleParamsUpdate = (newParams: Record<string, any>) => {
     ;(updateParams as any)(newParams)
-    ;(updateTableParams as any)(newParams)
   }
 
   // 选择操作

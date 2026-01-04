@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { tableConfigApi } from './tableConfig.api'
 import type { DevTableConfig, TableConfigQueryDto, TableConfigCreateDto, TableConfigUpdateDto} from './tableConfig.types'
 import { toast } from 'sonner'
+import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
 
 /**
  * 开发工具表配置列表数据管理 - 使用React Query
@@ -12,7 +13,7 @@ export function useTableConfigTableData(queryParams: TableConfigQueryDto) {
   return useQuery({
     queryKey: ['tableConfig', queryParams],
     queryFn: () => tableConfigApi.getList(queryParams),
-    staleTime: 30 * 1000, // 30秒内不重新获取
+    ...defaultQueryConfig,
   })
 }
 
@@ -118,7 +119,7 @@ export function useAvailableTables() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['database', 'tables'],
     queryFn: () => tableConfigApi.getAvailableTables(),
-    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+    ...defaultQueryConfig,
   })
   
   return {

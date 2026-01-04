@@ -233,6 +233,6 @@ public class DevColumnConfig extends BaseEntity {
      * 是否忽略：0-否 1-是（用于@JsonIgnore）
      */
     @Schema(description = "是否忽略：0-否 1-是（用于@JsonIgnore）")
-    private Integer isIgnored;
+    private Integer isIgnored = 0;
 
 }

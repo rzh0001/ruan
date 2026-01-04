@@ -232,6 +232,16 @@ const searchFields: SearchField[] = [
     type: 'text',
     placeholder: '请输入选项值字段',
   },
+  {
+    key: 'isIgnored',
+    label: '是否忽略',
+    type: 'select',
+    placeholder: '请选择是否忽略',
+    options: [
+      { label: '否', value: 0 },
+      { label: '是', value: 1 }
+    ]
+  },
 ]
 
 // 表格列配置
@@ -270,6 +280,7 @@ const defaultColumns: TableColumn[] = [
   { key: 'optionsApiUrl', label: '选项数据API地址', visible: true, width: ''},
   { key: 'optionLabelField', label: '选项标签字段', visible: true, width: ''},
   { key: 'optionValueField', label: '选项值字段', visible: true, width: ''},
+  { key: 'isIgnored', label: '是否忽略', visible: true, width: ''},
 ]
 
 // 创建专用的删除对话框
@@ -837,6 +848,12 @@ export function ColumnConfigListPanel({
                   <label className="text-sm font-medium text-gray-500">选项值字段</label>
                   <p className="mt-1 text-sm text-gray-900">
                     {detailItem.optionValueField || '-'}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">是否忽略</label>
+                  <p className="mt-1 text-sm text-gray-900">
+                    {detailItem.isIgnored === 1 ? '是' : detailItem.isIgnored === 0 ? '否' : '-'}
                   </p>
                 </div>
               </div>

@@ -1,5 +1,5 @@
 import { apiClient } from '@/modules/commons/lib/api/client'
-import type { DevTableConfig, TableConfigQueryDto, TableConfigCreateDto, TableConfigUpdateDto} from './tableConfig.types'
+import type { DevTableConfig, TableConfigQueryDto, TableConfigCreateDto, TableConfigUpdateDto, CodeGenerationOptions} from './tableConfig.types'
 import type { Page } from '@/modules/commons/types/api'
 
 export const tableConfigApi = {
@@ -62,4 +62,13 @@ export const tableConfigApi = {
   // 根据表名生成默认配置
   generateDefaultConfig: (tableName: string) =>
     apiClient.post<DevTableConfig>(`/api/dev/table-config/generate-default/${encodeURIComponent(tableName)}`),
+
+  // TODO: 后续添加代码生成选项相关的API
+  // // 获取表配置的代码生成选项
+  // getGenerationOptions: (tableId: number) =>
+  //   apiClient.get<CodeGenerationOptions>(`/api/dev/table-config/${tableId}/generation-options`),
+
+  // // 更新表配置的代码生成选项
+  // updateGenerationOptions: (tableId: number, options: CodeGenerationOptions) =>
+  //   apiClient.put<CodeGenerationOptions>(`/api/dev/table-config/${tableId}/generation-options`, options),
 }

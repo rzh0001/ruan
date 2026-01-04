@@ -1,19 +1,20 @@
 'use client'
 
-import { useTableData } from '@/modules/commons/hooks/useTableData'
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { dictDataApi } from './dictData.api'
 import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto, SysDictDataTreeVO } from './dictData.types'
 import { toast } from 'sonner'
+import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
 
 /**
- * 字典数据表格数据管理
+ * 字典数据表格数据管理 - 使用React Query
  */
-export function useDictDataTableData(defaultParams: DictDataQueryDto) {
-  return useTableData<SysDictData>(
-    (params) => dictDataApi.getList(params),
-    defaultParams
-  )
+export function useDictDataTableData(queryParams: DictDataQueryDto) {
+  return useQuery({
+    queryKey: ['dictDatas', queryParams],
+    queryFn: () => dictDataApi.getList(queryParams),
+    ...defaultQueryConfig,
+  })
 }
 
 /**
@@ -23,7 +24,7 @@ export function useDictDataTree(dictCode?: string | null) {
   return useQuery({
     queryKey: dictCode ? ['dictData-tree', dictCode] : ['dictData-tree'],
     queryFn: () => dictCode ? dictDataApi.getTreeByDictCode(dictCode) : dictDataApi.getTree(),
-    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+    ...defaultQueryConfig,
     enabled: true, // 始终启用查询
   })
 }
@@ -35,7 +36,7 @@ export function useDictDataByType(dictCode: string) {
   return useQuery({
     queryKey: ['dictData-by-type', dictCode],
     queryFn: () => dictDataApi.getListByDictCode(dictCode),
-    staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+    ...defaultQueryConfig,
     enabled: !!dictCode, // 只有当dictCode存在时才启用查询
   })
 }
@@ -50,7 +51,10 @@ export function useCreateDictData() {
     mutationFn: (data: DictDataCreateDto) => dictDataApi.create(data),
     onSuccess: () => {
       toast.success('创建字典数据成功')
+      // 刷新所有相关的查询
       queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-by-type'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '创建字典数据失败')
@@ -68,7 +72,10 @@ export function useUpdateDictData() {
     mutationFn: (data: DictDataUpdateDto) => dictDataApi.update(data),
     onSuccess: () => {
       toast.success('更新字典数据成功')
+      // 刷新所有相关的查询
       queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-by-type'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新字典数据失败')
@@ -86,7 +93,10 @@ export function useDeleteDictData() {
     mutationFn: (id: number) => dictDataApi.delete(id),
     onSuccess: () => {
       toast.success('删除字典数据成功')
+      // 刷新所有相关的查询
       queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-by-type'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '删除字典数据失败')
@@ -104,7 +114,10 @@ export function useBatchDeleteDictDatas() {
     mutationFn: (ids: number[]) => dictDataApi.batchDelete(ids),
     onSuccess: (_, variables) => {
       toast.success(`成功删除 ${variables.length} 个字典数据`)
+      // 刷新所有相关的查询
       queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-by-type'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')

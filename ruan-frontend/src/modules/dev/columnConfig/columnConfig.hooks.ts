@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { columnConfigApi } from './columnConfig.api'
 import type { DevColumnConfig, ColumnConfigQueryDto, ColumnConfigCreateDto, ColumnConfigUpdateDto} from './columnConfig.types'
 import { toast } from 'sonner'
+import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
 
 /**
  * 开发工具字段配置列表数据管理 - 使用React Query
@@ -12,7 +13,7 @@ export function useColumnConfigTableData(queryParams: ColumnConfigQueryDto) {
   return useQuery({
     queryKey: ['columnConfig', queryParams],
     queryFn: () => columnConfigApi.getList(queryParams),
-    staleTime: 30 * 1000, // 30秒内不重新获取
+    ...defaultQueryConfig,
   })
 }
 

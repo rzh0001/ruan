@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { accountApi } from './account.api'
 import type { SysAccount, AccountQueryDto, AccountCreateDto, AccountUpdateDto} from './account.types'
 import { toast } from 'sonner'
+import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
 
 /**
  * 账户列表数据管理 - 使用React Query
@@ -12,7 +13,7 @@ export function useAccountTableData(queryParams: AccountQueryDto) {
   return useQuery({
     queryKey: ['account', queryParams],
     queryFn: () => accountApi.getList(queryParams),
-    staleTime: 30 * 1000, // 30秒内不重新获取
+    ...defaultQueryConfig,
   })
 }
 
@@ -27,6 +28,8 @@ export function useCreateAccount() {
     onSuccess: () => {
       toast.success('创建账户成功')
       queryClient.invalidateQueries({ queryKey: ['account'] })
+      // 账户变更可能影响部门统计，也刷新部门相关数据
+      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '创建账户失败')
@@ -45,6 +48,8 @@ export function useUpdateAccount() {
     onSuccess: () => {
       toast.success('更新账户成功')
       queryClient.invalidateQueries({ queryKey: ['account'] })
+      // 账户变更可能影响部门统计，也刷新部门相关数据
+      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新账户失败')
@@ -63,6 +68,8 @@ export function useDeleteAccount() {
     onSuccess: () => {
       toast.success('删除账户成功')
       queryClient.invalidateQueries({ queryKey: ['account'] })
+      // 账户删除可能影响部门统计，也刷新部门相关数据
+      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '删除账户失败')
@@ -81,6 +88,8 @@ export function useBatchDeleteAccounts() {
     onSuccess: (_, variables) => {
       toast.success(`成功删除 ${variables.length} 个账户`)
       queryClient.invalidateQueries({ queryKey: ['account'] })
+      // 批量删除账户可能影响部门统计，也刷新部门相关数据
+      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')
@@ -104,6 +113,8 @@ export function useImportAccounts() {
         toast.success(`导入成功：${data.successCount} 条数据`)
       }
       queryClient.invalidateQueries({ queryKey: ['account'] })
+      // 导入账户可能影响部门统计，也刷新部门相关数据
+      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '导入失败')

@@ -16,7 +16,7 @@ import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
 import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
-import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
@@ -99,8 +99,7 @@ const defaultColumns: TableColumn[] = [
   { key: 'remark', label: '备注', visible: true, width: ''},
 ]
 
-// 创建专用的删除对话框
-const DictDataDeleteDialog = createDeleteDialog<SysDictData>('default')
+
 
 export function DictDataListPanel({ 
   selectedDictDataId, 
@@ -168,6 +167,10 @@ export function DictDataListPanel({
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<SysDictData | null>(null)
 
+  // 删除确认对话框
+  const deleteDialog = useDeleteConfirmDialog<SysDictData>()
+  const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
+
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
 
@@ -231,11 +234,7 @@ export function DictDataListPanel({
     if (onDelete) {
       onDelete(record)
     } else {
-      try {
-        await deleteMutation.mutateAsync(record.id)
-      } catch (error) {
-        // 错误已在 mutation 中处理
-      }
+      deleteDialog.openDialog(record)
     }
   }
 
@@ -245,9 +244,27 @@ export function DictDataListPanel({
       return
     }
     
+    setBatchDeleteDialogOpen(true)
+  }
+
+  // 确认删除单个项目
+  const confirmDelete = async () => {
+    if (deleteDialog.target) {
+      try {
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
+      } catch (error) {
+        // 错误已在 mutation 中处理
+      }
+    }
+  }
+
+  // 确认批量删除
+  const confirmBatchDelete = async () => {
     try {
       await batchDeleteMutation.mutateAsync(selectedIds)
       clearSelection()
+      setBatchDeleteDialogOpen(false)
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -495,6 +512,25 @@ export function DictDataListPanel({
           )}
         </DialogContent>
       </Dialog>
+
+      {/* 删除确认对话框 */}
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: SysDictData) => item?.dictLabel || `ID: ${item?.id}`}
+      />
+
+      {/* 批量删除确认对话框 */}
+      <BatchDeleteConfirmDialog
+        open={batchDeleteDialogOpen}
+        onOpenChange={setBatchDeleteDialogOpen}
+        selectedCount={selectedIds.length}
+        onConfirm={confirmBatchDelete}
+        loading={batchDeleteMutation.isPending}
+      />
     </div>
   )
 }

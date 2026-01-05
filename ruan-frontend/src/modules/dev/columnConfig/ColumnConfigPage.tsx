@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { ColumnConfigListPanel } from '@/modules/dev/columnConfig/ColumnConfigListPanel'
 import { ColumnConfigForm } from './ColumnConfigForm'
@@ -52,22 +52,19 @@ export function ColumnConfigPage() {
   }
 
   // 删除确认对话框状态
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deletingColumnConfig, setDeletingColumnConfig] = useState<DevColumnConfig | null>(null)
+  const deleteDialog = useDeleteConfirmDialog<DevColumnConfig>()
 
   // 处理删除
   const handleDelete = async (columnConfig: DevColumnConfig) => {
-    setDeletingColumnConfig(columnConfig)
-    setDeleteDialogOpen(true)
+    deleteDialog.openDialog(columnConfig)
   }
 
   // 确认删除
   const confirmDelete = async () => {
-    if (deletingColumnConfig) {
+    if (deleteDialog.target) {
       try {
-        await deleteMutation.mutateAsync(deletingColumnConfig.id)
-        setDeleteDialogOpen(false)
-        setDeletingColumnConfig(null)
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
       } catch (error) {
         // 错误已在hooks中处理
       }
@@ -146,27 +143,14 @@ export function ColumnConfigPage() {
       </Dialog>
 
       {/* 删除确认对话框 */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
-            <AlertDialogDescription>
-              确定要删除开发工具字段配置"
-              {deletingColumnConfig?.columnName || `ID: ${deletingColumnConfig?.id}`}
-              "吗？此操作无法撤销。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              确定删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: DevColumnConfig) => item?.columnName || `ID: ${item?.id}`}
+      />
     </div>
   )
 }

@@ -85,7 +85,6 @@ export function ColumnConfigForm({
       formType: initialData?.formType || '',
       isRequired: initialData?.isRequired,
       isReadonly: initialData?.isReadonly,
-      placeholder: initialData?.placeholder || '',
       minLength: initialData?.minLength,
       maxLength: initialData?.maxLength,
       minValue: initialData?.minValue || undefined,

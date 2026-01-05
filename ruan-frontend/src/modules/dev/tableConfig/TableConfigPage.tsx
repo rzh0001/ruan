@@ -2,35 +2,25 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { LargeDialog, LargeDialogContent, LargeDialogHeader, LargeDialogTitle } from '@/components/ui/large-dialog'
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { TableConfigListPanel } from '@/modules/dev/tableConfig/TableConfigListPanel'
-import { TableConfigForm } from './TableConfigForm'
 import { TableSelectorDialog } from './TableSelectorDialog'
-import { useCreateTableConfig, useUpdateTableConfig, useDeleteTableConfig} from './tableConfig.hooks'
+import { useDeleteTableConfig} from './tableConfig.hooks'
 import { tableConfigApi } from './tableConfig.api'
 import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
 import { toast } from 'sonner'
-import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
+import type { DevTableConfig } from './tableConfig.types'
 
 export function TableConfigPage() {
   const router = useRouter()
   const { addTab } = useTabsStore()
   
-  // 表单状态
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<DevTableConfig | null>(null)
-  
-  // 表选择器状态
+  // 表单状态（仅用于删除确认）
   const [selectorDialogOpen, setSelectorDialogOpen] = useState(false)
 
   // CRUD 操作
-  const createMutation = useCreateTableConfig()
-  const updateMutation = useUpdateTableConfig()
   const deleteMutation = useDeleteTableConfig()
 
   // 打开表选择器对话框
@@ -61,44 +51,35 @@ export function TableConfigPage() {
     router.push(tabHref)
   }
 
-  // 打开编辑对话框
+  // 打开编辑页面（新tab）
   const openEditDialog = (tableConfig: DevTableConfig) => {
-    setEditingItem(tableConfig)
-    setIsFormOpen(true)
-  }
-
-  // 处理表单提交
-  const handleFormSubmit = async (data: TableConfigCreateDto | TableConfigUpdateDto) => {
-    try {
-      if (editingItem) {
-        await updateMutation.mutateAsync(data as TableConfigUpdateDto)
-      } else {
-        await createMutation.mutateAsync(data as TableConfigCreateDto)
-      }
-      setIsFormOpen(false)
-      setEditingItem(null)
-    } catch (error) {
-      // 错误已在hooks中处理
-    }
+    // 打开新tab进行编辑
+    const tabHref = `/dev/tableConfig/edit/${tableConfig.id}`
+    
+    addTab({
+      title: `编辑 - ${tableConfig.tableName}`,
+      href: tabHref,
+      closable: true,
+    })
+    
+    // 导航到编辑页面
+    router.push(tabHref)
   }
 
   // 删除确认对话框状态
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deletingTableConfig, setDeletingTableConfig] = useState<DevTableConfig | null>(null)
+  const deleteDialog = useDeleteConfirmDialog<DevTableConfig>()
 
   // 处理删除
   const handleDelete = async (tableConfig: DevTableConfig) => {
-    setDeletingTableConfig(tableConfig)
-    setDeleteDialogOpen(true)
+    deleteDialog.openDialog(tableConfig)
   }
 
   // 确认删除
   const confirmDelete = async () => {
-    if (deletingTableConfig) {
+    if (deleteDialog.target) {
       try {
-        await deleteMutation.mutateAsync(deletingTableConfig.id)
-        setDeleteDialogOpen(false)
-        setDeletingTableConfig(null)
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
       } catch (error) {
         // 错误已在hooks中处理
       }
@@ -165,46 +146,15 @@ export function TableConfigPage() {
         onTableSelect={handleTableSelect}
       />
 
-      {/* 编辑表单对话框 */}
-      <LargeDialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <LargeDialogContent>
-          <LargeDialogHeader>
-            <LargeDialogTitle>
-              编辑开发工具表配置
-            </LargeDialogTitle>
-          </LargeDialogHeader>
-          
-          <TableConfigForm
-            initialData={editingItem || undefined}
-            onSubmit={handleFormSubmit}
-            onCancel={() => setIsFormOpen(false)}
-            loading={createMutation.isPending || updateMutation.isPending}
-          />
-        </LargeDialogContent>
-      </LargeDialog>
-
       {/* 删除确认对话框 */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
-            <AlertDialogDescription>
-              确定要删除开发工具表配置"
-              {deletingTableConfig?.tableName || `ID: ${deletingTableConfig?.id}`}
-              "吗？此操作无法撤销。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              确定删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: DevTableConfig) => item?.tableName || `ID: ${item?.id}`}
+      />
     </div>
   )
 }

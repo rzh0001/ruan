@@ -20,7 +20,7 @@ import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
 import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
-import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { ImportDialog, type ImportResult } from '@/modules/commons/components/ImportDialog'
@@ -77,9 +77,6 @@ const defaultColumns: TableColumn[] = [
   { key: 'created', label: '创建时间', visible: true, width: '160px'},
 ]
 
-// 创建专用的删除对话框
-const SysDeptDeleteDialog = createDeleteDialog<SysDept>('default')
-
 interface SysDeptListPageProps {
   selectedDeptId?: number | null
   onEdit?: (dept: SysDept) => void
@@ -88,13 +85,17 @@ interface SysDeptListPageProps {
   onClearSelection?: () => void // 添加清除选择的回调
 }
 
-export function SysDeptListPage({ 
-  selectedDeptId, 
-  onEdit, 
-  onDelete, 
+export function SysDeptListPage({
+  selectedDeptId,
+  onEdit,
+  onDelete,
   onAdd,
   onClearSelection
 }: SysDeptListPageProps) {
+  // 删除确认对话框状态
+  const deleteDialog = useDeleteConfirmDialog<SysDept>()
+  const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
+
   // URL 参数管理 - 自动从搜索字段生成默认参数
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
@@ -210,11 +211,7 @@ export function SysDeptListPage({
   }
 
   const handleDelete = async (record: SysDept) => {
-    try {
-      await deleteMutation.mutateAsync(record.id)
-    } catch (error) {
-      // 错误已在 mutation 中处理
-    }
+    deleteDialog.openDialog(record)
   }
 
   const handleBatchDelete = async () => {
@@ -223,9 +220,27 @@ export function SysDeptListPage({
       return
     }
     
+    setBatchDeleteDialogOpen(true)
+  }
+
+  // 确认删除单个项目
+  const confirmDelete = async () => {
+    if (deleteDialog.target) {
+      try {
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
+      } catch (error) {
+        // 错误已在 mutation 中处理
+      }
+    }
+  }
+
+  // 确认批量删除
+  const confirmBatchDelete = async () => {
     try {
       await batchDeleteMutation.mutateAsync(selectedIds)
       clearSelection()
+      setBatchDeleteDialogOpen(false)
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -580,11 +595,22 @@ export function SysDeptListPage({
       />
 
       {/* 删除确认对话框 */}
-      <SysDeptDeleteDialog
-        open={false}
-        onOpenChange={() => {}}
-        target={null}
-        onConfirm={() => {}}
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: SysDept) => item?.deptName || `ID: ${item?.id}`}
+      />
+
+      {/* 批量删除确认对话框 */}
+      <BatchDeleteConfirmDialog
+        open={batchDeleteDialogOpen}
+        onOpenChange={setBatchDeleteDialogOpen}
+        selectedCount={selectedIds.length}
+        onConfirm={confirmBatchDelete}
+        loading={batchDeleteMutation.isPending}
       />
     </div>
   )

@@ -22,7 +22,7 @@ import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
 import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
-import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { ImportDialog, type ImportResult } from '@/modules/commons/components/ImportDialog'
@@ -65,9 +65,6 @@ const defaultColumns: TableColumn[] = [
   #end
 #end
 ]
-
-// 创建专用的删除对话框
-const #(frontendComponentName)DeleteDialog = createDeleteDialog<#(entityClassName)>('default')
 
 export function #(frontendComponentName)ListPage() {
   // URL 参数管理 - 自动从搜索字段生成默认参数

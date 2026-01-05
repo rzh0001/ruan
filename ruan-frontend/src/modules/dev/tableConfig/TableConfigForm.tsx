@@ -31,7 +31,6 @@ interface TableConfigFormProps {
   onCancel: () => void
   loading?: boolean
   defaultTableName?: string
-  onFormChange?: () => void
   compact?: boolean // 紧凑模式，减少内边距和间距
 }
 
@@ -41,7 +40,6 @@ export function TableConfigForm({
   onCancel, 
   loading = false,
   defaultTableName,
-  onFormChange,
   compact = false
 }: TableConfigFormProps) {
   const form = useForm<TableConfigFormData>({
@@ -62,7 +60,6 @@ export function TableConfigForm({
 
   // 监听表单变化
   const { watch, reset } = form
-  const watchedValues = watch()
   const isTreeValue = watch('isTree')
   
   // 支持多种值类型的判断：数字1或字符串'1'都表示启用树形结构
@@ -85,12 +82,6 @@ export function TableConfigForm({
       })
     }
   }, [initialData, defaultTableName, reset])
-  
-  useEffect(() => {
-    if (onFormChange) {
-      onFormChange()
-    }
-  }, [watchedValues, onFormChange])
 
   const handleSubmit = (data: TableConfigFormData) => {
     if (initialData) {

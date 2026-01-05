@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 #if(isTreeMode)
 import { #(frontendComponentName)TreePanel } from '@/modules/#(moduleName)/#(frontendEntityName)/#(frontendComponentName)TreePanel'
@@ -90,23 +91,20 @@ export function #(frontendComponentName)Page() {
     }
   }
 
-  // 删除确认对话框状态
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deleting#(frontendComponentName), setDeleting#(frontendComponentName)] = useState<#(entityClassName) | null>(null)
+  // 删除确认对话框
+  const deleteDialog = useDeleteConfirmDialog<#(entityClassName)>()
 
   // 处理删除
   const handleDelete = async (#(frontendEntityName): #(entityClassName)) => {
-    setDeleting#(frontendComponentName)(#(frontendEntityName))
-    setDeleteDialogOpen(true)
+    deleteDialog.openDialog(#(frontendEntityName))
   }
 
   // 确认删除
   const confirmDelete = async () => {
-    if (deleting#(frontendComponentName)) {
+    if (deleteDialog.target) {
       try {
-        await deleteMutation.mutateAsync(deleting#(frontendComponentName).id)
-        setDeleteDialogOpen(false)
-        setDeleting#(frontendComponentName)(null)
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
 #if(isTreeMode)
         // 刷新树数据
         refetchTree()
@@ -229,37 +227,22 @@ export function #(frontendComponentName)Page() {
       </Dialog>
 
       {/* 删除确认对话框 */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
-            <AlertDialogDescription>
-              确定要删除#(tableComment)"
-#set(hasNameField = false)
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: #(entityClassName)) => {
 #for(column : table.columns)
 #if(column.name.contains("name") || column.name.contains("title") || column.name.contains("label"))
-              {deleting#(frontendComponentName)?.#(column.property) || `ID: ${deleting#(frontendComponentName)?.id}`}
-#set(hasNameField = true)
+          return item?.#(column.property) || `ID: ${item?.id}`
 #break
 #end
 #end
-#if(!hasNameField)
-              {`ID: ${deleting#(frontendComponentName)?.id}`}
-#end
-              "吗？此操作无法撤销。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              确定删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          return `ID: ${item?.id}` // 如果没有找到名称字段，使用ID
+        }}
+      />
     </div>
   )
 }

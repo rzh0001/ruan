@@ -100,14 +100,14 @@ export function CodeGeneratorConfigDialog({
       // 合并配置数据和代码生成选项
       const configData = {
         ...response.data,
-        // 如果有表配置，使用表配置中的生成选项
-        genEntity: tableConfig?.genEntity === 1 || true,
-        genController: tableConfig?.genController === 1 || true,
-        genService: tableConfig?.genService === 1 || true,
-        genMapper: tableConfig?.genMapper === 1 || true,
-        genDto: tableConfig?.genDto === 1 || true,
-        genVo: tableConfig?.genVo === 1 || true,
-        genFrontend: tableConfig?.genFrontend === 1 || true,
+        // 如果有表配置，使用表配置中的基本信息，但代码生成选项使用默认值
+        genEntity: true,
+        genController: true,
+        genService: true,
+        genMapper: true,
+        genDto: true,
+        genVo: true,
+        genFrontend: true,
       }
       form.reset(configData)
     } catch (error) {

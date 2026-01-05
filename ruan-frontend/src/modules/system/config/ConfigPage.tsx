@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { ConfigListPanel } from '@/modules/system/config/ConfigListPanel'
 import { ConfigForm } from './ConfigForm'
@@ -52,22 +52,19 @@ export function ConfigPage() {
   }
 
   // 删除确认对话框状态
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deletingConfig, setDeletingConfig] = useState<SysConfig | null>(null)
+  const deleteDialog = useDeleteConfirmDialog<SysConfig>()
 
   // 处理删除
   const handleDelete = async (config: SysConfig) => {
-    setDeletingConfig(config)
-    setDeleteDialogOpen(true)
+    deleteDialog.openDialog(config)
   }
 
   // 确认删除
   const confirmDelete = async () => {
-    if (deletingConfig) {
+    if (deleteDialog.target) {
       try {
-        await deleteMutation.mutateAsync(deletingConfig.id)
-        setDeleteDialogOpen(false)
-        setDeletingConfig(null)
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
       } catch (error) {
         // 错误已在hooks中处理
       }
@@ -146,27 +143,14 @@ export function ConfigPage() {
       </Dialog>
 
       {/* 删除确认对话框 */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
-            <AlertDialogDescription>
-              确定要删除系统配置"
-              {`ID: ${deletingConfig?.id}`}
-              "吗？此操作无法撤销。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              确定删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: SysConfig) => `${item?.module}-${item?.code}` || `ID: ${item?.id}`}
+      />
     </div>
   )
 }

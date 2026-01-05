@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { MenuTreePanel } from '@/modules/system/menu/MenuTreePanel'
 import { MenuListPanel } from '@/modules/system/menu/MenuListPanel'
@@ -73,22 +73,19 @@ export function MenuPage() {
   }
 
   // 删除确认对话框状态
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deletingMenu, setDeletingMenu] = useState<SysMenu | null>(null)
+  const deleteDialog = useDeleteConfirmDialog<SysMenu>()
 
   // 处理删除
   const handleDelete = async (menu: SysMenu) => {
-    setDeletingMenu(menu)
-    setDeleteDialogOpen(true)
+    deleteDialog.openDialog(menu)
   }
 
   // 确认删除
   const confirmDelete = async () => {
-    if (deletingMenu) {
+    if (deleteDialog.target) {
       try {
-        await deleteMutation.mutateAsync(deletingMenu.id)
-        setDeleteDialogOpen(false)
-        setDeletingMenu(null)
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
         // 刷新树数据
         refetchTree()
       } catch (error) {
@@ -193,25 +190,14 @@ export function MenuPage() {
       </Dialog>
 
       {/* 删除确认对话框 */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
-            <AlertDialogDescription>
-              确定要删除菜单"{deletingMenu?.menuName}"吗？此操作无法撤销。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              确定删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: SysMenu) => item?.menuName || `ID: ${item?.id}`}
+      />
     </div>
   )
 }

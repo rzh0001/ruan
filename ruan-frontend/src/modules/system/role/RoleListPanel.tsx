@@ -16,7 +16,7 @@ import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
 import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
-import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
@@ -83,9 +83,6 @@ const defaultColumns: TableColumn[] = [
   { key: 'status', label: '状态', visible: true, width: '80px'},
   { key: 'sortOrder', label: '显示顺序', visible: true, width: ''},
 ]
-
-// 创建专用的删除对话框
-const RoleDeleteDialog = createDeleteDialog<SysRole>('default')
 
 export function RoleListPanel({ 
   selectedRoleId, 
@@ -154,8 +151,7 @@ export function RoleListPanel({
   const [editingItem, setEditingItem] = useState<SysRole | null>(null)
 
   // 删除确认对话框状态
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<{type: 'single', record: SysRole} | null>(null)
+  const deleteDialog = useDeleteConfirmDialog<SysRole>()
   const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
 
   // 选择状态
@@ -223,18 +219,16 @@ export function RoleListPanel({
       onDelete(record)
     } else {
       // 弹出删除确认对话框
-      setDeleteTarget({ type: 'single', record })
-      setDeleteDialogOpen(true)
+      deleteDialog.openDialog(record)
     }
   }
 
   // 确认删除单个项目
   const confirmDelete = async () => {
-    if (deleteTarget?.record) {
+    if (deleteDialog.target) {
       try {
-        await deleteMutation.mutateAsync(deleteTarget.record.id)
-        setDeleteDialogOpen(false)
-        setDeleteTarget(null)
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
         // React Query 会自动刷新数据
       } catch (error) {
         // 错误已在 mutation 中处理
@@ -509,47 +503,25 @@ export function RoleListPanel({
       </Dialog>
 
       {/* 删除确认对话框 */}
-      <RoleDeleteDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        target={deleteTarget}
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
         getRecordName={(item: SysRole) => {
           return item?.roleName || `ID: ${item?.id}`
-          return `ID: ${item?.id}` // 如果没有找到名称字段，使用ID
         }}
       />
 
       {/* 批量删除确认对话框 */}
-      <Dialog open={batchDeleteDialogOpen} onOpenChange={setBatchDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>确认批量删除</DialogTitle>
-          </DialogHeader>
-          <div className="py-4">
-            <p className="text-sm text-gray-600">
-              确定要删除选中的 {selectedIds.length} 个角色吗？此操作无法撤销。
-            </p>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setBatchDeleteDialogOpen(false)}
-              disabled={batchDeleteMutation.isPending}
-            >
-              取消
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={confirmBatchDelete}
-              disabled={batchDeleteMutation.isPending}
-            >
-              {batchDeleteMutation.isPending ? '删除中...' : '确定删除'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <BatchDeleteConfirmDialog
+        open={batchDeleteDialogOpen}
+        onOpenChange={setBatchDeleteDialogOpen}
+        selectedCount={selectedIds.length}
+        onConfirm={confirmBatchDelete}
+        loading={batchDeleteMutation.isPending}
+      />
     </div>
   )
 }

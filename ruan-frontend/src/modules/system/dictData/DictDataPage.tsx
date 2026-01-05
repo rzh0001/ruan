@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { DictDataTreePanel } from '@/modules/system/dictData/DictDataTreePanel'
 import { DictDataListPanel } from '@/modules/system/dictData/DictDataListPanel'
@@ -77,22 +77,19 @@ export function DictDataPage() {
   }
 
   // 删除确认对话框状态
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deletingDictData, setDeletingDictData] = useState<SysDictData | null>(null)
+  const deleteDialog = useDeleteConfirmDialog<SysDictData>()
 
   // 处理删除
   const handleDelete = async (dictData: SysDictData) => {
-    setDeletingDictData(dictData)
-    setDeleteDialogOpen(true)
+    deleteDialog.openDialog(dictData)
   }
 
   // 确认删除
   const confirmDelete = async () => {
-    if (deletingDictData) {
+    if (deleteDialog.target) {
       try {
-        await deleteMutation.mutateAsync(deletingDictData.id)
-        setDeleteDialogOpen(false)
-        setDeletingDictData(null)
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
         // React Query 会自动刷新数据
       } catch (error) {
         // 错误已在hooks中处理
@@ -214,25 +211,14 @@ export function DictDataPage() {
       </Dialog>
 
       {/* 删除确认对话框 */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
-            <AlertDialogDescription>
-              确定要删除字典数据"{deletingDictData?.dictLabel}"吗？此操作无法撤销。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              确定删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: SysDictData) => item?.dictLabel || `ID: ${item?.id}`}
+      />
     </div>
   )
 }

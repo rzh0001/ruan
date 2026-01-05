@@ -17,7 +17,7 @@ import { SearchForm, type SearchField } from '@/modules/commons/components/Searc
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
-import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
@@ -135,6 +135,10 @@ export function DictListPanel({
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<SysDict | null>(null)
 
+  // 删除确认对话框
+  const deleteDialog = useDeleteConfirmDialog<SysDict>()
+  const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
+
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
 
@@ -198,11 +202,7 @@ export function DictListPanel({
     if (onDelete) {
       onDelete(record)
     } else {
-      try {
-        await deleteMutation.mutateAsync(record.id)
-      } catch (error) {
-        // 错误已在 mutation 中处理
-      }
+      deleteDialog.openDialog(record)
     }
   }
 
@@ -212,9 +212,27 @@ export function DictListPanel({
       return
     }
     
+    setBatchDeleteDialogOpen(true)
+  }
+
+  // 确认删除单个项目
+  const confirmDelete = async () => {
+    if (deleteDialog.target) {
+      try {
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
+      } catch (error) {
+        // 错误已在 mutation 中处理
+      }
+    }
+  }
+
+  // 确认批量删除
+  const confirmBatchDelete = async () => {
     try {
       await batchDeleteMutation.mutateAsync(selectedIds)
       clearSelection()
+      setBatchDeleteDialogOpen(false)
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -444,6 +462,25 @@ export function DictListPanel({
           )}
         </DialogContent>
       </Dialog>
+
+      {/* 删除确认对话框 */}
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item: SysDict) => item?.dictName || `ID: ${item?.id}`}
+      />
+
+      {/* 批量删除确认对话框 */}
+      <BatchDeleteConfirmDialog
+        open={batchDeleteDialogOpen}
+        onOpenChange={setBatchDeleteDialogOpen}
+        selectedCount={selectedIds.length}
+        onConfirm={confirmBatchDelete}
+        loading={batchDeleteMutation.isPending}
+      />
     </div>
   )
 }

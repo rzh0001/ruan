@@ -17,7 +17,7 @@ import { useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig,
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
-import { createDeleteDialog } from '@/modules/commons/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { DictSelect } from '@/modules/commons/components/DictSelect'
 
@@ -43,16 +43,17 @@ const defaultColumns: TableColumn[] = [
   { key: 'isPrimaryKey', label: '主键', visible: true, width: '80px'},
   { key: 'javaFieldName', label: 'Java字段名', visible: true, width: '150px'},
   { key: 'javaType', label: 'Java类型', visible: true, width: '120px'},
+  { key: 'isIgnored', label: '是否忽略', visible: true, width: '100px'},
   { key: 'fieldLabel', label: '显示名称', visible: true, width: '150px'},
   { key: 'fieldDescription', label: '字段描述', visible: false, width: '200px'},
   { key: 'sortOrder', label: '排序', visible: true, width: '80px'},
   { key: 'formType', label: '表单类型', visible: true, width: '120px'},
   { key: 'isRequired', label: '必填', visible: true, width: '80px'},
   { key: 'isReadonly', label: '只读', visible: false, width: '80px'},
-  { key: 'minLength', label: '最小长度', visible: false, width: '100px'},
-  { key: 'maxLength', label: '最大长度', visible: false, width: '100px'},
-  { key: 'minValue', label: '最小值', visible: false, width: '100px'},
-  { key: 'maxValue', label: '最大值', visible: false, width: '100px'},
+  { key: 'minLength', label: '最小长度', visible: true, width: '100px'},
+  { key: 'maxLength', label: '最大长度', visible: true, width: '100px'},
+  { key: 'minValue', label: '最小值', visible: true, width: '100px'},
+  { key: 'maxValue', label: '最大值', visible: true, width: '100px'},
   { key: 'regexPattern', label: '正则表达式', visible: false, width: '150px'},
   { key: 'validationMessage', label: '验证消息', visible: false, width: '150px'},
   { key: 'isQueryField', label: '查询字段', visible: true, width: '100px'},
@@ -65,7 +66,6 @@ const defaultColumns: TableColumn[] = [
   { key: 'optionsApiUrl', label: '选项API', visible: false, width: '150px'},
   { key: 'optionLabelField', label: '选项标签字段', visible: false, width: '120px'},
   { key: 'optionValueField', label: '选项值字段', visible: false, width: '120px'},
-  { key: 'isIgnored', label: '是否忽略', visible: true, width: '100px'},
 ]
 
 // 表单类型选项
@@ -96,8 +96,27 @@ const queryTypeOptions = [
   { value: 'between', label: '区间' },
 ]
 
-// 创建专用的删除对话框
-const ColumnConfigDeleteDialog = createDeleteDialog<DevColumnConfig>('default')
+// Java类型选项
+const javaTypeOptions = [
+  { value: 'String', label: 'String' },
+  { value: 'Integer', label: 'Integer' },
+  { value: 'Long', label: 'Long' },
+  { value: 'BigDecimal', label: 'BigDecimal' },
+  { value: 'Double', label: 'Double' },
+  { value: 'Float', label: 'Float' },
+  { value: 'Boolean', label: 'Boolean' },
+  { value: 'LocalDateTime', label: 'LocalDateTime' },
+  { value: 'LocalDate', label: 'LocalDate' },
+  { value: 'LocalTime', label: 'LocalTime' },
+  { value: 'Date', label: 'Date' },
+  { value: 'Timestamp', label: 'Timestamp' },
+  { value: 'byte[]', label: 'byte[]' },
+  { value: 'Byte', label: 'Byte' },
+  { value: 'Short', label: 'Short' },
+  { value: 'Character', label: 'Character' },
+]
+
+// 删除重复的 queryTypeOptions 声明
 
 export function ColumnConfigSimpleList({ 
   tableConfigId,
@@ -155,9 +174,8 @@ export function ColumnConfigSimpleList({
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<DevColumnConfig | null>(null)
 
-  // 删除确认对话框状态
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<{type: 'single', record: DevColumnConfig} | null>(null)
+  // 删除确认对话框
+  const deleteDialog = useDeleteConfirmDialog<DevColumnConfig>()
   const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
 
   // 选择状态
@@ -290,19 +308,17 @@ export function ColumnConfigSimpleList({
     if (onDelete) {
       onDelete(record)
     } else {
-      // 弹出删除确认对话框
-      setDeleteTarget({ type: 'single', record })
-      setDeleteDialogOpen(true)
+      // 打开删除确认对话框
+      deleteDialog.openDialog(record)
     }
   }
 
   // 确认删除单个项目
   const confirmDelete = async () => {
-    if (deleteTarget?.record) {
+    if (deleteDialog.target) {
       try {
-        await deleteMutation.mutateAsync(deleteTarget.record.id)
-        setDeleteDialogOpen(false)
-        setDeleteTarget(null)
+        await deleteMutation.mutateAsync(deleteDialog.target.id)
+        deleteDialog.closeDialog()
         // React Query 会自动刷新数据
       } catch (error) {
         // 错误已在 mutation 中处理
@@ -339,7 +355,7 @@ export function ColumnConfigSimpleList({
     const currentValue = isEditing ? editingCells[cellKey] : record[columnKey as keyof DevColumnConfig]
 
     // 不可编辑的字段（只读显示）
-    const readOnlyFields = ['id', 'configId', 'columnName', 'columnType', 'columnLength', 'isNullable', 'columnDefault', 'columnComment', 'isPrimaryKey', 'javaFieldName', 'javaType']
+    const readOnlyFields = ['id', 'configId', 'columnName', 'columnType', 'columnLength', 'isNullable', 'columnDefault', 'columnComment', 'isPrimaryKey', 'javaFieldName']
     
     if (readOnlyFields.includes(columnKey)) {
       return renderCell(record, columnKey)
@@ -356,11 +372,44 @@ export function ColumnConfigSimpleList({
                 handleCellEdit(record.id, columnKey, value)
               }}
             >
-              <SelectTrigger className="h-8 text-xs w-24 border-green-300 focus:border-green-500">
+              <SelectTrigger className="h-8 text-xs w-24 border-green-300 focus:border-green-500 [&>svg]:hidden">
                 <SelectValue placeholder="选择类型" />
               </SelectTrigger>
               <SelectContent>
                 {formTypeOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {isEditing && (
+              <>
+                <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-green-600" onClick={() => handleCellSave(record, columnKey)}>
+                  ✓
+                </Button>
+                <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-red-600" onClick={() => handleCellCancel(record.id, columnKey)}>
+                  ✕
+                </Button>
+              </>
+            )}
+          </div>
+        )
+      
+      case 'javaType':
+        return (
+          <div className="flex items-center gap-1">
+            <Select
+              value={currentValue || ''}
+              onValueChange={(value) => {
+                handleCellEdit(record.id, columnKey, value)
+              }}
+            >
+              <SelectTrigger className="h-8 text-xs w-28 border-green-300 focus:border-green-500 [&>svg]:hidden">
+                <SelectValue placeholder="Java类型" />
+              </SelectTrigger>
+              <SelectContent>
+                {javaTypeOptions.map(option => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
@@ -389,7 +438,7 @@ export function ColumnConfigSimpleList({
                 handleCellEdit(record.id, columnKey, value)
               }}
             >
-              <SelectTrigger className="h-8 text-xs w-24 border-green-300 focus:border-green-500">
+              <SelectTrigger className="h-8 text-xs w-24 border-green-300 focus:border-green-500 [&>svg]:hidden">
                 <SelectValue placeholder="查询类型" />
               </SelectTrigger>
               <SelectContent>
@@ -427,7 +476,7 @@ export function ColumnConfigSimpleList({
               onValueChange={(value) => {
                 handleCellEdit(record.id, columnKey, Number(value))
               }}
-              className="h-8 text-xs w-16 border-green-300 focus:border-green-500"
+              className="h-8 text-xs w-16 border-green-300 focus:border-green-500 [&>svg]:hidden"
             />
             {isEditing && (
               <>
@@ -746,10 +795,10 @@ export function ColumnConfigSimpleList({
       </Dialog>
 
       {/* 删除确认对话框 */}
-      <ColumnConfigDeleteDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        target={deleteTarget}
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
         getRecordName={(item: DevColumnConfig) => {
@@ -758,34 +807,13 @@ export function ColumnConfigSimpleList({
       />
 
       {/* 批量删除确认对话框 */}
-      <Dialog open={batchDeleteDialogOpen} onOpenChange={setBatchDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>确认批量删除</DialogTitle>
-          </DialogHeader>
-          <div className="py-4">
-            <p className="text-sm text-gray-600">
-              确定要删除选中的 {selectedIds.length} 个字段配置吗？此操作无法撤销。
-            </p>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setBatchDeleteDialogOpen(false)}
-              disabled={batchDeleteMutation.isPending}
-            >
-              取消
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={confirmBatchDelete}
-              disabled={batchDeleteMutation.isPending}
-            >
-              {batchDeleteMutation.isPending ? '删除中...' : '确定删除'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <BatchDeleteConfirmDialog
+        open={batchDeleteDialogOpen}
+        onOpenChange={setBatchDeleteDialogOpen}
+        selectedCount={selectedIds.length}
+        onConfirm={confirmBatchDelete}
+        loading={batchDeleteMutation.isPending}
+      />
     </div>
   )
 }

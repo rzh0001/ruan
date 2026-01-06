@@ -179,4 +179,72 @@ public class TemplateUtils {
         }
         return result.toString();
     }
+    
+    /**
+     * 将Java类型映射为TypeScript类型
+     * 
+     * @param javaType Java类型
+     * @return TypeScript类型
+     */
+    public static String mapJavaTypeToTS(String javaType) {
+        if (javaType == null) {
+            return "any";
+        }
+        
+        switch (javaType.toLowerCase()) {
+            case "string":
+                return "string";
+            case "integer":
+            case "int":
+            case "long":
+            case "double":
+            case "float":
+            case "bigdecimal":
+                return "number";
+            case "boolean":
+                return "boolean";
+            case "date":
+            case "datetime":
+            case "localdatetime":
+            case "localdate":
+            case "timestamp":
+                return "string"; // 前端通常用字符串处理日期
+            default:
+                return "any";
+        }
+    }
+    
+    /**
+     * 生成Zod验证规则
+     * 
+     * @param field 字段配置对象
+     * @return Zod验证规则字符串
+     */
+    public static String generateZodValidation(Object field) {
+        // 这里需要根据实际的字段对象结构来实现
+        // 暂时返回基础的字符串验证
+        return "z.string().min(1, '不能为空')";
+    }
+    
+    /**
+     * 获取字段的默认值
+     * 
+     * @param field 字段配置对象
+     * @return 默认值字符串
+     */
+    public static String getDefaultValue(Object field) {
+        // 这里需要根据实际的字段对象结构来实现
+        // 暂时返回空字符串
+        return "''";
+    }
+    
+    /**
+     * 获取显示字段名（用于删除确认等场景）
+     * 
+     * @return 显示字段名
+     */
+    public static String getDisplayField() {
+        // 通常使用name字段作为显示字段
+        return "name";
+    }
 }

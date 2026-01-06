@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import static com.ruanzh.dev.entity.table.DevColumnConfigTableDef.DEV_COLUMN_CONFIG;
+
 /**
  * 开发工具字段配置表 服务实现层
  *
@@ -36,6 +38,15 @@ public class DevColumnConfigServiceImpl implements DevColumnConfigService {
         return DevColumnConfig.class;
     }
 
+    @Override
+    public List<DevColumnConfig> getByConfigId(Long configId) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(DEV_COLUMN_CONFIG.CONFIG_ID.eq(configId))
+                .orderBy(DEV_COLUMN_CONFIG.SORT_ORDER.asc(), DEV_COLUMN_CONFIG.ID.asc());
+        
+        return devColumnConfigMapper.selectListByQuery(queryWrapper);
+    }
+
     /**
      * 重写分页查询方法，使用自定义排序
      */
@@ -46,7 +57,7 @@ public class DevColumnConfigServiceImpl implements DevColumnConfigService {
         QueryWrapper queryWrapper = QueryUtils.buildQueryWrapper(queryDto, getEntityClass());
 
         // 自定义排序：按配置ID和排序字段排序，确保同一个表配置的字段按顺序显示
-//        queryWrapper.orderBy(DEV_COLUMN_CONFIG.CONFIG_ID.asc(), DEV_COLUMN_CONFIG.SORT_ORDER.asc(), DEV_COLUMN_CONFIG.ID.asc());
+        queryWrapper.orderBy(DEV_COLUMN_CONFIG.CONFIG_ID.asc(), DEV_COLUMN_CONFIG.SORT_ORDER.asc(), DEV_COLUMN_CONFIG.ID.asc());
 
         return devColumnConfigMapper.paginate(page, queryWrapper);
     }
@@ -60,7 +71,7 @@ public class DevColumnConfigServiceImpl implements DevColumnConfigService {
         QueryWrapper queryWrapper = QueryUtils.buildQueryWrapper(queryDto, getEntityClass());
 
         // 自定义排序：按配置ID和排序字段排序，确保同一个表配置的字段按顺序显示
-//        queryWrapper.orderBy(DEV_COLUMN_CONFIG.CONFIG_ID.asc(), DEV_COLUMN_CONFIG.SORT_ORDER.asc(), DEV_COLUMN_CONFIG.ID.asc());
+        queryWrapper.orderBy(DEV_COLUMN_CONFIG.CONFIG_ID.asc(), DEV_COLUMN_CONFIG.SORT_ORDER.asc(), DEV_COLUMN_CONFIG.ID.asc());
 
         return devColumnConfigMapper.selectListByQuery(queryWrapper);
     }

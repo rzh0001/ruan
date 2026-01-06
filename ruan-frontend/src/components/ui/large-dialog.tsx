@@ -59,7 +59,7 @@ function LargeDialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 w-[95vw] max-w-6xl max-h-[90vh] translate-x-[-50%] translate-y-[-50%] rounded-lg border shadow-lg duration-200 outline-none flex flex-col overflow-hidden",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 w-[90vw] max-w-[1400px] max-h-[calc(100vh-2rem)] translate-x-[-50%] translate-y-[-50%] rounded-lg border shadow-lg duration-200 outline-none flex flex-col",
           className
         )}
         {...props}
@@ -76,8 +76,10 @@ function LargeDialogContent({
         )}
         
         {/* 可滚动的内容区域 */}
-        <div className="flex flex-col min-h-0 flex-1 overflow-y-auto p-6">
-          {children}
+        <div className="flex flex-col min-h-0 flex-1">
+          <div className="overflow-y-auto p-6">
+            {children}
+          </div>
         </div>
       </DialogPrimitive.Content>
     </LargeDialogPortal>

@@ -174,7 +174,7 @@ public class CodeGenConfigUtils {
     public static String buildPackageName(CodeGeneratorConfig config,
                                           String moduleName,
                                           String subPackage) {
-        StringBuilder packageName = new StringBuilder(config.packageName());
+        StringBuilder packageName = new StringBuilder(config.basePackage());
         packageName.append(".").append(moduleName);
         if (subPackage != null && !subPackage.trim().isEmpty()) {
             packageName.append(".").append(subPackage);
@@ -194,9 +194,9 @@ public class CodeGenConfigUtils {
                                          String moduleName,
                                          boolean isBackend) {
         if (isBackend) {
-            return config.backendRootDir() + "/ruan-module-" + moduleName;
+            return config.backendPath() + "/ruan-module-" + moduleName;
         } else {
-            return config.frontendRootDir() + "/" + moduleName;
+            return config.frontendPath() + "/" + moduleName;
         }
     }
 
@@ -211,36 +211,20 @@ public class CodeGenConfigUtils {
             return "作者不能为空";
         }
 
-        if (config.packageName() == null || config.packageName().trim().isEmpty()) {
-            return "包名不能为空";
+        if (config.basePackage() == null || config.basePackage().trim().isEmpty()) {
+            return "基础包名不能为空";
         }
 
-        if (!config.packageName().matches("^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*$")) {
-            return "包名格式不正确";
+        if (!config.basePackage().matches("^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*$")) {
+            return "基础包名格式不正确";
         }
 
-        if (config.backendRootDir() == null || config.backendRootDir().trim().isEmpty()) {
-            return "后端根目录不能为空";
+        if (config.backendPath() == null || config.backendPath().trim().isEmpty()) {
+            return "后端代码路径不能为空";
         }
 
-        if (config.frontendRootDir() == null || config.frontendRootDir().trim().isEmpty()) {
-            return "前端根目录不能为空";
-        }
-
-        if (config.entityPath() == null || config.entityPath().trim().isEmpty()) {
-            return "实体类路径不能为空";
-        }
-
-        if (config.mapperPath() == null || config.mapperPath().trim().isEmpty()) {
-            return "Mapper路径不能为空";
-        }
-
-        if (config.servicePath() == null || config.servicePath().trim().isEmpty()) {
-            return "Service路径不能为空";
-        }
-
-        if (config.controllerPath() == null || config.controllerPath().trim().isEmpty()) {
-            return "Controller路径不能为空";
+        if (config.frontendPath() == null || config.frontendPath().trim().isEmpty()) {
+            return "前端代码路径不能为空";
         }
 
         return null;

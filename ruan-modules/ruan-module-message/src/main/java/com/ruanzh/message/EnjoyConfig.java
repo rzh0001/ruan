@@ -15,8 +15,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class EnjoyConfig {
 
-    @Bean
-    public Engine enjoyEngine() {
+    @Bean("emailEngine")
+    public Engine emailEngine() {
         try {
             Engine engine = Engine.create("emailEngine");
             engine.setToClassPathSourceFactory();
@@ -32,7 +32,7 @@ public class EnjoyConfig {
                 log.warn("⚠️ 共享模板不存在: enjoy/_layout.html，跳过加载");
             }
 
-            log.info("✅ Enjoy 模板引擎配置完成，模板路径: classpath:/templates/");
+            log.info("✅ 邮件模板引擎配置完成，模板路径: classpath:/templates/");
             return engine;
 
         } catch (Exception e) {

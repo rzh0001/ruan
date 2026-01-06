@@ -17,30 +17,39 @@ public record CodeGeneratorConfig(
         String author,
         
         // 后端配置
-        @Schema(description = "包名", example = "com.ruanzh")
-        String packageName,
+        @Schema(description = "基础包名", example = "com.ruanzh")
+        String basePackage,
         
         @Schema(description = "实体基类", example = "com.ruanzh.commons.entity.BaseEntity")
         String entityBase,
         
-        @Schema(description = "后端根目录", example = "ruan-modules")
-        String backendRootDir,
+        @Schema(description = "后端代码路径", example = "ruan-modules")
+        String backendPath,
         
-        @Schema(description = "实体类路径", example = "entity")
-        String entityPath,
+        @Schema(description = "前端代码路径", example = "ruan-frontend/src/modules")
+        String frontendPath,
         
-        @Schema(description = "Mapper路径", example = "dao")
-        String mapperPath,
+        // 生成选项
+        @Schema(description = "是否生成实体类", defaultValue = "true")
+        Boolean genEntity,
         
-        @Schema(description = "Service路径", example = "service")
-        String servicePath,
+        @Schema(description = "是否生成控制器", defaultValue = "true")
+        Boolean genController,
         
-        @Schema(description = "Controller路径", example = "controller")
-        String controllerPath,
+        @Schema(description = "是否生成服务层", defaultValue = "true")
+        Boolean genService,
         
-        // 前端配置
-        @Schema(description = "前端根目录", example = "ruan-frontend/src/modules")
-        String frontendRootDir
+        @Schema(description = "是否生成Mapper", defaultValue = "true")
+        Boolean genMapper,
+        
+        @Schema(description = "是否生成DTO", defaultValue = "true")
+        Boolean genDto,
+        
+        @Schema(description = "是否生成VO", defaultValue = "true")
+        Boolean genVo,
+        
+        @Schema(description = "是否生成前端代码", defaultValue = "false")
+        Boolean genFrontend
 ) {
     
     /**
@@ -54,11 +63,14 @@ public record CodeGeneratorConfig(
                 "com.ruanzh",
                 "com.ruanzh.commons.entity.BaseEntity",
                 "ruan-modules",
-                "entity",
-                "dao",
-                "service",
-                "controller",
-                "ruan-frontend/src/modules"
+                "ruan-frontend/src/modules",
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
         );
     }
 }

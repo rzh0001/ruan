@@ -1,2 +1,8 @@
 export { CodeGeneratorConfigPage } from './CodeGeneratorConfigPage'
 export { CodeGeneratorConfigDemo } from './CodeGeneratorConfigDemo'
+export { CodeGeneratorConfigDialog } from './CodeGeneratorConfigDialog'
+export { GenerationPanel } from './GenerationPanel'
+export { GenerationDemo } from './GenerationDemo'
+export { codeGeneratorConfigApi } from './codeGeneratorConfig.api'
+export { generationApi } from './generation.api'
+export * from './types'

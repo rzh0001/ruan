@@ -5,16 +5,15 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  LargeDialog,
+  LargeDialogContent,
+  LargeDialogHeader,
+  LargeDialogTitle,
+} from '@/components/ui/large-dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
+import { Form } from '@/components/ui/form'
 import { toast } from 'sonner'
+import { TextField, CheckboxField } from '@/modules/commons/components/FormField'
 import { codeGeneratorConfigApi } from './codeGeneratorConfig.api'
 import type { DevTableConfig } from '@/modules/dev/tableConfig/tableConfig.types'
 
@@ -35,14 +34,14 @@ const configSchema = z.object({
   // 前端配置
   frontendRootDir: z.string().min(1, '前端根目录不能为空'),
   
-  // 代码生成选项
-  genEntity: z.boolean(),
-  genController: z.boolean(),
-  genService: z.boolean(),
-  genMapper: z.boolean(),
-  genDto: z.boolean(),
-  genVo: z.boolean(),
-  genFrontend: z.boolean(),
+  // 代码生成选项 - 使用数字类型以兼容CheckboxField
+  genEntity: z.number(),
+  genController: z.number(),
+  genService: z.number(),
+  genMapper: z.number(),
+  genDto: z.number(),
+  genVo: z.number(),
+  genFrontend: z.number(),
 })
 
 type ConfigFormData = z.infer<typeof configSchema>
@@ -81,14 +80,14 @@ export function CodeGeneratorConfigDialog({
       // 前端配置
       frontendRootDir: '',
       
-      // 代码生成选项
-      genEntity: true,
-      genController: true,
-      genService: true,
-      genMapper: true,
-      genDto: true,
-      genVo: true,
-      genFrontend: true,
+      // 代码生成选项 - 默认全部启用
+      genEntity: 1,
+      genController: 1,
+      genService: 1,
+      genMapper: 1,
+      genDto: 1,
+      genVo: 1,
+      genFrontend: 1,
     },
   })
 
@@ -101,13 +100,13 @@ export function CodeGeneratorConfigDialog({
       const configData = {
         ...response.data,
         // 如果有表配置，使用表配置中的基本信息，但代码生成选项使用默认值
-        genEntity: true,
-        genController: true,
-        genService: true,
-        genMapper: true,
-        genDto: true,
-        genVo: true,
-        genFrontend: true,
+        genEntity: 1,
+        genController: 1,
+        genService: 1,
+        genMapper: 1,
+        genDto: 1,
+        genVo: 1,
+        genFrontend: 1,
       }
       form.reset(configData)
     } catch (error) {
@@ -158,13 +157,13 @@ export function CodeGeneratorConfigDialog({
       frontendRootDir: 'ruan-frontend/src/modules',
       
       // 代码生成选项
-      genEntity: true,
-      genController: true,
-      genService: true,
-      genMapper: true,
-      genDto: true,
-      genVo: true,
-      genFrontend: true,
+      genEntity: 1,
+      genController: 1,
+      genService: 1,
+      genMapper: 1,
+      genDto: 1,
+      genVo: 1,
+      genFrontend: 1,
     })
     toast.success('已重置为默认配置')
   }
@@ -176,18 +175,18 @@ export function CodeGeneratorConfigDialog({
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
+    <LargeDialog open={open} onOpenChange={onOpenChange}>
+      <LargeDialogContent className="max-h-[90vh] overflow-y-auto">
+        <LargeDialogHeader>
+          <LargeDialogTitle>
             代码生成配置
             {tableConfig && (
               <span className="text-sm font-normal text-gray-600 ml-2">
                 - {tableConfig.tableName}
               </span>
             )}
-          </DialogTitle>
-        </DialogHeader>
+          </LargeDialogTitle>
+        </LargeDialogHeader>
 
         {loading ? (
           <div className="flex items-center justify-center h-64">
@@ -197,233 +196,174 @@ export function CodeGeneratorConfigDialog({
             </div>
           </div>
         ) : (
-          <form onSubmit={form.handleSubmit(handleGenerate)} className="space-y-6">
-            {/* 代码生成选项 */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium text-gray-900">代码生成选项</h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="genEntity"
-                    checked={form.watch('genEntity')}
-                    onCheckedChange={(checked) => form.setValue('genEntity', !!checked)}
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleGenerate)} className="space-y-8">
+              {/* 代码生成选项 */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium text-gray-900">代码生成选项</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  <CheckboxField
+                    control={form.control}
+                    name="genEntity"
+                    label="实体类"
                   />
-                  <Label htmlFor="genEntity" className="text-sm">实体类</Label>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="genController"
-                    checked={form.watch('genController')}
-                    onCheckedChange={(checked) => form.setValue('genController', !!checked)}
+                  
+                  <CheckboxField
+                    control={form.control}
+                    name="genController"
+                    label="控制器"
                   />
-                  <Label htmlFor="genController" className="text-sm">控制器</Label>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="genService"
-                    checked={form.watch('genService')}
-                    onCheckedChange={(checked) => form.setValue('genService', !!checked)}
+                  
+                  <CheckboxField
+                    control={form.control}
+                    name="genService"
+                    label="服务层"
                   />
-                  <Label htmlFor="genService" className="text-sm">服务层</Label>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="genMapper"
-                    checked={form.watch('genMapper')}
-                    onCheckedChange={(checked) => form.setValue('genMapper', !!checked)}
+                  
+                  <CheckboxField
+                    control={form.control}
+                    name="genMapper"
+                    label="Mapper"
                   />
-                  <Label htmlFor="genMapper" className="text-sm">Mapper</Label>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="genDto"
-                    checked={form.watch('genDto')}
-                    onCheckedChange={(checked) => form.setValue('genDto', !!checked)}
+                  
+                  <CheckboxField
+                    control={form.control}
+                    name="genDto"
+                    label="DTO"
                   />
-                  <Label htmlFor="genDto" className="text-sm">DTO</Label>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="genVo"
-                    checked={form.watch('genVo')}
-                    onCheckedChange={(checked) => form.setValue('genVo', !!checked)}
+                  
+                  <CheckboxField
+                    control={form.control}
+                    name="genVo"
+                    label="VO"
                   />
-                  <Label htmlFor="genVo" className="text-sm">VO</Label>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="genFrontend"
-                    checked={form.watch('genFrontend')}
-                    onCheckedChange={(checked) => form.setValue('genFrontend', !!checked)}
+                  
+                  <CheckboxField
+                    control={form.control}
+                    name="genFrontend"
+                    label="前端代码"
                   />
-                  <Label htmlFor="genFrontend" className="text-sm">前端代码</Label>
                 </div>
               </div>
-            </div>
 
-            {/* 基本信息配置 */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium text-gray-900">基本信息</h3>
-              <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="author">作者</Label>
-                  <Input
-                    id="author"
-                    {...form.register('author')}
-                    placeholder="请输入作者名称"
-                  />
-                  {form.formState.errors.author && (
-                    <p className="text-sm text-red-600">{form.formState.errors.author.message}</p>
-                  )}
-                </div>
+              {/* 基本信息配置 */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium text-gray-900">基本信息</h3>
+                <TextField
+                  control={form.control}
+                  name="author"
+                  label="作者"
+                  required
+                  placeholder="请输入作者名称"
+                />
               </div>
-            </div>
 
-            {/* 后端配置 */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium text-gray-900">后端配置</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="packageName">包名</Label>
-                  <Input
-                    id="packageName"
-                    {...form.register('packageName')}
+              {/* 后端配置 */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium text-gray-900">后端配置</h3>
+                <div className="space-y-4">
+                  <TextField
+                    control={form.control}
+                    name="packageName"
+                    label="包名"
+                    required
                     placeholder="com.ruanzh"
                   />
-                  {form.formState.errors.packageName && (
-                    <p className="text-sm text-red-600">{form.formState.errors.packageName.message}</p>
-                  )}
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="entityBase">实体基类</Label>
-                  <Input
-                    id="entityBase"
-                    {...form.register('entityBase')}
+                  <TextField
+                    control={form.control}
+                    name="entityBase"
+                    label="实体基类"
+                    required
                     placeholder="com.ruanzh.commons.entity.BaseEntity"
                   />
-                  {form.formState.errors.entityBase && (
-                    <p className="text-sm text-red-600">{form.formState.errors.entityBase.message}</p>
-                  )}
-                </div>
 
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="backendRootDir">后端根目录</Label>
-                  <Input
-                    id="backendRootDir"
-                    {...form.register('backendRootDir')}
+                  <TextField
+                    control={form.control}
+                    name="backendRootDir"
+                    label="后端根目录"
+                    required
                     placeholder="ruan-modules"
                   />
-                  {form.formState.errors.backendRootDir && (
-                    <p className="text-sm text-red-600">{form.formState.errors.backendRootDir.message}</p>
-                  )}
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="entityPath">实体类路径</Label>
-                  <Input
-                    id="entityPath"
-                    {...form.register('entityPath')}
+                  <TextField
+                    control={form.control}
+                    name="entityPath"
+                    label="实体类路径"
+                    required
                     placeholder="entity"
                   />
-                  {form.formState.errors.entityPath && (
-                    <p className="text-sm text-red-600">{form.formState.errors.entityPath.message}</p>
-                  )}
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="mapperPath">Mapper路径</Label>
-                  <Input
-                    id="mapperPath"
-                    {...form.register('mapperPath')}
+                  <TextField
+                    control={form.control}
+                    name="mapperPath"
+                    label="Mapper路径"
+                    required
                     placeholder="dao"
                   />
-                  {form.formState.errors.mapperPath && (
-                    <p className="text-sm text-red-600">{form.formState.errors.mapperPath.message}</p>
-                  )}
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="servicePath">Service路径</Label>
-                  <Input
-                    id="servicePath"
-                    {...form.register('servicePath')}
+                  <TextField
+                    control={form.control}
+                    name="servicePath"
+                    label="Service路径"
+                    required
                     placeholder="service"
                   />
-                  {form.formState.errors.servicePath && (
-                    <p className="text-sm text-red-600">{form.formState.errors.servicePath.message}</p>
-                  )}
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="controllerPath">Controller路径</Label>
-                  <Input
-                    id="controllerPath"
-                    {...form.register('controllerPath')}
+                  <TextField
+                    control={form.control}
+                    name="controllerPath"
+                    label="Controller路径"
+                    required
                     placeholder="controller"
                   />
-                  {form.formState.errors.controllerPath && (
-                    <p className="text-sm text-red-600">{form.formState.errors.controllerPath.message}</p>
-                  )}
                 </div>
               </div>
-            </div>
 
-            {/* 前端配置 */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium text-gray-900">前端配置</h3>
-              <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="frontendRootDir">前端根目录</Label>
-                  <Input
-                    id="frontendRootDir"
-                    {...form.register('frontendRootDir')}
-                    placeholder="ruan-frontend/src/modules"
-                  />
-                  {form.formState.errors.frontendRootDir && (
-                    <p className="text-sm text-red-600">{form.formState.errors.frontendRootDir.message}</p>
-                  )}
-                </div>
+              {/* 前端配置 */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium text-gray-900">前端配置</h3>
+                <TextField
+                  control={form.control}
+                  name="frontendRootDir"
+                  label="前端根目录"
+                  required
+                  placeholder="ruan-frontend/src/modules"
+                />
               </div>
-            </div>
 
-            {/* 操作按钮 */}
-            <div className="flex justify-between pt-6 border-t">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleReset}
-                disabled={generating}
-              >
-                重置默认
-              </Button>
-              
-              <div className="flex gap-2">
+              {/* 操作按钮 */}
+              <div className="flex justify-between pt-6 border-t">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => onOpenChange(false)}
+                  onClick={handleReset}
                   disabled={generating}
                 >
-                  取消
+                  重置默认
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={generating}
-                >
-                  {generating ? '生成中...' : '生成代码'}
-                </Button>
+                
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onOpenChange(false)}
+                    disabled={generating}
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={generating}
+                  >
+                    {generating ? '生成中...' : '生成代码'}
+                  </Button>
+                </div>
               </div>
-            </div>
-          </form>
+            </form>
+          </Form>
         )}
-      </DialogContent>
-    </Dialog>
+      </LargeDialogContent>
+    </LargeDialog>
   )
 }

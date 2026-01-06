@@ -18,6 +18,18 @@ export function useTableConfigTableData(queryParams: TableConfigQueryDto) {
 }
 
 /**
+ * 获取单个表配置详情
+ */
+export function useGetTableConfig(id: number, options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ['tableConfig', id],
+    queryFn: () => tableConfigApi.getById(id),
+    enabled: options?.enabled !== false && id > 0,
+    ...defaultQueryConfig,
+  })
+}
+
+/**
  * 创建开发工具表配置
  */
 export function useCreateTableConfig() {

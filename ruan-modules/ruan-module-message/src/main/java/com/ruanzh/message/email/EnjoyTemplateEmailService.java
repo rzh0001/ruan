@@ -26,7 +26,7 @@ public class EnjoyTemplateEmailService implements EmailService {
     private String mailFrom;
 
     private final JavaMailSender mailSender;
-    private final Engine enjoyEngine;
+    private final Engine emailEngine;
 
     @Override
     public void sendTextEmail(String to, String subject, String content) {
@@ -72,7 +72,7 @@ public class EnjoyTemplateEmailService implements EmailService {
     public void sendTemplateEmail(String to, String subject, String templateName, Map<String, Object> templateData) {
         try {
             // 渲染模板
-            String emailContent = enjoyEngine.getTemplate(templateName).renderToString(templateData);
+            String emailContent = emailEngine.getTemplate(templateName).renderToString(templateData);
 
             // 发送HTML邮件
             sendHtmlEmail(to, subject, emailContent);

@@ -39,24 +39,21 @@ public class CodeGeneratorConfigServiceImpl implements CodeGeneratorConfigServic
         Map<String, String> configMap = sysConfigService.getConfigMapByModuleAndGroup(MODULE, GROUP);
         
         if (configMap.isEmpty()) {
-            log.warn("数据库中未找到代码生成器配置，返回默认配置");
-            return CodeGeneratorConfig.createDefault();
+            log.info("数据库中未找到代码生成器配置，返回空配置");
+            return CodeGeneratorConfig.createEmpty();
         }
-        
-        // 构建配置对象
+
+        // 构建配置对象（字段名与数据库保持一致）
         return new CodeGeneratorConfig(
-                configMap.getOrDefault("author", "ruanzh"),
-                configMap.getOrDefault("basePackage", "com.ruanzh"),
-                configMap.getOrDefault("entityBase", "com.ruanzh.commons.entity.BaseEntity"),
-                configMap.getOrDefault("backendPath", "ruan-modules"),
-                configMap.getOrDefault("frontendPath", "ruan-frontend/src/modules"),
-                Boolean.parseBoolean(configMap.getOrDefault("genEntity", "true")),
-                Boolean.parseBoolean(configMap.getOrDefault("genController", "true")),
-                Boolean.parseBoolean(configMap.getOrDefault("genService", "true")),
-                Boolean.parseBoolean(configMap.getOrDefault("genMapper", "true")),
-                Boolean.parseBoolean(configMap.getOrDefault("genDto", "true")),
-                Boolean.parseBoolean(configMap.getOrDefault("genVo", "true")),
-                Boolean.parseBoolean(configMap.getOrDefault("genFrontend", "false"))
+                configMap.getOrDefault("author", ""),
+                configMap.getOrDefault("packageName", ""),
+                configMap.getOrDefault("entityBase", ""),
+                configMap.getOrDefault("backendRootDir", ""),
+                configMap.getOrDefault("entityPath", ""),
+                configMap.getOrDefault("mapperPath", ""),
+                configMap.getOrDefault("servicePath", ""),
+                configMap.getOrDefault("controllerPath", ""),
+                configMap.getOrDefault("frontendRootDir", "")
         );
     }
 
@@ -64,19 +61,16 @@ public class CodeGeneratorConfigServiceImpl implements CodeGeneratorConfigServic
     public CodeGeneratorConfig updateConfig(CodeGeneratorConfig config) {
         log.info("更新代码生成器配置到数据库");
         
-        // 更新或插入配置项
+        // 只保存基本配置项，不保存代码生成选项
         sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "author", config.author(), "代码生成器作者");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "basePackage", config.basePackage(), "基础包名");
+        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "packageName", config.packageName(), "包名");
         sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "entityBase", config.entityBase(), "实体基类");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "backendPath", config.backendPath(), "后端代码路径");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "frontendPath", config.frontendPath(), "前端代码路径");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "genEntity", config.genEntity().toString(), "是否生成实体类");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "genController", config.genController().toString(), "是否生成控制器");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "genService", config.genService().toString(), "是否生成服务层");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "genMapper", config.genMapper().toString(), "是否生成Mapper");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "genDto", config.genDto().toString(), "是否生成DTO");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "genVo", config.genVo().toString(), "是否生成VO");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "genFrontend", config.genFrontend().toString(), "是否生成前端代码");
+        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "backendRootDir", config.backendRootDir(), "后端根目录");
+        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "entityPath", config.entityPath(), "实体类路径");
+        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "mapperPath", config.mapperPath(), "Mapper路径");
+        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "servicePath", config.servicePath(), "Service路径");
+        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "controllerPath", config.controllerPath(), "Controller路径");
+        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "frontendRootDir", config.frontendRootDir(), "前端根目录");
         
         log.info("代码生成器配置更新完成");
         return config;

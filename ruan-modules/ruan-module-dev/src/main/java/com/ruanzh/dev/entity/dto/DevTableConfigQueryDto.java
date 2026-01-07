@@ -39,35 +39,14 @@ public record DevTableConfigQueryDto(
         @Size(max = 50)
         @Schema(description = "作者")
         String author,
-        /* 是否生成实体类：0-否 1-是 */
-        @Schema(description = "是否生成实体类：0-否 1-是")
-        Integer genEntity,
-        /* 是否生成控制器：0-否 1-是 */
-        @Schema(description = "是否生成控制器：0-否 1-是")
-        Integer genController,
-        /* 是否生成服务层：0-否 1-是 */
-        @Schema(description = "是否生成服务层：0-否 1-是")
-        Integer genService,
-        /* 是否生成Mapper：0-否 1-是 */
-        @Schema(description = "是否生成Mapper：0-否 1-是")
-        Integer genMapper,
-        /* 是否生成DTO：0-否 1-是 */
-        @Schema(description = "是否生成DTO：0-否 1-是")
-        Integer genDto,
-        /* 是否生成VO：0-否 1-是 */
-        @Schema(description = "是否生成VO：0-否 1-是")
-        Integer genVo,
-        /* 是否生成前端代码：0-否 1-是 */
-        @Schema(description = "是否生成前端代码：0-否 1-是")
-        Integer genFrontend,
         /* 后端代码路径 */
         @Size(max = 500)
         @Schema(description = "后端代码路径")
-        String backendPath,
+        String backendRootDir,
         /* 前端代码路径 */
         @Size(max = 500)
         @Schema(description = "前端代码路径")
-        String frontendPath,
+        String frontendRootDir,
         /* 是否树形结构：0-否 1-是 */
         @Schema(description = "是否树形结构：0-否 1-是")
         Integer isTreeStructure,

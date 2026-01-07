@@ -39,9 +39,9 @@ public class CodeGenerationDemo {
         CodeGeneratorConfig globalConfig = CodeGeneratorConfig.createDefault();
         System.out.println("\n3. 全局配置:");
         System.out.println("   作者: " + globalConfig.author());
-        System.out.println("   基础包名: " + globalConfig.basePackage());
-        System.out.println("   后端路径: " + globalConfig.backendPath());
-        System.out.println("   前端路径: " + globalConfig.frontendPath());
+        System.out.println("   基础包名: " + globalConfig.packageName());
+        System.out.println("   后端路径: " + globalConfig.backendRootDir());
+        System.out.println("   前端路径: " + globalConfig.frontendRootDir());
         
         // 4. 创建生成选项
         GenerationOptions options = GenerationOptions.createDefault();

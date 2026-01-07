@@ -81,11 +81,6 @@ const menuItems: MenuItem[] = [
         icon: Database,
       },
       {
-        title: '字段配置',
-        href: '/dev/columnConfig',
-        icon: Settings,
-      },
-      {
         title: '全局配置',
         href: '/dev/code-generator-config',
         icon: FileText,

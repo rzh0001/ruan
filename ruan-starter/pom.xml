@@ -33,10 +33,10 @@
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-message</artifactId>
         </dependency>
-        <dependency>
+        <!-- <dependency>
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-binance</artifactId>
-        </dependency>
+        </dependency> -->
         <dependency>
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-job</artifactId>

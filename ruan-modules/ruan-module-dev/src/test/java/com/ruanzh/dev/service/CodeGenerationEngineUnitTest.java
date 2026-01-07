@@ -211,16 +211,13 @@ class CodeGenerationEngineUnitTest {
         
         assertNotNull(config);
         assertEquals("ruanzh", config.author());
-        assertEquals("com.ruanzh", config.basePackage());
+        assertEquals("com.ruanzh", config.packageName());
         assertEquals("com.ruanzh.commons.entity.BaseEntity", config.entityBase());
-        assertEquals("ruan-modules", config.backendPath());
-        assertEquals("ruan-frontend/src/modules", config.frontendPath());
-        assertTrue(config.genEntity());
-        assertTrue(config.genController());
-        assertTrue(config.genService());
-        assertTrue(config.genMapper());
-        assertTrue(config.genDto());
-        assertTrue(config.genVo());
-        assertFalse(config.genFrontend());
+        assertEquals("ruan-modules", config.backendRootDir());
+        assertEquals("ruan-frontend/src/modules", config.frontendRootDir());
+        assertEquals("entity", config.entityPath());
+        assertEquals("dao", config.mapperPath());
+        assertEquals("service", config.servicePath());
+        assertEquals("controller", config.controllerPath());
     }
 }

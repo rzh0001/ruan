@@ -7,12 +7,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  LargeDialog,
-  LargeDialogContent,
-  LargeDialogHeader,
-  LargeDialogTitle,
-} from '@/components/ui/large-dialog'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { Settings, Code } from 'lucide-react'
@@ -489,13 +483,13 @@ export function TableConfigListPanel({
         console.log('TableConfigListPanel - 表单对话框显示条件:', { onEdit: !!onEdit, onAdd: !!onAdd, shouldShow, isFormOpen })
         return shouldShow
       })() && (
-        <LargeDialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-          <LargeDialogContent>
-            <LargeDialogHeader>
-              <LargeDialogTitle>
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogContent width="90%">
+            <DialogHeader>
+              <DialogTitle>
                 {editingItem ? '编辑开发工具表配置' : '新增开发工具表配置'}
-              </LargeDialogTitle>
-            </LargeDialogHeader>
+              </DialogTitle>
+            </DialogHeader>
             
             <TableConfigForm
               initialData={editingItem || undefined}
@@ -503,8 +497,8 @@ export function TableConfigListPanel({
               onCancel={handleFormCancel}
               loading={createMutation.isPending || updateMutation.isPending}
             />
-          </LargeDialogContent>
-        </LargeDialog>
+          </DialogContent>
+        </Dialog>
       )}
 
 

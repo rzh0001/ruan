@@ -200,13 +200,13 @@ public class CodeGenerationEngine {
         data.put("functionName", tableConfig.getFunctionName());
         
         // 包名信息
-        String basePackage = globalConfig.basePackage();
-        data.put("basePackage", basePackage);
-        data.put("entityPackage", basePackage + "." + tableConfig.getModuleName() + ".entity");
-        data.put("controllerPackage", basePackage + "." + tableConfig.getModuleName() + ".controller");
-        data.put("servicePackage", basePackage + "." + tableConfig.getModuleName() + ".service");
-        data.put("mapperPackage", basePackage + "." + tableConfig.getModuleName() + ".dao");
-        data.put("dtoPackage", basePackage + "." + tableConfig.getModuleName() + ".entity.dto");
+        String packageName = globalConfig.packageName();
+        data.put("basePackage", packageName);
+        data.put("entityPackage", packageName + "." + tableConfig.getModuleName() + ".entity");
+        data.put("controllerPackage", packageName + "." + tableConfig.getModuleName() + ".controller");
+        data.put("servicePackage", packageName + "." + tableConfig.getModuleName() + ".service");
+        data.put("mapperPackage", packageName + "." + tableConfig.getModuleName() + ".dao");
+        data.put("dtoPackage", packageName + "." + tableConfig.getModuleName() + ".entity.dto");
         
         // 类名信息
         data.put("entityName", StrUtil.lowerFirst(tableConfig.getClassName()));
@@ -496,10 +496,10 @@ public class CodeGenerationEngine {
         String moduleName = (String) templateData.get("moduleName");
         
         return String.join("/",
-                globalConfig.backendPath(),
+                globalConfig.backendRootDir(),
                 "ruan-module-" + moduleName,
                 "src/main/java",
-                globalConfig.basePackage().replace(".", "/"),
+                globalConfig.packageName().replace(".", "/"),
                 moduleName,
                 subPath,
                 fileName
@@ -515,7 +515,7 @@ public class CodeGenerationEngine {
         String entityName = StrUtil.lowerFirst((String) templateData.get("className"));
         
         return String.join("/",
-                globalConfig.frontendPath(),
+                globalConfig.frontendRootDir(),
                 moduleName,
                 entityName,
                 fileName

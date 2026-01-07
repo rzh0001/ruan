@@ -50,17 +50,48 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  width = "default",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  width?: "default" | "50%" | "60%" | "70%" | "80%" | "90%" | "95%" | "full" | string
 }) {
+  // 根据width属性确定宽度样式
+  const getWidthClasses = (width: string) => {
+    switch (width) {
+      case "default":
+        return "w-full max-w-[calc(100%-2rem)] sm:max-w-lg"
+      case "50%":
+        return "w-[50vw] max-w-[50vw]"
+      case "60%":
+        return "w-[60vw] max-w-[60vw]"
+      case "70%":
+        return "w-[70vw] max-w-[70vw]"
+      case "80%":
+        return "w-[80vw] max-w-[80vw]"
+      case "90%":
+        return "w-[90vw] max-w-[90vw]"
+      case "95%":
+        return "w-[95vw] max-w-[95vw]"
+      case "full":
+        return "w-[100vw] max-w-[100vw]"
+      default:
+        // 支持自定义百分比，如 "75%"
+        if (width.endsWith('%')) {
+          return `w-[${width.replace('%', 'vw')}] max-w-[${width.replace('%', 'vw')}]`
+        }
+        return "w-full max-w-[calc(100%-2rem)] sm:max-w-lg"
+    }
+  }
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 w-full max-w-[calc(100%-2rem)] max-h-[calc(100vh-2rem)] translate-x-[-50%] translate-y-[-50%] rounded-lg border shadow-lg duration-200 outline-none sm:max-w-lg flex flex-col",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 max-h-[calc(100vh-2rem)] translate-x-[-50%] translate-y-[-50%] rounded-lg border shadow-lg duration-200 outline-none flex flex-col",
+          getWidthClasses(width),
           className
         )}
         {...props}

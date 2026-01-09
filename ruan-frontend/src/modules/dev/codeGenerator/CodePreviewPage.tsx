@@ -12,12 +12,15 @@ import {
   Globe, 
   Loader2,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  Play
 } from 'lucide-react'
 import { toast } from 'sonner'
 import dynamic from 'next/dynamic'
 
 import { generationApi } from './generation.api'
+import { CodeGeneratorConfigDialog } from './CodeGeneratorConfigDialog'
+import type { CodeGenerationConfig } from './CodeGeneratorConfigDialog'
 
 // 动态导入Monaco Editor以避免SSR问题
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
@@ -34,6 +37,9 @@ export function CodePreviewPage() {
   const [loading, setLoading] = useState(false)
   const [selectedFile, setSelectedFile] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
+  
+  // 代码生成对话框状态
+  const [isGeneratorOpen, setIsGeneratorOpen] = useState(false)
 
   // 加载预览数据
   const loadPreview = async () => {
@@ -83,6 +89,42 @@ export function CodePreviewPage() {
   useEffect(() => {
     loadPreview()
   }, [configId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 打开代码生成对话框
+  const openGeneratorDialog = () => {
+    setIsGeneratorOpen(true)
+  }
+
+  // 处理代码生成
+  const handleGenerate = async (config: CodeGenerationConfig) => {
+    if (!configId) {
+      toast.error('缺少配置ID参数')
+      return
+    }
+
+    try {
+      const response = await generationApi.generateCode(parseInt(configId), {
+        genEntity: config.genEntity,
+        genController: config.genController,
+        genService: config.genService,
+        genMapper: config.genMapper,
+        genDto: config.genDto,
+        genFrontend: config.genFrontend,
+        overwrite: true, // 预览页面生成时默认覆盖
+      })
+      
+      if (response.data.success) {
+        toast.success(`代码生成成功：${response.data.tableName || tableName}`)
+        // 生成成功后刷新预览
+        loadPreview()
+      } else {
+        toast.error(`代码生成失败：${response.data.message}`)
+      }
+    } catch (error) {
+      console.error('代码生成失败:', error)
+      toast.error('代码生成失败')
+    }
+  }
 
   // 根据文件扩展名确定语言
   const getLanguage = (fileName: string) => {
@@ -218,7 +260,7 @@ export function CodePreviewPage() {
         <div className="flex items-center justify-between">
           <div>
             <div className="flex items-center space-x-2 mt-2">
-              {tableName && <Badge variant="outline">{tableName}</Badge>}
+              {tableName && <h2 className="text-xl font-semibold">{tableName}</h2>}
               <Badge variant="secondary">配置ID: {configId}</Badge>
               {groupedFiles.length > 0 && (
                 <Badge variant="default">{groupedFiles.length} 个文件</Badge>
@@ -226,18 +268,29 @@ export function CodePreviewPage() {
             </div>
           </div>
           
-          <Button 
-            variant="outline" 
-            onClick={loadPreview}
-            disabled={loading}
-          >
-            {loading ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4 mr-2" />
-            )}
-            刷新预览
-          </Button>
+          <div className="flex items-center space-x-2">
+            <Button 
+              variant="outline" 
+              onClick={loadPreview}
+              disabled={loading}
+            >
+              {loading ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4 mr-2" />
+              )}
+              刷新预览
+            </Button>
+            
+            <Button 
+              onClick={openGeneratorDialog}
+              disabled={loading}
+              className="bg-green-600 hover:bg-green-700 text-white"
+            >
+              <Play className="h-4 w-4 mr-2" />
+              生成代码
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -279,11 +332,11 @@ export function CodePreviewPage() {
                   {groupedFiles.filter(file => file.category === 'backend').length > 0 && (
                     <div>
                       <div className="flex items-center mb-3">
-                        <div className="h-px bg-gradient-to-r from-blue-500 to-transparent flex-1"></div>
+                        <div className="h-px bg-linear-to-r from-blue-500 to-transparent flex-1"></div>
                         <span className="text-xs font-bold text-blue-600 uppercase tracking-wider px-3">
                           后端代码
                         </span>
-                        <div className="h-px bg-gradient-to-l from-blue-500 to-transparent flex-1"></div>
+                        <div className="h-px bg-linear-to-l from-blue-500 to-transparent flex-1"></div>
                       </div>
                       <div className="space-y-1">
                         {groupedFiles
@@ -318,11 +371,11 @@ export function CodePreviewPage() {
                   {groupedFiles.filter(file => file.category === 'frontend').length > 0 && (
                     <div>
                       <div className="flex items-center mb-3">
-                        <div className="h-px bg-gradient-to-r from-green-500 to-transparent flex-1"></div>
+                        <div className="h-px bg-linear-to-r from-green-500 to-transparent flex-1"></div>
                         <span className="text-xs font-bold text-green-600 uppercase tracking-wider px-3">
                           前端代码
                         </span>
-                        <div className="h-px bg-gradient-to-l from-green-500 to-transparent flex-1"></div>
+                        <div className="h-px bg-linear-to-l from-green-500 to-transparent flex-1"></div>
                       </div>
                       <div className="space-y-1">
                         {groupedFiles
@@ -357,11 +410,11 @@ export function CodePreviewPage() {
                   {groupedFiles.filter(file => file.category === 'other').length > 0 && (
                     <div>
                       <div className="flex items-center mb-3">
-                        <div className="h-px bg-gradient-to-r from-gray-400 to-transparent flex-1"></div>
+                        <div className="h-px bg-linear-to-r from-gray-400 to-transparent flex-1"></div>
                         <span className="text-xs font-bold text-gray-600 uppercase tracking-wider px-3">
                           其他文件
                         </span>
-                        <div className="h-px bg-gradient-to-l from-gray-400 to-transparent flex-1"></div>
+                        <div className="h-px bg-linear-to-l from-gray-400 to-transparent flex-1"></div>
                       </div>
                       <div className="space-y-1">
                         {groupedFiles
@@ -465,6 +518,25 @@ export function CodePreviewPage() {
           </div>
         )}
       </div>
+      
+      {/* 代码生成配置对话框 */}
+      <CodeGeneratorConfigDialog
+        open={isGeneratorOpen}
+        onOpenChange={setIsGeneratorOpen}
+        tableConfig={tableName ? { 
+          id: parseInt(configId || '0'), 
+          tableName: tableName,
+          tableComment: '',
+          moduleName: '',
+          packageName: '',
+          className: '',
+          functionName: '',
+          created: '',
+          updated: '',
+          version: 0
+        } : undefined}
+        onGenerate={handleGenerate}
+      />
     </div>
   )
 }

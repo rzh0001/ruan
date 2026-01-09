@@ -15,7 +15,6 @@ import {
   Code,
   Settings,
   Database,
-  FileText,
   Cog
 } from 'lucide-react'
 import { useState } from 'react'
@@ -79,11 +78,6 @@ const menuItems: MenuItem[] = [
         title: '表配置',
         href: '/dev/tableConfig',
         icon: Database,
-      },
-      {
-        title: '全局配置',
-        href: '/dev/code-generator-config',
-        icon: FileText,
       },
     ],
   },

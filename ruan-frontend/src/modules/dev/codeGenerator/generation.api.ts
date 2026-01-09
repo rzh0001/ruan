@@ -3,8 +3,6 @@ import type {
   GenerationOptions,
   GenerationResult,
   BatchGenerationResult,
-  PreviewRequest,
-  GenerateRequest,
   BatchGenerateRequest,
 } from './types'
 
@@ -15,40 +13,34 @@ export const generationApi = {
   /**
    * 预览代码
    */
-  previewCode: (data: PreviewRequest) =>
-    apiClient.post<Record<string, string>>('/api/dev/code-generator/preview', data),
+  previewCode: (configId: number, options: GenerationOptions) =>
+    apiClient.post<Record<string, string>>(`/api/dev/code-generation/preview/${configId}`, options),
 
   /**
    * 生成代码
    */
-  generateCode: (data: GenerateRequest) =>
-    apiClient.post<GenerationResult>('/api/dev/code-generator/generate', data),
+  generateCode: (configId: number, options: GenerationOptions) =>
+    apiClient.post<GenerationResult>(`/api/dev/code-generation/generate/${configId}`, options),
 
   /**
    * 批量生成代码
    */
   batchGenerate: (data: BatchGenerateRequest) =>
-    apiClient.post<BatchGenerationResult>('/api/dev/code-generator/batch-generate', data),
+    apiClient.post<BatchGenerationResult>('/api/dev/code-generation/generate/batch', data),
 
   /**
    * 下载生成的代码文件
    */
   downloadCode: (configId: number, options: GenerationOptions) =>
-    apiClient.post<Blob>('/api/dev/code-generator/download', {
-      configId,
-      options,
-    }, {
+    apiClient.post<Blob>(`/api/dev/code-generation/download/${configId}`, options, {
       responseType: 'blob',
     }),
 
   /**
    * 批量下载生成的代码文件
    */
-  batchDownload: (configIds: number[], options: GenerationOptions) =>
-    apiClient.post<Blob>('/api/dev/code-generator/batch-download', {
-      configIds,
-      options,
-    }, {
+  batchDownload: (data: BatchGenerateRequest) =>
+    apiClient.post<Blob>('/api/dev/code-generation/download/batch', data, {
       responseType: 'blob',
     }),
 }

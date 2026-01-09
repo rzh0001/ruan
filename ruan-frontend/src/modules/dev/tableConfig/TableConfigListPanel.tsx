@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useCallback } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -9,23 +9,22 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { Settings, Code } from 'lucide-react'
+import { Code, FileText } from 'lucide-react'
 
-import { useTableConfigTableData, useCreateTableConfig, useUpdateTableConfig, useDeleteTableConfig, useBatchDeleteTableConfigs } from './tableConfig.hooks'
+import { useTableConfigTableData, useDeleteTableConfig, useBatchDeleteTableConfigs } from './tableConfig.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
-import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
+import { useTabsStore } from '@/modules/commons/stores/tabs'
+import { useRouter } from 'next/navigation'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
-import { CodeGeneratorConfigDialog } from '@/modules/dev/codeGenerator/CodeGeneratorConfigDialog'
 
-import { TableConfigForm } from './TableConfigForm'
-import { tableConfigApi } from './tableConfig.api'
-import type { DevTableConfig, TableConfigQueryDto, TableConfigCreateDto, TableConfigUpdateDto, CodeGenerationOptions } from './tableConfig.types'
+import { CodeGeneratorConfigDialog } from '@/modules/dev/codeGenerator/CodeGeneratorConfigDialog'
+import type { DevTableConfig, TableConfigQueryDto } from './tableConfig.types'
 
 interface TableConfigListPanelProps {
   selectedTableConfigId?: number | null
@@ -93,8 +92,16 @@ export function TableConfigListPanel({
   onAdd,
   onClearSelection
 }: TableConfigListPanelProps) {
+  const router = useRouter()
+  const { addTab } = useTabsStore()
+  
   // URL 参数管理
-  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+  const { params: queryParams, updateParams } = useUrlSearchParams(searchFields as SearchField[])
+
+  // 同步URL参数
+  const handleParamsUpdate = useCallback((newParams: Record<string, unknown>) => {
+    updateParams(newParams as any)
+  }, [updateParams])
 
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
@@ -104,14 +111,13 @@ export function TableConfigListPanel({
         parentId: selectedTableConfigId || undefined,
       })
     }
-  }, [selectedTableConfigId])
+  }, [selectedTableConfigId, handleParamsUpdate])
 
   // 表格数据管理 - 使用React Query
   const {
     data: queryResult,
     isLoading: loading,
-    error,
-  } = useTableConfigTableData(queryParams as any)
+  } = useTableConfigTableData(queryParams as unknown as TableConfigQueryDto)
 
   // 从React Query结果中提取数据
   const data = queryResult?.data?.records || []
@@ -119,11 +125,6 @@ export function TableConfigListPanel({
 
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
-
-  // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
-  }
 
   // 选择操作
   const selectAll = (checked: boolean) => {
@@ -140,11 +141,7 @@ export function TableConfigListPanel({
     setSelectedIds([])
   }
 
-  const isAllSelected = data.length > 0 && selectedIds.length === data.length
-
   // CRUD 操作
-  const createMutation = useCreateTableConfig()
-  const updateMutation = useUpdateTableConfig()
   const deleteMutation = useDeleteTableConfig()
   const batchDeleteMutation = useBatchDeleteTableConfigs()
 
@@ -159,15 +156,9 @@ export function TableConfigListPanel({
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
 
-  // 详情查看状态
-  const [isDetailOpen, setIsDetailOpen] = useState(false)
-  const [detailItem, setDetailItem] = useState<DevTableConfig | null>(null)
-
   // 代码生成对话框状态
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false)
   const [generatorTableConfig, setGeneratorTableConfig] = useState<DevTableConfig | null>(null)
-  const [generationOptions, setGenerationOptions] = useState<CodeGenerationOptions | null>(null)
-  const [loadingGenerationOptions, setLoadingGenerationOptions] = useState(false)
 
   // 表格操作
   const handleSelectAll = (checked: boolean) => {
@@ -179,16 +170,6 @@ export function TableConfigListPanel({
   }
 
   // CRUD 操作处理
-  const openCreateDialog = () => {
-    console.log('TableConfigListPanel - openCreateDialog被调用, onAdd存在:', !!onAdd)
-    if (onAdd) {
-      onAdd()
-    } else {
-      setEditingItem(null)
-      setIsFormOpen(true)
-    }
-  }
-
   const openEditDialog = (record: DevTableConfig) => {
     console.log('TableConfigListPanel - openEditDialog被调用, onEdit存在:', !!onEdit)
     if (onEdit) {
@@ -199,76 +180,36 @@ export function TableConfigListPanel({
     }
   }
 
-  const openDetailDialog = (record: DevTableConfig) => {
-    setDetailItem(record)
-    setIsDetailOpen(true)
-  }
-
   // 打开代码生成对话框
   const openGeneratorDialog = async (record: DevTableConfig) => {
     setGeneratorTableConfig(record)
     setIsGeneratorOpen(true)
+  }
+
+  // 打开代码预览页面
+  const openPreviewDialog = (record: DevTableConfig) => {
+    // 构建预览页面URL
+    const previewUrl = `/dev/code-preview?configId=${record.id}&tableName=${encodeURIComponent(record.tableName)}`
     
-    // 暂时使用默认的代码生成选项，后续可以从后端获取
-    setGenerationOptions({
-      genEntity: 1,
-      genController: 1,
-      genService: 1,
-      genMapper: 1,
-      genDto: 1,
-      genVo: 1,
-      genFrontend: 1,
+    // 添加新tab
+    addTab({
+      title: `预览 - ${record.tableName}`,
+      href: previewUrl,
+      closable: true,
     })
     
-    // TODO: 后续可以添加从后端获取代码生成选项的逻辑
-    // try {
-    //   setLoadingGenerationOptions(true)
-    //   const response = await tableConfigApi.getGenerationOptions(record.id)
-    //   setGenerationOptions(response.data)
-    // } catch (error) {
-    //   console.warn('获取代码生成选项失败，使用默认配置:', error)
-    //   setGenerationOptions({
-    //     genEntity: 1,
-    //     genController: 1,
-    //     genService: 1,
-    //     genMapper: 1,
-    //     genDto: 1,
-    //     genVo: 1,
-    //     genFrontend: 1,
-    //   })
-    // } finally {
-    //   setLoadingGenerationOptions(false)
-    // }
+    // 导航到预览页面
+    router.push(previewUrl)
   }
 
   // 处理代码生成
-  const handleGenerate = async (config: any) => {
+  const handleGenerate = async () => {
     try {
       // 这里可以调用代码生成API
       toast.success(`代码生成成功：${generatorTableConfig?.tableName}`)
-    } catch (error) {
+    } catch {
       toast.error('代码生成失败')
     }
-  }
-
-  const handleFormSubmit = async (data: TableConfigCreateDto | TableConfigUpdateDto) => {
-    try {
-      if (editingItem) {
-        await updateMutation.mutateAsync(data as TableConfigUpdateDto)
-      } else {
-        await createMutation.mutateAsync(data as TableConfigCreateDto)
-      }
-      setIsFormOpen(false)
-      setEditingItem(null)
-      // React Query 会自动刷新数据
-    } catch (error) {
-      // 错误已在 mutation 中处理
-    }
-  }
-
-  const handleFormCancel = () => {
-    setIsFormOpen(false)
-    setEditingItem(null)
   }
 
   const handleDelete = async (record: DevTableConfig) => {
@@ -286,7 +227,7 @@ export function TableConfigListPanel({
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
         // React Query 会自动刷新数据
-      } catch (error) {
+      } catch {
         // 错误已在 mutation 中处理
       }
     }
@@ -308,18 +249,9 @@ export function TableConfigListPanel({
       clearSelection()
       setBatchDeleteDialogOpen(false)
       // React Query 会自动刷新数据
-    } catch (error) {
+    } catch {
       // 错误已在 mutation 中处理
     }
-  }
-
-  // 获取父开发工具表配置名称
-  const getParentTableConfigName = (parentId: number | undefined) => {
-    if (!parentId || parentId === 0) return '顶级开发工具表配置'
-    if (!data) return '-'
-    
-    const parent = data.find((item: DevTableConfig) => item.id === parentId)
-    return parent ? parent.tableName : '-'
   }
 
   // 渲染单元格内容
@@ -330,13 +262,23 @@ export function TableConfigListPanel({
       case 'updated':
         return record.updated ? new Date(record.updated).toLocaleString() : '-'
       default:
-        return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
+        const value = (record as unknown as Record<string, unknown>)[columnKey]
+        return String(value || '-')
     }
   }
 
   // 渲染操作菜单
   const renderActions = (record: DevTableConfig) => (
     <div className="flex items-center gap-2">
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => openPreviewDialog(record)}
+        className="flex items-center gap-1 bg-blue-50 border-blue-200 hover:bg-blue-100 text-blue-700"
+      >
+        <FileText className="h-3 w-3" />
+        预览
+      </Button>
       <Button
         size="sm"
         variant="outline"
@@ -348,7 +290,6 @@ export function TableConfigListPanel({
       </Button>
       <ActionMenu
         record={record}
-        onView={() => openDetailDialog(record)}
         onEdit={() => {
           if (onEdit) {
             onEdit(record)
@@ -407,13 +348,13 @@ export function TableConfigListPanel({
       <div className="flex items-center justify-between gap-4 mb-4">
         <SearchForm
           fields={searchFields}
-          initialValues={queryParams}
+          initialValues={queryParams as unknown as Record<string, unknown>}
           onSearch={handleParamsUpdate}
           onReset={() => {
             // 重置时只保留分页参数和parentId（如果有选中的开发工具表配置）
-            const resetParams = {
+            const resetParams: Record<string, unknown> = {
               pageNum: 1,
-              pageSize: (queryParams as any).pageSize,
+              pageSize: Number((queryParams as unknown as Record<string, unknown>).pageSize) || 10,
               ...(selectedTableConfigId && { parentId: selectedTableConfigId })
             }
             handleParamsUpdate(resetParams)
@@ -445,7 +386,6 @@ export function TableConfigListPanel({
           data={data || []}
           columns={visibleColumns}
           loading={loading}
-          error={error}
           selectedIds={selectedIds}
           onSelectAll={handleSelectAll}
           onSelectOne={handleSelectOne}
@@ -456,10 +396,10 @@ export function TableConfigListPanel({
       </div>
 
       {/* 分页 */}
-      <div className="mt-4 flex-shrink-0">
+      <div className="mt-4 shrink-0">
         <Pagination
-          current={(queryParams as any).pageNum || 1}
-          pageSize={(queryParams as any).pageSize || 10}
+          current={Number((queryParams as unknown as Record<string, unknown>).pageNum) || 1}
+          pageSize={Number((queryParams as unknown as Record<string, unknown>).pageSize) || 10}
           total={total}
           onPageChange={(pageNum: number) => 
             handleParamsUpdate({ pageNum })
@@ -491,12 +431,9 @@ export function TableConfigListPanel({
               </DialogTitle>
             </DialogHeader>
             
-            <TableConfigForm
-              initialData={editingItem || undefined}
-              onSubmit={handleFormSubmit}
-              onCancel={handleFormCancel}
-              loading={createMutation.isPending || updateMutation.isPending}
-            />
+            <div className="p-4">
+              <p className="text-gray-500">表单组件待实现</p>
+            </div>
           </DialogContent>
         </Dialog>
       )}

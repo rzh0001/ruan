@@ -1,6 +1,5 @@
 package com.ruanzh.dev.service;
 
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import com.jfinal.template.Engine;
 import com.jfinal.template.Template;
@@ -14,10 +13,12 @@ import com.ruanzh.dev.template.TemplateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -38,35 +39,46 @@ public class CodeGenerationEngine {
     private final DevTableConfigService tableConfigService;
     private final DevColumnConfigService columnConfigService;
     private final CodeGeneratorConfigService configService;
-    private final Engine codeGenEngine;
+    private final ResourceLoader resourceLoader;
 
     /**
      * 初始化Enjoy模板引擎
      */
     private Engine initEnjoyEngine() {
-        Engine engine = Engine.create("codeGen");
-        
-        // 设置模板根目录 - 使用新的frontend-generator目录
+        // 检查引擎是否已经存在，如果存在就直接返回
         try {
-            ClassPathResource resource = new ClassPathResource("templates/frontend-generator");
-            if (resource.exists()) {
-                engine.setBaseTemplatePath(resource.getFile().getAbsolutePath());
-            } else {
-                // 如果资源不存在，使用类路径
-                engine.setToClassPathSourceFactory();
-                engine.addSharedMethod(new TemplateUtils());
-            }
-        } catch (IOException e) {
-            log.warn("无法设置模板路径，使用默认配置: {}", e.getMessage());
-            engine.setToClassPathSourceFactory();
+            Engine existingEngine = Engine.use("codeGen");
+            log.debug("使用已存在的Enjoy引擎实例");
+            return existingEngine;
+        } catch (Exception e) {
+            // 引擎不存在，创建新的
+            log.debug("创建新的Enjoy引擎实例: {}", e.getMessage());
         }
-        
+
+        Engine engine = Engine.create("codeGen");
+
+        // 使用类路径资源工厂，这样在JAR包中也能正常工作
+        engine.setToClassPathSourceFactory();
+
         // 添加共享方法
         engine.addSharedMethod(new TemplateUtils());
-        
+
         // 设置开发模式（生产环境应该关闭）
         engine.setDevMode(true);
-        
+
+        // 测试模板文件是否存在
+        try {
+            log.info("测试模板文件可访问性...");
+            // 尝试列出可用的模板资源
+            ClassPathResource resource = new ClassPathResource("templates/frontend-generator/code/entity.tpl");
+            log.info("Entity模板文件存在: {}", resource.exists());
+            if (resource.exists()) {
+                log.info("Entity模板文件路径: {}", resource.getURI());
+            }
+        } catch (Exception ex) {
+            log.warn("检查模板文件时出错: {}", ex.getMessage());
+        }
+
         return engine;
     }
 
@@ -77,71 +89,72 @@ public class CodeGenerationEngine {
      * @param options  生成选项
      * @return 生成结果
      */
-    public GenerationResult generateCode(Long configId, GenerationOptions options) {
+    public GenerationResult generateCode(Long configId,
+                                         GenerationOptions options) {
         log.info("开始生成代码，配置ID: {}, 选项: {}", configId, options);
-        
+
         try {
             // 1. 加载配置
             DevTableConfig tableConfig = tableConfigService.getEntityById(configId);
             if (tableConfig == null) {
                 throw new IllegalArgumentException("表配置不存在: " + configId);
             }
-            
+
             List<DevColumnConfig> columnConfigs = columnConfigService.getByConfigId(configId);
             CodeGeneratorConfig globalConfig = configService.getConfig();
-            
+
             // 2. 构建模板数据
             Map<String, Object> templateData = buildTemplateData(tableConfig, columnConfigs, globalConfig);
-            
+
             // 3. 生成各类文件
             GenerationResult result = new GenerationResult();
             result.setTableName(tableConfig.getTableName());
             result.setModuleName(tableConfig.getModuleName());
             result.setGeneratedAt(LocalDateTime.now());
-            
+
             List<GeneratedFile> files = new ArrayList<>();
-            
+
             // 生成后端代码
             if (options.isGenEntity()) {
                 files.add(generateEntity(templateData));
             }
-            
+
             if (options.isGenDto()) {
                 files.addAll(generateDTOs(templateData));
             }
-            
+
             if (options.isGenController()) {
                 files.add(generateController(templateData));
             }
-            
+
             if (options.isGenService()) {
                 files.addAll(generateService(templateData));
             }
-            
+
             if (options.isGenMapper()) {
                 files.add(generateMapper(templateData));
             }
-            
+
             // 生成前端代码
             if (options.isGenFrontend()) {
                 files.addAll(generateFrontendCode(templateData));
             }
-            
+
             result.setFiles(files);
             result.setSuccess(true);
             result.setMessage("代码生成成功，共生成 " + files.size() + " 个文件");
-            
+
             log.info("代码生成完成，表: {}, 生成文件数: {}", tableConfig.getTableName(), files.size());
             return result;
-            
+
         } catch (Exception e) {
             log.error("代码生成失败，配置ID: {}", configId, e);
-            
+
             GenerationResult result = new GenerationResult();
             result.setSuccess(false);
             result.setMessage("代码生成失败: " + e.getMessage());
             result.setGeneratedAt(LocalDateTime.now());
-            
+
             return result;
         }
     }
@@ -153,26 +166,27 @@ public class CodeGenerationEngine {
      * @param options  生成选项
      * @return 代码预览内容（文件名 -> 代码内容）
      */
-    public Map<String, String> previewCode(Long configId, GenerationOptions options) {
+    public Map<String, String> previewCode(Long configId,
+                                           GenerationOptions options) {
         log.info("开始预览代码，配置ID: {}", configId);
-        
+
         try {
             // 生成代码但不写入文件
             GenerationResult result = generateCode(configId, options);
-            
+
             if (!result.isSuccess()) {
                 throw new RuntimeException(result.getMessage());
             }
-            
+
             // 转换为预览格式
             Map<String, String> preview = new HashMap<>();
             for (GeneratedFile file : result.getFiles()) {
                 preview.put(file.getFileName(), file.getContent());
             }
-            
+
             log.info("代码预览完成，文件数: {}", preview.size());
             return preview;
-            
+
         } catch (Exception e) {
             log.error("代码预览失败，配置ID: {}", configId, e);
             throw new RuntimeException("代码预览失败: " + e.getMessage(), e);
@@ -182,23 +196,23 @@ public class CodeGenerationEngine {
     /**
      * 构建模板数据
      */
-    private Map<String, Object> buildTemplateData(DevTableConfig tableConfig, 
-                                                  List<DevColumnConfig> columnConfigs, 
+    private Map<String, Object> buildTemplateData(DevTableConfig tableConfig,
+                                                  List<DevColumnConfig> columnConfigs,
                                                   CodeGeneratorConfig globalConfig) {
         Map<String, Object> data = new HashMap<>();
-        
+
         // 基础配置
         data.put("config", tableConfig);
         data.put("globalConfig", globalConfig);
         data.put("fields", columnConfigs);
-        
+
         // 表信息
         data.put("tableName", tableConfig.getTableName());
         data.put("tableComment", tableConfig.getTableComment());
         data.put("className", tableConfig.getClassName());
         data.put("moduleName", tableConfig.getModuleName());
         data.put("functionName", tableConfig.getFunctionName());
-        
+
         // 包名信息
         String packageName = globalConfig.packageName();
         data.put("basePackage", packageName);
@@ -207,40 +221,60 @@ public class CodeGenerationEngine {
         data.put("servicePackage", packageName + "." + tableConfig.getModuleName() + ".service");
         data.put("mapperPackage", packageName + "." + tableConfig.getModuleName() + ".dao");
         data.put("dtoPackage", packageName + "." + tableConfig.getModuleName() + ".entity.dto");
-        
+
+        // entity.tpl模板需要的包名
+        data.put("entityPackageName", packageName + "." + tableConfig.getModuleName() + ".entity");
+
         // 类名信息
         data.put("entityName", StrUtil.lowerFirst(tableConfig.getClassName()));
         data.put("controllerName", tableConfig.getClassName() + "Controller");
         data.put("serviceName", tableConfig.getClassName() + "Service");
         data.put("serviceImplName", tableConfig.getClassName() + "ServiceImpl");
         data.put("mapperName", tableConfig.getClassName() + "Mapper");
-        
+
+        // entity.tpl模板需要的配置对象
+        data.put("entityConfig", createEntityConfig());
+        data.put("javadocConfig", createJavadocConfig(globalConfig));
+        data.put("table", createTableObject(tableConfig, columnConfigs));
+        data.put("isBase", false);
+
+        // 其他模板需要的配置对象
+        data.put("packageConfig", createPackageConfig(globalConfig, tableConfig.getModuleName()));
+        data.put("controllerConfig", createControllerConfig());
+        data.put("serviceImplConfig", createServiceImplConfig());
+        data.put("mapperConfig", createMapperConfig());
+
         // 分类字段
         List<DevColumnConfig> queryFields = columnConfigs.stream()
-                .filter(f -> f.getIsQueryField() == 1)
-                .collect(Collectors.toList());
+                                                         .filter(f -> f.getIsQueryField() == 1)
+                                                         .collect(Collectors.toList())
+                ;
         data.put("queryFields", queryFields);
-        
+
         List<DevColumnConfig> listFields = columnConfigs.stream()
-                .filter(f -> f.getIsListShow() == 1)
-                .collect(Collectors.toList());
+                                                        .filter(f -> f.getIsListShow() == 1)
+                                                        .collect(Collectors.toList())
+                ;
         data.put("listFields", listFields);
-        
+
         List<DevColumnConfig> formFields = columnConfigs.stream()
-                .filter(f -> !isAuditField(f.getColumnName()) && !f.getIsPrimaryKey().equals(1))
-                .collect(Collectors.toList());
+                                                        .filter(f -> !isAuditField(f.getColumnName()) && !f.getIsPrimaryKey().equals(1))
+                                                        .collect(Collectors.toList())
+                ;
         data.put("formFields", formFields);
-        
+
         List<DevColumnConfig> requiredFields = columnConfigs.stream()
-                .filter(f -> f.getIsRequired() == 1)
-                .collect(Collectors.toList());
+                                                            .filter(f -> f.getIsRequired() == 1)
+                                                            .collect(Collectors.toList())
+                ;
         data.put("requiredFields", requiredFields);
-        
+
         List<DevColumnConfig> dictFields = columnConfigs.stream()
-                .filter(f -> StrUtil.isNotBlank(f.getDictCode()))
-                .collect(Collectors.toList());
+                                                        .filter(f -> StrUtil.isNotBlank(f.getDictCode()))
+                                                        .collect(Collectors.toList())
+                ;
         data.put("dictFields", dictFields);
-        
+
         // 树形结构配置
         data.put("isTreeStructure", tableConfig.getIsTree() != null && tableConfig.getIsTree() == 1);
         if (tableConfig.getIsTree() != null && tableConfig.getIsTree() == 1) {
@@ -249,26 +283,383 @@ public class CodeGenerationEngine {
             data.put("treeCodeField", tableConfig.getTreeCodeField());
             data.put("treeSortField", null); // 当前实体类中没有这个字段
         }
-        
+
         // 时间信息
         data.put("author", globalConfig.author());
         data.put("date", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
         data.put("datetime", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-        
+
         // 工具方法
         data.put("StringUtils", new TemplateUtils());
         data.put("hasText", (java.util.function.Function<String, Boolean>) StrUtil::isNotBlank);
         data.put("isEmpty", (java.util.function.Function<String, Boolean>) StrUtil::isBlank);
         data.put("lowerFirst", (java.util.function.Function<String, String>) StrUtil::lowerFirst);
         data.put("upperFirst", (java.util.function.Function<String, String>) StrUtil::upperFirst);
-        
+        data.put("firstCharToLowerCase", (java.util.function.Function<String, String>) StrUtil::lowerFirst);
+        data.put("camelToUnderline", (java.util.function.Function<String, String>) StrUtil::toUnderlineCase);
+
         // 前端模板专用工具方法
         data.put("mapJavaTypeToTS", (java.util.function.Function<String, String>) TemplateUtils::mapJavaTypeToTS);
         data.put("generateZodValidation", (java.util.function.Function<Object, String>) TemplateUtils::generateZodValidation);
         data.put("getDefaultValue", (java.util.function.Function<Object, String>) TemplateUtils::getDefaultValue);
         data.put("getDisplayField", (java.util.function.Supplier<String>) TemplateUtils::getDisplayField);
-        
+
+        // Controller模板需要的变量
+        data.put("withSwagger", false); // 暂时禁用 Swagger
+        data.put("enableValidate", true); // 启用验证
+        data.put("isTreeType", tableConfig.getIsTree() != null && tableConfig.getIsTree() == 1);
+
         return data;
+    }
+
+    /**
+     * 创建实体配置对象
+     */
+    private EntityConfigWrapper createEntityConfig() {
+        return new EntityConfigWrapper();
+    }
+
+    /**
+     * 创建Javadoc配置对象
+     */
+    private JavadocConfigWrapper createJavadocConfig(CodeGeneratorConfig globalConfig) {
+        return new JavadocConfigWrapper(globalConfig.author());
+    }
+
+    /**
+     * 创建表对象
+     */
+    private TableWrapper createTableObject(DevTableConfig tableConfig,
+                                           List<DevColumnConfig> columnConfigs) {
+        return new TableWrapper(tableConfig, columnConfigs);
+    }
+
+    /**
+     * 创建包配置对象
+     */
+    private PackageConfigWrapper createPackageConfig(CodeGeneratorConfig globalConfig,
+                                                     String moduleName) {
+        return new PackageConfigWrapper(globalConfig, moduleName);
+    }
+
+    /**
+     * 创建控制器配置对象
+     */
+    private ControllerConfigWrapper createControllerConfig() {
+        return new ControllerConfigWrapper();
+    }
+
+    /**
+     * 创建ServiceImpl配置对象
+     */
+    private ServiceImplConfigWrapper createServiceImplConfig() {
+        return new ServiceImplConfigWrapper();
+    }
+
+    /**
+     * 创建Mapper配置对象
+     */
+    private MapperConfigWrapper createMapperConfig() {
+        return new MapperConfigWrapper();
+    }
+
+    /**
+     * 实体配置包装器
+     */
+    public static class EntityConfigWrapper {
+        public boolean isWithLombok() {
+            return true;
+        }
+
+        public boolean isWithSwagger() {
+            return false;
+        }
+
+        public SwaggerVersionWrapper getSwaggerVersion() {
+            return new SwaggerVersionWrapper();
+        }
+
+        public boolean isWithActiveRecord() {
+            return false;
+        }
+
+        public int getJdkVersion() {
+            return 25;
+        }
+
+        public boolean isLombokAllArgsConstructorEnable() {
+            return true;
+        }
+
+        public boolean isLombokNoArgsConstructorEnable() {
+            return true;
+        }
+
+        public String getSuperClass(Object table) {
+            return "BaseEntity";
+        }
+    }
+
+    /**
+     * Swagger版本包装器
+     */
+    public static class SwaggerVersionWrapper {
+        public String getName() {
+            return "DOC";
+        }
+    }
+
+    /**
+     * Javadoc配置包装器
+     */
+    public static class JavadocConfigWrapper {
+        private String author;
+
+        public JavadocConfigWrapper(String author) {
+            this.author = author;
+        }
+
+        public String getAuthor() {
+            return author;
+        }
+
+        public String getSince() {
+            return "1.0";
+        }
+
+        public String formatColumnComment(String comment) {
+            return comment;
+        }
+    }
+
+    /**
+     * 表包装器
+     */
+    public static class TableWrapper {
+        private DevTableConfig tableConfig;
+        private List<DevColumnConfig> columnConfigs;
+
+        public TableWrapper(DevTableConfig tableConfig,
+                            List<DevColumnConfig> columnConfigs) {
+            this.tableConfig = tableConfig;
+            this.columnConfigs = columnConfigs;
+        }
+
+        public List<String> buildImports(boolean isBase) {
+            List<String> imports = new ArrayList<>();
+            imports.add("lombok.Data");
+            imports.add("lombok.Builder");
+            imports.add("lombok.experimental.Accessors");
+
+            // 根据字段类型添加必要的导入
+            for (DevColumnConfig column : columnConfigs) {
+                String javaType = column.getJavaType();
+                if ("LocalDateTime".equals(javaType)) {
+                    imports.add("java.time.LocalDateTime");
+                } else if ("LocalDate".equals(javaType)) {
+                    imports.add("java.time.LocalDate");
+                } else if ("BigDecimal".equals(javaType)) {
+                    imports.add("java.math.BigDecimal");
+                }
+            }
+
+            return imports;
+        }
+
+        public String getComment() {
+            return tableConfig.getTableComment();
+        }
+
+        public String buildTableAnnotation() {
+            return "@Table(\"" + tableConfig.getTableName() + "\")";
+        }
+
+        public String buildExtends(boolean isBase) {
+            return " extends BaseEntity";
+        }
+
+        public ColumnWrapper getPrimaryKey() {
+            DevColumnConfig pkColumn = columnConfigs.stream()
+                                                    .filter(col -> col.getIsPrimaryKey() == 1)
+                                                    .findFirst()
+                                                    .orElse(columnConfigs.get(0))
+                    ; // 如果没有主键，使用第一个字段
+            return new ColumnWrapper(pkColumn);
+        }
+
+        public String buildEntityClassName() {
+            return tableConfig.getClassName();
+        }
+
+        public String buildControllerClassName() {
+            return tableConfig.getClassName() + "Controller";
+        }
+
+        public String buildServiceClassName() {
+            return tableConfig.getClassName() + "Service";
+        }
+
+        public String buildServiceImplClassName() {
+            return tableConfig.getClassName() + "ServiceImpl";
+        }
+
+        public String buildMapperClassName() {
+            return tableConfig.getClassName() + "Mapper";
+        }
+
+        public String buildControllerRequestMappingPrefix() {
+            return "/api";
+        }
+
+        public MockGlobalConfig getGlobalConfig() {
+            return new MockGlobalConfig();
+        }
+
+        public List<ColumnWrapper> getColumns() {
+            List<ColumnWrapper> columns = new ArrayList<>();
+            for (DevColumnConfig columnConfig : columnConfigs) {
+                columns.add(new ColumnWrapper(columnConfig));
+            }
+            return columns;
+        }
+    }
+
+    /**
+     * 模拟全局配置类
+     */
+    public static class MockGlobalConfig {
+        public boolean isServiceGenerateEnable() {
+            return true;
+        }
+    }
+
+    /**
+     * 列包装器
+     */
+    public static class ColumnWrapper {
+        private DevColumnConfig columnConfig;
+
+        public ColumnWrapper(DevColumnConfig columnConfig) {
+            this.columnConfig = columnConfig;
+        }
+
+        public String getProperty() {
+            return columnConfig.getJavaFieldName();
+        }
+
+        public String getPropertySimpleType() {
+            return columnConfig.getJavaType();
+        }
+
+        public String getComment() {
+            return columnConfig.getColumnComment();
+        }
+
+        public String getPropertyDefaultValue() {
+            return null;
+        }
+
+        public String buildAnnotations() {
+            if (columnConfig.getIsPrimaryKey() == 1) {
+                return "@Id";
+            }
+            return "";
+        }
+
+        public String getGetterMethod() {
+            String fieldName = columnConfig.getJavaFieldName();
+            return "get" + StrUtil.upperFirst(fieldName);
+        }
+
+        public String getSetterMethod() {
+            String fieldName = columnConfig.getJavaFieldName();
+            return "set" + StrUtil.upperFirst(fieldName);
+        }
+    }
+
+    /**
+     * 包配置包装器
+     */
+    public static class PackageConfigWrapper {
+        private CodeGeneratorConfig globalConfig;
+        private String moduleName;
+
+        public PackageConfigWrapper(CodeGeneratorConfig globalConfig,
+                                    String moduleName) {
+            this.globalConfig = globalConfig;
+            this.moduleName = moduleName;
+        }
+
+        public String getServicePackage() {
+            return globalConfig.packageName() + "." + moduleName + ".service";
+        }
+
+        public String getEntityPackage() {
+            return globalConfig.packageName() + "." + moduleName + ".entity";
+        }
+
+        public String getServiceImplPackage() {
+            return globalConfig.packageName() + "." + moduleName + ".service.impl";
+        }
+
+        public String getMapperPackage() {
+            return globalConfig.packageName() + "." + moduleName + ".dao";
+        }
+
+        public String getControllerPackage() {
+            return globalConfig.packageName() + "." + moduleName + ".controller";
+        }
+    }
+
+    /**
+     * 控制器配置包装器
+     */
+    public static class ControllerConfigWrapper {
+        public String getSuperClass() {
+            return "BaseController";
+        }
+
+        public String buildSuperClassImport() {
+            return "com.ruanzh.base.BaseController";
+        }
+
+        public String buildSuperClassName() {
+            return "BaseController";
+        }
+
+        public boolean isRestStyle() {
+            return true; // 默认使用 @RestController
+        }
+
+        public boolean getRestStyle() {
+            return isRestStyle();
+        }
+    }
+
+    /**
+     * ServiceImpl配置包装器
+     */
+    public static class ServiceImplConfigWrapper {
+        public boolean getCacheExample() {
+            return false;
+        }
+    }
+
+    /**
+     * Mapper配置包装器
+     */
+    public static class MapperConfigWrapper {
+        public boolean isMapperAnnotation() {
+            return true;
+        }
+
+        public String buildSuperClassImport() {
+            return "import com.mybatisflex.core.BaseMapper;";
+        }
+
+        public String buildSuperClassName() {
+            return "BaseMapper";
+        }
     }
 
     /**
@@ -279,7 +670,7 @@ public class CodeGenerationEngine {
         String content = renderTemplate("entity.tpl", templateData);
         String fileName = className + ".java";
         String filePath = buildFilePath("entity", fileName, templateData);
-        
+
         return new GeneratedFile(fileName, filePath, content, "java");
     }
 
@@ -289,34 +680,34 @@ public class CodeGenerationEngine {
     private List<GeneratedFile> generateDTOs(Map<String, Object> templateData) {
         List<GeneratedFile> files = new ArrayList<>();
         String className = (String) templateData.get("className");
-        
+
         // CreateDto
-        String createContent = renderTemplate("dto/createDto.tpl", templateData);
+        String createContent = renderTemplate("dto/dto/createDto.tpl", templateData);
         files.add(new GeneratedFile(
                 className + "CreateDto.java",
                 buildFilePath("entity/dto", className + "CreateDto.java", templateData),
                 createContent,
                 "java"
         ));
-        
+
         // UpdateDto
-        String updateContent = renderTemplate("dto/updateDto.tpl", templateData);
+        String updateContent = renderTemplate("dto/dto/updateDto.tpl", templateData);
         files.add(new GeneratedFile(
                 className + "UpdateDto.java",
                 buildFilePath("entity/dto", className + "UpdateDto.java", templateData),
                 updateContent,
                 "java"
         ));
-        
+
         // QueryDto
-        String queryContent = renderTemplate("dto/queryDto.tpl", templateData);
+        String queryContent = renderTemplate("dto/dto/queryDto.tpl", templateData);
         files.add(new GeneratedFile(
                 className + "QueryDto.java",
                 buildFilePath("entity/dto", className + "QueryDto.java", templateData),
                 queryContent,
                 "java"
         ));
-        
+
         return files;
     }
 
@@ -328,7 +719,7 @@ public class CodeGenerationEngine {
         String content = renderTemplate("controller.tpl", templateData);
         String fileName = controllerName + ".java";
         String filePath = buildFilePath("controller", fileName, templateData);
-        
+
         return new GeneratedFile(fileName, filePath, content, "java");
     }
 
@@ -339,7 +730,7 @@ public class CodeGenerationEngine {
         List<GeneratedFile> files = new ArrayList<>();
         String serviceName = (String) templateData.get("serviceName");
         String serviceImplName = (String) templateData.get("serviceImplName");
-        
+
         // Service接口
         String serviceContent = renderTemplate("service.tpl", templateData);
         files.add(new GeneratedFile(
@@ -348,7 +739,7 @@ public class CodeGenerationEngine {
                 serviceContent,
                 "java"
         ));
-        
+
         // ServiceImpl实现
         String serviceImplContent = renderTemplate("serviceImpl.tpl", templateData);
         files.add(new GeneratedFile(
@@ -357,7 +748,7 @@ public class CodeGenerationEngine {
                 serviceImplContent,
                 "java"
         ));
-        
+
         return files;
     }
 
@@ -369,7 +760,7 @@ public class CodeGenerationEngine {
         String content = renderTemplate("mapper.tpl", templateData);
         String fileName = mapperName + ".java";
         String filePath = buildFilePath("dao", fileName, templateData);
-        
+
         return new GeneratedFile(fileName, filePath, content, "java");
     }
 
@@ -378,11 +769,11 @@ public class CodeGenerationEngine {
      */
     private List<GeneratedFile> generateFrontendCode(Map<String, Object> templateData) {
         List<GeneratedFile> files = new ArrayList<>();
-        
+
         String entityName = StrUtil.lowerFirst((String) templateData.get("className"));
         String componentName = (String) templateData.get("className");
         Boolean isTreeStructure = (Boolean) templateData.get("isTreeStructure");
-        
+
         // 1. 类型定义文件
         String typesContent = renderFrontendTemplate("types.tpl", templateData);
         files.add(new GeneratedFile(
@@ -391,7 +782,7 @@ public class CodeGenerationEngine {
                 typesContent,
                 "typescript"
         ));
-        
+
         // 2. API服务文件
         String apiContent = renderFrontendTemplate("api.tpl", templateData);
         files.add(new GeneratedFile(
@@ -400,7 +791,7 @@ public class CodeGenerationEngine {
                 apiContent,
                 "typescript"
         ));
-        
+
         // 3. Hooks文件
         String hooksContent = renderFrontendTemplate("hooks.tpl", templateData);
         files.add(new GeneratedFile(
@@ -409,7 +800,7 @@ public class CodeGenerationEngine {
                 hooksContent,
                 "typescript"
         ));
-        
+
         // 4. 表单组件
         String formContent = renderFrontendTemplate("form.tpl", templateData);
         files.add(new GeneratedFile(
@@ -418,7 +809,7 @@ public class CodeGenerationEngine {
                 formContent,
                 "typescript"
         ));
-        
+
         // 5. ListPanel组件
         String listPanelContent = renderFrontendTemplate("listPanel.tpl", templateData);
         files.add(new GeneratedFile(
@@ -427,7 +818,7 @@ public class CodeGenerationEngine {
                 listPanelContent,
                 "typescript"
         ));
-        
+
         // 6. TreePanel组件（仅在树形结构时生成）
         if (isTreeStructure != null && isTreeStructure) {
             String treePanelContent = renderFrontendTemplate("treePanel.tpl", templateData);
@@ -438,8 +829,8 @@ public class CodeGenerationEngine {
                     "typescript"
             ));
         }
-        
-        // 7. 页面组件
+
+        // 7. 页面组件 - 使用page.tpl
         String pageContent = renderFrontendTemplate("page.tpl", templateData);
         files.add(new GeneratedFile(
                 componentName + "Page.tsx",
@@ -447,7 +838,7 @@ public class CodeGenerationEngine {
                 pageContent,
                 "typescript"
         ));
-        
+
         // 8. 模块导出索引文件
         String indexContent = renderFrontendTemplate("index.tpl", templateData);
         files.add(new GeneratedFile(
@@ -456,20 +847,48 @@ public class CodeGenerationEngine {
                 indexContent,
                 "typescript"
         ));
-        
+
         return files;
     }
 
     /**
      * 渲染模板
      */
-    private String renderTemplate(String templatePath, Map<String, Object> data) {
+    private String renderTemplate(String templatePath,
+                                  Map<String, Object> data) {
         try {
+            String fullPath = "classpath:templates/frontend-generator/code/" + templatePath;
+            log.debug("尝试渲染模板: {}", fullPath);
+
+            // 使用Spring ResourceLoader直接读取模板内容
+            org.springframework.core.io.Resource resource = resourceLoader.getResource(fullPath);
+            if (!resource.exists()) {
+                log.error("模板文件不存在: {}", fullPath);
+                throw new RuntimeException("模板文件不存在: " + fullPath);
+            }
+
+            log.debug("模板文件存在，开始读取内容");
+            String templateContent;
+            try (InputStream inputStream = resource.getInputStream()) {
+                templateContent = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+            }
+
+            log.debug("模板内容读取成功，长度: {}", templateContent.length());
+
+            // 使用Enjoy引擎渲染模板内容
             Engine engine = initEnjoyEngine();
-            Template template = engine.getTemplate("/templates/frontend-generator/code/" + templatePath);
-            return template.renderToString(data);
+            log.debug("Enjoy引擎初始化完成");
+
+            Template template = engine.getTemplateByString(templateContent);
+            log.debug("模板对象创建成功");
+
+            String result = template.renderToString(data);
+            log.debug("模板渲染成功，结果长度: {}", result.length());
+
+            return result;
+
         } catch (Exception e) {
-            log.error("渲染模板失败: {}", templatePath, e);
+            log.error("渲染模板失败: {}, 错误: {}", templatePath, e.getMessage(), e);
             throw new RuntimeException("渲染模板失败: " + templatePath, e);
         }
     }
@@ -477,13 +896,30 @@ public class CodeGenerationEngine {
     /**
      * 渲染前端模板
      */
-    private String renderFrontendTemplate(String templatePath, Map<String, Object> data) {
+    private String renderFrontendTemplate(String templatePath,
+                                          Map<String, Object> data) {
         try {
+            String fullPath = "classpath:templates/frontend-generator/frontend/" + templatePath;
+            log.debug("尝试渲染前端模板: {}", fullPath);
+
+            // 使用Spring ResourceLoader直接读取模板内容
+            org.springframework.core.io.Resource resource = resourceLoader.getResource(fullPath);
+            if (!resource.exists()) {
+                throw new RuntimeException("前端模板文件不存在: " + fullPath);
+            }
+
+            String templateContent;
+            try (InputStream inputStream = resource.getInputStream()) {
+                templateContent = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+            }
+
+            // 使用Enjoy引擎渲染模板内容
             Engine engine = initEnjoyEngine();
-            Template template = engine.getTemplate("/templates/frontend-generator/frontend/" + templatePath);
+            Template template = engine.getTemplateByString(templateContent);
             return template.renderToString(data);
+
         } catch (Exception e) {
-            log.error("渲染前端模板失败: {}", templatePath, e);
+            log.error("渲染前端模板失败: {}, 错误: {}", templatePath, e.getMessage(), e);
             throw new RuntimeException("渲染前端模板失败: " + templatePath, e);
         }
     }
@@ -491,10 +927,12 @@ public class CodeGenerationEngine {
     /**
      * 构建文件路径
      */
-    private String buildFilePath(String subPath, String fileName, Map<String, Object> templateData) {
+    private String buildFilePath(String subPath,
+                                 String fileName,
+                                 Map<String, Object> templateData) {
         CodeGeneratorConfig globalConfig = (CodeGeneratorConfig) templateData.get("globalConfig");
         String moduleName = (String) templateData.get("moduleName");
-        
+
         return String.join("/",
                 globalConfig.backendRootDir(),
                 "ruan-module-" + moduleName,
@@ -509,11 +947,12 @@ public class CodeGenerationEngine {
     /**
      * 构建前端文件路径
      */
-    private String buildFrontendFilePath(String fileName, Map<String, Object> templateData) {
+    private String buildFrontendFilePath(String fileName,
+                                         Map<String, Object> templateData) {
         CodeGeneratorConfig globalConfig = (CodeGeneratorConfig) templateData.get("globalConfig");
         String moduleName = (String) templateData.get("moduleName");
         String entityName = StrUtil.lowerFirst((String) templateData.get("className"));
-        
+
         return String.join("/",
                 globalConfig.frontendRootDir(),
                 moduleName,

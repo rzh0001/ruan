@@ -1,6 +1,5 @@
-export { CodeGeneratorConfigPage } from './CodeGeneratorConfigPage'
-export { CodeGeneratorConfigDemo } from './CodeGeneratorConfigDemo'
 export { CodeGeneratorConfigDialog } from './CodeGeneratorConfigDialog'
+export { CodePreviewPage } from './CodePreviewPage'
 export { GenerationPanel } from './GenerationPanel'
 export { GenerationDemo } from './GenerationDemo'
 export { codeGeneratorConfigApi } from './codeGeneratorConfig.api'

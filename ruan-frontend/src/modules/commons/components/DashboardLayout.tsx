@@ -84,18 +84,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         { label: '表配置' }
       ]
     }
-    if (pathname.includes('/dev/columnConfig')) {
-      return [
-        { label: '开发工具', href: '/dev' },
-        { label: '字段配置' }
-      ]
-    }
-    if (pathname.includes('/dev/code-generator-config')) {
-      return [
-        { label: '开发工具', href: '/dev' },
-        { label: '全局配置' }
-      ]
-    }
     
     // 任务调度模块
     if (pathname.includes('/job/tasks')) {

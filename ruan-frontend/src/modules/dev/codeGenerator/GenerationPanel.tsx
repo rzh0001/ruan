@@ -26,6 +26,7 @@ import {
   Loader2
 } from 'lucide-react'
 import { toast } from 'sonner'
+import dynamic from 'next/dynamic'
 
 import { generationApi } from './generation.api'
 import type {
@@ -41,6 +42,12 @@ import {
   FRONTEND_ONLY_OPTIONS,
   ALL_CODE_OPTIONS,
 } from './types'
+
+// 动态导入Monaco Editor以避免SSR问题
+const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
+  ssr: false,
+  loading: () => <div className="h-full flex items-center justify-center">加载编辑器中...</div>
+})
 
 interface GenerationPanelProps {
   /** 表配置ID */
@@ -93,10 +100,7 @@ export function GenerationPanel({
 
     try {
       setPreviewLoading(true)
-      const response = await generationApi.previewCode({
-        configId,
-        options,
-      })
+      const response = await generationApi.previewCode(configId, options)
       setPreviewData(response.data)
       setActiveTab('preview')
       toast.success('代码预览生成成功')
@@ -146,10 +150,7 @@ export function GenerationPanel({
         // 单个生成
         setProgress(prev => prev ? { ...prev, status: 'generating', message: `正在生成 ${tableName} 的代码...` } : null)
         
-        const response = await generationApi.generateCode({
-          configId: configId!,
-          options,
-        })
+        const response = await generationApi.generateCode(configId!, options)
         generationResult = response.data
       }
 
@@ -201,7 +202,10 @@ export function GenerationPanel({
       let response: { data: Blob }
 
       if (batchMode) {
-        response = await generationApi.batchDownload(configIds, options)
+        response = await generationApi.batchDownload({
+          configIds,
+          options,
+        })
       } else {
         response = await generationApi.downloadCode(configId!, options)
       }
@@ -253,7 +257,11 @@ export function GenerationPanel({
             <Settings className="h-4 w-4" />
             <span>生成选项</span>
           </TabsTrigger>
-          <TabsTrigger value="preview" className="flex items-center space-x-2">
+          <TabsTrigger 
+            value="preview" 
+            className="flex items-center space-x-2"
+            disabled={batchMode}
+          >
             <FileText className="h-4 w-4" />
             <span>代码预览</span>
           </TabsTrigger>
@@ -433,11 +441,22 @@ export function GenerationPanel({
           </Card>
 
           {/* 操作按钮 */}
-          <div className="flex justify-between">
+          <div className="flex justify-end space-x-2">
+            <Button
+              variant="outline"
+              onClick={handleDownload}
+              disabled={generating || (!batchMode && !configId) || (batchMode && configIds.length === 0)}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              下载代码
+            </Button>
+
             <Button
               variant="outline"
               onClick={handlePreview}
-              disabled={previewLoading || generating || !configId}
+              disabled={previewLoading || generating || !configId || batchMode}
+              className="bg-blue-50 border-blue-200 hover:bg-blue-100 text-blue-700 disabled:bg-gray-50 disabled:text-gray-400"
+              title={batchMode ? "批量模式下不支持预览" : "预览生成的代码"}
             >
               {previewLoading ? (
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -447,42 +466,41 @@ export function GenerationPanel({
               预览代码
             </Button>
 
-            <div className="space-x-2">
-              <Button
-                variant="outline"
-                onClick={handleDownload}
-                disabled={generating || (!batchMode && !configId) || (batchMode && configIds.length === 0)}
-              >
-                <Download className="h-4 w-4 mr-2" />
-                下载代码
-              </Button>
-
-              <Button
-                onClick={handleGenerate}
-                disabled={generating || (!batchMode && !configId) || (batchMode && configIds.length === 0)}
-              >
-                {generating ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                ) : (
-                  <Play className="h-4 w-4 mr-2" />
-                )}
-                {generating ? '生成中...' : '开始生成'}
-              </Button>
-            </div>
+            <Button
+              onClick={handleGenerate}
+              disabled={generating || (!batchMode && !configId) || (batchMode && configIds.length === 0)}
+            >
+              {generating ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Play className="h-4 w-4 mr-2" />
+              )}
+              {generating ? '生成中...' : '开始生成'}
+            </Button>
           </div>
         </TabsContent>
 
         {/* 代码预览 */}
         <TabsContent value="preview" className="space-y-4">
-          {previewData ? (
+          {batchMode ? (
+            <Card>
+              <CardContent className="flex items-center justify-center h-64">
+                <div className="text-center text-gray-500">
+                  <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg font-medium mb-2">批量模式不支持预览</p>
+                  <p className="text-sm">批量生成模式下无法预览代码，请切换到单个表模式使用预览功能</p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : previewData ? (
             <PreviewContent previewData={previewData} />
           ) : (
             <Card>
               <CardContent className="flex items-center justify-center h-64">
                 <div className="text-center text-gray-500">
                   <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>暂无预览数据</p>
-                  <p className="text-sm">请先在生成选项中点击"预览代码"</p>
+                  <p className="text-lg font-medium mb-2">暂无预览数据</p>
+                  <p className="text-sm">请先在生成选项中点击"预览代码"按钮</p>
                 </div>
               </CardContent>
             </Card>
@@ -551,6 +569,32 @@ function PreviewContent({ previewData }: { previewData: Record<string, string> }
     setSelectedFile(fileNames[0])
   }
 
+  // 根据文件扩展名确定语言
+  const getLanguage = (fileName: string) => {
+    const ext = fileName.split('.').pop()?.toLowerCase()
+    switch (ext) {
+      case 'java':
+        return 'java'
+      case 'ts':
+      case 'tsx':
+        return 'typescript'
+      case 'js':
+      case 'jsx':
+        return 'javascript'
+      case 'json':
+        return 'json'
+      case 'xml':
+        return 'xml'
+      case 'sql':
+        return 'sql'
+      case 'yml':
+      case 'yaml':
+        return 'yaml'
+      default:
+        return 'text'
+    }
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
       {/* 文件列表 */}
@@ -569,7 +613,7 @@ function PreviewContent({ previewData }: { previewData: Record<string, string> }
                   className="w-full justify-start text-left"
                   onClick={() => setSelectedFile(fileName)}
                 >
-                  <FileText className="h-4 w-4 mr-2 flex-shrink-0" />
+                  <FileText className="h-4 w-4 mr-2 shrink-0" />
                   <span className="truncate">{fileName}</span>
                 </Button>
               ))}
@@ -587,11 +631,23 @@ function PreviewContent({ previewData }: { previewData: Record<string, string> }
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <ScrollArea className="h-96">
-            <pre className="text-sm bg-gray-50 p-4 rounded-lg overflow-x-auto">
-              <code>{previewData[selectedFile] || ''}</code>
-            </pre>
-          </ScrollArea>
+          <div className="h-96 border rounded-lg overflow-hidden">
+            <MonacoEditor
+              height="100%"
+              language={getLanguage(selectedFile)}
+              value={previewData[selectedFile] || ''}
+              options={{
+                readOnly: true,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                fontSize: 13,
+                lineNumbers: 'on',
+                wordWrap: 'on',
+                automaticLayout: true,
+                theme: 'vs',
+              }}
+            />
+          </div>
         </CardContent>
       </Card>
     </div>

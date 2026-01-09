@@ -31,7 +31,7 @@ public record #(className)CreateDto(
     @Pattern(regexp = "#(field.regexPattern)", message = "#(field.validationMessage ?? field.fieldLabel + '格式不正确')")
     #end
     @Schema(description = "#(field.fieldLabel)")
-    #(field.javaType) #(field.javaFieldName)#if(!fieldLP.last),#end
+    #(field.javaType) #(field.javaFieldName)#if(for.index < for.size - 1),#end
 #end
 ) {
 }

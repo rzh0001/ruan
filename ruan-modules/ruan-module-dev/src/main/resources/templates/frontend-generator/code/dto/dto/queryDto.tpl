@@ -19,7 +19,7 @@ public record #(className)QueryDto(
 #for(field : queryFields)
     
     @Schema(description = "#(field.fieldLabel)")
-    #(field.javaType) #(field.javaFieldName)#if(!fieldLP.last),#end
+    #(field.javaType) #(field.javaFieldName)#if(for.index < for.size - 1),#end
 #end
 ) implements PageQuery {
 }

@@ -453,15 +453,16 @@ export function CodeGeneratorConfigDialog({
 
               {/* 操作按钮 */}
               <div className="flex justify-between pt-6 border-t">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleReset}
-                  disabled={generating || saving}
-                >
-                  重置默认
-                </Button>
-                <Button
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleReset}
+                    disabled={generating || saving}
+                  >
+                    重置默认
+                  </Button>
+                  <Button
                     type="button"
                     variant="outline"
                     onClick={() => handleSaveConfig(form.getValues())}
@@ -469,9 +470,9 @@ export function CodeGeneratorConfigDialog({
                   >
                     {saving ? '保存中...' : '保存配置'}
                   </Button>
+                </div>
                 
                 <div className="flex gap-2">
-                  
                   <Button
                     type="button"
                     variant="outline"

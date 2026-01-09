@@ -50,7 +50,7 @@ const searchFields: SearchField[] = [
 // 表格列配置
 const defaultColumns: TableColumn[] = [
 #for(field : listFields)
-  { key: '#(field.javaFieldName)', label: '#(field.fieldLabel)', visible: true, width: '#if(field.columnWidth)#(field.columnWidth)#else#end'},
+  { key: '#(field.javaFieldName)', label: '#(field.fieldLabel)', visible: true, width: '#if(field.listWidth)#(field.listWidth)#else#end'},
 #end
 ]
 

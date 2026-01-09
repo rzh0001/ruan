@@ -210,6 +210,196 @@ public class CodeGenerationApiController {
     }
 
     /**
+     * 测试模板渲染（仅用于调试，无需认证）
+     *
+     * @return 测试结果
+     */
+    @GetMapping("/test-template-no-auth")
+    @Operation(summary = "测试模板渲染（无需认证）", description = "使用ID=1的配置测试模板渲染功能，无需认证")
+    public Result<Map<String, Object>> testTemplateNoAuth() {
+        log.info("开始测试模板渲染（无需认证）...");
+        
+        try {
+            Long configId = 1L;
+            
+            // 测试Entity模板
+            log.info("测试Entity模板...");
+            GenerationOptions entityOptions = new GenerationOptions();
+            entityOptions.setGenEntity(true);
+            entityOptions.setGenController(false);
+            entityOptions.setGenService(false);
+            entityOptions.setGenMapper(false);
+            entityOptions.setGenDto(false);
+            entityOptions.setGenFrontend(false);
+            entityOptions.setOverwrite(false);
+            
+            Map<String, String> entityResult;
+            try {
+                entityResult = codeGenerationEngine.previewCode(configId, entityOptions);
+                log.info("Entity模板测试成功，生成文件数: {}", entityResult.size());
+            } catch (Exception e) {
+                log.error("Entity模板测试失败", e);
+                return Result.error("Entity模板测试失败: " + e.getMessage());
+            }
+            
+            // 测试Controller模板
+            log.info("测试Controller模板...");
+            GenerationOptions controllerOptions = new GenerationOptions();
+            controllerOptions.setGenEntity(false);
+            controllerOptions.setGenController(true);
+            controllerOptions.setGenService(false);
+            controllerOptions.setGenMapper(false);
+            controllerOptions.setGenDto(false);
+            controllerOptions.setGenFrontend(false);
+            controllerOptions.setOverwrite(false);
+            
+            Map<String, String> controllerResult;
+            try {
+                controllerResult = codeGenerationEngine.previewCode(configId, controllerOptions);
+                log.info("Controller模板测试成功，生成文件数: {}", controllerResult.size());
+            } catch (Exception e) {
+                log.error("Controller模板测试失败", e);
+                return Result.error("Controller模板测试失败: " + e.getMessage());
+            }
+            
+            // 测试前端模板
+            log.info("测试前端模板...");
+            GenerationOptions frontendOptions = new GenerationOptions();
+            frontendOptions.setGenEntity(false);
+            frontendOptions.setGenController(false);
+            frontendOptions.setGenService(false);
+            frontendOptions.setGenMapper(false);
+            frontendOptions.setGenDto(false);
+            frontendOptions.setGenFrontend(true);
+            frontendOptions.setOverwrite(false);
+            
+            Map<String, String> frontendResult;
+            try {
+                frontendResult = codeGenerationEngine.previewCode(configId, frontendOptions);
+                log.info("前端模板测试成功，生成文件数: {}", frontendResult.size());
+            } catch (Exception e) {
+                log.error("前端模板测试失败", e);
+                return Result.error("前端模板测试失败: " + e.getMessage());
+            }
+            
+            // 构建测试结果
+            Map<String, Object> testResult = Map.of(
+                "configId", configId,
+                "entityTest", Map.of(
+                    "success", true,
+                    "fileCount", entityResult.size(),
+                    "files", entityResult.keySet(),
+                    "sampleContent", entityResult.values().iterator().hasNext() ? 
+                        entityResult.values().iterator().next().substring(0, Math.min(200, entityResult.values().iterator().next().length())) : ""
+                ),
+                "controllerTest", Map.of(
+                    "success", true,
+                    "fileCount", controllerResult.size(),
+                    "files", controllerResult.keySet(),
+                    "sampleContent", controllerResult.values().iterator().hasNext() ? 
+                        controllerResult.values().iterator().next().substring(0, Math.min(200, controllerResult.values().iterator().next().length())) : ""
+                ),
+                "frontendTest", Map.of(
+                    "success", true,
+                    "fileCount", frontendResult.size(),
+                    "files", frontendResult.keySet(),
+                    "sampleContent", frontendResult.values().iterator().hasNext() ? 
+                        frontendResult.values().iterator().next().substring(0, Math.min(200, frontendResult.values().iterator().next().length())) : ""
+                )
+            );
+            
+            log.info("模板渲染测试成功: Entity={}, Controller={}, Frontend={}", 
+                entityResult.size(), controllerResult.size(), frontendResult.size());
+            
+            return Result.success(testResult);
+            
+        } catch (Exception e) {
+            log.error("模板渲染测试失败", e);
+            return Result.error("测试失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 测试模板渲染（仅用于调试）
+     *
+     * @return 测试结果
+     */
+    @GetMapping("/test-template")
+    @Operation(summary = "测试模板渲染", description = "使用ID=1的配置测试模板渲染功能")
+    public Result<Map<String, Object>> testTemplate() {
+        log.info("开始测试模板渲染...");
+        
+        try {
+            Long configId = 1L;
+            
+            // 测试Entity模板
+            GenerationOptions entityOptions = new GenerationOptions();
+            entityOptions.setGenEntity(true);
+            entityOptions.setGenController(false);
+            entityOptions.setGenService(false);
+            entityOptions.setGenMapper(false);
+            entityOptions.setGenDto(false);
+            entityOptions.setGenFrontend(false);
+            entityOptions.setOverwrite(false);
+            
+            Map<String, String> entityResult = codeGenerationEngine.previewCode(configId, entityOptions);
+            
+            // 测试Controller模板
+            GenerationOptions controllerOptions = new GenerationOptions();
+            controllerOptions.setGenEntity(false);
+            controllerOptions.setGenController(true);
+            controllerOptions.setGenService(false);
+            controllerOptions.setGenMapper(false);
+            controllerOptions.setGenDto(false);
+            controllerOptions.setGenFrontend(false);
+            controllerOptions.setOverwrite(false);
+            
+            Map<String, String> controllerResult = codeGenerationEngine.previewCode(configId, controllerOptions);
+            
+            // 测试前端模板
+            GenerationOptions frontendOptions = new GenerationOptions();
+            frontendOptions.setGenEntity(false);
+            frontendOptions.setGenController(false);
+            frontendOptions.setGenService(false);
+            frontendOptions.setGenMapper(false);
+            frontendOptions.setGenDto(false);
+            frontendOptions.setGenFrontend(true);
+            frontendOptions.setOverwrite(false);
+            
+            Map<String, String> frontendResult = codeGenerationEngine.previewCode(configId, frontendOptions);
+            
+            // 构建测试结果
+            Map<String, Object> testResult = Map.of(
+                "configId", configId,
+                "entityTest", Map.of(
+                    "success", true,
+                    "fileCount", entityResult.size(),
+                    "files", entityResult.keySet()
+                ),
+                "controllerTest", Map.of(
+                    "success", true,
+                    "fileCount", controllerResult.size(),
+                    "files", controllerResult.keySet()
+                ),
+                "frontendTest", Map.of(
+                    "success", true,
+                    "fileCount", frontendResult.size(),
+                    "files", frontendResult.keySet()
+                )
+            );
+            
+            log.info("模板渲染测试成功: Entity={}, Controller={}, Frontend={}", 
+                entityResult.size(), controllerResult.size(), frontendResult.size());
+            
+            return Result.success(testResult);
+            
+        } catch (Exception e) {
+            log.error("模板渲染测试失败", e);
+            return Result.error("测试失败: " + e.getMessage());
+        }
+    }
+
+    /**
      * 获取生成选项的默认值
      *
      * @return 默认生成选项

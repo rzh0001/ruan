@@ -247,4 +247,46 @@ public class CodeGeneratorController {
             return Result.error("预览代码失败: " + e.getMessage());
         }
     }
+
+    /**
+     * 下载生成的代码
+     *
+     * @param tableConfigId 表配置ID
+     * @param options       生成选项
+     * @return ZIP文件下载
+     */
+    @PostMapping("/download/{tableConfigId}")
+    @Operation(summary = "下载生成的代码", description = "生成代码并打包为ZIP文件下载")
+    public ResponseEntity<ByteArrayResource> downloadCode(
+            @PathVariable @Parameter(description = "表配置ID") Long tableConfigId,
+            @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
+        
+        log.info("开始下载代码，表配置ID: {}", tableConfigId);
+        
+        try {
+            // 如果没有提供选项，使用默认选项
+            if (options == null) {
+                options = GenerationOptions.createDefault();
+            }
+
+            // 生成代码
+            GenerationResult result = codeGenerationEngine.generateCode(tableConfigId, options);
+            
+            if (!result.isSuccess()) {
+                log.error("生成代码失败，无法下载: {}", result.getMessage());
+                return ResponseEntity.badRequest().build();
+            }
+            
+            // 构建文件名
+            String fileName = FileDownloadUtils.buildDownloadFileName(result.getTableName(), ".zip");
+            
+            log.info("代码下载完成: 表配置ID={}, 文件数={}", tableConfigId, result.getFileCount());
+            
+            return FileDownloadUtils.createZipDownload(result, fileName);
+                    
+        } catch (Exception e) {
+            log.error("下载代码失败: {}", e.getMessage(), e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
 }

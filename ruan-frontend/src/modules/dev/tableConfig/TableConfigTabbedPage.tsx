@@ -1,0 +1,395 @@
+'use client'
+
+import { useState, useEffect, useMemo } from 'react'
+import { useRouter, useSearchParams, useParams } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Badge } from '@/components/ui/badge'
+import { 
+  Settings, 
+  Database, 
+  Code, 
+  FileText,
+  CheckCircle,
+  AlertCircle,
+  ArrowLeft
+} from 'lucide-react'
+import { toast } from 'sonner'
+
+import { TableConfigForm } from './TableConfigForm'
+import { ColumnConfigSimpleList } from '@/modules/dev/columnConfig/ColumnConfigSimpleList'
+import { CodePreviewWrapper } from '@/modules/dev/codeGenerator/CodePreviewWrapper'
+import { CodeGeneratorConfigPanel } from '@/modules/dev/codeGenerator/CodeGeneratorConfigPanel'
+import { useCreateTableConfig, useUpdateTableConfig, useGetTableConfig } from './tableConfig.hooks'
+import { useTabsStore } from '@/modules/commons/stores/tabs'
+import type { TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
+import type { DevColumnConfig } from '@/modules/dev/columnConfig/columnConfig.types'
+import type { CodeGenerationConfig } from '@/modules/dev/codeGenerator/CodeGeneratorConfigPanel'
+
+export function TableConfigTabbedPage() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const params = useParams()
+  
+  // 获取参数：编辑模式从路由参数获取ID，新增模式从查询参数获取表名
+  const tableName = searchParams.get('tableName')
+  const configId = params.id as string || searchParams.get('configId')
+  const { removeTab, updateTabTitle } = useTabsStore()
+  
+  const [tableConfigId, setTableConfigId] = useState<number | null>(
+    configId ? parseInt(configId) : null
+  )
+  const [activeTab, setActiveTab] = useState('table-config')
+  
+  const createMutation = useCreateTableConfig()
+  const updateMutation = useUpdateTableConfig()
+  
+  // 如果有configId，获取现有配置
+  const { data: existingConfig, isLoading } = useGetTableConfig(
+    tableConfigId || 0,
+    { enabled: !!tableConfigId }
+  )
+  
+  // 使用 useMemo 计算派生状态，避免在 effect 中设置状态
+  const configComplete = useMemo(() => {
+    return !!existingConfig?.data?.id
+  }, [existingConfig?.data?.id])
+  
+  const isEditMode = useMemo(() => {
+    return !!configId || !!existingConfig?.data?.id
+  }, [configId, existingConfig?.data?.id])
+
+  // 获取表名：优先使用URL参数，其次使用现有配置中的表名
+  const effectiveTableName = tableName || existingConfig?.data?.tableName
+
+  // 更新tab标题
+  useEffect(() => {
+    if (effectiveTableName) {
+      const title = isEditMode 
+        ? `编辑表配置 - ${effectiveTableName}`
+        : `新增表配置 - ${effectiveTableName}`
+      
+      const tabId = configId 
+        ? `table-config-edit-${configId}`
+        : `table-config-new-${effectiveTableName}`
+      
+      updateTabTitle(tabId, title)
+    }
+  }, [effectiveTableName, isEditMode, configId, updateTabTitle])
+
+  // 只有在新增模式下才需要表名参数，编辑模式可以从后端获取
+  if (!tableName && !configId && !isLoading) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">参数错误</h2>
+          <p className="text-gray-600 mb-4">缺少表名参数或配置ID</p>
+          <Button onClick={() => router.push('/dev/tableConfig')}>
+            返回表配置管理
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  // 处理表单提交（新增）
+  const handleFormCreate = async (data: TableConfigCreateDto) => {
+    try {
+      const result = await createMutation.mutateAsync(data)
+      toast.success('表配置创建成功')
+      
+      // 保存表配置ID，用于字段配置
+      if (result.data && typeof result.data === 'object' && 'id' in result.data) {
+        const newConfigId = (result.data as { id: number }).id
+        setTableConfigId(newConfigId)
+        
+        // 更新URL参数
+        const newUrl = new URL(window.location.href)
+        newUrl.searchParams.set('configId', newConfigId.toString())
+        window.history.replaceState({}, '', newUrl.toString())
+        
+        // 自动切换到字段配置标签页
+        setActiveTab('column-config')
+      }
+    } catch {
+      // 错误已在hooks中处理
+    }
+  }
+
+  // 处理表单提交（更新）
+  const handleFormUpdate = async (data: TableConfigCreateDto | TableConfigUpdateDto) => {
+    if (!tableConfigId) return
+    
+    try {
+      // 为更新操作添加id字段
+      const updateData = { ...data, id: tableConfigId } as TableConfigUpdateDto
+      await updateMutation.mutateAsync(updateData)
+      toast.success('表配置更新成功')
+    } catch {
+      // 错误已在hooks中处理
+    }
+  }
+
+  // 处理取消操作
+  const handleCancel = () => {
+    const tabId = configId 
+      ? `table-config-edit-${configId}`
+      : `table-config-new-${tableName}`
+    removeTab(tabId)
+    router.push('/dev/tableConfig')
+  }
+
+  // 处理字段配置的编辑和删除
+  const handleColumnEdit = (columnConfig: DevColumnConfig) => {
+    toast.info(`编辑字段配置：${columnConfig.columnName}`)
+  }
+
+  const handleColumnDelete = (columnConfig: DevColumnConfig) => {
+    toast.info(`删除字段配置：${columnConfig.columnName}`)
+  }
+
+  const handleColumnAdd = () => {
+    if (!tableConfigId) {
+      toast.warning('请先保存表配置')
+      return
+    }
+    toast.info('新增字段配置')
+  }
+
+  // 处理代码生成完成
+  const handleGenerationComplete = async (config: CodeGenerationConfig) => {
+    // 这里可以调用实际的代码生成API
+    try {
+      // 示例：调用代码生成API
+      // const result = await generationApi.generateCode(tableConfigId!, config)
+      // if (result.success) {
+      //   toast.success('代码生成成功！')
+      // } else {
+      //   toast.error('代码生成失败：' + result.message)
+      // }
+      
+      // 临时实现：显示成功消息
+      console.log('代码生成配置:', config)
+      toast.success('代码生成配置已保存！')
+    } catch (err) {
+      console.error('代码生成失败:', err)
+      toast.error('代码生成失败')
+    }
+  }
+
+  // 检查是否可以进行代码生成
+  const canGenerate = tableConfigId && configComplete
+
+  if (isLoading) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">加载配置中...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* 页面头部 */}
+      <div className="shrink-0 border-b bg-white p-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900 flex items-center space-x-2">
+              <Database className="h-5 w-5" />
+              <span>{effectiveTableName}</span>
+            </h1>
+            <div className="flex items-center space-x-2 mt-2">
+              <Badge variant="outline">{isEditMode ? '编辑模式' : '新增模式'}</Badge>
+              {tableConfigId && (
+                <Badge variant="secondary">ID: {tableConfigId}</Badge>
+              )}
+              {configComplete ? (
+                <Badge variant="default" className="bg-green-600">
+                  <CheckCircle className="h-3 w-3 mr-1" />
+                  配置完整
+                </Badge>
+              ) : (
+                <Badge variant="destructive">
+                  <AlertCircle className="h-3 w-3 mr-1" />
+                  配置未完成
+                </Badge>
+              )}
+            </div>
+          </div>
+          
+          <Button variant="outline" onClick={handleCancel} className="flex items-center space-x-2">
+            <ArrowLeft className="h-4 w-4" />
+            <span>返回列表</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* 主要内容 */}
+      <div className="flex-1 overflow-hidden">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
+          <div className="shrink-0 border-b bg-white px-3">
+            <TabsList className="grid w-full max-w-2xl grid-cols-4">
+              <TabsTrigger value="table-config" className="flex items-center space-x-2">
+                <Settings className="h-4 w-4" />
+                <span>表配置</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="column-config" 
+                className="flex items-center space-x-2"
+                disabled={!tableConfigId}
+              >
+                <FileText className="h-4 w-4" />
+                <span>字段配置</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="code-preview" 
+                className="flex items-center space-x-2"
+                disabled={!canGenerate}
+              >
+                <Code className="h-4 w-4" />
+                <span>代码预览</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="code-generation" 
+                className="flex items-center space-x-2"
+                disabled={!canGenerate}
+              >
+                <Database className="h-4 w-4" />
+                <span>代码生成</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <div className="flex-1 overflow-hidden">
+            {/* 表配置标签页 */}
+            <TabsContent value="table-config" className="h-full overflow-auto p-3">
+              <div>
+                <h2 className="text-base font-semibold text-gray-900 mb-2">基础表配置</h2>
+                <p className="text-sm text-gray-600 mb-3">
+                  配置表的基本信息和生成规则
+                </p>
+                
+                <TableConfigForm
+                  initialData={existingConfig?.data}
+                  onSubmit={isEditMode ? handleFormUpdate : handleFormCreate}
+                  onCancel={handleCancel}
+                  loading={createMutation.isPending || updateMutation.isPending}
+                  defaultTableName={effectiveTableName}
+                  compact={true}
+                />
+              </div>
+            </TabsContent>
+
+            {/* 字段配置标签页 */}
+            <TabsContent value="column-config" className="h-full overflow-hidden flex flex-col">
+              <div className="shrink-0 p-3 pb-2">
+                <h2 className="text-base font-semibold text-gray-900">字段配置</h2>
+                <p className="text-sm text-gray-600">配置每个字段的生成规则和属性</p>
+              </div>
+              
+              <div className="flex-1 overflow-hidden px-3 pb-3">
+                {tableConfigId ? (
+                  <ColumnConfigSimpleList
+                    tableConfigId={tableConfigId}
+                    onEdit={handleColumnEdit}
+                    onDelete={handleColumnDelete}
+                    onAdd={handleColumnAdd}
+                  />
+                ) : (
+                  <div className="h-full flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <AlertCircle className="h-8 w-8 text-gray-400" />
+                      </div>
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">请先保存表配置</h3>
+                      <p className="text-gray-600 mb-4">保存表配置后才能添加字段配置</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            {/* 代码预览标签页 */}
+            <TabsContent value="code-preview" className="h-full overflow-hidden">
+              {canGenerate ? (
+                <CodePreviewWrapper 
+                  configId={tableConfigId!}
+                  tableName={effectiveTableName}
+                />
+              ) : (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center">
+                    <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
+                    <p className="text-gray-600 mb-4">
+                      请先完成表配置和字段配置，然后才能预览代码
+                    </p>
+                    <div className="space-y-2 text-sm text-gray-500">
+                      <div className="flex items-center justify-center space-x-2">
+                        {tableConfigId ? (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 text-orange-500" />
+                        )}
+                        <span>表配置</span>
+                      </div>
+                      <div className="flex items-center justify-center space-x-2">
+                        {configComplete ? (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 text-orange-500" />
+                        )}
+                        <span>字段配置</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </TabsContent>
+
+            {/* 代码生成标签页 */}
+            <TabsContent value="code-generation" className="h-full overflow-auto p-3">
+              {canGenerate ? (
+                <CodeGeneratorConfigPanel
+                  tableConfig={existingConfig?.data}
+                  onGenerate={handleGenerationComplete}
+                />
+              ) : (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center">
+                    <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
+                    <p className="text-gray-600 mb-4">
+                      请先完成表配置和字段配置，然后才能进行代码生成
+                    </p>
+                    <div className="space-y-2 text-sm text-gray-500">
+                      <div className="flex items-center justify-center space-x-2">
+                        {tableConfigId ? (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 text-orange-500" />
+                        )}
+                        <span>表配置</span>
+                      </div>
+                      <div className="flex items-center justify-center space-x-2">
+                        {configComplete ? (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 text-orange-500" />
+                        )}
+                        <span>字段配置</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </TabsContent>
+          </div>
+        </Tabs>
+      </div>
+    </div>
+  )
+}

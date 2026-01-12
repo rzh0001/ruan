@@ -3,8 +3,12 @@ import type { DevColumnConfig, ColumnConfigQueryDto, ColumnConfigCreateDto, Colu
 import type { Page } from '@/modules/commons/types/api'
 
 export const columnConfigApi = {
-  // 分页查询开发工具字段配置列表
+  // 查询开发工具字段配置列表（全部数据，不分页）
   getList: (params: ColumnConfigQueryDto) => 
+    apiClient.get<DevColumnConfig[]>('/api/dev/column-config/list', { params }),
+  
+  // 分页查询开发工具字段配置列表
+  getPage: (params: ColumnConfigQueryDto) => 
     apiClient.get<Page<DevColumnConfig>>('/api/dev/column-config/page', { params }),
   
   // 根据ID查询开发工具字段配置详情

@@ -1,5 +1,5 @@
-import { TableConfigEditPage } from '@/modules/dev/tableConfig/TableConfigEditPage'
+import { TableConfigTabbedPage } from '@/modules/dev/tableConfig/TableConfigTabbedPage'
 
 export default function EditTableConfigPage() {
-  return <TableConfigEditPage />
+  return <TableConfigTabbedPage />
 }

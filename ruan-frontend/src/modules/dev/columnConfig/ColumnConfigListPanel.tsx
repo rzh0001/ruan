@@ -18,7 +18,6 @@ import { ActionMenu } from '@/modules/commons/components/ActionMenu'
 import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
-import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
 import { ColumnConfigForm } from './ColumnConfigForm'
@@ -299,7 +298,6 @@ export function ColumnConfigListPanel({
   React.useEffect(() => {
     if (selectedColumnConfigId !== undefined) {
       handleParamsUpdate({
-        pageNum: 1, // 重置到第一页
         parentId: selectedColumnConfigId || undefined,
       })
     }
@@ -313,8 +311,8 @@ export function ColumnConfigListPanel({
   } = useColumnConfigTableData(queryParams as any)
 
   // 从React Query结果中提取数据
-  const data = queryResult?.data?.records || []
-  const total = queryResult?.data?.totalRow || 0
+  const data = queryResult?.data || []
+  const total = data.length
 
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
@@ -543,10 +541,8 @@ export function ColumnConfigListPanel({
           initialValues={queryParams}
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时只保留分页参数和parentId（如果有选中的开发工具字段配置）
+            // 重置时只保留parentId（如果有选中的开发工具字段配置）
             const resetParams = {
-              pageNum: 1,
-              pageSize: (queryParams as any).pageSize,
               ...(selectedColumnConfigId && { parentId: selectedColumnConfigId })
             }
             handleParamsUpdate(resetParams)
@@ -585,21 +581,6 @@ export function ColumnConfigListPanel({
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={renderActions}
-        />
-      </div>
-
-      {/* 分页 */}
-      <div>
-        <Pagination
-          current={(queryParams as any).pageNum || 1}
-          pageSize={(queryParams as any).pageSize || 10}
-          total={total}
-          onPageChange={(pageNum: number) => 
-            handleParamsUpdate({ pageNum })
-          }
-          onPageSizeChange={(pageSize: number) => 
-            handleParamsUpdate({ pageNum: 1, pageSize })
-          }
         />
       </div>
 

@@ -40,20 +40,18 @@ const configSchema = z.object({
   genService: z.number(),
   genMapper: z.number(),
   genDto: z.number(),
-  genVo: z.number(),
   genFrontend: z.number(),
 })
 
 type ConfigFormData = z.infer<typeof configSchema>
 
 // 用于代码生成的配置类型（布尔类型的生成选项）
-export type CodeGenerationConfig = Omit<ConfigFormData, 'genEntity' | 'genController' | 'genService' | 'genMapper' | 'genDto' | 'genVo' | 'genFrontend'> & {
+export type CodeGenerationConfig = Omit<ConfigFormData, 'genEntity' | 'genController' | 'genService' | 'genMapper' | 'genDto' | 'genFrontend'> & {
   genEntity: boolean
   genController: boolean
   genService: boolean
   genMapper: boolean
   genDto: boolean
-  genVo: boolean
   genFrontend: boolean
 }
 
@@ -98,7 +96,6 @@ export function CodeGeneratorConfigDialog({
       genService: 1,
       genMapper: 1,
       genDto: 1,
-      genVo: 1,
       genFrontend: 1,
     },
   })
@@ -134,7 +131,6 @@ export function CodeGeneratorConfigDialog({
         genService: 1,
         genMapper: 1,
         genDto: 1,
-        genVo: 1,
         genFrontend: 1,
       }
       
@@ -169,7 +165,6 @@ export function CodeGeneratorConfigDialog({
         genService: 1,
         genMapper: 1,
         genDto: 1,
-        genVo: 1,
         genFrontend: 1,
       })
     } finally {
@@ -218,7 +213,6 @@ export function CodeGeneratorConfigDialog({
         genService: data.genService === 1,
         genMapper: data.genMapper === 1,
         genDto: data.genDto === 1,
-        genVo: data.genVo === 1,
         genFrontend: data.genFrontend === 1,
       }
       
@@ -269,7 +263,6 @@ export function CodeGeneratorConfigDialog({
         genService: 1,
         genMapper: 1,
         genDto: 1,
-        genVo: 1,
         genFrontend: 1,
       }
       
@@ -345,12 +338,6 @@ export function CodeGeneratorConfigDialog({
                     control={form.control}
                     name="genDto"
                     label="DTO"
-                  />
-                  
-                  <CheckboxField
-                    control={form.control}
-                    name="genVo"
-                    label="VO"
                   />
                   
                   <CheckboxField

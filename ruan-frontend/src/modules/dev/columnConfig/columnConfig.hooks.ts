@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
 
 /**
- * 开发工具字段配置列表数据管理 - 使用React Query
+ * 开发工具字段配置列表数据管理 - 使用React Query（全部数据，不分页）
  */
 export function useColumnConfigTableData(queryParams: ColumnConfigQueryDto) {
   return useQuery({

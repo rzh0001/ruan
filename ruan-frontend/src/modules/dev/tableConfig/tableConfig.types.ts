@@ -42,8 +42,6 @@ export interface CodeGenerationOptions {
   genMapper?: number
   /** 是否生成DTO：0-否 1-是 */
   genDto?: number
-  /** 是否生成VO：0-否 1-是 */
-  genVo?: number
   /** 是否生成前端代码：0-否 1-是 */
   genFrontend?: number
 }
@@ -123,8 +121,6 @@ export interface TableConfigQueryDto extends BaseQuery {
   genMapper?: number
   /** 是否生成DTO：0-否 1-是 */
   genDto?: number
-  /** 是否生成VO：0-否 1-是 */
-  genVo?: number
   /** 是否生成前端代码：0-否 1-是 */
   genFrontend?: number
   /** 后端代码路径 */

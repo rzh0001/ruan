@@ -127,8 +127,6 @@ export function ColumnConfigSimpleList({
   // 构建查询参数 - 只查询指定表配置的字段，不分页
   const queryParams = {
     configId: tableConfigId,
-    pageNum: 1,
-    pageSize: 1000, // 设置一个大的页面大小来获取所有数据
   }
 
   // 表格数据管理 - 使用React Query
@@ -139,7 +137,7 @@ export function ColumnConfigSimpleList({
   } = useColumnConfigTableData(queryParams)
 
   // 从React Query结果中提取数据
-  const data = queryResult?.data?.records || []
+  const data = queryResult?.data || []
 
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
@@ -649,7 +647,7 @@ export function ColumnConfigSimpleList({
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* 工具栏 */}
       <div className="flex items-center justify-between">
         <div className="text-sm text-gray-600">

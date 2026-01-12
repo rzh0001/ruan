@@ -20,6 +20,7 @@ import { TableConfigForm } from './TableConfigForm'
 import { ColumnConfigSimpleList } from '@/modules/dev/columnConfig/ColumnConfigSimpleList'
 import { CodePreviewWrapper } from '@/modules/dev/codeGenerator/CodePreviewWrapper'
 import { CodeGeneratorConfigPanel } from '@/modules/dev/codeGenerator/CodeGeneratorConfigPanel'
+import { generationApi } from '@/modules/dev/codeGenerator/generation.api'
 import { useCreateTableConfig, useUpdateTableConfig, useGetTableConfig } from './tableConfig.hooks'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
 import type { TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
@@ -158,19 +159,23 @@ export function TableConfigTabbedPage() {
 
   // 处理代码生成完成
   const handleGenerationComplete = async (config: CodeGenerationConfig) => {
-    // 这里可以调用实际的代码生成API
+    if (!tableConfigId) {
+      toast.error('缺少表配置ID')
+      return
+    }
+
     try {
-      // 示例：调用代码生成API
-      // const result = await generationApi.generateCode(tableConfigId!, config)
-      // if (result.success) {
-      //   toast.success('代码生成成功！')
-      // } else {
-      //   toast.error('代码生成失败：' + result.message)
-      // }
-      
-      // 临时实现：显示成功消息
-      console.log('代码生成配置:', config)
-      toast.success('代码生成配置已保存！')
+      // 调用代码生成API
+      const options = {
+        ...config,
+        overwrite: false, // 默认不覆盖
+      }
+      const result = await generationApi.generateCode(tableConfigId, options)
+      if (result.data.success) {
+        toast.success('代码生成成功！')
+      } else {
+        toast.error('代码生成失败：' + result.data.message)
+      }
     } catch (err) {
       console.error('代码生成失败:', err)
       toast.error('代码生成失败')
@@ -355,6 +360,7 @@ export function TableConfigTabbedPage() {
               {canGenerate ? (
                 <CodeGeneratorConfigPanel
                   tableConfig={existingConfig?.data}
+                  tableConfigId={tableConfigId}
                   onGenerate={handleGenerationComplete}
                 />
               ) : (

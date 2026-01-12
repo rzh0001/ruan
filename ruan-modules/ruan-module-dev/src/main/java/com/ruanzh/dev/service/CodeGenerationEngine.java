@@ -19,6 +19,10 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -143,6 +147,10 @@ public class CodeGenerationEngine {
             result.setFiles(files);
             result.setSuccess(true);
             result.setMessage("代码生成成功，共生成 " + files.size() + " 个文件");
+
+            // 实际写入文件到磁盘
+            writeFilesToDisk(files, options.isOverwrite());
+            log.info("文件已写入磁盘，共 {} 个文件", files.size());
 
             log.info("代码生成完成，表: {}, 生成文件数: {}", tableConfig.getTableName(), files.size());
             return result;
@@ -966,5 +974,42 @@ public class CodeGenerationEngine {
      */
     private boolean isAuditField(String columnName) {
         return Arrays.asList("created", "created_by", "updated", "updated_by", "version").contains(columnName);
+    }
+
+    /**
+     * 将生成的文件写入磁盘
+     *
+     * @param files 生成的文件列表
+     * @param overwrite 是否覆盖已存在的文件
+     */
+    private void writeFilesToDisk(List<GeneratedFile> files, boolean overwrite) {
+        for (GeneratedFile file : files) {
+            try {
+                Path filePath = Paths.get(file.getFilePath());
+                
+                // 创建目录（如果不存在）
+                Path parentDir = filePath.getParent();
+                if (parentDir != null && !Files.exists(parentDir)) {
+                    Files.createDirectories(parentDir);
+                    log.info("创建目录: {}", parentDir);
+                }
+                
+                // 检查文件是否已存在
+                if (Files.exists(filePath) && !overwrite) {
+                    log.warn("文件已存在，跳过: {}", filePath);
+                    continue;
+                }
+                
+                // 写入文件内容
+                Files.writeString(filePath, file.getContent(), StandardCharsets.UTF_8, 
+                    StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                
+                log.info("文件写入成功: {}", filePath);
+                
+            } catch (IOException e) {
+                log.error("写入文件失败: {}, 错误: {}", file.getFilePath(), e.getMessage(), e);
+                throw new RuntimeException("写入文件失败: " + file.getFilePath(), e);
+            }
+        }
     }
 }

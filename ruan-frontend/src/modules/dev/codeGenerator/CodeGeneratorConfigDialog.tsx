@@ -15,6 +15,7 @@ import { Form } from '@/components/ui/form'
 import { toast } from 'sonner'
 import { TextField, CheckboxField } from '@/modules/commons/components/FormField'
 import { codeGeneratorConfigApi } from './codeGeneratorConfig.api'
+import { generationApi } from './generation.api'
 import type { DevTableConfig } from '@/modules/dev/tableConfig/tableConfig.types'
 
 // 配置表单验证模式
@@ -59,6 +60,7 @@ interface CodeGeneratorConfigDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   tableConfig?: DevTableConfig
+  tableConfigId?: number
   onGenerate?: (config: CodeGenerationConfig) => void
 }
 
@@ -66,6 +68,7 @@ export function CodeGeneratorConfigDialog({
   open,
   onOpenChange,
   tableConfig,
+  tableConfigId,
   onGenerate
 }: CodeGeneratorConfigDialogProps) {
   const [loading, setLoading] = useState(false)
@@ -218,9 +221,20 @@ export function CodeGeneratorConfigDialog({
       
       if (onGenerate) {
         await onGenerate(configForGeneration)
+      } else if (tableConfigId) {
+        // 默认生成逻辑：直接调用API
+        const options = {
+          ...configForGeneration,
+          overwrite: false, // 默认不覆盖
+        }
+        const result = await generationApi.generateCode(tableConfigId, options)
+        if (result.data.success) {
+          toast.success('代码生成成功！')
+        } else {
+          toast.error('代码生成失败：' + result.data.message)
+        }
       } else {
-        // 默认生成逻辑
-        toast.success('代码生成成功')
+        toast.error('缺少表配置ID，无法生成代码')
       }
       
       onOpenChange(false)

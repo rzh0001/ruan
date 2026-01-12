@@ -380,6 +380,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       <CodeGeneratorConfigDialog
         open={isGeneratorOpen}
         onOpenChange={setIsGeneratorOpen}
+        tableConfigId={configId}
         onGenerate={handleGenerate}
       />
     </div>

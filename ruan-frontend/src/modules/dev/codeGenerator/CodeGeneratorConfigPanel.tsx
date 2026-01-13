@@ -65,6 +65,7 @@ export function CodeGeneratorConfigPanel({
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [downloading, setDownloading] = useState(false)
 
   const form = useForm<ConfigFormData>({
     resolver: zodResolver(configSchema),
@@ -191,6 +192,150 @@ export function CodeGeneratorConfigPanel({
       toast.error('保存配置失败')
     } finally {
       setSaving(false)
+    }
+  }
+
+  // 测试下载代码（无需认证）
+  const handleTestDownload = async () => {
+    try {
+      setDownloading(true)
+      
+      if (!tableConfigId) {
+        toast.error('缺少表配置ID，无法下载代码')
+        return
+      }
+      
+      console.log('开始测试下载代码，配置ID:', tableConfigId)
+      
+      // 直接调用无需认证的测试接口
+      const response = await fetch(`/api/dev/code-generation/download/${tableConfigId}/test`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+      
+      // 获取响应的Blob数据
+      const blob = await response.blob()
+      
+      // 创建下载链接
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      
+      // 使用表名作为文件名
+      const tableName = tableConfig?.tableName || 'generated-code'
+      link.download = `${tableName}-test-code.zip`
+      
+      // 触发下载
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+      
+      toast.success('测试代码下载成功！')
+    } catch (error: unknown) {
+      console.error('测试下载代码失败:', error)
+      const errorMessage = error instanceof Error ? error.message : '未知错误'
+      toast.error(`测试下载失败: ${errorMessage}`)
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  // 下载代码
+  const handleDownload = async (data: ConfigFormData) => {
+    try {
+      setDownloading(true)
+      
+      // 将数字类型的代码生成选项转换为布尔类型
+      const configForGeneration = {
+        ...data,
+        genEntity: data.genEntity === 1,
+        genController: data.genController === 1,
+        genService: data.genService === 1,
+        genMapper: data.genMapper === 1,
+        genDto: data.genDto === 1,
+        genFrontend: data.genFrontend === 1,
+      }
+      
+      if (!tableConfigId) {
+        toast.error('缺少表配置ID，无法下载代码')
+        return
+      }
+      
+      console.log('开始下载代码，配置ID:', tableConfigId)
+      console.log('生成选项:', configForGeneration)
+      
+      // 调用下载API
+      const response = await generationApi.downloadCode(tableConfigId, {
+        ...configForGeneration,
+        overwrite: false, // 下载时不需要覆盖文件
+      })
+      
+      console.log('下载响应:', response)
+      
+      // 检查响应数据类型
+      if (!response.data || !(response.data instanceof Blob)) {
+        console.error('响应数据不是Blob类型:', response.data)
+        toast.error('下载失败：响应数据格式错误')
+        return
+      }
+      
+      // 创建下载链接
+      const blob = new Blob([response.data], { type: 'application/zip' })
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      
+      // 使用表名作为文件名
+      const tableName = tableConfig?.tableName || 'generated-code'
+      link.download = `${tableName}-code.zip`
+      
+      // 触发下载
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+      
+      toast.success('代码下载成功！')
+    } catch (error: unknown) {
+      console.error('下载代码失败:', error)
+      
+      // 类型安全的错误处理
+      interface ApiError {
+        status?: number
+        code?: number
+        message?: string
+        response?: { data?: unknown }
+      }
+      
+      const apiError = error as ApiError
+      
+      console.error('错误详情:', {
+        message: apiError.message || (error instanceof Error ? error.message : '未知错误'),
+        status: apiError.status,
+        code: apiError.code,
+        response: apiError.response?.data
+      })
+      
+      // 根据错误类型显示不同的提示
+      if (apiError.status === 401) {
+        toast.error('请先登录后再下载代码')
+      } else if (apiError.status === 403) {
+        toast.error('没有权限下载代码')
+      } else if (apiError.status === 404) {
+        toast.error('下载接口不存在')
+      } else {
+        const errorMessage = apiError.message || (error instanceof Error ? error.message : '未知错误')
+        toast.error(`下载代码失败: ${errorMessage}`)
+      }
+    } finally {
+      setDownloading(false)
     }
   }
 
@@ -446,7 +591,7 @@ export function CodeGeneratorConfigPanel({
                 type="button"
                 variant="outline"
                 onClick={handleReset}
-                disabled={generating || saving}
+                disabled={generating || saving || downloading}
               >
                 重置默认
               </Button>
@@ -454,19 +599,31 @@ export function CodeGeneratorConfigPanel({
                 type="button"
                 variant="outline"
                 onClick={() => handleSaveConfig(form.getValues())}
-                disabled={generating || saving}
+                disabled={generating || saving || downloading}
               >
                 {saving ? '保存中...' : '保存配置'}
               </Button>
             </div>
             
-            <Button
-              type="submit"
-              disabled={generating || saving}
-              className="min-w-24"
-            >
-              {generating ? '生成中...' : '生成代码'}
-            </Button>
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleDownload(form.getValues())}
+                disabled={generating || saving || downloading}
+                className="min-w-24"
+              >
+                {downloading ? '下载中...' : '下载代码'}
+              </Button>
+              
+              <Button
+                type="submit"
+                disabled={generating || saving || downloading}
+                className="min-w-24"
+              >
+                {generating ? '生成中...' : '生成代码'}
+              </Button>
+            </div>
           </div>
         </form>
       </Form>

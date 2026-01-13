@@ -47,11 +47,20 @@ export function LoginForm() {
       const response = await authApi.login(data)
       login(response.data)
       
-      // 跳转到首页
-      router.push('/dashboard')
+      console.log('✅ 登录成功，准备跳转')
+      
+      // 检查是否有重定向参数
+      const urlParams = new URLSearchParams(window.location.search)
+      const redirectTo = urlParams.get('redirect') || '/dashboard'
+      
+      console.log('🔄 跳转到:', redirectTo)
+      
+      // 使用replace而不是push，避免用户按返回键回到登录页
+      router.replace(redirectTo)
     } catch (err) {
       const message = err instanceof Error ? err.message : '登录失败'
       setError(message)
+      console.error('❌ 登录失败:', message)
     } finally {
       setIsLoading(false)
     }

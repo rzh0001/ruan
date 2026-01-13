@@ -400,6 +400,44 @@ public class CodeGenerationApiController {
     }
 
     /**
+     * 测试下载代码（无需认证）
+     *
+     * @param configId 表配置ID
+     * @return ZIP文件下载
+     */
+    @PostMapping("/download/{configId}/test")
+    @Operation(summary = "测试下载生成的代码（无需认证）", description = "测试代码生成和下载功能，无需认证")
+    public ResponseEntity<ByteArrayResource> testDownloadCode(
+            @PathVariable @Parameter(description = "表配置ID") Long configId) {
+        
+        log.info("开始测试下载代码，配置ID: {}", configId);
+        
+        try {
+            // 使用默认选项
+            GenerationOptions options = GenerationOptions.createDefault();
+            
+            // 生成代码
+            GenerationResult result = codeGenerationEngine.generateCode(configId, options);
+            
+            if (!result.isSuccess()) {
+                log.error("生成代码失败，无法下载: {}", result.getMessage());
+                return ResponseEntity.badRequest().build();
+            }
+            
+            // 构建文件名
+            String fileName = FileDownloadUtils.buildDownloadFileName(result.getTableName(), ".zip");
+            
+            log.info("测试代码下载完成: 表配置ID={}, 文件数={}", configId, result.getFileCount());
+            
+            return FileDownloadUtils.createZipDownload(result, fileName);
+                    
+        } catch (Exception e) {
+            log.error("测试下载代码失败，配置ID: {}", configId, e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    /**
      * 获取生成选项的默认值
      *
      * @return 默认生成选项

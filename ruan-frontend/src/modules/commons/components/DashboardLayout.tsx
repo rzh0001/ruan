@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Menu, X, User, LogOut, Settings } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -27,6 +27,7 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const pathname = usePathname()
+  const router = useRouter()
   const { user, logout } = useAuthStore()
   
   // 使用tab同步hook
@@ -34,7 +35,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const handleLogout = () => {
     logout()
-    window.location.href = '/login'
+    router.replace('/login')
   }
 
   // 根据路径生成面包屑

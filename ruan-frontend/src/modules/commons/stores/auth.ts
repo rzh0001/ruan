@@ -29,6 +29,12 @@ export const useAuthStore = create<AuthState>()(
         if (typeof window !== 'undefined') {
           localStorage.setItem('token', loginRes.accessToken)
           localStorage.setItem('user', JSON.stringify(loginRes.account))
+          
+          // 设置cookie（用于中间件检查）
+          // 设置30天过期，与后端Sa-Token配置保持一致
+          const expires = new Date()
+          expires.setTime(expires.getTime() + (30 * 24 * 60 * 60 * 1000)) // 30天
+          document.cookie = `token=${loginRes.accessToken}; expires=${expires.toUTCString()}; path=/; SameSite=Lax`
         }
       },
       
@@ -39,10 +45,14 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: false,
         })
         
-        // 清除 localStorage
+        // 清除 localStorage 和其他存储
         if (typeof window !== 'undefined') {
           localStorage.removeItem('token')
           localStorage.removeItem('user')
+          localStorage.removeItem('auth-storage')
+          
+          // 清除可能的cookie
+          document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
         }
       },
       

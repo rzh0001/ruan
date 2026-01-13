@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { errorHandler } from '../../utils/error-handler'
+import { handleAuthFailure, isLoginPage } from '../../utils/auth-utils'
 
 // 创建 axios 实例
 export const apiClient = axios.create({
@@ -70,7 +71,29 @@ apiClient.interceptors.request.use(
 // 响应拦截器
 apiClient.interceptors.response.use(
   (response) => {
-    // 统一处理响应数据
+    // 检查响应类型，如果是Blob或者请求配置中指定了responseType为blob，直接返回
+    if (response.data instanceof Blob || response.config?.responseType === 'blob') {
+      console.log('🔍 API 响应拦截器 (Blob):', {
+        url: response.config?.url,
+        contentType: response.headers['content-type'],
+        size: response.data instanceof Blob ? response.data.size : 'unknown',
+        responseType: response.config?.responseType
+      })
+      // 对于Blob响应，直接返回原始响应
+      return response
+    }
+    
+    // 检查响应数据是否为空或不是对象
+    if (!response.data || typeof response.data !== 'object') {
+      console.log('🔍 API 响应拦截器 (非JSON):', {
+        url: response.config?.url,
+        dataType: typeof response.data,
+        data: response.data
+      })
+      return response
+    }
+    
+    // 统一处理JSON响应数据
     const { code, data, message } = response.data
     console.log('🔍 API 响应拦截器:', {
       url: response.config?.url,
@@ -84,6 +107,16 @@ apiClient.interceptors.response.use(
       return { ...response, data }
     }
     
+    // 处理业务层面的401错误（Sa-Token NotLoginException）
+    if (code === 401) {
+      console.log('🔒 检测到业务层401错误:', message)
+      handleUnauthorized()
+      const error = new Error(message || '登录已过期，请重新登录') as any
+      error.code = code
+      error.response = response
+      throw error
+    }
+    
     // 创建错误对象，包含更多信息
     const error = new Error(message || '请求失败') as any
     error.code = code
@@ -91,15 +124,10 @@ apiClient.interceptors.response.use(
     throw error
   },
   (error) => {
-    // 统一处理错误，但不显示toast（由具体的hook或组件处理）
+    // 处理HTTP层面的401错误
     if (error.response?.status === 401) {
-      // 清除本地存储的认证信息
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-        // 跳转到登录页
-        window.location.href = '/login'
-      }
+      console.log('🔒 检测到HTTP层401错误')
+      handleUnauthorized()
     }
     
     // 增强错误对象
@@ -127,5 +155,14 @@ apiClient.interceptors.response.use(
     return Promise.reject(enhancedError)
   }
 )
+
+// 处理未授权的统一函数
+function handleUnauthorized() {
+  // 避免在登录页面重复处理
+  if (isLoginPage()) return
+  
+  console.log('🔒 检测到401未授权，清除认证信息并跳转登录页')
+  handleAuthFailure()
+}
 
 export default apiClient

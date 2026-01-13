@@ -36,7 +36,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NotLoginException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public Result<Object> notLoginException(NotLoginException e) {
-        return Result.error(ErrorCode.UNAUTHORIZED);
+        log.warn("用户未登录或token已过期: {}", e.getMessage());
+        
+        // 根据异常类型返回更具体的错误信息
+        String message = switch (e.getType()) {
+            case NotLoginException.NOT_TOKEN -> "未提供登录凭证";
+            case NotLoginException.INVALID_TOKEN -> "登录凭证无效";
+            case NotLoginException.TOKEN_TIMEOUT -> "登录已过期，请重新登录";
+            case NotLoginException.BE_REPLACED -> "账号已在其他地方登录";
+            case NotLoginException.KICK_OUT -> "账号已被强制下线";
+            default -> "用户未登录";
+        };
+        
+        return Result.error(ErrorCode.UNAUTHORIZED.getCode(), message);
     }
 
     /**

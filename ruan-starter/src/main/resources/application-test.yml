@@ -1,0 +1,77 @@
+spring:
+  # 数据源配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://test-db:3306/ruan_test_db?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8
+    username: ${DB_USERNAME:test_user}
+    password: ${DB_PASSWORD:test_password}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # Redis配置
+  data:
+    redis:
+      host: ${REDIS_HOST:test-redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 1  # 使用不同的数据库
+      timeout: 2000ms
+
+  # 缓存配置
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=1000,expireAfterWrite=300s
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.ruanzh: DEBUG  # 测试环境开启DEBUG日志
+    org.springframework.security: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Swagger配置
+springdoc:
+  api-docs:
+    enabled: true   # 测试环境开启API文档
+  swagger-ui:
+    enabled: true   # 测试环境开启Swagger UI
+
+############## Sa-Token 配置 ##############
+sa-token:
+  token-name: token
+  timeout: 7200     # 测试环境token有效期2小时
+  active-timeout: -1
+  is-concurrent: true  # 测试环境允许并发登录
+  is-share: true
+  token-style: uuid
+  is-log: true      # 测试环境开启详细日志
+  is-read-header: true
+  is-read-cookie: false
+
+############## 本框架专用配置 ##############
+app:
+  company: RUANZH
+  support: test@ruanzh.com
+  host: ${APP_HOST:http://test.ruanzh.com}
+  # Sa-Token 额外排除路径配置（测试环境包含更多测试接口）
+  excludes:
+    # Swagger文档
+    - /swagger-ui.html
+    - /swagger-ui/**
+    - /v3/api-docs/**
+    - /webjars/**
+    # 测试专用接口
+    - /api/test/**
+    - /api/debug/**
+    - /api/mock/**
+  email:
+    from: test@ruanzh.com
+    personal: RuanZH 测试团队
+    mockEnabled: true  # 测试环境使用Mock邮件服务

@@ -10,7 +10,13 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * SaTokenConfiguration TODO: 写注释
+ * Sa-Token配置类
+ * 
+ * 配置策略说明：
+ * 1. 基础路径、认证API等常用配置直接写在代码中（生产环境也需要）
+ * 2. 测试性、环境特定的配置通过app.excludes配置文件管理
+ * 3. 生产环境的app.excludes通常为空或只包含必要路径
+ * 4. 开发环境的app.excludes包含Swagger等开发工具路径
  *
  * @author ruanzh
  * @since 1.0
@@ -31,28 +37,24 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(saInterceptor)
                 .order(100)
                 .addPathPatterns("/**")
+                // 基础路径放行（生产环境也需要）
                 .excludePathPatterns("/")
                 .excludePathPatterns("/error")
+                .excludePathPatterns("/favicon.ico")
                 .excludePathPatterns("/attachment/**")
-                .excludePathPatterns("/api/public/*")
-                // 更新认证相关的API路径
+                
+                // 公开API放行（生产环境也需要）
+                .excludePathPatterns("/api/public/**")
+                
+                // 认证相关API放行（生产环境也需要）
                 .excludePathPatterns("/api/auth/login")
                 .excludePathPatterns("/api/auth/loginByEmail")
                 .excludePathPatterns("/api/auth/register")
                 .excludePathPatterns("/api/auth/activate/**")
-                .excludePathPatterns("/api/auth/activate-by-login-name/**")
-                .excludePathPatterns("/api/auth/test-password/**")
                 .excludePathPatterns("/api/auth/fix-password/**")
                 .excludePathPatterns("/api/auth/health")
                 
-                // 临时测试端点（生产环境应移除）
-                .excludePathPatterns("/api/sysAccount/page")
-                
-                // Swagger相关路径放行
-                .excludePathPatterns("/swagger-ui.html")
-                .excludePathPatterns("/swagger-ui/**")
-                .excludePathPatterns("/v3/api-docs/**")
-                .excludePathPatterns("/webjars/**")
+                // 配置文件中的额外放行路径（测试性、环境特定的配置）
                 .excludePathPatterns(appProperties.getExcludesOrEmpty())
         ;
         

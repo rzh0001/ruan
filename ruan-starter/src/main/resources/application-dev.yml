@@ -86,7 +86,16 @@ app:
   company: RUANZH
   support: rzh0001@qq.com
   host: http://127.0.0.1:8080
-  excludes: /swagger-ui/**, /v3/api-docs/**, /webjars/**
+  # Sa-Token 额外排除路径配置（测试性、环境特定的配置）
+  excludes:
+    # 开发环境专用 - Swagger文档
+    - /swagger-ui.html
+    - /swagger-ui/**
+    - /v3/api-docs/**
+    - /webjars/**
+    # 开发环境专用 - 测试接口（生产环境应移除这些配置）
+    # - /api/dev/test/**
+    # - /api/debug/**
   email:
     mock-enabled: false
     from: ${MAIL_FROM:noreply@ruanzh.com}

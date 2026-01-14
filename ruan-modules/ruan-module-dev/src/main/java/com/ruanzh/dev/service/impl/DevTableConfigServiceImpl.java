@@ -202,18 +202,12 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
     
     /**
      * 生成类名
+     * 统一不处理表名前缀，保持原表名生成类名
+     * 这样即使不同模块有一样的业务表，类名也是不一样的
      */
     private String generateClassName(String tableName) {
-        // 去掉常见前缀
-        String name = tableName;
-        if (name.startsWith("sys_")) {
-            name = name.substring(4);
-        } else if (name.startsWith("dev_")) {
-            name = name.substring(4);
-        }
-        
-        // 转换为驼峰命名
-        return convertToCamelCase(name, true);
+        // 直接转换为驼峰命名，不去掉前缀
+        return convertToCamelCase(tableName, true);
     }
     
     /**

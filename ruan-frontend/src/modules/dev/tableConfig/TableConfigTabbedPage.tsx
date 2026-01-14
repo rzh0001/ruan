@@ -10,6 +10,7 @@ import {
   Database, 
   Code, 
   FileText,
+  Menu as MenuIcon,
   CheckCircle,
   AlertCircle,
   ArrowLeft
@@ -18,6 +19,7 @@ import { toast } from 'sonner'
 
 import { TableConfigForm } from './TableConfigForm'
 import { ColumnConfigSimpleList } from '@/modules/dev/columnConfig/ColumnConfigSimpleList'
+import { MenuConfigForm } from './MenuConfigForm'
 import { CodePreviewWrapper } from '@/modules/dev/codeGenerator/CodePreviewWrapper'
 import { CodeGeneratorConfigPanel } from '@/modules/dev/codeGenerator/CodeGeneratorConfigPanel'
 import { generationApi } from '@/modules/dev/codeGenerator/generation.api'
@@ -157,6 +159,15 @@ export function TableConfigTabbedPage() {
     toast.info('新增字段配置')
   }
 
+  // 处理菜单配置成功
+  const handleMenuConfigSuccess = () => {
+    toast.success('菜单配置成功')
+  }
+
+  const handleMenuConfigCancel = () => {
+    // 可以在这里添加取消逻辑
+  }
+
   // 处理代码生成完成
   const handleGenerationComplete = async (config: CodeGenerationConfig) => {
     if (!tableConfigId) {
@@ -236,7 +247,7 @@ export function TableConfigTabbedPage() {
       <div className="flex-1 overflow-hidden">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
           <div className="shrink-0 border-b bg-white px-3">
-            <TabsList className="grid w-full max-w-2xl grid-cols-4">
+            <TabsList className="grid w-full max-w-3xl grid-cols-5">
               <TabsTrigger value="table-config" className="flex items-center space-x-2">
                 <Settings className="h-4 w-4" />
                 <span>表配置</span>
@@ -248,6 +259,14 @@ export function TableConfigTabbedPage() {
               >
                 <FileText className="h-4 w-4" />
                 <span>字段配置</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="menu-config" 
+                className="flex items-center space-x-2"
+                disabled={!tableConfigId}
+              >
+                <MenuIcon className="h-4 w-4" />
+                <span>菜单配置</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="code-preview" 
@@ -277,25 +296,35 @@ export function TableConfigTabbedPage() {
                   配置表的基本信息和生成规则
                 </p>
                 
-                <TableConfigForm
-                  initialData={existingConfig?.data}
-                  onSubmit={isEditMode ? handleFormUpdate : handleFormCreate}
-                  onCancel={handleCancel}
-                  loading={createMutation.isPending || updateMutation.isPending}
-                  defaultTableName={effectiveTableName}
-                  compact={true}
-                />
+                {/* 编辑模式下，等待数据加载完成后再渲染表单 */}
+                {isEditMode && isLoading ? (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="text-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                      <p className="text-gray-600">加载配置数据中...</p>
+                    </div>
+                  </div>
+                ) : (
+                  <TableConfigForm
+                    initialData={existingConfig?.data}
+                    onSubmit={isEditMode ? handleFormUpdate : handleFormCreate}
+                    onCancel={handleCancel}
+                    loading={createMutation.isPending || updateMutation.isPending}
+                    defaultTableName={effectiveTableName}
+                    compact={true}
+                  />
+                )}
               </div>
             </TabsContent>
 
             {/* 字段配置标签页 */}
-            <TabsContent value="column-config" className="h-full overflow-hidden flex flex-col">
+            <TabsContent value="column-config" className="h-full overflow-auto flex flex-col">
               <div className="shrink-0 p-3 pb-2">
                 <h2 className="text-base font-semibold text-gray-900">字段配置</h2>
                 <p className="text-sm text-gray-600">配置每个字段的生成规则和属性</p>
               </div>
               
-              <div className="flex-1 overflow-hidden px-3 pb-3">
+              <div className="flex-1 min-h-0 px-3 pb-3">
                 {tableConfigId ? (
                   <ColumnConfigSimpleList
                     tableConfigId={tableConfigId}
@@ -311,6 +340,35 @@ export function TableConfigTabbedPage() {
                       </div>
                       <h3 className="text-lg font-medium text-gray-900 mb-2">请先保存表配置</h3>
                       <p className="text-gray-600 mb-4">保存表配置后才能添加字段配置</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            {/* 菜单配置标签页 */}
+            <TabsContent value="menu-config" className="h-full overflow-hidden flex flex-col">
+              <div className="shrink-0 p-3 pb-2">
+                <h2 className="text-base font-semibold text-gray-900">菜单配置</h2>
+                <p className="text-sm text-gray-600">为当前表配置创建对应的菜单项</p>
+              </div>
+              
+              <div className="flex-1 overflow-hidden px-3 pb-3">
+                {tableConfigId ? (
+                  <MenuConfigForm
+                    tableConfigId={tableConfigId}
+                    tableName={effectiveTableName}
+                    onSuccess={handleMenuConfigSuccess}
+                    onCancel={handleMenuConfigCancel}
+                  />
+                ) : (
+                  <div className="h-full flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <AlertCircle className="h-8 w-8 text-gray-400" />
+                      </div>
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">请先保存表配置</h3>
+                      <p className="text-gray-600 mb-4">保存表配置后才能创建菜单</p>
                     </div>
                   </div>
                 )}

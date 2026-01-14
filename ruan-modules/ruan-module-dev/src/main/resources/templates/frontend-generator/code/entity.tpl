@@ -79,7 +79,8 @@ import lombok.EqualsAndHashCode;
 #if(withSwagger && swaggerVersion.getName() == "DOC")
 @Schema(description = "#(table.getComment())")
 #end
-#(table.buildTableAnnotation()) #end
+#(table.buildTableAnnotation()) 
+#end
 public class #(entityClassName)#(table.buildExtends(isBase)) {
 
 #for(column : table.columns)

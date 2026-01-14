@@ -21,6 +21,7 @@ import dynamic from 'next/dynamic'
 import { generationApi } from './generation.api'
 import { CodeGeneratorConfigDialog } from './CodeGeneratorConfigDialog'
 import type { CodeGenerationConfig } from './CodeGeneratorConfigDialog'
+import type { GeneratedFile } from './types'
 
 // 动态导入Monaco Editor以避免SSR问题
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
@@ -28,18 +29,145 @@ const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
   loading: () => <div className="h-full flex items-center justify-center">加载编辑器中...</div>
 })
 
+// 文件树节点类型
+interface FileTreeNode {
+  name: string
+  path: string
+  type: 'file' | 'folder'
+  children?: FileTreeNode[]
+  file?: GeneratedFile
+  level: number
+}
+
 export function CodePreviewPage() {
   const searchParams = useSearchParams()
   const configId = searchParams.get('configId')
   const tableName = searchParams.get('tableName')
   
-  const [previewData, setPreviewData] = useState<Record<string, string> | null>(null)
+  const [previewData, setPreviewData] = useState<GeneratedFile[]>([])
   const [loading, setLoading] = useState(false)
-  const [selectedFile, setSelectedFile] = useState<string>('')
+  const [selectedFile, setSelectedFile] = useState<GeneratedFile | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [fileTree, setFileTree] = useState<FileTreeNode[]>([])
   
   // 代码生成对话框状态
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false)
+
+  // 构建文件树（智能合并目录）
+  const buildFileTree = (files: GeneratedFile[]): FileTreeNode[] => {
+    const root: Record<string, any> = {}
+
+    files.forEach(file => {
+      const pathParts = file.filePath.split(/[/\\]/).filter(p => p)
+      let currentLevel = root
+
+      pathParts.forEach((part, index) => {
+        if (!currentLevel[part]) {
+          const isFile = index === pathParts.length - 1
+          currentLevel[part] = {
+            name: part,
+            path: pathParts.slice(0, index + 1).join('/'),
+            type: isFile ? 'file' : 'folder',
+            children: isFile ? undefined : {},
+            file: isFile ? file : undefined,
+            level: index,
+            fullPath: pathParts.slice(0, index + 1).join('/')
+          }
+        }
+        if (index < pathParts.length - 1) {
+          if (!currentLevel[part].children) {
+            currentLevel[part].children = {}
+          }
+          currentLevel = currentLevel[part].children
+        }
+      })
+    })
+
+    // 转换为数组并排序，同时智能合并目录
+    const convertToArray = (obj: Record<string, any>, level: number = 0, parentPath: string = ''): FileTreeNode[] => {
+      return Object.values(obj)
+        .map(node => {
+          let currentNode = node
+          let mergedParts: string[] = [node.name]
+          let separator = '/'
+          
+          // 第一阶段：合并 src/main/java 这样的标准目录路径
+          if (node.name === 'src' && 
+              currentNode.children && 
+              Object.keys(currentNode.children).length === 1 &&
+              currentNode.children['main']) {
+            while (
+              currentNode.type === 'folder' && 
+              currentNode.children && 
+              Object.keys(currentNode.children).length === 1
+            ) {
+              const childKey = Object.keys(currentNode.children)[0]
+              const childNode = currentNode.children[childKey]
+              
+              if (childNode.type === 'file') break
+              
+              // 只合并 src, main, java
+              if (!['main', 'java'].includes(childNode.name)) {
+                break
+              }
+              
+              mergedParts.push(childNode.name)
+              currentNode = childNode
+            }
+          }
+          
+          // 第二阶段：合并 com.ruanzh.xxx 这样的包名路径
+          // 只在 java 目录下才合并包名
+          else if (parentPath.includes('/java') && 
+                   node.name === 'com' &&
+                   /^[a-z]+$/.test(node.name) && 
+                   node.name.length <= 10) {
+            separator = '.'
+            while (
+              currentNode.type === 'folder' && 
+              currentNode.children && 
+              Object.keys(currentNode.children).length === 1
+            ) {
+              const childKey = Object.keys(currentNode.children)[0]
+              const childNode = currentNode.children[childKey]
+              
+              if (childNode.type === 'file') break
+              
+              // 只合并小写字母的包名
+              if (!/^[a-z]+$/.test(childNode.name) || childNode.name.length > 10) {
+                break
+              }
+              
+              mergedParts.push(childNode.name)
+              currentNode = childNode
+            }
+          }
+          
+          const mergedName = mergedParts.join(separator)
+          const newPath = parentPath ? `${parentPath}/${mergedName}` : mergedName
+          
+          return {
+            name: mergedName,
+            path: currentNode.path,
+            type: node.type,
+            level,
+            children: currentNode.children && node.type === 'folder' 
+              ? convertToArray(currentNode.children, level + 1, newPath) 
+              : undefined,
+            file: node.file
+          }
+        })
+        .sort((a, b) => {
+          // 文件夹排在前面
+          if (a.type !== b.type) {
+            return a.type === 'folder' ? -1 : 1
+          }
+          return a.name.localeCompare(b.name)
+        })
+    }
+
+    return convertToArray(root)
+  }
 
   // 加载预览数据
   const loadPreview = async () => {
@@ -52,7 +180,7 @@ export function CodePreviewPage() {
       setLoading(true)
       setError(null)
       
-      const response = await generationApi.previewCode(parseInt(configId), {
+      const response = await generationApi.previewCodeWithPath(parseInt(configId), {
         genEntity: true,
         genController: true,
         genService: true,
@@ -64,15 +192,13 @@ export function CodePreviewPage() {
       
       setPreviewData(response.data)
       
+      // 构建文件树
+      const tree = buildFileTree(response.data)
+      setFileTree(tree)
+      
       // 默认选择第一个文件
-      if (Object.keys(response.data).length > 0 && !selectedFile) {
-        // 临时创建排序逻辑来选择第一个文件
-        const filesWithInfo = Object.keys(response.data).map(fileName => ({
-          fileName,
-          ...getFileTypeInfo(fileName)
-        }))
-        const sortedFiles = filesWithInfo.sort((a, b) => a.order - b.order)
-        setSelectedFile(sortedFiles[0].fileName)
+      if (response.data.length > 0 && !selectedFile) {
+        setSelectedFile(response.data[0])
       }
       
       toast.success('代码预览加载成功')
@@ -110,12 +236,11 @@ export function CodePreviewPage() {
         genMapper: config.genMapper,
         genDto: config.genDto,
         genFrontend: config.genFrontend,
-        overwrite: true, // 预览页面生成时默认覆盖
+        overwrite: true,
       })
       
       if (response.data.success) {
         toast.success(`代码生成成功：${response.data.tableName || tableName}`)
-        // 生成成功后刷新预览
         loadPreview()
       } else {
         toast.error(`代码生成失败：${response.data.message}`)
@@ -152,94 +277,169 @@ export function CodePreviewPage() {
     }
   }
 
-  // 获取文件类型信息
+  // 获取文件类型信息（参考 IntelliJ IDEA 和 VS Code 图标风格）
   const getFileTypeInfo = (fileName: string) => {
-    // 后端文件类型 - 更精确的匹配逻辑
-    if ((fileName.includes('Entity') || fileName.match(/^[A-Z][a-zA-Z]*\.java$/)) && fileName.endsWith('.java') && !fileName.includes('Controller') && !fileName.includes('Service') && !fileName.includes('Mapper') && !fileName.includes('Dto')) {
-      return { label: '实体类', category: 'backend', order: 1, icon: <Code className="h-4 w-4 text-orange-600" /> }
-    }
-    if (fileName.includes('Controller') && fileName.endsWith('.java')) {
-      return { label: '控制器', category: 'backend', order: 2, icon: <Code className="h-4 w-4 text-blue-600" /> }
-    }
-    if (fileName.includes('Service') && fileName.endsWith('.java') && !fileName.includes('ServiceImpl')) {
-      return { label: '服务接口', category: 'backend', order: 3, icon: <Code className="h-4 w-4 text-green-600" /> }
-    }
-    if (fileName.includes('ServiceImpl') && fileName.endsWith('.java')) {
-      return { label: '服务实现', category: 'backend', order: 4, icon: <Code className="h-4 w-4 text-green-700" /> }
-    }
-    if (fileName.includes('Mapper') && fileName.endsWith('.java')) {
-      return { label: '数据访问层', category: 'backend', order: 5, icon: <Database className="h-4 w-4 text-purple-600" /> }
-    }
-    if (fileName.includes('CreateDto') && fileName.endsWith('.java')) {
-      return { label: '创建DTO', category: 'backend', order: 6, icon: <FileText className="h-4 w-4 text-cyan-600" /> }
-    }
-    if (fileName.includes('UpdateDto') && fileName.endsWith('.java')) {
-      return { label: '更新DTO', category: 'backend', order: 7, icon: <FileText className="h-4 w-4 text-cyan-700" /> }
-    }
-    if (fileName.includes('QueryDto') && fileName.endsWith('.java')) {
-      return { label: '查询DTO', category: 'backend', order: 8, icon: <FileText className="h-4 w-4 text-cyan-800" /> }
-    }
-    if (fileName.includes('VO') && fileName.endsWith('.java')) {
-      return { label: '视图对象', category: 'backend', order: 9, icon: <FileText className="h-4 w-4 text-indigo-600" /> }
+    if (fileName.endsWith('.java')) {
+      // 接口文件 - 绿色 I
+      if (fileName.includes('Service') && !fileName.includes('ServiceImpl')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-100 border border-green-400 text-green-700 text-[10px] font-bold">
+              I
+            </span>
+          ), 
+          color: 'text-green-700' 
+        }
+      }
+      if (fileName.includes('Mapper')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-100 border border-green-400 text-green-700 text-[10px] font-bold">
+              I
+            </span>
+          ), 
+          color: 'text-green-700' 
+        }
+      }
+      
+      // 类文件 - 蓝色 C
+      if (fileName.includes('Controller')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 border border-blue-400 text-blue-700 text-[10px] font-bold">
+              C
+            </span>
+          ), 
+          color: 'text-blue-700' 
+        }
+      }
+      if (fileName.includes('ServiceImpl')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 border border-blue-400 text-blue-700 text-[10px] font-bold">
+              C
+            </span>
+          ), 
+          color: 'text-blue-700' 
+        }
+      }
+      if (fileName.includes('Dto')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 border border-blue-400 text-blue-700 text-[10px] font-bold">
+              C
+            </span>
+          ), 
+          color: 'text-blue-700' 
+        }
+      }
+      
+      // 其他 Java 类文件 - 蓝色 C
+      return { 
+        icon: (
+          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 border border-blue-400 text-blue-700 text-[10px] font-bold">
+            C
+          </span>
+        ), 
+        color: 'text-blue-700' 
+      }
     }
     
-    // 前端文件类型
-    if (fileName.includes('.types.ts')) {
-      return { label: '类型定义', category: 'frontend', order: 101, icon: <Code className="h-4 w-4 text-blue-500" /> }
-    }
-    if (fileName.includes('.api.ts')) {
-      return { label: 'API服务', category: 'frontend', order: 102, icon: <Globe className="h-4 w-4 text-green-500" /> }
-    }
-    if (fileName.includes('.hooks.ts')) {
-      return { label: '自定义Hooks', category: 'frontend', order: 103, icon: <Code className="h-4 w-4 text-purple-500" /> }
-    }
-    if (fileName.includes('Form.tsx')) {
-      return { label: '表单组件', category: 'frontend', order: 104, icon: <Code className="h-4 w-4 text-pink-500" /> }
-    }
-    if (fileName.includes('ListPanel.tsx')) {
-      return { label: '列表面板', category: 'frontend', order: 105, icon: <Code className="h-4 w-4 text-indigo-500" /> }
-    }
-    if (fileName.includes('TreePanel.tsx')) {
-      return { label: '树形面板', category: 'frontend', order: 106, icon: <Code className="h-4 w-4 text-emerald-500" /> }
-    }
-    if (fileName.includes('Page.tsx')) {
-      return { label: '页面组件', category: 'frontend', order: 107, icon: <Code className="h-4 w-4 text-orange-500" /> }
-    }
-    if (fileName.endsWith('.tsx') || fileName.endsWith('.jsx')) {
-      return { label: '前端组件', category: 'frontend', order: 108, icon: <Code className="h-4 w-4 text-blue-400" /> }
-    }
-    if (fileName.endsWith('.ts') || fileName.endsWith('.js')) {
-      return { label: '前端脚本', category: 'frontend', order: 109, icon: <Code className="h-4 w-4 text-yellow-500" /> }
+    // TypeScript/React 文件 - 参考 VS Code 图标
+    if (fileName.endsWith('.tsx')) {
+      // React 组件文件 - 蓝色 React 图标
+      return { 
+        icon: (
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="2" fill="#61DAFB"/>
+            <ellipse cx="12" cy="12" rx="8" ry="3" stroke="#61DAFB" strokeWidth="1.5" fill="none"/>
+            <ellipse cx="12" cy="12" rx="8" ry="3" stroke="#61DAFB" strokeWidth="1.5" fill="none" transform="rotate(60 12 12)"/>
+            <ellipse cx="12" cy="12" rx="8" ry="3" stroke="#61DAFB" strokeWidth="1.5" fill="none" transform="rotate(120 12 12)"/>
+          </svg>
+        ), 
+        color: 'text-cyan-500' 
+      }
     }
     
-    // 其他文件类型
+    if (fileName.endsWith('.ts')) {
+      // TypeScript 文件 - TS 标识
+      return { 
+        icon: (
+          <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-blue-600 text-white text-[9px] font-bold">
+            TS
+          </span>
+        ), 
+        color: 'text-blue-600' 
+      }
+    }
+    
     if (fileName.endsWith('.sql')) {
-      return { label: 'SQL脚本', category: 'other', order: 201, icon: <Database className="h-4 w-4 text-blue-800" /> }
+      return { icon: <Database className="h-3.5 w-3.5 text-blue-800" />, color: 'text-blue-800' }
     }
     if (fileName.endsWith('.xml')) {
-      return { label: 'XML配置', category: 'other', order: 202, icon: <FileText className="h-4 w-4 text-purple-600" /> }
+      return { icon: <FileText className="h-3.5 w-3.5 text-purple-600" />, color: 'text-purple-600' }
     }
     if (fileName.endsWith('.json')) {
-      return { label: 'JSON配置', category: 'other', order: 203, icon: <FileText className="h-4 w-4 text-green-600" /> }
+      return { icon: <FileText className="h-3.5 w-3.5 text-green-600" />, color: 'text-green-600' }
     }
     
-    return { label: '其他文件', category: 'other', order: 999, icon: <FileText className="h-4 w-4 text-gray-600" /> }
+    return { icon: <FileText className="h-3.5 w-3.5 text-gray-600" />, color: 'text-gray-600' }
   }
 
-  // 对文件进行分组和排序
-  const getGroupedAndSortedFiles = () => {
-    if (!previewData) return []
-    
-    const filesWithInfo = Object.keys(previewData).map(fileName => ({
-      fileName,
-      ...getFileTypeInfo(fileName)
-    }))
-    
-    // 按order排序
-    return filesWithInfo.sort((a, b) => a.order - b.order)
-  }
+  // 渲染文件树节点（使用树形线条）
+  const renderTreeNode = (nodes: FileTreeNode[], isLast: boolean[] = []): React.ReactNode => {
+    return nodes.map((node, index) => {
+      const isLastNode = index === nodes.length - 1
+      const newIsLast = [...isLast, isLastNode]
+      const isSelected = selectedFile?.fileName === node.file?.fileName
 
-  const groupedFiles = getGroupedAndSortedFiles()
+      return (
+        <div key={node.path}>
+          <div
+            className={`flex items-center py-0.5 px-2 rounded font-mono transition-colors ${
+              node.type === 'file' ? 'cursor-pointer hover:bg-gray-100' : ''
+            } ${isSelected ? 'bg-blue-50 border-l-2 border-blue-500' : ''}`}
+            onClick={() => node.file && setSelectedFile(node.file)}
+          >
+            {/* 绘制树形线条 */}
+            <span className="flex items-center text-gray-500 select-none text-sm font-bold">
+              {isLast.map((last, i) => (
+                <span key={i} className="inline-block w-4">
+                  {last ? ' ' : '│'}
+                </span>
+              ))}
+              <span className="inline-block w-4">
+                {isLastNode ? '└' : '├'}
+              </span>
+              <span className="inline-block w-2">─</span>
+            </span>
+            
+            {/* 文件/文件夹图标和名称 */}
+            {node.type === 'folder' ? (
+              <span className="flex items-center gap-1.5 text-amber-700 font-semibold text-xs">
+                <span className="text-sm">📁</span>
+                <span className="break-all">{node.name}</span>
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-xs">
+                {getFileTypeInfo(node.name).icon}
+                <span className={`break-all ${isSelected ? 'text-blue-700 font-medium' : 'text-gray-700'}`}>
+                  {node.name}
+                </span>
+              </span>
+            )}
+          </div>
+          
+          {/* 递归渲染子节点 */}
+          {node.children && node.children.length > 0 && (
+            <div>
+              {renderTreeNode(node.children, newIsLast)}
+            </div>
+          )}
+        </div>
+      )
+    })
+  }
 
   if (!configId) {
     return (
@@ -262,8 +462,8 @@ export function CodePreviewPage() {
             <div className="flex items-center space-x-2 mt-2">
               {tableName && <h2 className="text-xl font-semibold">{tableName}</h2>}
               <Badge variant="secondary">配置ID: {configId}</Badge>
-              {groupedFiles.length > 0 && (
-                <Badge variant="default">{groupedFiles.length} 个文件</Badge>
+              {previewData.length > 0 && (
+                <Badge variant="default">{previewData.length} 个文件</Badge>
               )}
             </div>
           </div>
@@ -315,196 +515,77 @@ export function CodePreviewPage() {
               </Button>
             </div>
           </div>
-        ) : previewData && groupedFiles.length > 0 ? (
+        ) : previewData && fileTree.length > 0 ? (
           <>
-            {/* 左侧文件列表 */}
-            <div className="w-80 border-r border-gray-200 bg-gray-50/50 flex flex-col">
-              <div className="p-4 border-b border-gray-200 bg-white">
-                <h2 className="text-sm font-semibold text-gray-900 flex items-center">
-                  <FileText className="h-4 w-4 mr-2" />
-                  文件列表
-                </h2>
-              </div>
-              
-              <ScrollArea className="flex-1">
-                <div className="p-4 space-y-6">
-                  {/* 后端文件分组 */}
-                  {groupedFiles.filter(file => file.category === 'backend').length > 0 && (
-                    <div>
-                      <div className="flex items-center mb-3">
-                        <div className="h-px bg-linear-to-r from-blue-500 to-transparent flex-1"></div>
-                        <span className="text-xs font-bold text-blue-600 uppercase tracking-wider px-3">
-                          后端代码
-                        </span>
-                        <div className="h-px bg-linear-to-l from-blue-500 to-transparent flex-1"></div>
-                      </div>
-                      <div className="space-y-1">
-                        {groupedFiles
-                          .filter(file => file.category === 'backend')
-                          .map((file) => (
-                            <button
-                              key={file.fileName}
-                              className={`w-full text-left p-3 rounded-lg transition-all duration-200 group ${
-                                selectedFile === file.fileName
-                                  ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/25'
-                                  : 'bg-white hover:bg-blue-50 hover:shadow-md border border-gray-100'
-                              }`}
-                              onClick={() => setSelectedFile(file.fileName)}
-                            >
-                              <div className="flex items-center space-x-3">
-                                <div className={`p-1.5 rounded-md ${
-                                  selectedFile === file.fileName 
-                                    ? 'bg-white/20' 
-                                    : 'bg-gray-100 group-hover:bg-blue-100'
-                                }`}>
-                                  {file.icon}
-                                </div>
-                                <span className="text-sm font-medium">{file.label}</span>
-                              </div>
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* 前端文件分组 */}
-                  {groupedFiles.filter(file => file.category === 'frontend').length > 0 && (
-                    <div>
-                      <div className="flex items-center mb-3">
-                        <div className="h-px bg-linear-to-r from-green-500 to-transparent flex-1"></div>
-                        <span className="text-xs font-bold text-green-600 uppercase tracking-wider px-3">
-                          前端代码
-                        </span>
-                        <div className="h-px bg-linear-to-l from-green-500 to-transparent flex-1"></div>
-                      </div>
-                      <div className="space-y-1">
-                        {groupedFiles
-                          .filter(file => file.category === 'frontend')
-                          .map((file) => (
-                            <button
-                              key={file.fileName}
-                              className={`w-full text-left p-3 rounded-lg transition-all duration-200 group ${
-                                selectedFile === file.fileName
-                                  ? 'bg-green-500 text-white shadow-lg shadow-green-500/25'
-                                  : 'bg-white hover:bg-green-50 hover:shadow-md border border-gray-100'
-                              }`}
-                              onClick={() => setSelectedFile(file.fileName)}
-                            >
-                              <div className="flex items-center space-x-3">
-                                <div className={`p-1.5 rounded-md ${
-                                  selectedFile === file.fileName 
-                                    ? 'bg-white/20' 
-                                    : 'bg-gray-100 group-hover:bg-green-100'
-                                }`}>
-                                  {file.icon}
-                                </div>
-                                <span className="text-sm font-medium">{file.label}</span>
-                              </div>
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* 其他文件分组 */}
-                  {groupedFiles.filter(file => file.category === 'other').length > 0 && (
-                    <div>
-                      <div className="flex items-center mb-3">
-                        <div className="h-px bg-linear-to-r from-gray-400 to-transparent flex-1"></div>
-                        <span className="text-xs font-bold text-gray-600 uppercase tracking-wider px-3">
-                          其他文件
-                        </span>
-                        <div className="h-px bg-linear-to-l from-gray-400 to-transparent flex-1"></div>
-                      </div>
-                      <div className="space-y-1">
-                        {groupedFiles
-                          .filter(file => file.category === 'other')
-                          .map((file) => (
-                            <button
-                              key={file.fileName}
-                              className={`w-full text-left p-3 rounded-lg transition-all duration-200 group ${
-                                selectedFile === file.fileName
-                                  ? 'bg-gray-600 text-white shadow-lg shadow-gray-600/25'
-                                  : 'bg-white hover:bg-gray-50 hover:shadow-md border border-gray-100'
-                              }`}
-                              onClick={() => setSelectedFile(file.fileName)}
-                            >
-                              <div className="flex items-center space-x-3">
-                                <div className={`p-1.5 rounded-md ${
-                                  selectedFile === file.fileName 
-                                    ? 'bg-white/20' 
-                                    : 'bg-gray-100 group-hover:bg-gray-200'
-                                }`}>
-                                  {file.icon}
-                                </div>
-                                <span className="text-sm font-medium">{file.label}</span>
-                              </div>
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  )}
+            {/* 左侧文件树 */}
+            <div className="w-96 border-r border-gray-200 bg-gray-50">
+              <ScrollArea className="h-full">
+                <div className="p-3">
+                  {renderTreeNode(fileTree)}
                 </div>
               </ScrollArea>
             </div>
 
             {/* 右侧代码内容 */}
-            <div className="flex-1 flex flex-col bg-white">
+            <div className="flex-1 flex flex-col bg-white min-h-0">
               {/* 代码头部 */}
-              <div className="p-4 border-b border-gray-200 bg-gray-50/50">
+              <div className="shrink-0 p-4 border-b border-gray-200 bg-gray-50/50">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    {selectedFile && getFileTypeInfo(selectedFile).icon}
-                    <div className="flex items-center space-x-2">
+                    {selectedFile && getFileTypeInfo(selectedFile.fileName).icon}
+                    <div>
                       <h3 className="text-sm font-semibold text-gray-900">
-                        {selectedFile ? getFileTypeInfo(selectedFile).label : '请选择文件'}
+                        {selectedFile?.fileName || '请选择文件'}
                       </h3>
                       {selectedFile && (
-                        <span className="text-xs text-gray-500">- {selectedFile}</span>
+                        <p className="text-xs text-gray-500 mt-0.5 font-mono">
+                          {selectedFile.filePath}
+                        </p>
                       )}
                     </div>
                   </div>
                   {selectedFile && (
-                    <Badge 
-                      variant="outline" 
-                      className={`text-xs ${
-                        getFileTypeInfo(selectedFile).category === 'backend' ? 'border-blue-200 text-blue-700 bg-blue-50' :
-                        getFileTypeInfo(selectedFile).category === 'frontend' ? 'border-green-200 text-green-700 bg-green-50' :
-                        'border-gray-200 text-gray-700 bg-gray-50'
-                      }`}
-                    >
-                      {getFileTypeInfo(selectedFile).category === 'backend' ? '后端' : 
-                       getFileTypeInfo(selectedFile).category === 'frontend' ? '前端' : '其他'}
+                    <Badge variant="outline" className="text-xs">
+                      {selectedFile.fileType}
                     </Badge>
                   )}
                 </div>
               </div>
               
               {/* 代码编辑器 */}
-              <div className="flex-1 overflow-hidden">
-                <MonacoEditor
-                  height="100%"
-                  language={getLanguage(selectedFile)}
-                  value={previewData[selectedFile] || ''}
-                  options={{
-                    readOnly: true,
-                    minimap: { enabled: true },
-                    scrollBeyondLastLine: false,
-                    fontSize: 14,
-                    lineNumbers: 'on',
-                    wordWrap: 'on',
-                    automaticLayout: true,
-                    theme: 'vs',
-                    folding: true,
-                    renderLineHighlight: 'line',
-                    scrollbar: {
-                      vertical: 'visible',
-                      horizontal: 'visible',
-                      verticalScrollbarSize: 12,
-                      horizontalScrollbarSize: 12,
-                    },
-                  }}
-                />
+              <div className="flex-1 min-h-0">
+                {selectedFile ? (
+                  <MonacoEditor
+                    height="100%"
+                    language={getLanguage(selectedFile.fileName)}
+                    value={selectedFile.content}
+                    options={{
+                      readOnly: true,
+                      minimap: { enabled: true },
+                      scrollBeyondLastLine: false,
+                      fontSize: 14,
+                      lineNumbers: 'on',
+                      wordWrap: 'on',
+                      automaticLayout: true,
+                      theme: 'vs',
+                      folding: true,
+                      renderLineHighlight: 'line',
+                      scrollbar: {
+                        vertical: 'visible',
+                        horizontal: 'visible',
+                        verticalScrollbarSize: 12,
+                        horizontalScrollbarSize: 12,
+                      },
+                    }}
+                  />
+                ) : (
+                  <div className="h-full flex items-center justify-center text-gray-500">
+                    <div className="text-center">
+                      <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>请从左侧选择一个文件</p>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </>

@@ -4,6 +4,7 @@ import type {
   GenerationResult,
   BatchGenerationResult,
   BatchGenerateRequest,
+  GeneratedFile,
 } from './types'
 
 /**
@@ -11,10 +12,16 @@ import type {
  */
 export const generationApi = {
   /**
-   * 预览代码
+   * 预览代码（仅内容）
    */
   previewCode: (configId: number, options: GenerationOptions) =>
     apiClient.post<Record<string, string>>(`/api/dev/code-generation/preview/${configId}`, options),
+
+  /**
+   * 预览代码（包含文件路径）
+   */
+  previewCodeWithPath: (configId: number, options: GenerationOptions) =>
+    apiClient.post<GeneratedFile[]>(`/api/dev/code-generation/preview-with-path/${configId}`, options),
 
   /**
    * 生成代码

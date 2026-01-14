@@ -47,15 +47,7 @@ export function DictSelect({
   // 获取字典数据
   const { data: dictItems, isLoading: loading, error } = useDictData(dictCode)
 
-  // 转换值类型（暂时保留，可能在其他地方需要）
-  const convertValue = (val: string) => {
-    if (valueType === 'number') {
-      return Number(val)
-    }
-    return val
-  }
-
-  // 格式化显示值
+  // 格式化显示值 - 确保值的类型正确
   const formatValue = (val: string | number | undefined) => {
     if (val === undefined || val === null || val === '') {
       return undefined
@@ -78,7 +70,7 @@ export function DictSelect({
   // 如果加载中，显示加载状态
   if (loading) {
     return (
-      <Select disabled>
+      <Select disabled value={formatValue(value)}>
         <SelectTrigger className={className}>
           <SelectValue placeholder="加载中..." />
         </SelectTrigger>
@@ -89,7 +81,7 @@ export function DictSelect({
   // 如果加载失败，显示错误状态
   if (error) {
     return (
-      <Select disabled>
+      <Select disabled value={formatValue(value)}>
         <SelectTrigger className={className}>
           <SelectValue placeholder="加载失败" />
         </SelectTrigger>

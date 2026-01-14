@@ -45,9 +45,30 @@ export function useTableData<T extends { id: number }>(
     }
   }, [params])
 
+  // 使用 useRef 来避免 loadData 的依赖问题
+  const paramsRef = useRef(params)
+  paramsRef.current = params
+
+  const stableLoadData = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    
+    try {
+      const result = await fetchDataRef.current(paramsRef.current)
+      setData(result.data.records || [])
+      setTotal(result.data.totalRow || 0)
+    } catch (err) {
+      const error = err as Error
+      setError(error)
+      toast.error(`数据加载失败: ${error.message}`)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    stableLoadData()
+  }, [params, stableLoadData])
 
   const updateParams = useCallback((newParams: Partial<any>) => {
     setParams((prev: any) => ({ ...prev, ...newParams }))
@@ -86,7 +107,7 @@ export function useTableData<T extends { id: number }>(
     isAllSelected,
     
     // 操作方法
-    loadData,
+    loadData: stableLoadData,
     updateParams,
     selectAll,
     selectOne,
@@ -99,7 +120,7 @@ export function useTableData<T extends { id: number }>(
     params,
     selectedIds,
     isAllSelected,
-    loadData,
+    stableLoadData,
     updateParams,
     selectAll,
     selectOne,

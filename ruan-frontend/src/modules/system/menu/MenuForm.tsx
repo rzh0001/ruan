@@ -9,7 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { TextField, NumberField } from '@/modules/commons/components/FormField'
+import { TextField, NumberField, IconField } from '@/modules/commons/components/FormField'
 import type { SysMenu, MenuCreateDto, MenuUpdateDto } from './menu.types'
 
 // 菜单类型常量
@@ -318,11 +318,11 @@ export function MenuForm({
 
         {/* 图标 - 目录和菜单需要 */}
         {shouldShowField('icon') && (
-          <TextField
+          <IconField
             control={form.control}
             name="icon"
             label="图标"
-            placeholder="请输入图标名称，如：Users、Settings"
+            placeholder="请选择图标"
             disabled={loading}
           />
         )}

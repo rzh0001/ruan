@@ -65,44 +65,50 @@ export function useUrlSearchParams(
 
   // 更新参数并同步到URL
   const updateParams = useCallback((newParams: any) => {
-    // 如果是重置操作（只包含分页参数），则完全替换而不是合并
-    const isReset = Object.keys(newParams).length <= 2 && 
-                   newParams.pageNum !== undefined && 
-                   newParams.pageSize !== undefined
-    
-    const updatedParams = isReset ? newParams : { ...params, ...newParams }
-    setParams(updatedParams)
-    
-    // 构建URL参数
-    const urlParams = new URLSearchParams()
-    Object.entries(updatedParams).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        urlParams.set(key, String(value))
-      }
-    })
+    setParams((currentParams: any) => {
+      // 如果是重置操作（只包含分页参数），则完全替换而不是合并
+      const isReset = Object.keys(newParams).length <= 2 && 
+                     newParams.pageNum !== undefined && 
+                     newParams.pageSize !== undefined
+      
+      const updatedParams = isReset ? newParams : { ...currentParams, ...newParams }
+      
+      // 构建URL参数
+      const urlParams = new URLSearchParams()
+      Object.entries(updatedParams).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          urlParams.set(key, String(value))
+        }
+      })
 
-    // 更新URL
-    const newUrl = `${window.location.pathname}?${urlParams.toString()}`
-    router.replace(newUrl)
-  }, [params, router])
+      // 更新URL
+      const newUrl = `${window.location.pathname}?${urlParams.toString()}`
+      router.replace(newUrl)
+      
+      return updatedParams
+    })
+  }, [router])
 
   // 重置参数
   const resetParams = useCallback(() => {
-    // 重置时只保留分页参数
-    const resetValues = {
-      pageNum: 1,
-      pageSize: params.pageSize || 10,
-    }
-    setParams(resetValues)
-    
-    // 清空URL参数，只保留基本的分页
-    const urlParams = new URLSearchParams()
-    urlParams.set('pageNum', '1')
-    urlParams.set('pageSize', String(resetValues.pageSize))
-    
-    const newUrl = `${window.location.pathname}?${urlParams.toString()}`
-    router.replace(newUrl)
-  }, [params.pageSize, router])
+    setParams((currentParams: any) => {
+      // 重置时只保留分页参数
+      const resetValues = {
+        pageNum: 1,
+        pageSize: currentParams.pageSize || 10,
+      }
+      
+      // 清空URL参数，只保留基本的分页
+      const urlParams = new URLSearchParams()
+      urlParams.set('pageNum', '1')
+      urlParams.set('pageSize', String(resetValues.pageSize))
+      
+      const newUrl = `${window.location.pathname}?${urlParams.toString()}`
+      router.replace(newUrl)
+      
+      return resetValues
+    })
+  }, [router])
 
   return {
     params,

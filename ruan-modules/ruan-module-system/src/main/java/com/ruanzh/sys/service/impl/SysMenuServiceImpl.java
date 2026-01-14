@@ -76,6 +76,31 @@ public class SysMenuServiceImpl implements SysMenuService {
             if (queryDto.menuName() != null && !queryDto.menuName().trim().isEmpty()) {
                 queryWrapper.and(SYS_MENU.MENU_NAME.like(queryDto.menuName()));
             }
+            
+            // 菜单编码模糊查询
+            if (queryDto.menuCode() != null && !queryDto.menuCode().trim().isEmpty()) {
+                queryWrapper.and(SYS_MENU.MENU_CODE.like(queryDto.menuCode()));
+            }
+            
+            // 菜单标题模糊查询
+            if (queryDto.title() != null && !queryDto.title().trim().isEmpty()) {
+                queryWrapper.and(SYS_MENU.TITLE.like(queryDto.title()));
+            }
+            
+            // 权限标识模糊查询
+            if (queryDto.permissionCode() != null && !queryDto.permissionCode().trim().isEmpty()) {
+                queryWrapper.and(SYS_MENU.PERMISSION_CODE.like(queryDto.permissionCode()));
+            }
+            
+            // 父菜单ID精确查询
+            if (queryDto.parentId() != null) {
+                queryWrapper.and(SYS_MENU.PARENT_ID.eq(queryDto.parentId()));
+            }
+            
+            // 状态精确查询
+            if (queryDto.status() != null) {
+                queryWrapper.and(SYS_MENU.STATUS.eq(queryDto.status()));
+            }
         }
         
         return queryWrapper;

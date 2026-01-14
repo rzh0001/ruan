@@ -15,12 +15,35 @@ public record SysMenuQueryDto(
         @Size(max = 50)
         @Schema(description = "菜单名称")
         String menuName,
+        
+        /* 菜单编码 */
+        @Size(max = 50)
+        @Schema(description = "菜单编码")
+        String menuCode,
+        
+        /* 菜单标题 */
+        @Size(max = 100)
+        @Schema(description = "菜单标题")
+        String title,
+        
+        /* 权限标识 */
+        @Size(max = 100)
+        @Schema(description = "权限标识")
+        String permissionCode,
+        
+        /* 父菜单ID */
+        @Schema(description = "父菜单ID")
+        Long parentId,
+        
+        /* 状态 */
+        @Schema(description = "状态：0-禁用 1-启用")
+        Integer status,
     
-    /* 分页参数 */
-    @Schema(description = "页码")
-    Integer pageNum,
-    
-    @Schema(description = "每页大小")
-    Integer pageSize
+        /* 分页参数 */
+        @Schema(description = "页码")
+        Integer pageNum,
+        
+        @Schema(description = "每页大小")
+        Integer pageSize
 ) {
 }

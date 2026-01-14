@@ -19,7 +19,7 @@ const publicPaths = [
   '/api/auth/register',
 ]
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   
   // 静态资源和API路由跳过检查
@@ -51,13 +51,13 @@ export function middleware(request: NextRequest) {
   
   // 如果没有token，重定向到登录页
   if (!token) {
-    console.log('🔒 中间件检测到无token，重定向到登录页:', pathname)
+    console.log('🔒 代理检测到无token，重定向到登录页:', pathname)
     const loginUrl = new URL('/login', request.url)
     loginUrl.searchParams.set('redirect', pathname)
     return NextResponse.redirect(loginUrl)
   }
   
-  console.log('✅ 中间件检测到token存在，允许访问:', pathname)
+  console.log('✅ 代理检测到token存在，允许访问:', pathname)
   return NextResponse.next()
 }
 

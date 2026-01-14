@@ -3,11 +3,14 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useEffect } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, DictSelectField } from '@/modules/commons/components/FormField'
+import { TextField, DictSelectField, SelectField, type SelectOption } from '@/modules/commons/components/FormField'
+import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
+import { columnConfigApi } from '@/modules/dev/columnConfig/columnConfig.api'
 import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
+import type { DevColumnConfig } from '@/modules/dev/columnConfig/columnConfig.types'
 
 // 表单验证Schema
 const tableConfigSchema = z.object({
@@ -42,6 +45,9 @@ export function TableConfigForm({
   defaultTableName,
   compact = false
 }: TableConfigFormProps) {
+  const [columnFields, setColumnFields] = useState<DevColumnConfig[]>([])
+  const [loadingFields, setLoadingFields] = useState(false)
+  
   const form = useForm<TableConfigFormData>({
     resolver: zodResolver(tableConfigSchema),
     defaultValues: {
@@ -65,22 +71,50 @@ export function TableConfigForm({
   // 支持多种值类型的判断：数字1或字符串'1'都表示启用树形结构
   const isTree = isTreeValue === 1 || String(isTreeValue) === '1'
   
+  // 获取字段配置数据
+  useEffect(() => {
+    const fetchColumnFields = async () => {
+      if (initialData?.id) {
+        setLoadingFields(true)
+        try {
+          const response = await columnConfigApi.getList({ configId: initialData.id })
+          setColumnFields(response.data || [])
+        } catch (error) {
+          console.error('获取字段配置失败:', error)
+          setColumnFields([])
+        } finally {
+          setLoadingFields(false)
+        }
+      }
+    }
+    
+    fetchColumnFields()
+  }, [initialData?.id])
+
+  // 转换字段配置为选择选项
+  const fieldOptions: SelectOption[] = useMemo(() => {
+    return columnFields.map((column) => ({
+      label: `${column.columnName} (${column.fieldLabel || column.columnComment || '无注释'})`,
+      value: column.columnName
+    }))
+  }, [columnFields])
+  
   // 当初始数据变化时，重置表单
   useEffect(() => {
-    if (initialData) {
-      reset({
-        tableName: initialData.tableName || defaultTableName || '',
-        tableComment: initialData.tableComment || '',
-        moduleName: initialData.moduleName || '',
-        packageName: initialData.packageName || '',
-        className: initialData.className || '',
-        functionName: initialData.functionName || '',
-        isTree: initialData.isTree ?? 0,
-        treeNodeField: initialData.treeNodeField || '',
-        treeNameField: initialData.treeNameField || '',
-        treeCodeField: initialData.treeCodeField || '',
-      })
-    }
+    // 无论 initialData 是否存在，都重置表单
+    // 这样可以确保当 initialData 从 undefined 变为有值时，表单能正确更新
+    reset({
+      tableName: initialData?.tableName || defaultTableName || '',
+      tableComment: initialData?.tableComment || '',
+      moduleName: initialData?.moduleName || '',
+      packageName: initialData?.packageName || '',
+      className: initialData?.className || '',
+      functionName: initialData?.functionName || '',
+      isTree: initialData?.isTree ?? 0,
+      treeNodeField: initialData?.treeNodeField || '',
+      treeNameField: initialData?.treeNameField || '',
+      treeCodeField: initialData?.treeCodeField || '',
+    })
   }, [initialData, defaultTableName, reset])
 
   const handleSubmit = (data: TableConfigFormData) => {
@@ -158,7 +192,7 @@ export function TableConfigForm({
               control={form.control}
               name="isTree"
               label="树形结构"
-              dictCode="YES_NO" // 是否类型字典
+              dictCode={COMMON_DICT_CODES.YES_NO}
               valueType="number"
               placeholder="请选择是否树形结构"
               disabled={loading}
@@ -174,29 +208,55 @@ export function TableConfigForm({
               <h3 className={compact ? "text-base font-semibold text-gray-900" : "text-lg font-semibold text-gray-900"}>树形结构配置</h3>
               <span className="text-xs text-gray-500 bg-orange-50 px-2 py-1 rounded">仅树形结构需要配置</span>
             </div>
-            <div className={compact ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
-              <TextField
-                control={form.control}
-                name="treeNodeField"
-                label="节点字段"
-                placeholder="如：parent_id"
-                disabled={loading}
-              />
-              <TextField
-                control={form.control}
-                name="treeNameField"
-                label="名称字段"
-                placeholder="如：name"
-                disabled={loading}
-              />
-              <TextField
-                control={form.control}
-                name="treeCodeField"
-                label="编码字段"
-                placeholder="如：code"
-                disabled={loading}
-              />
-            </div>
+            
+            {loadingFields ? (
+              <div className="text-center py-4">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                <p className="text-sm text-gray-500">加载字段数据中...</p>
+              </div>
+            ) : fieldOptions.length === 0 ? (
+              <div className="text-center py-4">
+                <p className="text-sm text-gray-500">暂无字段配置数据，请先配置字段信息</p>
+              </div>
+            ) : (
+              <div className={compact ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
+                <SelectField
+                  control={form.control}
+                  name="treeNodeField"
+                  label="节点字段"
+                  options={fieldOptions}
+                  placeholder="请选择节点字段"
+                  allowClear={true}
+                  loading={loadingFields}
+                  disabled={loading}
+                  emptyText="暂无字段配置数据"
+                />
+
+                <SelectField
+                  control={form.control}
+                  name="treeNameField"
+                  label="名称字段"
+                  options={fieldOptions}
+                  placeholder="请选择名称字段"
+                  allowClear={true}
+                  loading={loadingFields}
+                  disabled={loading}
+                  emptyText="暂无字段配置数据"
+                />
+
+                <SelectField
+                  control={form.control}
+                  name="treeCodeField"
+                  label="编码字段"
+                  options={fieldOptions}
+                  placeholder="请选择编码字段"
+                  allowClear={true}
+                  loading={loadingFields}
+                  disabled={loading}
+                  emptyText="暂无字段配置数据"
+                />
+              </div>
+            )}
           </div>
         )}
 

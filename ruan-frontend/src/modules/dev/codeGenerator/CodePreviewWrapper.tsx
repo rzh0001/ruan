@@ -20,7 +20,7 @@ import dynamic from 'next/dynamic'
 import { generationApi } from './generation.api'
 import { CodeGeneratorConfigDialog } from './CodeGeneratorConfigDialog'
 import type { CodeGenerationConfig } from './CodeGeneratorConfigDialog'
-import type { GenerationOptions } from './types'
+import type { GeneratedFile } from './types'
 
 // 动态导入Monaco Editor以避免SSR问题
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
@@ -28,19 +28,146 @@ const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
   loading: () => <div className="h-full flex items-center justify-center">加载编辑器中...</div>
 })
 
+// 文件树节点类型
+interface FileTreeNode {
+  name: string
+  path: string
+  type: 'file' | 'folder'
+  children?: FileTreeNode[]
+  file?: GeneratedFile
+  level: number
+}
+
 interface CodePreviewWrapperProps {
   configId: number
   tableName?: string
 }
 
 export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperProps) {
-  const [previewData, setPreviewData] = useState<Record<string, string> | null>(null)
+  const [previewData, setPreviewData] = useState<GeneratedFile[]>([])
   const [loading, setLoading] = useState(false)
-  const [selectedFile, setSelectedFile] = useState<string>('')
+  const [selectedFile, setSelectedFile] = useState<GeneratedFile | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [fileTree, setFileTree] = useState<FileTreeNode[]>([])
   
   // 代码生成对话框状态
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false)
+
+  // 构建文件树（智能合并目录）
+  const buildFileTree = (files: GeneratedFile[]): FileTreeNode[] => {
+    const root: Record<string, any> = {}
+
+    files.forEach(file => {
+      const pathParts = file.filePath.split(/[/\\]/).filter(p => p)
+      let currentLevel = root
+
+      pathParts.forEach((part, index) => {
+        if (!currentLevel[part]) {
+          const isFile = index === pathParts.length - 1
+          currentLevel[part] = {
+            name: part,
+            path: pathParts.slice(0, index + 1).join('/'),
+            type: isFile ? 'file' : 'folder',
+            children: isFile ? undefined : {},
+            file: isFile ? file : undefined,
+            level: index,
+            fullPath: pathParts.slice(0, index + 1).join('/')
+          }
+        }
+        if (index < pathParts.length - 1) {
+          if (!currentLevel[part].children) {
+            currentLevel[part].children = {}
+          }
+          currentLevel = currentLevel[part].children
+        }
+      })
+    })
+
+    // 转换为数组并排序，同时智能合并目录
+    const convertToArray = (obj: Record<string, any>, level: number = 0, parentPath: string = ''): FileTreeNode[] => {
+      return Object.values(obj)
+        .map(node => {
+          let currentNode = node
+          let mergedParts: string[] = [node.name]
+          let separator = '/'
+          
+          // 第一阶段：合并 src/main/java 这样的标准目录路径
+          if (node.name === 'src' && 
+              currentNode.children && 
+              Object.keys(currentNode.children).length === 1 &&
+              currentNode.children['main']) {
+            while (
+              currentNode.type === 'folder' && 
+              currentNode.children && 
+              Object.keys(currentNode.children).length === 1
+            ) {
+              const childKey = Object.keys(currentNode.children)[0]
+              const childNode = currentNode.children[childKey]
+              
+              if (childNode.type === 'file') break
+              
+              // 只合并 src, main, java
+              if (!['main', 'java'].includes(childNode.name)) {
+                break
+              }
+              
+              mergedParts.push(childNode.name)
+              currentNode = childNode
+            }
+          }
+          
+          // 第二阶段：合并 com.ruanzh.xxx 这样的包名路径
+          // 只在 java 目录下才合并包名
+          else if (parentPath.includes('/java') && 
+                   node.name === 'com' &&
+                   /^[a-z]+$/.test(node.name) && 
+                   node.name.length <= 10) {
+            separator = '.'
+            while (
+              currentNode.type === 'folder' && 
+              currentNode.children && 
+              Object.keys(currentNode.children).length === 1
+            ) {
+              const childKey = Object.keys(currentNode.children)[0]
+              const childNode = currentNode.children[childKey]
+              
+              if (childNode.type === 'file') break
+              
+              // 只合并小写字母的包名
+              if (!/^[a-z]+$/.test(childNode.name) || childNode.name.length > 10) {
+                break
+              }
+              
+              mergedParts.push(childNode.name)
+              currentNode = childNode
+            }
+          }
+          
+          const mergedName = mergedParts.join(separator)
+          const newPath = parentPath ? `${parentPath}/${mergedName}` : mergedName
+          
+          return {
+            name: mergedName,
+            path: currentNode.path,
+            type: node.type,
+            level,
+            children: currentNode.children && node.type === 'folder' 
+              ? convertToArray(currentNode.children, level + 1, newPath) 
+              : undefined,
+            file: node.file
+          }
+        })
+        .sort((a, b) => {
+          // 文件夹排在前面
+          if (a.type !== b.type) {
+            return a.type === 'folder' ? -1 : 1
+          }
+          return a.name.localeCompare(b.name)
+        })
+    }
+
+    return convertToArray(root)
+  }
 
   // 加载预览数据
   const loadPreview = useCallback(async () => {
@@ -53,7 +180,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       setLoading(true)
       setError(null)
       
-      const response = await generationApi.previewCode(configId, {
+      const response = await generationApi.previewCodeWithPath(configId, {
         genEntity: true,
         genController: true,
         genService: true,
@@ -65,15 +192,13 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       
       setPreviewData(response.data)
       
-      // 默认选择第一个文件（只在没有选中文件时）
-      if (Object.keys(response.data).length > 0) {
-        // 临时创建排序逻辑来选择第一个文件
-        const filesWithInfo = Object.keys(response.data).map(fileName => ({
-          fileName,
-          ...getFileTypeInfo(fileName)
-        }))
-        const sortedFiles = filesWithInfo.sort((a, b) => a.order - b.order)
-        setSelectedFile(sortedFiles[0].fileName)
+      // 构建文件树
+      const tree = buildFileTree(response.data)
+      setFileTree(tree)
+      
+      // 默认选择第一个文件
+      if (response.data.length > 0 && !selectedFile) {
+        setSelectedFile(response.data[0])
       }
       
       toast.success('代码预览加载成功')
@@ -84,7 +209,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
     } finally {
       setLoading(false)
     }
-  }, [configId]) // 移除 selectedFile 依赖
+  }, [configId, selectedFile])
 
   // 自动加载预览数据
   useEffect(() => {
@@ -92,47 +217,6 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       loadPreview()
     }
   }, [configId, loadPreview])
-
-  // 获取文件类型信息
-  const getFileTypeInfo = (fileName: string) => {
-    // 后端文件 - 按重要性排序，实体类最前
-    if (fileName.includes('Entity.java') || fileName.endsWith('.java') && !fileName.includes('Controller') && !fileName.includes('Service') && !fileName.includes('Mapper') && !fileName.includes('Dto')) {
-      return { type: 'backend', category: 'Entity', order: 1 }
-    }
-    if (fileName.includes('Controller.java')) return { type: 'backend', category: 'Controller', order: 2 }
-    if (fileName.includes('ServiceImpl.java')) return { type: 'backend', category: 'ServiceImpl', order: 4 }
-    if (fileName.includes('Service.java') && !fileName.includes('ServiceImpl')) return { type: 'backend', category: 'Service', order: 3 }
-    if (fileName.includes('Mapper.java')) return { type: 'backend', category: 'Mapper', order: 5 }
-    if (fileName.includes('CreateDto.java')) return { type: 'backend', category: 'CreateDto', order: 6 }
-    if (fileName.includes('UpdateDto.java')) return { type: 'backend', category: 'UpdateDto', order: 7 }
-    if (fileName.includes('QueryDto.java')) return { type: 'backend', category: 'QueryDto', order: 8 }
-    if (fileName.includes('Dto.java')) return { type: 'backend', category: 'DTO', order: 9 }
-    
-    // 前端文件 - 从order 20开始
-    if (fileName.includes('.types.ts')) return { type: 'frontend', category: 'Types', order: 20 }
-    if (fileName.includes('.api.ts')) return { type: 'frontend', category: 'API', order: 21 }
-    if (fileName.includes('.hooks.ts')) return { type: 'frontend', category: 'Hooks', order: 22 }
-    if (fileName.includes('Form.tsx')) return { type: 'frontend', category: 'Form', order: 23 }
-    if (fileName.includes('ListPanel.tsx') || fileName.includes('List.tsx')) return { type: 'frontend', category: 'List', order: 24 }
-    if (fileName.includes('Page.tsx')) return { type: 'frontend', category: 'Page', order: 25 }
-    
-    // 其他TypeScript/React文件归类为前端
-    if (fileName.endsWith('.ts') || fileName.endsWith('.tsx')) {
-      return { type: 'frontend', category: 'Component', order: 26 }
-    }
-    
-    // 其他Java文件归类为后端
-    if (fileName.endsWith('.java')) {
-      return { type: 'backend', category: 'Java', order: 10 }
-    }
-    
-    // 配置文件等其他文件
-    if (fileName.endsWith('.xml') || fileName.endsWith('.yml') || fileName.endsWith('.yaml') || fileName.endsWith('.properties')) {
-      return { type: 'backend', category: 'Config', order: 11 }
-    }
-    
-    return { type: 'other', category: 'Other', order: 99 }
-  }
 
   // 根据文件扩展名确定语言
   const getLanguage = (fileName: string) => {
@@ -160,6 +244,169 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
     }
   }
 
+  // 获取文件类型信息（参考 IntelliJ IDEA 和 VS Code 图标风格）
+  const getFileTypeInfo = (fileName: string) => {
+    if (fileName.endsWith('.java')) {
+      // 接口文件 - 绿色 I
+      if (fileName.includes('Service') && !fileName.includes('ServiceImpl')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-100 border border-green-400 text-green-700 text-[10px] font-bold">
+              I
+            </span>
+          ), 
+          color: 'text-green-700' 
+        }
+      }
+      if (fileName.includes('Mapper')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-100 border border-green-400 text-green-700 text-[10px] font-bold">
+              I
+            </span>
+          ), 
+          color: 'text-green-700' 
+        }
+      }
+      
+      // 类文件 - 蓝色 C
+      if (fileName.includes('Controller')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 border border-blue-400 text-blue-700 text-[10px] font-bold">
+              C
+            </span>
+          ), 
+          color: 'text-blue-700' 
+        }
+      }
+      if (fileName.includes('ServiceImpl')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 border border-blue-400 text-blue-700 text-[10px] font-bold">
+              C
+            </span>
+          ), 
+          color: 'text-blue-700' 
+        }
+      }
+      if (fileName.includes('Dto')) {
+        return { 
+          icon: (
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 border border-blue-400 text-blue-700 text-[10px] font-bold">
+              C
+            </span>
+          ), 
+          color: 'text-blue-700' 
+        }
+      }
+      
+      // 其他 Java 类文件 - 蓝色 C
+      return { 
+        icon: (
+          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 border border-blue-400 text-blue-700 text-[10px] font-bold">
+            C
+          </span>
+        ), 
+        color: 'text-blue-700' 
+      }
+    }
+    
+    // TypeScript/React 文件 - 参考 VS Code 图标
+    if (fileName.endsWith('.tsx')) {
+      // React 组件文件 - 蓝色 React 图标
+      return { 
+        icon: (
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="2" fill="#61DAFB"/>
+            <ellipse cx="12" cy="12" rx="8" ry="3" stroke="#61DAFB" strokeWidth="1.5" fill="none"/>
+            <ellipse cx="12" cy="12" rx="8" ry="3" stroke="#61DAFB" strokeWidth="1.5" fill="none" transform="rotate(60 12 12)"/>
+            <ellipse cx="12" cy="12" rx="8" ry="3" stroke="#61DAFB" strokeWidth="1.5" fill="none" transform="rotate(120 12 12)"/>
+          </svg>
+        ), 
+        color: 'text-cyan-500' 
+      }
+    }
+    
+    if (fileName.endsWith('.ts')) {
+      // TypeScript 文件 - TS 标识
+      return { 
+        icon: (
+          <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-blue-600 text-white text-[9px] font-bold">
+            TS
+          </span>
+        ), 
+        color: 'text-blue-600' 
+      }
+    }
+    
+    if (fileName.endsWith('.sql')) {
+      return { icon: <Database className="h-3.5 w-3.5 text-blue-800" />, color: 'text-blue-800' }
+    }
+    if (fileName.endsWith('.xml')) {
+      return { icon: <FileText className="h-3.5 w-3.5 text-purple-600" />, color: 'text-purple-600' }
+    }
+    if (fileName.endsWith('.json')) {
+      return { icon: <FileText className="h-3.5 w-3.5 text-green-600" />, color: 'text-green-600' }
+    }
+    
+    return { icon: <FileText className="h-3.5 w-3.5 text-gray-600" />, color: 'text-gray-600' }
+  }
+
+  // 渲染文件树节点（使用树形线条）
+  const renderTreeNode = (nodes: FileTreeNode[], isLast: boolean[] = []): React.ReactNode => {
+    return nodes.map((node, index) => {
+      const isLastNode = index === nodes.length - 1
+      const newIsLast = [...isLast, isLastNode]
+      const isSelected = selectedFile?.fileName === node.file?.fileName
+
+      return (
+        <div key={node.path}>
+          <div
+            className={`flex items-center py-0.5 px-1 rounded font-mono transition-colors ${
+              node.type === 'file' ? 'cursor-pointer hover:bg-gray-100' : ''
+            } ${isSelected ? 'bg-blue-50 border-l-2 border-blue-500' : ''}`}
+            onClick={() => node.file && setSelectedFile(node.file)}
+          >
+            {/* 绘制树形线条 */}
+            <span className="flex items-center text-gray-400 select-none text-xs leading-none">
+              {isLast.map((last, i) => (
+                <span key={i} className="inline-block w-3">
+                  {last ? ' ' : '│'}
+                </span>
+              ))}
+              <span className="inline-block w-3">
+                {isLastNode ? '└' : '├'}
+              </span>
+            </span>
+            
+            {/* 文件/文件夹图标和名称 */}
+            {node.type === 'folder' ? (
+              <span className="flex items-center gap-1.5 text-amber-700 font-semibold text-xs ml-0.5">
+                <span className="text-sm">📁</span>
+                <span className="break-all">{node.name}</span>
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-xs ml-0.5">
+                {getFileTypeInfo(node.name).icon}
+                <span className={`break-all ${isSelected ? 'text-blue-700 font-medium' : 'text-gray-700'}`}>
+                  {node.name}
+                </span>
+              </span>
+            )}
+          </div>
+          
+          {/* 递归渲染子节点 */}
+          {node.children && node.children.length > 0 && (
+            <div>
+              {renderTreeNode(node.children, newIsLast)}
+            </div>
+          )}
+        </div>
+      )
+    })
+  }
+
   // 处理代码生成
   const handleGenerate = async (config: CodeGenerationConfig) => {
     if (!configId) {
@@ -168,17 +415,13 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
     }
 
     try {
-      // 转换为GenerationOptions格式
-      const options: GenerationOptions = {
+      const response = await generationApi.generateCode(configId, {
         ...config,
-        overwrite: false, // 默认不覆盖
-      }
-      
-      const response = await generationApi.generateCode(configId, options)
+        overwrite: true,
+      })
       
       if (response.data.success) {
         toast.success('代码生成成功！')
-        // 重新加载预览
         loadPreview()
       } else {
         toast.error('代码生成失败：' + response.data.message)
@@ -216,7 +459,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
     )
   }
 
-  if (!previewData || Object.keys(previewData).length === 0) {
+  if (!previewData || previewData.length === 0) {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
@@ -232,24 +475,6 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
     )
   }
 
-  // 按类型分组文件
-  const filesByType = Object.keys(previewData).reduce((acc, fileName) => {
-    const fileInfo = getFileTypeInfo(fileName)
-    if (!acc[fileInfo.type]) {
-      acc[fileInfo.type] = []
-    }
-    acc[fileInfo.type].push({
-      fileName,
-      ...fileInfo
-    })
-    return acc
-  }, {} as Record<string, Array<{ fileName: string; type: string; category: string; order: number }>>)
-
-  // 排序文件
-  Object.keys(filesByType).forEach(type => {
-    filesByType[type].sort((a, b) => a.order - b.order)
-  })
-
   return (
     <div className="h-full flex flex-col">
       {/* 工具栏 */}
@@ -259,7 +484,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
             <h2 className="text-base font-semibold text-gray-900">代码预览</h2>
             <p className="text-sm text-gray-600">
               {tableName && `表: ${tableName} | `}
-              共 {Object.keys(previewData).length} 个文件
+              共 {previewData.length} 个文件
             </p>
           </div>
           
@@ -278,88 +503,65 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
 
       {/* 主要内容 */}
       <div className="flex-1 flex overflow-hidden">
-        {/* 文件列表 */}
-        <div className="w-80 border-r bg-gray-50 flex flex-col">
-          <div className="p-3 border-b bg-white">
-            <h3 className="font-medium text-gray-900">文件列表</h3>
-          </div>
-          
+        {/* 左侧文件树 */}
+        <div className="w-96 border-r border-gray-200 bg-gray-50 flex flex-col">
           <ScrollArea className="flex-1">
-            <div className="p-2 space-y-4">
-              {/* 按类型顺序显示：后端 -> 前端 -> 其他 */}
-              {['backend', 'frontend', 'other'].map(type => {
-                const files = filesByType[type]
-                if (!files || files.length === 0) return null
-                
-                return (
-                  <div key={type}>
-                    <div className="flex items-center space-x-2 mb-2">
-                      {type === 'backend' && <Database className="h-4 w-4 text-blue-600" />}
-                      {type === 'frontend' && <Globe className="h-4 w-4 text-green-600" />}
-                      {type === 'other' && <FileText className="h-4 w-4 text-gray-600" />}
-                      <span className="text-sm font-medium text-gray-700">
-                        {type === 'backend' ? '后端代码' : type === 'frontend' ? '前端代码' : '其他文件'}
-                      </span>
-                      <Badge variant="secondary" className="text-xs">
-                        {files.length}
-                      </Badge>
-                    </div>
-                    
-                    <div className="space-y-1 ml-6">
-                      {files.map(({ fileName, category }) => (
-                        <button
-                          key={fileName}
-                          onClick={() => setSelectedFile(fileName)}
-                          className={`w-full text-left px-2 py-1 rounded text-sm transition-colors ${
-                            selectedFile === fileName
-                              ? 'bg-blue-100 text-blue-900 border border-blue-200'
-                              : 'hover:bg-gray-100 text-gray-700'
-                          }`}
-                        >
-                          <div className="flex items-center space-x-2">
-                            <FileText className="h-3 w-3 shrink-0" />
-                            <div className="min-w-0 flex-1">
-                              <div className="text-sm font-medium">{category}</div>
-                            </div>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
+            <div className="p-3">
+              {renderTreeNode(fileTree)}
             </div>
           </ScrollArea>
         </div>
 
-        {/* 代码内容 */}
-        <div className="flex-1 flex flex-col">
+        {/* 右侧代码内容 */}
+        <div className="flex-1 flex flex-col bg-white min-h-0">
           {selectedFile ? (
             <>
-              <div className="shrink-0 border-b bg-white p-3">
-                <div className="flex items-center space-x-2">
-                  <FileText className="h-4 w-4 text-gray-500" />
-                  <span className="font-mono text-sm text-gray-900">{selectedFile}</span>
-                  <Badge variant="outline" className="text-xs">
-                    {getLanguage(selectedFile)}
+              {/* 代码头部 - 压缩版 */}
+              <div className="shrink-0 px-3 py-1.5 border-b border-gray-200 bg-gray-50/50">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    {getFileTypeInfo(selectedFile.fileName).icon}
+                    <span className="text-xs font-medium text-gray-700">
+                      {selectedFile.fileName}
+                    </span>
+                    <span className="text-xs text-gray-400">•</span>
+                    <span className="text-xs text-gray-500 font-mono">
+                      {selectedFile.filePath}
+                    </span>
+                  </div>
+                  <Badge variant="outline" className="text-xs py-0">
+                    {selectedFile.fileType}
                   </Badge>
                 </div>
               </div>
               
-              <div className="flex-1">
+              {/* 代码编辑器 */}
+              <div className="flex-1 min-h-0">
                 <MonacoEditor
                   height="100%"
-                  language={getLanguage(selectedFile)}
-                  value={previewData[selectedFile] || ''}
+                  language={getLanguage(selectedFile.fileName)}
+                  value={selectedFile.content}
                   options={{
                     readOnly: true,
-                    minimap: { enabled: false },
-                    scrollBeyondLastLine: false,
-                    fontSize: 13,
+                    minimap: { enabled: true },
+                    scrollBeyondLastLine: true,
+                    fontSize: 14,
                     lineNumbers: 'on',
                     wordWrap: 'on',
                     automaticLayout: true,
                     theme: 'vs',
+                    folding: true,
+                    renderLineHighlight: 'line',
+                    scrollbar: {
+                      vertical: 'visible',
+                      horizontal: 'visible',
+                      verticalScrollbarSize: 12,
+                      horizontalScrollbarSize: 12,
+                    },
+                    padding: {
+                      top: 8,
+                      bottom: 16
+                    }
                   }}
                 />
               </div>
@@ -368,8 +570,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
             <div className="flex-1 flex items-center justify-center">
               <div className="text-center text-gray-500">
                 <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-lg font-medium mb-2">选择文件查看代码</p>
-                <p className="text-sm">从左侧文件列表中选择要查看的文件</p>
+                <p className="text-lg font-medium mb-2">请从左侧选择一个文件</p>
               </div>
             </div>
           )}
@@ -380,7 +581,18 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       <CodeGeneratorConfigDialog
         open={isGeneratorOpen}
         onOpenChange={setIsGeneratorOpen}
-        tableConfigId={configId}
+        tableConfig={tableName ? { 
+          id: configId, 
+          tableName: tableName,
+          tableComment: '',
+          moduleName: '',
+          packageName: '',
+          className: '',
+          functionName: '',
+          created: '',
+          updated: '',
+          version: 0
+        } : undefined}
         onGenerate={handleGenerate}
       />
     </div>

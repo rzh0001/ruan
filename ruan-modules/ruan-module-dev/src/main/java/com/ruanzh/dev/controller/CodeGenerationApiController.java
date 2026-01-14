@@ -17,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletResponse;
+
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -47,9 +49,9 @@ public class CodeGenerationApiController {
     public Result<Map<String, String>> previewCode(
             @PathVariable @Parameter(description = "表配置ID") Long configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
-        
+
         log.info("开始预览代码，配置ID: {}", configId);
-        
+
         try {
             // 如果没有提供选项，使用默认选项
             if (options == null) {
@@ -62,7 +64,41 @@ public class CodeGenerationApiController {
             log.info("代码预览完成: 表配置ID={}, 文件数={}", configId, preview.size());
 
             return Result.success(preview);
-            
+
+        } catch (Exception e) {
+            log.error("预览代码失败，配置ID: {}", configId, e);
+            return Result.error("预览代码失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 预览生成的代码（包含文件路径）
+     *
+     * @param configId 表配置ID
+     * @param options  生成选项
+     * @return 生成的文件列表（包含文件名、路径和内容）
+     */
+    @PostMapping("/preview-with-path/{configId}")
+    @Operation(summary = "预览生成的代码（包含路径）", description = "预览指定表配置的生成代码，返回包含文件路径的完整信息")
+    public Result<List<GeneratedFile>> previewCodeWithPath(
+            @PathVariable @Parameter(description = "表配置ID") Long configId,
+            @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
+
+        log.info("开始预览代码（包含路径），配置ID: {}", configId);
+
+        try {
+            // 如果没有提供选项，使用默认选项
+            if (options == null) {
+                options = GenerationOptions.createDefault();
+            }
+
+            // 调用代码生成引擎预览
+            List<GeneratedFile> files = codeGenerationEngine.previewCodeWithPath(configId, options);
+
+            log.info("代码预览完成: 表配置ID={}, 文件数={}", configId, files.size());
+
+            return Result.success(files);
+
         } catch (Exception e) {
             log.error("预览代码失败，配置ID: {}", configId, e);
             return Result.error("预览代码失败: " + e.getMessage());
@@ -81,18 +117,18 @@ public class CodeGenerationApiController {
     public Result<GenerationResult> generateCode(
             @PathVariable @Parameter(description = "表配置ID") Long configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
-        
+
         log.info("开始生成代码，配置ID: {}", configId);
-        
+
         try {
             // 如果没有提供选项，使用默认选项
             if (options == null) {
                 options = GenerationOptions.createDefault();
             }
-            
+
             // 调用代码生成引擎
             GenerationResult result = codeGenerationEngine.generateCode(configId, options);
-            
+
             if (result.isSuccess()) {
                 log.info("代码生成成功: 表配置ID={}, 生成文件数={}", configId, result.getFileCount());
                 return Result.success(result);
@@ -100,7 +136,7 @@ public class CodeGenerationApiController {
                 log.error("代码生成失败: 表配置ID={}, 错误={}", configId, result.getMessage());
                 return Result.error(result.getMessage());
             }
-            
+
         } catch (Exception e) {
             log.error("生成代码失败，配置ID: {}", configId, e);
             return Result.error("生成代码失败: " + e.getMessage());
@@ -121,30 +157,30 @@ public class CodeGenerationApiController {
             @PathVariable @Parameter(description = "表配置ID") Long configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options,
             HttpServletResponse response) {
-        
+
         log.info("开始下载代码，配置ID: {}", configId);
-        
+
         try {
             // 如果没有提供选项，使用默认选项
             if (options == null) {
                 options = GenerationOptions.createDefault();
             }
-            
+
             // 生成代码
             GenerationResult result = codeGenerationEngine.generateCode(configId, options);
-            
+
             if (!result.isSuccess()) {
                 log.error("生成代码失败，无法下载: {}", result.getMessage());
                 return ResponseEntity.badRequest().build();
             }
-            
+
             // 构建文件名
             String fileName = FileDownloadUtils.buildDownloadFileName(result.getTableName(), ".zip");
-            
+
             log.info("代码下载完成: 表配置ID={}, 文件数={}", configId, result.getFileCount());
-            
+
             return FileDownloadUtils.createZipDownload(result, fileName);
-                    
+
         } catch (Exception e) {
             log.error("下载代码失败，配置ID: {}", configId, e);
             return ResponseEntity.internalServerError().build();
@@ -165,44 +201,45 @@ public class CodeGenerationApiController {
             @PathVariable @Parameter(description = "表配置ID") Long configId,
             @RequestParam @Parameter(description = "文件名") String fileName,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
-        
+
         log.info("开始下载单个文件，配置ID: {}, 文件名: {}", configId, fileName);
-        
+
         try {
             // 验证文件名安全性
             if (!FileDownloadUtils.isFileNameSafe(fileName)) {
                 log.error("不安全的文件名: {}", fileName);
                 return ResponseEntity.badRequest().build();
             }
-            
+
             // 如果没有提供选项，使用默认选项
             if (options == null) {
                 options = GenerationOptions.createDefault();
             }
-            
+
             // 生成代码
             GenerationResult result = codeGenerationEngine.generateCode(configId, options);
-            
+
             if (!result.isSuccess()) {
                 log.error("生成代码失败，无法下载文件: {}", result.getMessage());
                 return ResponseEntity.badRequest().build();
             }
-            
+
             // 查找指定文件
             GeneratedFile targetFile = result.getFiles().stream()
-                    .filter(file -> fileName.equals(file.getFileName()))
-                    .findFirst()
-                    .orElse(null);
-            
+                                             .filter(file -> fileName.equals(file.getFileName()))
+                                             .findFirst()
+                                             .orElse(null)
+                    ;
+
             if (targetFile == null) {
                 log.error("未找到指定文件: {}", fileName);
                 return ResponseEntity.notFound().build();
             }
-            
+
             log.info("单个文件下载完成: 文件名={}, 大小={}字节", fileName, targetFile.getFileSize());
-            
+
             return FileDownloadUtils.createSingleFileDownload(targetFile);
-                    
+
         } catch (Exception e) {
             log.error("下载单个文件失败，配置ID: {}, 文件名: {}", configId, fileName, e);
             return ResponseEntity.internalServerError().build();
@@ -218,10 +255,10 @@ public class CodeGenerationApiController {
     @Operation(summary = "测试模板渲染（无需认证）", description = "使用ID=1的配置测试模板渲染功能，无需认证")
     public Result<Map<String, Object>> testTemplateNoAuth() {
         log.info("开始测试模板渲染（无需认证）...");
-        
+
         try {
             Long configId = 1L;
-            
+
             // 测试Entity模板
             log.info("测试Entity模板...");
             GenerationOptions entityOptions = new GenerationOptions();
@@ -232,7 +269,7 @@ public class CodeGenerationApiController {
             entityOptions.setGenDto(false);
             entityOptions.setGenFrontend(false);
             entityOptions.setOverwrite(false);
-            
+
             Map<String, String> entityResult;
             try {
                 entityResult = codeGenerationEngine.previewCode(configId, entityOptions);
@@ -241,7 +278,7 @@ public class CodeGenerationApiController {
                 log.error("Entity模板测试失败", e);
                 return Result.error("Entity模板测试失败: " + e.getMessage());
             }
-            
+
             // 测试Controller模板
             log.info("测试Controller模板...");
             GenerationOptions controllerOptions = new GenerationOptions();
@@ -252,7 +289,7 @@ public class CodeGenerationApiController {
             controllerOptions.setGenDto(false);
             controllerOptions.setGenFrontend(false);
             controllerOptions.setOverwrite(false);
-            
+
             Map<String, String> controllerResult;
             try {
                 controllerResult = codeGenerationEngine.previewCode(configId, controllerOptions);
@@ -261,7 +298,7 @@ public class CodeGenerationApiController {
                 log.error("Controller模板测试失败", e);
                 return Result.error("Controller模板测试失败: " + e.getMessage());
             }
-            
+
             // 测试前端模板
             log.info("测试前端模板...");
             GenerationOptions frontendOptions = new GenerationOptions();
@@ -272,7 +309,7 @@ public class CodeGenerationApiController {
             frontendOptions.setGenDto(false);
             frontendOptions.setGenFrontend(true);
             frontendOptions.setOverwrite(false);
-            
+
             Map<String, String> frontendResult;
             try {
                 frontendResult = codeGenerationEngine.previewCode(configId, frontendOptions);
@@ -281,38 +318,38 @@ public class CodeGenerationApiController {
                 log.error("前端模板测试失败", e);
                 return Result.error("前端模板测试失败: " + e.getMessage());
             }
-            
+
             // 构建测试结果
             Map<String, Object> testResult = Map.of(
-                "configId", configId,
-                "entityTest", Map.of(
-                    "success", true,
-                    "fileCount", entityResult.size(),
-                    "files", entityResult.keySet(),
-                    "sampleContent", entityResult.values().iterator().hasNext() ? 
-                        entityResult.values().iterator().next().substring(0, Math.min(200, entityResult.values().iterator().next().length())) : ""
-                ),
-                "controllerTest", Map.of(
-                    "success", true,
-                    "fileCount", controllerResult.size(),
-                    "files", controllerResult.keySet(),
-                    "sampleContent", controllerResult.values().iterator().hasNext() ? 
-                        controllerResult.values().iterator().next().substring(0, Math.min(200, controllerResult.values().iterator().next().length())) : ""
-                ),
-                "frontendTest", Map.of(
-                    "success", true,
-                    "fileCount", frontendResult.size(),
-                    "files", frontendResult.keySet(),
-                    "sampleContent", frontendResult.values().iterator().hasNext() ? 
-                        frontendResult.values().iterator().next().substring(0, Math.min(200, frontendResult.values().iterator().next().length())) : ""
-                )
+                    "configId", configId,
+                    "entityTest", Map.of(
+                            "success", true,
+                            "fileCount", entityResult.size(),
+                            "files", entityResult.keySet(),
+                            "sampleContent", entityResult.values().iterator().hasNext() ?
+                                    entityResult.values().iterator().next().substring(0, Math.min(200, entityResult.values().iterator().next().length())) : ""
+                    ),
+                    "controllerTest", Map.of(
+                            "success", true,
+                            "fileCount", controllerResult.size(),
+                            "files", controllerResult.keySet(),
+                            "sampleContent", controllerResult.values().iterator().hasNext() ?
+                                    controllerResult.values().iterator().next().substring(0, Math.min(200, controllerResult.values().iterator().next().length())) : ""
+                    ),
+                    "frontendTest", Map.of(
+                            "success", true,
+                            "fileCount", frontendResult.size(),
+                            "files", frontendResult.keySet(),
+                            "sampleContent", frontendResult.values().iterator().hasNext() ?
+                                    frontendResult.values().iterator().next().substring(0, Math.min(200, frontendResult.values().iterator().next().length())) : ""
+                    )
             );
-            
-            log.info("模板渲染测试成功: Entity={}, Controller={}, Frontend={}", 
-                entityResult.size(), controllerResult.size(), frontendResult.size());
-            
+
+            log.info("模板渲染测试成功: Entity={}, Controller={}, Frontend={}",
+                    entityResult.size(), controllerResult.size(), frontendResult.size());
+
             return Result.success(testResult);
-            
+
         } catch (Exception e) {
             log.error("模板渲染测试失败", e);
             return Result.error("测试失败: " + e.getMessage());
@@ -328,10 +365,10 @@ public class CodeGenerationApiController {
     @Operation(summary = "测试模板渲染", description = "使用ID=1的配置测试模板渲染功能")
     public Result<Map<String, Object>> testTemplate() {
         log.info("开始测试模板渲染...");
-        
+
         try {
             Long configId = 1L;
-            
+
             // 测试Entity模板
             GenerationOptions entityOptions = new GenerationOptions();
             entityOptions.setGenEntity(true);
@@ -341,9 +378,9 @@ public class CodeGenerationApiController {
             entityOptions.setGenDto(false);
             entityOptions.setGenFrontend(false);
             entityOptions.setOverwrite(false);
-            
+
             Map<String, String> entityResult = codeGenerationEngine.previewCode(configId, entityOptions);
-            
+
             // 测试Controller模板
             GenerationOptions controllerOptions = new GenerationOptions();
             controllerOptions.setGenEntity(false);
@@ -353,9 +390,9 @@ public class CodeGenerationApiController {
             controllerOptions.setGenDto(false);
             controllerOptions.setGenFrontend(false);
             controllerOptions.setOverwrite(false);
-            
+
             Map<String, String> controllerResult = codeGenerationEngine.previewCode(configId, controllerOptions);
-            
+
             // 测试前端模板
             GenerationOptions frontendOptions = new GenerationOptions();
             frontendOptions.setGenEntity(false);
@@ -365,34 +402,34 @@ public class CodeGenerationApiController {
             frontendOptions.setGenDto(false);
             frontendOptions.setGenFrontend(true);
             frontendOptions.setOverwrite(false);
-            
+
             Map<String, String> frontendResult = codeGenerationEngine.previewCode(configId, frontendOptions);
-            
+
             // 构建测试结果
             Map<String, Object> testResult = Map.of(
-                "configId", configId,
-                "entityTest", Map.of(
-                    "success", true,
-                    "fileCount", entityResult.size(),
-                    "files", entityResult.keySet()
-                ),
-                "controllerTest", Map.of(
-                    "success", true,
-                    "fileCount", controllerResult.size(),
-                    "files", controllerResult.keySet()
-                ),
-                "frontendTest", Map.of(
-                    "success", true,
-                    "fileCount", frontendResult.size(),
-                    "files", frontendResult.keySet()
-                )
+                    "configId", configId,
+                    "entityTest", Map.of(
+                            "success", true,
+                            "fileCount", entityResult.size(),
+                            "files", entityResult.keySet()
+                    ),
+                    "controllerTest", Map.of(
+                            "success", true,
+                            "fileCount", controllerResult.size(),
+                            "files", controllerResult.keySet()
+                    ),
+                    "frontendTest", Map.of(
+                            "success", true,
+                            "fileCount", frontendResult.size(),
+                            "files", frontendResult.keySet()
+                    )
             );
-            
-            log.info("模板渲染测试成功: Entity={}, Controller={}, Frontend={}", 
-                entityResult.size(), controllerResult.size(), frontendResult.size());
-            
+
+            log.info("模板渲染测试成功: Entity={}, Controller={}, Frontend={}",
+                    entityResult.size(), controllerResult.size(), frontendResult.size());
+
             return Result.success(testResult);
-            
+
         } catch (Exception e) {
             log.error("模板渲染测试失败", e);
             return Result.error("测试失败: " + e.getMessage());
@@ -409,28 +446,28 @@ public class CodeGenerationApiController {
     @Operation(summary = "测试下载生成的代码（无需认证）", description = "测试代码生成和下载功能，无需认证")
     public ResponseEntity<ByteArrayResource> testDownloadCode(
             @PathVariable @Parameter(description = "表配置ID") Long configId) {
-        
+
         log.info("开始测试下载代码，配置ID: {}", configId);
-        
+
         try {
             // 使用默认选项
             GenerationOptions options = GenerationOptions.createDefault();
-            
+
             // 生成代码
             GenerationResult result = codeGenerationEngine.generateCode(configId, options);
-            
+
             if (!result.isSuccess()) {
                 log.error("生成代码失败，无法下载: {}", result.getMessage());
                 return ResponseEntity.badRequest().build();
             }
-            
+
             // 构建文件名
             String fileName = FileDownloadUtils.buildDownloadFileName(result.getTableName(), ".zip");
-            
+
             log.info("测试代码下载完成: 表配置ID={}, 文件数={}", configId, result.getFileCount());
-            
+
             return FileDownloadUtils.createZipDownload(result, fileName);
-                    
+
         } catch (Exception e) {
             log.error("测试下载代码失败，配置ID: {}", configId, e);
             return ResponseEntity.internalServerError().build();

@@ -35,44 +35,24 @@ public class FrontendCodeGenerator implements IGenerator {
     }
     
     /**
-     * 将后端实体名转换为前端友好的名称
-     * 根据表名去掉表前缀后转换为小写
-     * 例如：sys_account -> account, binance_order -> order
+     * 将表名转换为前端实体名
+     * 统一不处理表名前缀，保持原表名生成实体名
+     * 例如：sys_account -> sysAccount, binance_order -> binanceOrder
      */
     private String convertToFrontendName(Table table) {
         String tableName = table.getName();
-        
-        // 查找第一个下划线的位置
-        int underscoreIndex = tableName.indexOf('_');
-        if (underscoreIndex > 0) {
-            // 去掉表前缀（包括下划线）
-            String nameWithoutPrefix = tableName.substring(underscoreIndex + 1);
-            // 转换为驼峰命名，然后首字母小写
-            return StrUtil.toCamelCase(nameWithoutPrefix);
-        }
-        
-        // 如果没有下划线，直接转换为驼峰命名
+        // 直接转换为驼峰命名，首字母小写
         return StrUtil.toCamelCase(tableName);
     }
     
     /**
-     * 将后端实体名转换为前端组件名
-     * 根据表名去掉表前缀后转换为首字母大写的驼峰命名
-     * 例如：sys_account -> Account, binance_order -> Order
+     * 将表名转换为前端组件名
+     * 统一不处理表名前缀，保持原表名生成组件名
+     * 例如：sys_account -> SysAccount, binance_order -> BinanceOrder
      */
     private String convertToFrontendComponentName(Table table) {
         String tableName = table.getName();
-        
-        // 查找第一个下划线的位置
-        int underscoreIndex = tableName.indexOf('_');
-        if (underscoreIndex > 0) {
-            // 去掉表前缀（包括下划线）
-            String nameWithoutPrefix = tableName.substring(underscoreIndex + 1);
-            // 转换为驼峰命名，首字母大写
-            return StrUtil.upperFirst(StrUtil.toCamelCase(nameWithoutPrefix));
-        }
-        
-        // 如果没有下划线，直接转换为驼峰命名，首字母大写
+        // 直接转换为驼峰命名，首字母大写
         return StrUtil.upperFirst(StrUtil.toCamelCase(tableName));
     }
     

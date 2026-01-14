@@ -6,7 +6,7 @@ import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/c
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
 import { TableConfigListPanel } from '@/modules/dev/tableConfig/TableConfigListPanel'
 import { TableSelectorDialog } from './TableSelectorDialog'
-import { useDeleteTableConfig} from './tableConfig.hooks'
+import { useDeleteTableConfig, useGenerateDefaultConfig } from './tableConfig.hooks'
 import { tableConfigApi } from './tableConfig.api'
 import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
@@ -22,33 +22,44 @@ export function TableConfigPage() {
 
   // CRUD 操作
   const deleteMutation = useDeleteTableConfig()
+  const generateDefaultMutation = useGenerateDefaultConfig()
 
   // 打开表选择器对话框
   const openCreateDialog = () => {
     setSelectorDialogOpen(true)
   }
 
-  // 处理表选择
-  const handleTableSelect = (tableName: string) => {
+  // 处理表选择 - 自动生成默认配置并跳转到编辑页面
+  const handleTableSelect = async (tableName: string) => {
     console.log('TableConfigPage - 收到表选择:', tableName)
     
     // 关闭选择器对话框
     setSelectorDialogOpen(false)
     
-    // 打开新tab
-    const tabHref = `/dev/tableConfig/new?tableName=${encodeURIComponent(tableName)}`
-    console.log('TableConfigPage - 准备添加tab:', tabHref)
-    
-    addTab({
-      title: `新增表配置 - ${tableName}`,
-      href: tabHref,
-      closable: true,
-    })
-    
-    console.log('TableConfigPage - 准备导航到:', tabHref)
-    
-    // 导航到新tab
-    router.push(tabHref)
+    try {
+      // 调用后端API生成默认配置
+      const result = await generateDefaultMutation.mutateAsync(tableName)
+      const newConfig = result.data
+      
+      // 打开编辑页面的新tab
+      const tabHref = `/dev/tableConfig/edit/${newConfig.id}`
+      console.log('TableConfigPage - 准备添加编辑tab:', tabHref)
+      
+      addTab({
+        title: `编辑 - ${newConfig.tableName}`,
+        href: tabHref,
+        closable: true,
+      })
+      
+      console.log('TableConfigPage - 准备导航到编辑页面:', tabHref)
+      
+      // 导航到编辑页面
+      router.push(tabHref)
+      
+    } catch (error) {
+      console.error('生成默认配置失败:', error)
+      // 错误已在hook中处理，这里不需要额外处理
+    }
   }
 
   // 打开编辑页面（新tab）
@@ -144,6 +155,7 @@ export function TableConfigPage() {
         open={selectorDialogOpen}
         onOpenChange={setSelectorDialogOpen}
         onTableSelect={handleTableSelect}
+        loading={generateDefaultMutation.isPending}
       />
 
       {/* 删除确认对话框 */}

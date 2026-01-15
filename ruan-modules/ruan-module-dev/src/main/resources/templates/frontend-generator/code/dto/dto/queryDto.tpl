@@ -6,7 +6,6 @@ import java.time.#(field.javaType);
 #end
 #end
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.ruanzh.web.domain.PageQuery;
 
 /**
  * #(tableComment)查询DTO
@@ -19,7 +18,14 @@ public record #(className)QueryDto(
 #for(field : queryFields)
     
     @Schema(description = "#(field.fieldLabel)")
-    #(field.javaType) #(field.javaFieldName)#if(for.index < for.size - 1),#end
+    #(field.javaType) #(field.javaFieldName),
 #end
-) implements PageQuery {
+    
+    /* 分页参数 */
+    @Schema(description = "页码")
+    Integer pageNum,
+    
+    @Schema(description = "每页大小")
+    Integer pageSize
+) {
 }

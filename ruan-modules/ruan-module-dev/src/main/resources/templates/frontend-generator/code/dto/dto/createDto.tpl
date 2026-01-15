@@ -7,6 +7,7 @@ import java.time.#(field.javaType);
 #end
 import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
+import #(entityPackageName).#(entityClassName);
 
 /**
  * #(tableComment)创建DTO
@@ -34,4 +35,17 @@ public record #(className)CreateDto(
     #(field.javaType) #(field.javaFieldName)#if(for.index < for.size - 1),#end
 #end
 ) {
+    
+    /**
+     * 转换为实体对象
+     * 
+     * @return #(entityClassName)实体
+     */
+    public #(entityClassName) toEntity() {
+        #(entityClassName) entity = new #(entityClassName)();
+#for(field : formFields)
+        entity.set#(firstCharToUpperCase(field.javaFieldName))(this.#(field.javaFieldName)());
+#end
+        return entity;
+    }
 }

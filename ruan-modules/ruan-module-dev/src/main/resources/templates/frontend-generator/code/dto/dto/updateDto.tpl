@@ -7,6 +7,7 @@ import java.time.#(field.javaType);
 #end
 import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
+import #(entityPackageName).#(entityClassName);
 
 /**
  * #(tableComment)更新DTO
@@ -38,4 +39,18 @@ public record #(className)UpdateDto(
     #(field.javaType) #(field.javaFieldName)#if(for.index < for.size - 1),#end
 #end
 ) {
+    
+    /**
+     * 转换为实体对象
+     * 
+     * @param existingEntity 现有实体（用于保留不更新的字段）
+     * @return #(entityClassName)实体
+     */
+    public #(entityClassName) toEntity(#(entityClassName) existingEntity) {
+        existingEntity.setId(this.id());
+#for(field : formFields)
+        existingEntity.set#(firstCharToUpperCase(field.javaFieldName))(this.#(field.javaFieldName)());
+#end
+        return existingEntity;
+    }
 }

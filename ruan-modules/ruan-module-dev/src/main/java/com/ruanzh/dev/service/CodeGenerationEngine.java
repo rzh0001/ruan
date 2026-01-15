@@ -445,7 +445,7 @@ public class CodeGenerationEngine {
         }
 
         public boolean isWithSwagger() {
-            return false;
+            return true;
         }
 
         public SwaggerVersionWrapper getSwaggerVersion() {
@@ -648,6 +648,14 @@ public class CodeGenerationEngine {
             String fieldName = columnConfig.getJavaFieldName();
             return "set" + StrUtil.upperFirst(fieldName);
         }
+
+        public boolean isPrimaryKey() {
+            return columnConfig.getIsPrimaryKey() == 1;
+        }
+
+        public String getName() {
+            return columnConfig.getColumnName();
+        }
     }
 
     /**
@@ -732,7 +740,7 @@ public class CodeGenerationEngine {
         }
 
         public String buildSuperClassImport() {
-            return "import com.mybatisflex.core.BaseMapper;";
+            return "com.mybatisflex.core.BaseMapper";
         }
 
         public String buildSuperClassName() {

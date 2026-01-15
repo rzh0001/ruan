@@ -10,7 +10,7 @@ import com.ruanzh.sys.service.PermissionLoadService;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.sys.service.SysRoleService;
-import com.ruanzh.sys.service.SysMenuService;
+import com.ruanzh.sys.service.biz.SysMenuBizService;
 import com.ruanzh.sys.service.SysPermissionService;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.sys.service.SysPositionService;
@@ -38,7 +38,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     private final SysAccountService sysAccountService;
     private final SysAccountBizService sysAccountBizService;
     private final SysRoleService sysRoleService;
-    private final SysMenuService sysMenuService;
+    private final SysMenuBizService sysMenuBizService;
     private final SysPermissionService sysPermissionService;
     private final SysDeptService sysDeptService;
     private final SysPositionService sysPositionService;
@@ -132,7 +132,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     public Set<String> loadUserPermissions(Long userId) {
         try {
             // 获取用户的菜单权限
-            List<String> menuPermissions = sysMenuService.getUserPermissions(userId);
+            List<String> menuPermissions = sysMenuBizService.getUserPermissions(userId);
             
             // 获取用户的接口权限
             List<String> apiPermissions = sysPermissionService.getUserPermissionCodes(userId);
@@ -166,7 +166,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     @Override
     public List<Object> loadUserMenus(Long userId) {
         try {
-            List<SysMenu> menuTree = sysMenuService.getUserMenuTree(userId);
+            List<SysMenu> menuTree = sysMenuBizService.getUserMenuTree(userId);
             // 转换为前端需要的格式
             return convertMenusToObjects(menuTree);
         } catch (Exception e) {
@@ -180,7 +180,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         try {
             // 清除各种权限相关缓存
             sysAccountBizService.clearUserPermissionCache(userId);
-            sysMenuService.refreshUserMenuCache(userId);
+            sysMenuBizService.refreshUserMenuCache(userId);
             sysPermissionService.refreshUserPermissionCache(userId);
             
             log.debug("用户权限缓存清除完成: userId={}", userId);

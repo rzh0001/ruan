@@ -74,7 +74,7 @@ public class CodeGenerationEngine {
         try {
             log.info("测试模板文件可访问性...");
             // 尝试列出可用的模板资源
-            ClassPathResource resource = new ClassPathResource("templates/frontend-generator/code/entity.tpl");
+            ClassPathResource resource = new ClassPathResource("templates/frontend-generator/backend/entity.tpl");
             log.info("Entity模板文件存在: {}", resource.exists());
             if (resource.exists()) {
                 log.info("Entity模板文件路径: {}", resource.getURI());
@@ -768,7 +768,7 @@ public class CodeGenerationEngine {
         String className = (String) templateData.get("className");
 
         // CreateDto
-        String createContent = renderTemplate("dto/dto/createDto.tpl", templateData);
+        String createContent = renderTemplate("dto/createDto.tpl", templateData);
         files.add(new GeneratedFile(
                 className + "CreateDto.java",
                 buildFilePath("entity/dto", className + "CreateDto.java", templateData),
@@ -777,7 +777,7 @@ public class CodeGenerationEngine {
         ));
 
         // UpdateDto
-        String updateContent = renderTemplate("dto/dto/updateDto.tpl", templateData);
+        String updateContent = renderTemplate("dto/updateDto.tpl", templateData);
         files.add(new GeneratedFile(
                 className + "UpdateDto.java",
                 buildFilePath("entity/dto", className + "UpdateDto.java", templateData),
@@ -786,7 +786,7 @@ public class CodeGenerationEngine {
         ));
 
         // QueryDto
-        String queryContent = renderTemplate("dto/dto/queryDto.tpl", templateData);
+        String queryContent = renderTemplate("dto/queryDto.tpl", templateData);
         files.add(new GeneratedFile(
                 className + "QueryDto.java",
                 buildFilePath("entity/dto", className + "QueryDto.java", templateData),
@@ -816,6 +816,8 @@ public class CodeGenerationEngine {
         List<GeneratedFile> files = new ArrayList<>();
         String serviceName = (String) templateData.get("serviceName");
         String serviceImplName = (String) templateData.get("serviceImplName");
+        String className = (String) templateData.get("className");
+        Boolean isTreeType = (Boolean) templateData.get("isTreeType");
 
         // Service接口
         String serviceContent = renderTemplate("service.tpl", templateData);
@@ -834,6 +836,18 @@ public class CodeGenerationEngine {
                 serviceImplContent,
                 "java"
         ));
+
+        // 如果是树形结构，生成TreeVO
+        if (Boolean.TRUE.equals(isTreeType)) {
+            String treeVOContent = renderTemplate("vo/treeVO.tpl", templateData);
+            String treeVOName = className + "TreeVO";
+            files.add(new GeneratedFile(
+                    treeVOName + ".java",
+                    buildFilePath("entity/vo", treeVOName + ".java", templateData),
+                    treeVOContent,
+                    "java"
+            ));
+        }
 
         return files;
     }
@@ -943,7 +957,7 @@ public class CodeGenerationEngine {
     private String renderTemplate(String templatePath,
                                   Map<String, Object> data) {
         try {
-            String fullPath = "classpath:templates/frontend-generator/code/" + templatePath;
+            String fullPath = "classpath:templates/frontend-generator/backend/" + templatePath;
             log.debug("尝试渲染模板: {}", fullPath);
 
             // 使用Spring ResourceLoader直接读取模板内容

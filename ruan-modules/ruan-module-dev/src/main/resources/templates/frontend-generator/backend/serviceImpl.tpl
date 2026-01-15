@@ -14,8 +14,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.mybatisflex.core.BaseMapper;
 #if(isTreeType)
+import com.mybatisflex.core.query.QueryWrapper;
 import #(packageConfig.entityPackage).vo.#(table.buildEntityClassName())TreeVO;
 import java.util.List;
+import static #(packageConfig.entityPackage).table.#(table.buildEntityClassName())TableDef.#(firstCharToUpperCase(camelToUnderline(table.buildEntityClassName())));
 #end
 
 /**
@@ -105,16 +107,69 @@ public class #(table.buildServiceImplClassName()) #if(table.getGlobalConfig().is
 #if(isTreeType)
     /**
      * 获取树形结构数据
-     * 
-     * 注意：此方法为基础实现，复杂的树形结构逻辑应在 BizService 中实现
      *
      * @return 树形结构列表
      */
     @Override
     public List<#(entityClassName)TreeVO> getTree() {
-        // TODO: 实现树形结构查询逻辑
-        // 建议：将复杂的树形结构逻辑移到 #(entityClassName)BizService 中实现
-        throw new UnsupportedOperationException("树形结构查询未实现，请在 BizService 中实现此功能");
+        // 查询所有数据，按排序字段排序
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .orderBy(#(firstCharToUpperCase(camelToUnderline(table.buildEntityClassName()))).SORT_ORDER.asc(), #(firstCharToUpperCase(camelToUnderline(table.buildEntityClassName()))).ID.asc());
+        
+        List<#(entityClassName)> allRecords = #(mapperVarName).selectListByQuery(queryWrapper);
+        
+        // 转换为TreeVO
+        List<#(entityClassName)TreeVO> treeVOs = allRecords.stream()
+                .map(this::convertToTreeVO)
+                .collect(java.util.stream.Collectors.toList());
+        
+        // 构建树形结构
+        return buildTree(treeVOs, null);
+    }
+
+    /**
+     * 将实体转换为TreeVO
+     */
+    private #(entityClassName)TreeVO convertToTreeVO(#(entityClassName) entity) {
+        #(entityClassName)TreeVO treeVO = new #(entityClassName)TreeVO();
+        org.springframework.beans.BeanUtils.copyProperties(entity, treeVO);
+        return treeVO;
+    }
+
+    /**
+     * 构建树形结构
+     * 
+     * @param allRecords 所有记录列表
+     * @param parentId 父节点ID，null表示构建完整树
+     * @return 树形结构列表
+     */
+    private List<#(entityClassName)TreeVO> buildTree(List<#(entityClassName)TreeVO> allRecords, Long parentId) {
+        if (allRecords == null || allRecords.isEmpty()) {
+            return new java.util.ArrayList<>();
+        }
+
+        // 按父ID分组
+        java.util.Map<Long, List<#(entityClassName)TreeVO>> recordMap = allRecords.stream()
+                .collect(java.util.stream.Collectors.groupingBy(record -> {
+                    Long pid = record.getParentId();
+                    return (pid == null || pid == 0L) ? 0L : pid;
+                }));
+        
+        // 为每个节点设置子节点
+        for (#(entityClassName)TreeVO record : allRecords) {
+            List<#(entityClassName)TreeVO> children = recordMap.get(record.getId());
+            if (children != null && !children.isEmpty()) {
+                record.setChildren(children);
+            }
+        }
+        
+        // 如果指定了parentId，返回该父节点的子节点
+        if (parentId != null) {
+            return recordMap.getOrDefault(parentId, new java.util.ArrayList<>());
+        }
+        
+        // 否则返回顶级节点（parentId为0或null的节点）
+        return recordMap.getOrDefault(0L, new java.util.ArrayList<>());
     }
 #end
 

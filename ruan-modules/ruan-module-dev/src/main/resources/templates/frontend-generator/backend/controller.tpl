@@ -30,6 +30,9 @@ import java.util.List;
 import #(packageConfig.entityPackage).dto.#(entityClassName)CreateDto;
 import #(packageConfig.entityPackage).dto.#(entityClassName)UpdateDto;
 import #(packageConfig.entityPackage).dto.#(entityClassName)QueryDto;
+#if(isTreeType)
+import #(packageConfig.entityPackage).vo.#(entityClassName)TreeVO;
+#end
 #if(enableValidate)
 import jakarta.validation.Valid;
 #end
@@ -236,5 +239,24 @@ public class #(table.buildControllerClassName()) #if(controllerConfig.superClass
         long count = #(serviceVarName).countWithQuery(queryDto);
         return Result.success(count);
     }
+
+#if(isTreeType)
+    /**
+     * 获取#(tableComment)树形结构
+     *
+     * @return 树形结构列表
+     */
+    @GetMapping("/tree")
+    #if(withSwagger && swaggerVersion.getName() == "FOX")
+    @ApiOperation("获取#(tableComment)树形结构")
+    #end
+    #if(withSwagger && swaggerVersion.getName() == "DOC")
+    @Operation(summary = "获取#(tableComment)树形结构")
+    #end
+    public Result<List<#(entityClassName)TreeVO>> getTree() {
+        List<#(entityClassName)TreeVO> tree = #(serviceVarName).getTree();
+        return Result.success(tree);
+    }
+#end
 
 }

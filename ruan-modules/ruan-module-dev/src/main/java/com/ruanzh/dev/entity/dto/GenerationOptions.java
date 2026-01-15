@@ -32,8 +32,8 @@ public class GenerationOptions {
     @Schema(description = "是否生成前端代码", defaultValue = "false")
     private boolean genFrontend = false;
 
-    @Schema(description = "是否覆盖已存在的文件", defaultValue = "false")
-    private boolean overwrite = false;
+    @Schema(description = "是否覆盖已存在的文件", defaultValue = "true")
+    private boolean overwrite = true;
 
     @Schema(description = "输出目录")
     private String outputDir;
@@ -49,7 +49,7 @@ public class GenerationOptions {
         options.setGenMapper(true);
         options.setGenDto(true);
         options.setGenFrontend(false);
-        options.setOverwrite(false);
+        options.setOverwrite(true);
         return options;
     }
 

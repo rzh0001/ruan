@@ -418,25 +418,9 @@ export function GenerationPanel({
               <CardDescription>其他生成配置选项</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="overwrite" className="flex items-center space-x-2">
-                  <span>覆盖已存在的文件</span>
-                </Label>
-                <Switch
-                  id="overwrite"
-                  checked={options.overwrite}
-                  onCheckedChange={(checked) => updateOption('overwrite', checked)}
-                />
+              <div className="text-sm text-gray-500">
+                暂无其他配置选项
               </div>
-              
-              {options.overwrite && (
-                <Alert>
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    警告：启用此选项将覆盖已存在的文件，请确保已备份重要代码
-                  </AlertDescription>
-                </Alert>
-              )}
             </CardContent>
           </Card>
 

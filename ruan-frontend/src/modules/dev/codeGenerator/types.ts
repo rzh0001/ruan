@@ -18,8 +18,6 @@ export interface GenerationOptions {
   genDto: boolean
   /** 是否生成前端代码 */
   genFrontend: boolean
-  /** 是否覆盖已存在的文件 */
-  overwrite: boolean
   /** 输出目录 */
   outputDir?: string
 }
@@ -142,7 +140,6 @@ export const DEFAULT_GENERATION_OPTIONS: GenerationOptions = {
   genMapper: true,
   genDto: true,
   genFrontend: false,
-  overwrite: false,
 }
 
 /**
@@ -155,7 +152,6 @@ export const BACKEND_ONLY_OPTIONS: GenerationOptions = {
   genMapper: true,
   genDto: true,
   genFrontend: false,
-  overwrite: false,
 }
 
 /**
@@ -168,7 +164,6 @@ export const FRONTEND_ONLY_OPTIONS: GenerationOptions = {
   genMapper: false,
   genDto: false,
   genFrontend: true,
-  overwrite: false,
 }
 
 /**
@@ -181,5 +176,4 @@ export const ALL_CODE_OPTIONS: GenerationOptions = {
   genMapper: true,
   genDto: true,
   genFrontend: true,
-  overwrite: false,
 }

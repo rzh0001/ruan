@@ -222,12 +222,8 @@ export function CodeGeneratorConfigDialog({
       if (onGenerate) {
         await onGenerate(configForGeneration)
       } else if (tableConfigId) {
-        // 默认生成逻辑：直接调用API
-        const options = {
-          ...configForGeneration,
-          overwrite: false, // 默认不覆盖
-        }
-        const result = await generationApi.generateCode(tableConfigId, options)
+        // 默认生成逻辑：直接调用API，不传overwrite参数，由后端控制
+        const result = await generationApi.generateCode(tableConfigId, configForGeneration)
         if (result.data.success) {
           toast.success('代码生成成功！')
         } else {

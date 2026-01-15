@@ -105,7 +105,7 @@ public class CodeGenerationEngine {
                 return result;
             }
 
-            // 2. 写入文件到磁盘
+            // 2. 写入文件到磁盘（默认覆盖已有文件）
             writeFilesToDisk(result.getFiles(), options.isOverwrite());
             log.info("文件已写入磁盘，共 {} 个文件", result.getFiles().size());
 
@@ -283,20 +283,23 @@ public class CodeGenerationEngine {
         data.put("moduleName", tableConfig.getModuleName());
         data.put("functionName", tableConfig.getFunctionName());
 
-        // 包名信息
-        String packageName = globalConfig.packageName();
+        // 包名信息：优先使用表配置中的包名，如果没有则使用全局配置的包名
+        String packageName = tableConfig.getPackageName() != null && !tableConfig.getPackageName().trim().isEmpty()
+                ? tableConfig.getPackageName()
+                : globalConfig.packageName();
         data.put("basePackage", packageName);
-        data.put("entityPackage", packageName + "." + tableConfig.getModuleName() + ".entity");
-        data.put("controllerPackage", packageName + "." + tableConfig.getModuleName() + ".controller");
-        data.put("servicePackage", packageName + "." + tableConfig.getModuleName() + ".service");
-        data.put("mapperPackage", packageName + "." + tableConfig.getModuleName() + ".dao");
-        data.put("dtoPackage", packageName + "." + tableConfig.getModuleName() + ".entity.dto");
+        data.put("entityPackage", packageName + ".entity");
+        data.put("controllerPackage", packageName + ".controller");
+        data.put("servicePackage", packageName + ".service");
+        data.put("mapperPackage", packageName + ".dao");
+        data.put("dtoPackage", packageName + ".entity.dto");
 
         // entity.tpl模板需要的包名
-        data.put("entityPackageName", packageName + "." + tableConfig.getModuleName() + ".entity");
+        data.put("entityPackageName", packageName + ".entity");
 
         // 类名信息
         data.put("entityName", StrUtil.lowerFirst(tableConfig.getClassName()));
+        data.put("entityClassName", tableConfig.getClassName());  // entity.tpl模板需要
         data.put("controllerName", tableConfig.getClassName() + "Controller");
         data.put("serviceName", tableConfig.getClassName() + "Service");
         data.put("serviceImplName", tableConfig.getClassName() + "ServiceImpl");
@@ -309,7 +312,7 @@ public class CodeGenerationEngine {
         data.put("isBase", false);
 
         // 其他模板需要的配置对象
-        data.put("packageConfig", createPackageConfig(globalConfig, tableConfig.getModuleName()));
+        data.put("packageConfig", createPackageConfig(globalConfig, tableConfig));
         data.put("controllerConfig", createControllerConfig());
         data.put("serviceImplConfig", createServiceImplConfig());
         data.put("mapperConfig", createMapperConfig());
@@ -408,8 +411,8 @@ public class CodeGenerationEngine {
      * 创建包配置对象
      */
     private PackageConfigWrapper createPackageConfig(CodeGeneratorConfig globalConfig,
-                                                     String moduleName) {
-        return new PackageConfigWrapper(globalConfig, moduleName);
+                                                     DevTableConfig tableConfig) {
+        return new PackageConfigWrapper(globalConfig, tableConfig);
     }
 
     /**
@@ -652,32 +655,37 @@ public class CodeGenerationEngine {
      */
     public static class PackageConfigWrapper {
         private CodeGeneratorConfig globalConfig;
-        private String moduleName;
+        private DevTableConfig tableConfig;
+        private String basePackage;
 
         public PackageConfigWrapper(CodeGeneratorConfig globalConfig,
-                                    String moduleName) {
+                                    DevTableConfig tableConfig) {
             this.globalConfig = globalConfig;
-            this.moduleName = moduleName;
+            this.tableConfig = tableConfig;
+            // 优先使用表配置中的包名，如果没有则使用全局配置的包名
+            this.basePackage = tableConfig.getPackageName() != null && !tableConfig.getPackageName().trim().isEmpty()
+                    ? tableConfig.getPackageName()
+                    : globalConfig.packageName();
         }
 
         public String getServicePackage() {
-            return globalConfig.packageName() + "." + moduleName + ".service";
+            return basePackage + ".service";
         }
 
         public String getEntityPackage() {
-            return globalConfig.packageName() + "." + moduleName + ".entity";
+            return basePackage + ".entity";
         }
 
         public String getServiceImplPackage() {
-            return globalConfig.packageName() + "." + moduleName + ".service.impl";
+            return basePackage + ".service.impl";
         }
 
         public String getMapperPackage() {
-            return globalConfig.packageName() + "." + moduleName + ".dao";
+            return basePackage + ".dao";
         }
 
         public String getControllerPackage() {
-            return globalConfig.packageName() + "." + moduleName + ".controller";
+            return basePackage + ".controller";
         }
     }
 
@@ -1001,14 +1009,19 @@ public class CodeGenerationEngine {
                                  String fileName,
                                  Map<String, Object> templateData) {
         CodeGeneratorConfig globalConfig = (CodeGeneratorConfig) templateData.get("globalConfig");
+        DevTableConfig tableConfig = (DevTableConfig) templateData.get("config");
         String moduleName = (String) templateData.get("moduleName");
+        
+        // 优先使用表配置中的包名，如果没有则使用全局配置的包名
+        String packageName = tableConfig.getPackageName() != null && !tableConfig.getPackageName().trim().isEmpty()
+                ? tableConfig.getPackageName()
+                : globalConfig.packageName() + "." + moduleName;
 
         return String.join("/",
                 globalConfig.backendRootDir(),
                 "ruan-module-" + moduleName,
                 "src/main/java",
-                globalConfig.packageName().replace(".", "/"),
-                moduleName,
+                packageName.replace(".", "/"),
                 subPath,
                 fileName
         );

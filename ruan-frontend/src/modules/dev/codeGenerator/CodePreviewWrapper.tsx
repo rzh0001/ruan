@@ -187,7 +187,6 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
         genMapper: true,
         genDto: true,
         genFrontend: true,
-        overwrite: false,
       })
       
       setPreviewData(response.data)
@@ -415,10 +414,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
     }
 
     try {
-      const response = await generationApi.generateCode(configId, {
-        ...config,
-        overwrite: true,
-      })
+      const response = await generationApi.generateCode(configId, config)
       
       if (response.data.success) {
         toast.success('代码生成成功！')

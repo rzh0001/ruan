@@ -176,12 +176,8 @@ export function TableConfigTabbedPage() {
     }
 
     try {
-      // 调用代码生成API
-      const options = {
-        ...config,
-        overwrite: false, // 默认不覆盖
-      }
-      const result = await generationApi.generateCode(tableConfigId, options)
+      // 调用代码生成API，不传overwrite参数，由后端控制
+      const result = await generationApi.generateCode(tableConfigId, config)
       if (result.data.success) {
         toast.success('代码生成成功！')
       } else {

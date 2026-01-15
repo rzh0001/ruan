@@ -187,7 +187,6 @@ export function CodePreviewPage() {
         genMapper: true,
         genDto: true,
         genFrontend: true,
-        overwrite: false,
       })
       
       setPreviewData(response.data)
@@ -236,7 +235,6 @@ export function CodePreviewPage() {
         genMapper: config.genMapper,
         genDto: config.genDto,
         genFrontend: config.genFrontend,
-        overwrite: true,
       })
       
       if (response.data.success) {

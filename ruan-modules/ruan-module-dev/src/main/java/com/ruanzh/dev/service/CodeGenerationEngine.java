@@ -351,9 +351,19 @@ public class CodeGenerationEngine {
         // 树形结构配置
         data.put("isTreeStructure", tableConfig.getIsTree() != null && tableConfig.getIsTree() == 1);
         if (tableConfig.getIsTree() != null && tableConfig.getIsTree() == 1) {
-            data.put("parentIdField", tableConfig.getTreeNodeField());
-            data.put("treeNameField", tableConfig.getTreeNameField());
-            data.put("treeCodeField", tableConfig.getTreeCodeField());
+            // 从列配置中查找对应的Java字段名
+            String treeNodeFieldDb = tableConfig.getTreeNodeField();
+            String treeNameFieldDb = tableConfig.getTreeNameField();
+            String treeCodeFieldDb = tableConfig.getTreeCodeField();
+            
+            // 查找对应的Java字段名
+            String parentIdField = findJavaFieldName(columnConfigs, treeNodeFieldDb);
+            String treeNameField = findJavaFieldName(columnConfigs, treeNameFieldDb);
+            String treeCodeField = treeCodeFieldDb != null ? findJavaFieldName(columnConfigs, treeCodeFieldDb) : null;
+            
+            data.put("parentIdField", parentIdField);
+            data.put("treeNameField", treeNameField);
+            data.put("treeCodeField", treeCodeField);
             data.put("treeSortField", null); // 当前实体类中没有这个字段
         }
 
@@ -948,6 +958,15 @@ public class CodeGenerationEngine {
                 "typescript"
         ));
 
+        // 9. Next.js路由页面文件
+        String routePageContent = renderFrontendTemplate("route-page.tpl", templateData);
+        files.add(new GeneratedFile(
+                "page.tsx",
+                buildRouteFilePath(templateData),
+                routePageContent,
+                "typescript"
+        ));
+
         return files;
     }
 
@@ -1067,10 +1086,68 @@ public class CodeGenerationEngine {
     }
 
     /**
+     * 构建Next.js路由文件路径
+     * 路径格式: ruan-frontend/src/app/(dashboard)/{moduleName}/{entityName}/page.tsx
+     */
+    private String buildRouteFilePath(Map<String, Object> templateData) {
+        CodeGeneratorConfig globalConfig = (CodeGeneratorConfig) templateData.get("globalConfig");
+        String moduleName = (String) templateData.get("moduleName");
+        String entityName = StrUtil.lowerFirst((String) templateData.get("className"));
+
+        // 从 frontendRootDir 中提取前端项目根目录
+        // 例如: "ruan-frontend/src/modules" -> "ruan-frontend"
+        String frontendRoot = globalConfig.frontendRootDir();
+        String projectRoot = frontendRoot.split("/src/")[0];
+
+        return String.join("/",
+                projectRoot,
+                "src/app/(dashboard)",
+                moduleName,
+                entityName,
+                "page.tsx"
+        );
+    }
+
+    /**
      * 判断是否为审计字段
      */
     private boolean isAuditField(String columnName) {
         return Arrays.asList("created", "created_by", "updated", "updated_by", "version").contains(columnName);
+    }
+
+    /**
+     * 根据数据库字段名查找对应的Java字段名
+     * 
+     * @param columnConfigs 列配置列表
+     * @param dbFieldName 数据库字段名（可能是完整字段名如menu_name，也可能是简化名如name）
+     * @return Java字段名（驼峰命名）
+     */
+    private String findJavaFieldName(List<DevColumnConfig> columnConfigs, String dbFieldName) {
+        if (dbFieldName == null || dbFieldName.trim().isEmpty()) {
+            return null;
+        }
+        
+        // 先尝试精确匹配数据库字段名
+        for (DevColumnConfig config : columnConfigs) {
+            if (dbFieldName.equalsIgnoreCase(config.getColumnName())) {
+                return config.getJavaFieldName();
+            }
+        }
+        
+        // 如果没有精确匹配，尝试模糊匹配（字段名包含指定名称）
+        // 例如：配置的是"name"，实际字段是"menu_name"
+        for (DevColumnConfig config : columnConfigs) {
+            String columnName = config.getColumnName().toLowerCase();
+            String searchName = dbFieldName.toLowerCase();
+            
+            // 检查是否以指定名称结尾（如menu_name以name结尾）
+            if (columnName.endsWith("_" + searchName) || columnName.equals(searchName)) {
+                return config.getJavaFieldName();
+            }
+        }
+        
+        // 如果还是找不到，直接转换为驼峰命名
+        return StrUtil.toCamelCase(dbFieldName);
     }
 
     /**

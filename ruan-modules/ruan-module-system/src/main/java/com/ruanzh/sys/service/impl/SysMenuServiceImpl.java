@@ -3,17 +3,13 @@ package com.ruanzh.sys.service.impl;
 import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.dao.SysMenuMapper;
 import com.ruanzh.sys.service.SysMenuService;
-import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
-import com.ruanzh.sys.entity.dto.SysMenuQueryDto;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.mybatisflex.core.BaseMapper;
 import com.mybatisflex.core.query.QueryWrapper;
-import com.mybatisflex.core.paginate.Page;
-
+import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
 import java.util.List;
-
 import static com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU;
 
 /**
@@ -25,7 +21,7 @@ import static com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class SysMenuServiceImpl implements SysMenuService {
+public class SysMenuServiceImpl  implements SysMenuService{
 
     private final SysMenuMapper sysMenuMapper;
 
@@ -97,126 +93,70 @@ public class SysMenuServiceImpl implements SysMenuService {
     }
 
     /**
-     * 重写分页查询方法，按照树形结构排序
+     * 获取树形结构数据
+     *
+     * @return 树形结构列表
      */
     @Override
-    public Page<SysMenu> pageWithQuery(Page<SysMenu> page, Object queryDto) {
-        QueryWrapper queryWrapper = buildQueryWrapper((SysMenuQueryDto) queryDto);
-        // 按照树形结构排序：先按父ID，再按排序字段，最后按ID
-        queryWrapper.orderBy(SYS_MENU.PARENT_ID.asc(), SYS_MENU.SORT_ORDER.asc(), SYS_MENU.ID.asc());
-        return sysMenuMapper.paginate(page, queryWrapper);
-    }
-
-    /**
-     * 重写列表查询方法，按照树形结构排序
-     */
-    @Override
-    public List<SysMenu> listWithQuery(Object queryDto) {
-        QueryWrapper queryWrapper = buildQueryWrapper((SysMenuQueryDto) queryDto);
-        // 按照树形结构排序：先按父ID，再按排序字段，最后按ID
-        queryWrapper.orderBy(SYS_MENU.PARENT_ID.asc(), SYS_MENU.SORT_ORDER.asc(), SYS_MENU.ID.asc());
-        return sysMenuMapper.selectListByQuery(queryWrapper);
-    }
-
-    /**
-     * 构建查询条件
-     */
-    private QueryWrapper buildQueryWrapper(SysMenuQueryDto queryDto) {
-        QueryWrapper queryWrapper = QueryWrapper.create();
+    public List<SysMenuTreeVO> getTree() {
+        // 查询所有数据，按排序字段排序
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .orderBy(SYS_MENU.SORT_ORDER.asc(), SYS_MENU.ID.asc());
         
-        if (queryDto != null) {
-            // 菜单名称模糊查询
-            if (queryDto.menuName() != null && !queryDto.menuName().trim().isEmpty()) {
-                queryWrapper.and(SYS_MENU.MENU_NAME.like(queryDto.menuName()));
-            }
-            
-            // 菜单编码模糊查询
-            if (queryDto.menuCode() != null && !queryDto.menuCode().trim().isEmpty()) {
-                queryWrapper.and(SYS_MENU.MENU_CODE.like(queryDto.menuCode()));
-            }
-            
-            // 菜单标题模糊查询
-            if (queryDto.title() != null && !queryDto.title().trim().isEmpty()) {
-                queryWrapper.and(SYS_MENU.TITLE.like(queryDto.title()));
-            }
-            
-            // 权限标识模糊查询
-            if (queryDto.permissionCode() != null && !queryDto.permissionCode().trim().isEmpty()) {
-                queryWrapper.and(SYS_MENU.PERMISSION_CODE.like(queryDto.permissionCode()));
-            }
-            
-            // 父菜单ID精确查询
-            if (queryDto.parentId() != null) {
-                queryWrapper.and(SYS_MENU.PARENT_ID.eq(queryDto.parentId()));
-            }
-            
-            // 状态精确查询
-            if (queryDto.status() != null) {
-                queryWrapper.and(SYS_MENU.STATUS.eq(queryDto.status()));
+        List<SysMenu> allRecords = sysMenuMapper.selectListByQuery(queryWrapper);
+        
+        // 转换为TreeVO
+        List<SysMenuTreeVO> treeVOs = allRecords.stream()
+                .map(this::convertToTreeVO)
+                .collect(java.util.stream.Collectors.toList());
+        
+        // 构建树形结构
+        return buildTree(treeVOs, null);
+    }
+
+    /**
+     * 将实体转换为TreeVO
+     */
+    private SysMenuTreeVO convertToTreeVO(SysMenu entity) {
+        SysMenuTreeVO treeVO = new SysMenuTreeVO();
+        org.springframework.beans.BeanUtils.copyProperties(entity, treeVO);
+        return treeVO;
+    }
+
+    /**
+     * 构建树形结构
+     * 
+     * @param allRecords 所有记录列表
+     * @param parentId 父节点ID，null表示构建完整树
+     * @return 树形结构列表
+     */
+    private List<SysMenuTreeVO> buildTree(List<SysMenuTreeVO> allRecords, Long parentId) {
+        if (allRecords == null || allRecords.isEmpty()) {
+            return new java.util.ArrayList<>();
+        }
+
+        // 按父ID分组
+        java.util.Map<Long, List<SysMenuTreeVO>> recordMap = allRecords.stream()
+                .collect(java.util.stream.Collectors.groupingBy(record -> {
+                    Long pid = record.getParentId();
+                    return (pid == null || pid == 0L) ? 0L : pid;
+                }));
+        
+        // 为每个节点设置子节点
+        for (SysMenuTreeVO record : allRecords) {
+            List<SysMenuTreeVO> children = recordMap.get(record.getId());
+            if (children != null && !children.isEmpty()) {
+                record.setChildren(children);
             }
         }
         
-        return queryWrapper;
+        // 如果指定了parentId，返回该父节点的子节点
+        if (parentId != null) {
+            return recordMap.getOrDefault(parentId, new java.util.ArrayList<>());
+        }
+        
+        // 否则返回顶级节点（parentId为0或null的节点）
+        return recordMap.getOrDefault(0L, new java.util.ArrayList<>());
     }
 
-    /**
-     * 获取用户的权限代码列表
-     * 
-     * 注意：复杂业务逻辑应在 BizService 中实现
-     *
-     * @param userId 用户ID
-     * @return 权限代码列表
-     */
-    @Override
-    public List<String> getUserPermissions(Long userId) {
-        // 基础实现：返回空列表
-        // 复杂的权限逻辑应该在 SysMenuBizService 中实现
-        log.warn("getUserPermissions() 方法应该在 SysMenuBizService 中实现复杂业务逻辑");
-        return new java.util.ArrayList<>();
-    }
-
-    /**
-     * 获取用户的菜单树
-     * 
-     * 注意：复杂业务逻辑应在 BizService 中实现
-     *
-     * @param userId 用户ID
-     * @return 菜单树列表
-     */
-    @Override
-    public List<SysMenu> getUserMenuTree(Long userId) {
-        // 基础实现：返回空列表
-        // 复杂的菜单树构建逻辑应该在 SysMenuBizService 中实现
-        log.warn("getUserMenuTree() 方法应该在 SysMenuBizService 中实现复杂业务逻辑");
-        return new java.util.ArrayList<>();
-    }
-
-    /**
-     * 刷新用户菜单缓存
-     * 
-     * 注意：复杂业务逻辑应在 BizService 中实现
-     *
-     * @param userId 用户ID
-     */
-    @Override
-    public void refreshUserMenuCache(Long userId) {
-        // 基础实现：空方法
-        // 缓存刷新逻辑应该在 SysMenuBizService 中实现
-        log.warn("refreshUserMenuCache() 方法应该在 SysMenuBizService 中实现复杂业务逻辑");
-    }
-
-    /**
-     * 获取菜单树形结构
-     * 
-     * 注意：复杂业务逻辑应在 BizService 中实现
-     *
-     * @return 菜单树形结构
-     */
-    @Override
-    public List<SysMenuTreeVO> getMenuTree() {
-        // 基础实现：返回空列表
-        // 树形结构构建逻辑应该在 SysMenuBizService 中实现
-        log.warn("getMenuTree() 方法应该在 SysMenuBizService 中实现复杂业务逻辑");
-        return new java.util.ArrayList<>();
-    }
 }

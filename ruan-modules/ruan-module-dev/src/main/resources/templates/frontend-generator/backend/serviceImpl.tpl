@@ -17,7 +17,8 @@ import com.mybatisflex.core.BaseMapper;
 import com.mybatisflex.core.query.QueryWrapper;
 import #(packageConfig.entityPackage).vo.#(table.buildEntityClassName())TreeVO;
 import java.util.List;
-import static #(packageConfig.entityPackage).table.#(table.buildEntityClassName())TableDef.#(firstCharToUpperCase(camelToUnderline(table.buildEntityClassName())));
+#set(tableDefConstant = camelToUnderline(table.buildEntityClassName()).toUpperCase())
+import static #(packageConfig.entityPackage).table.#(table.buildEntityClassName())TableDef.#(tableDefConstant);
 #end
 
 /**
@@ -114,7 +115,7 @@ public class #(table.buildServiceImplClassName()) #if(table.getGlobalConfig().is
     public List<#(entityClassName)TreeVO> getTree() {
         // 查询所有数据，按排序字段排序
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .orderBy(#(firstCharToUpperCase(camelToUnderline(table.buildEntityClassName()))).SORT_ORDER.asc(), #(firstCharToUpperCase(camelToUnderline(table.buildEntityClassName()))).ID.asc());
+                .orderBy(#(tableDefConstant).SORT_ORDER.asc(), #(tableDefConstant).ID.asc());
         
         List<#(entityClassName)> allRecords = #(mapperVarName).selectListByQuery(queryWrapper);
         

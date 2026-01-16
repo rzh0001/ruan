@@ -1,77 +1,76 @@
 package com.ruanzh.sys.entity.dto;
 
+import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Size;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import com.ruanzh.sys.entity.SysMenu;
 
-
 /**
- * SysMenuUpdateDto 菜单更新请求体
+ * 菜单表更新DTO
  *
  * @author ruanzh
  * @since 1.0
  */
+@Schema(description = "菜单表更新DTO")
 public record SysMenuUpdateDto(
-        /* 菜单ID */
-        @NotNull
-        @Schema(description = "菜单ID")
-        Long id,
-        /* 菜单名称 */
-        @NotBlank
-        @Size(max = 50)
-        @Schema(description = "菜单名称")
-        String menuName,
-        /* 菜单编码 */
-        @Size(max = 100)
-        @Schema(description = "菜单编码")
-        String menuCode,
-        /* 父菜单ID:0表示顶级菜单 */
-        @Schema(description = "父菜单ID:0表示顶级菜单")
-        Long parentId,
-        /* 菜单类型：1目录，2菜单，3按钮 */
-        @Schema(description = "菜单类型：1目录，2菜单，3按钮")
-        Integer menuType,
-        /* 路由路径 */
-        @Size(max = 200)
-        @Schema(description = "路由路径")
-        String path,
-        /* 组件路径 */
-        @Size(max = 200)
-        @Schema(description = "组件路径")
-        String component,
-        /* 重定向路径 */
-        @Size(max = 200)
-        @Schema(description = "重定向路径")
-        String redirect,
-        /* 图标 */
-        @Size(max = 50)
-        @Schema(description = "图标")
-        String icon,
-        /* 菜单标题 */
-        @Size(max = 50)
-        @Schema(description = "菜单标题")
-        String title,
-        /* 是否隐藏：1隐藏，0显示 */
-        @Schema(description = "是否隐藏：1隐藏，0显示")
-        Integer isHidden,
-        /* 是否缓存：1缓存，0不缓存 */
-        @Schema(description = "是否缓存：1缓存，0不缓存")
-        Integer isCache,
-        /* 是否固定：1固定，0不固定 */
-        @Schema(description = "是否固定：1固定，0不固定")
-        Integer isAffix,
-        /* 权限标识 */
-        @Size(max = 100)
-        @Schema(description = "权限标识")
-        String permissionCode,
-        /* 显示顺序 */
-        @Schema(description = "显示顺序")
-        Integer sortOrder,
-        /* 状态：1正常，0停用 */
-        @Schema(description = "状态：1正常，0停用")
-        Integer status
+    
+    @NotNull(message = "ID不能为空")
+    @Schema(description = "主键ID")
+    Long id,
+    
+    @NotNull(message = "菜单名称不能为空")
+    @Size(max = 50, message = "菜单名称长度不能超过50个字符")
+    @Schema(description = "菜单名称")
+    String menuName,
+    
+    @NotNull(message = "菜单编码不能为空")
+    @Size(max = 100, message = "菜单编码长度不能超过100个字符")
+    @Schema(description = "菜单编码")
+    String menuCode,
+    
+    @Schema(description = "上级菜单")
+    Long parentId,
+    
+    @Schema(description = "菜单类型")
+    Integer menuType,
+    
+    @Size(max = 200, message = "路由路径长度不能超过200个字符")
+    @Schema(description = "路由路径")
+    String path,
+    
+    @Size(max = 200, message = "组件路径长度不能超过200个字符")
+    @Schema(description = "组件路径")
+    String component,
+    
+    @Size(max = 200, message = "重定向路径长度不能超过200个字符")
+    @Schema(description = "重定向路径")
+    String redirect,
+    
+    @Size(max = 50, message = "图标长度不能超过50个字符")
+    @Schema(description = "图标")
+    String icon,
+    
+    @Size(max = 50, message = "菜单标题长度不能超过50个字符")
+    @Schema(description = "菜单标题")
+    String title,
+    
+    @Schema(description = "是否隐藏")
+    Integer isHidden,
+    
+    @Schema(description = "是否缓存")
+    Integer isCache,
+    
+    @Schema(description = "是否固定")
+    Integer isAffix,
+    
+    @Size(max = 100, message = "权限标识长度不能超过100个字符")
+    @Schema(description = "权限标识")
+    String permissionCode,
+    
+    @Schema(description = "显示顺序")
+    Integer sortOrder,
+    
+    @Schema(description = "状态")
+    Integer status
 ) {
     
     /**

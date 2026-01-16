@@ -7,6 +7,7 @@ import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.service.SysMenuService;
 import com.ruanzh.web.domain.Result;
 
+import com.ruanzh.base.BaseController;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -26,9 +27,9 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "菜单表管理接口")
-@RequestMapping("/api/sysMenu")
+@RequestMapping("/api/system/sysMenu")
 @RequiredArgsConstructor
-public class SysMenuController {
+public class SysMenuController extends BaseController {
 
     private final SysMenuService sysMenuService;
 
@@ -164,14 +165,14 @@ public class SysMenuController {
     }
 
     /**
-     * 获取菜单树形结构
+     * 获取菜单表树形结构
      *
-     * @return 菜单树形结构
+     * @return 树形结构列表
      */
     @GetMapping("/tree")
-    @Operation(summary = "获取菜单树形结构")
-    public Result<List<SysMenuTreeVO>> getMenuTree() {
-        List<SysMenuTreeVO> tree = sysMenuService.getMenuTree();
+    @Operation(summary = "获取菜单表树形结构")
+    public Result<List<SysMenuTreeVO>> getTree() {
+        List<SysMenuTreeVO> tree = sysMenuService.getTree();
         return Result.success(tree);
     }
 

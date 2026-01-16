@@ -4,17 +4,22 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Date;
 import java.util.List;
 
 /**
- * SysMenuTreeVO 菜单树形视图对象
+ * SysMenuTreeVO 菜单表树形视图对象
  *
  * @author ruanzh
  * @since 1.0
  */
 @Data
 @Accessors(chain = true)
-@Schema(description = "SysMenuTreeVO 菜单树形视图对象")
+@Schema(description = "SysMenuTreeVO 菜单表树形视图对象")
 public class SysMenuTreeVO {
 
     /**
@@ -42,9 +47,9 @@ public class SysMenuTreeVO {
     private Long parentId;
 
     /**
-     * 菜单类型：1目录，2菜单，3按钮
+     * 菜单类型
      */
-    @Schema(description = "菜单类型：1目录，2菜单，3按钮")
+    @Schema(description = "菜单类型")
     private Integer menuType;
 
     /**
@@ -60,6 +65,12 @@ public class SysMenuTreeVO {
     private String component;
 
     /**
+     * 重定向路径
+     */
+    @Schema(description = "重定向路径")
+    private String redirect;
+
+    /**
      * 图标
      */
     @Schema(description = "图标")
@@ -72,21 +83,21 @@ public class SysMenuTreeVO {
     private String title;
 
     /**
-     * 是否隐藏：1隐藏，0显示
+     * 是否隐藏
      */
-    @Schema(description = "是否隐藏：1隐藏，0显示")
+    @Schema(description = "是否隐藏")
     private Integer isHidden;
 
     /**
-     * 是否缓存：1缓存，0不缓存
+     * 是否缓存
      */
-    @Schema(description = "是否缓存：1缓存，0不缓存")
+    @Schema(description = "是否缓存")
     private Integer isCache;
 
     /**
-     * 是否固定：1固定，0不固定
+     * 是否固定
      */
-    @Schema(description = "是否固定：1固定，0不固定")
+    @Schema(description = "是否固定")
     private Integer isAffix;
 
     /**
@@ -102,14 +113,14 @@ public class SysMenuTreeVO {
     private Integer sortOrder;
 
     /**
-     * 状态：1正常，0停用
+     * 状态
      */
-    @Schema(description = "状态：1正常，0停用")
+    @Schema(description = "状态")
     private Integer status;
 
     /**
-     * 子菜单列表
+     * 子节点列表
      */
-    @Schema(description = "子菜单列表")
+    @Schema(description = "子节点列表")
     private List<SysMenuTreeVO> children;
 }

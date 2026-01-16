@@ -3,7 +3,6 @@ package com.ruanzh.sys.service;
 import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
-
 import java.util.List;
 
 /**
@@ -15,32 +14,10 @@ import java.util.List;
 public interface SysMenuService extends BaseService<SysMenu> {
 
     /**
-     * 获取用户的权限代码列表
+     * 获取树形结构数据
      *
-     * @param userId 用户ID
-     * @return 权限代码列表
+     * @return 树形结构列表
      */
-    List<String> getUserPermissions(Long userId);
+    List<SysMenuTreeVO> getTree();
 
-    /**
-     * 获取用户的菜单树
-     *
-     * @param userId 用户ID
-     * @return 菜单树列表
-     */
-    List<SysMenu> getUserMenuTree(Long userId);
-
-    /**
-     * 刷新用户菜单缓存
-     *
-     * @param userId 用户ID
-     */
-    void refreshUserMenuCache(Long userId);
-
-    /**
-     * 获取菜单树形结构
-     *
-     * @return 菜单树形结构
-     */
-    List<SysMenuTreeVO> getMenuTree();
 }

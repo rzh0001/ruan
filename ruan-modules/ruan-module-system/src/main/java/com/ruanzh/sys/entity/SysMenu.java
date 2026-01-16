@@ -9,9 +9,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import lombok.NoArgsConstructor;
-import lombok.EqualsAndHashCode;
 
 /**
  * 菜单表 实体
@@ -49,9 +49,9 @@ public class SysMenu extends BaseEntity {
     private String menuCode;
 
     /**
-     * 父菜单ID:0表示顶级菜单
+     * 父菜单ID，0表示顶级菜单
      */
-    @Schema(description = "父菜单ID:0表示顶级菜单")
+    @Schema(description = "父菜单ID，0表示顶级菜单")
     private Long parentId;
 
     /**

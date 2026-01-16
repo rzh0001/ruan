@@ -58,6 +58,12 @@ const menuItems: MenuItem[] = [
         href: '/system/menu',
         icon: MenuIcon,
       },
+      
+      {
+        title: '菜单管理1',
+        href: '/system/sysMenu',
+        icon: MenuIcon,
+      },
       {
         title: '字典管理',
         href: '/system/dict',

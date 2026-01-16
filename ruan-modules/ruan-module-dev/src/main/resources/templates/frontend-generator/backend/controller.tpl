@@ -58,7 +58,7 @@ import jakarta.validation.Valid;
 #if(withSwagger && swaggerVersion.getName() == "DOC")
 @Tag(name = "#(tableComment)管理接口")
 #end
-@RequestMapping("#(table.buildControllerRequestMappingPrefix())/#(firstCharToLowerCase(entityClassName))")
+@RequestMapping("/api/#(moduleName)/#(firstCharToLowerCase(entityClassName))")
 @RequiredArgsConstructor
 public class #(table.buildControllerClassName()) #if(controllerConfig.superClass)extends #(controllerConfig.buildSuperClassName()) #end {
 

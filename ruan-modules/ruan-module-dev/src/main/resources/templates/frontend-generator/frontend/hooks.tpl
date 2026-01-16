@@ -24,7 +24,10 @@ export function use#(className)TableData(queryParams: #(className)QueryDto) {
 export function use#(className)Tree() {
   return useQuery({
     queryKey: ['#(entityName)', 'tree'],
-    queryFn: () => #(entityName)Api.getTree(),
+    queryFn: async () => {
+      const response = await #(entityName)Api.getTree()
+      return response.data
+    },
     ...defaultQueryConfig,
   })
 }

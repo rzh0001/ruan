@@ -70,14 +70,22 @@ export function #(className)ListPanel({
 
 #if(isTreeStructure)
   // 添加额外的参数（不在搜索表单中的）
+  // 使用 ref 来跟踪上一次的 selectedNodeId，避免不必要的更新
+  const prevSelectedNodeIdRef = React.useRef<number | null | undefined>(undefined)
+  
   React.useEffect(() => {
-    if (selectedNodeId !== undefined) {
-      handleParamsUpdate({
-        pageNum: 1, // 重置到第一页
-        #(parentIdField): selectedNodeId || undefined,
-      })
+    // 只在 selectedNodeId 真正变化时才更新
+    if (prevSelectedNodeIdRef.current !== selectedNodeId) {
+      prevSelectedNodeIdRef.current = selectedNodeId
+      
+      if (selectedNodeId !== undefined) {
+        ;(updateParams as any)({
+          pageNum: 1, // 重置到第一页
+          #(parentIdField): selectedNodeId || undefined,
+        })
+      }
     }
-  }, [selectedNodeId])
+  }, [selectedNodeId, updateParams])
 #end
 
   // 表格数据管理 - 使用React Query

@@ -5,7 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, TextareaField, DictSelectField } from '@/modules/commons/components/FormField'
+import { TextField, NumberField, TextareaField, SelectField } from '@/components/form/fields'
+import { DictSelectField } from '@/components/form/widgets'
 #for(column : table.columns)
 #if(column.name == 'status' || column.property.endsWith("Type") || column.property.endsWith("Status"))
 import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
@@ -100,15 +101,17 @@ export function #(frontendComponentName)Form({
           disabled={loading}
         />
     #elseif(column.property.endsWith("Type") || column.property.endsWith("Status"))
-        <DictSelectField
+        <SelectField
           control={form.control}
           name="#(column.property)"
           label="#(processColumnComment(column.comment))"#if(column.nullable == 0)
           required#end
-          dictCode="TODO_DICT_CODE" // TODO: 请根据实际业务设置正确的字典编码
-          valueType="number"
           placeholder="请选择#(processColumnComment(column.comment))"
           disabled={loading}
+          options={[
+            { label: '选项1', value: 1 },
+            { label: '选项2', value: 2 },
+          ]}
         />
     #elseif(column.propertySimpleType == "Integer" || column.propertySimpleType == "Long")
         <NumberField

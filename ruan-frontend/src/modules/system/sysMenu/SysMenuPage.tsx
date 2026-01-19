@@ -193,7 +193,7 @@ export function SysMenuPage() {
         target={deleteDialog.target}
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
-        getRecordName={(item: SysMenu) => item?.name || `ID: ${item?.id}`}
+        getRecordName={(item: SysMenu) => item?.menuName || `ID: ${item?.id}`}
       />
     </div>
   )

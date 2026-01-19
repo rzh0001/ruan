@@ -12,8 +12,8 @@ export * from './role'
 // SysDept 部门管理模块
 export * from './sysDept'
 
-// Menu 菜单管理模块
-export * from './menu'
+// SysMenu 菜单管理模块
+export * from './sysMenu'
 
 // Dict 字典管理模块
 export * from './dict'

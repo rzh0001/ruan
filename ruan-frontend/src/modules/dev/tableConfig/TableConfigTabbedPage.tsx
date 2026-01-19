@@ -18,15 +18,14 @@ import {
 import { toast } from 'sonner'
 
 import { TableConfigForm } from './TableConfigForm'
-import { ColumnConfigSimpleList } from '@/modules/dev/columnConfig/ColumnConfigSimpleList'
+import { ColumnConfigSimpleList } from './ColumnConfigSimpleList'
 import { MenuConfigForm } from './MenuConfigForm'
 import { CodePreviewWrapper } from '@/modules/dev/codeGenerator/CodePreviewWrapper'
 import { CodeGeneratorConfigPanel } from '@/modules/dev/codeGenerator/CodeGeneratorConfigPanel'
 import { generationApi } from '@/modules/dev/codeGenerator/generation.api'
-import { useCreateTableConfig, useUpdateTableConfig, useGetTableConfig } from './tableConfig.hooks'
+import { useCreateTableConfig, useUpdateTableConfig, useGetTableConfig, useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig } from './tableConfig.hooks'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
-import type { TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
-import type { DevColumnConfig } from '@/modules/dev/columnConfig/columnConfig.types'
+import type { TableConfigCreateDto, TableConfigUpdateDto, DevColumnConfig } from './tableConfig.types'
 import type { CodeGenerationConfig } from '@/modules/dev/codeGenerator/CodeGeneratorConfigPanel'
 
 export function TableConfigTabbedPage() {
@@ -285,12 +284,14 @@ export function TableConfigTabbedPage() {
 
           <div className="flex-1 overflow-hidden">
             {/* 表配置标签页 */}
-            <TabsContent value="table-config" className="h-full overflow-auto p-3">
-              <div>
-                <h2 className="text-base font-semibold text-gray-900 mb-2">基础表配置</h2>
-                <p className="text-sm text-gray-600 mb-3">
-                  配置表的基本信息和生成规则
-                </p>
+            <TabsContent value="table-config" className="h-full overflow-y-auto">
+              <div className="p-6">
+                <div className="mb-6">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-2">基础表配置</h2>
+                  <p className="text-sm text-gray-600">
+                    配置表的基本信息和生成规则
+                  </p>
+                </div>
                 
                 {/* 编辑模式下，等待数据加载完成后再渲染表单 */}
                 {isEditMode && isLoading ? (
@@ -314,13 +315,13 @@ export function TableConfigTabbedPage() {
             </TabsContent>
 
             {/* 字段配置标签页 */}
-            <TabsContent value="column-config" className="h-full overflow-auto flex flex-col">
-              <div className="shrink-0 p-3 pb-2">
-                <h2 className="text-base font-semibold text-gray-900">字段配置</h2>
-                <p className="text-sm text-gray-600">配置每个字段的生成规则和属性</p>
-              </div>
-              
-              <div className="flex-1 min-h-0 px-3 pb-3">
+            <TabsContent value="column-config" className="h-full overflow-y-auto">
+              <div className="p-6">
+                <div className="mb-6">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-2">字段配置</h2>
+                  <p className="text-sm text-gray-600">配置每个字段的生成规则和属性</p>
+                </div>
+                
                 {tableConfigId ? (
                   <ColumnConfigSimpleList
                     tableConfigId={tableConfigId}
@@ -329,7 +330,7 @@ export function TableConfigTabbedPage() {
                     onAdd={handleColumnAdd}
                   />
                 ) : (
-                  <div className="h-full flex items-center justify-center">
+                  <div className="flex items-center justify-center py-12">
                     <div className="text-center">
                       <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
                         <AlertCircle className="h-8 w-8 text-gray-400" />
@@ -343,22 +344,23 @@ export function TableConfigTabbedPage() {
             </TabsContent>
 
             {/* 菜单配置标签页 */}
-            <TabsContent value="menu-config" className="h-full overflow-hidden flex flex-col">
-              <div className="shrink-0 p-3 pb-2">
-                <h2 className="text-base font-semibold text-gray-900">菜单配置</h2>
-                <p className="text-sm text-gray-600">为当前表配置创建对应的菜单项</p>
-              </div>
-              
-              <div className="flex-1 overflow-hidden px-3 pb-3">
+            <TabsContent value="menu-config" className="h-full overflow-y-auto">
+              <div className="p-6">
+                <div className="mb-6">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-2">菜单配置</h2>
+                  <p className="text-sm text-gray-600">为当前表配置创建对应的菜单项</p>
+                </div>
+                
                 {tableConfigId ? (
                   <MenuConfigForm
                     tableConfigId={tableConfigId}
                     tableName={effectiveTableName}
+                    tableConfig={existingConfig?.data}
                     onSuccess={handleMenuConfigSuccess}
                     onCancel={handleMenuConfigCancel}
                   />
                 ) : (
-                  <div className="h-full flex items-center justify-center">
+                  <div className="flex items-center justify-center py-12">
                     <div className="text-center">
                       <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
                         <AlertCircle className="h-8 w-8 text-gray-400" />
@@ -372,80 +374,84 @@ export function TableConfigTabbedPage() {
             </TabsContent>
 
             {/* 代码预览标签页 */}
-            <TabsContent value="code-preview" className="h-full overflow-hidden">
-              {canGenerate ? (
-                <CodePreviewWrapper 
-                  configId={tableConfigId!}
-                  tableName={effectiveTableName}
-                />
-              ) : (
-                <div className="h-full flex items-center justify-center">
-                  <div className="text-center">
-                    <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
-                    <p className="text-gray-600 mb-4">
-                      请先完成表配置和字段配置，然后才能预览代码
-                    </p>
-                    <div className="space-y-2 text-sm text-gray-500">
-                      <div className="flex items-center justify-center space-x-2">
-                        {tableConfigId ? (
-                          <CheckCircle className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <AlertCircle className="h-4 w-4 text-orange-500" />
-                        )}
-                        <span>表配置</span>
-                      </div>
-                      <div className="flex items-center justify-center space-x-2">
-                        {configComplete ? (
-                          <CheckCircle className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <AlertCircle className="h-4 w-4 text-orange-500" />
-                        )}
-                        <span>字段配置</span>
+            <TabsContent value="code-preview" className="h-full overflow-y-auto">
+              <div className="p-6">
+                {canGenerate ? (
+                  <CodePreviewWrapper 
+                    configId={tableConfigId!}
+                    tableName={effectiveTableName}
+                  />
+                ) : (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="text-center">
+                      <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
+                      <p className="text-gray-600 mb-4">
+                        请先完成表配置和字段配置，然后才能预览代码
+                      </p>
+                      <div className="space-y-2 text-sm text-gray-500">
+                        <div className="flex items-center justify-center space-x-2">
+                          {tableConfigId ? (
+                            <CheckCircle className="h-4 w-4 text-green-600" />
+                          ) : (
+                            <AlertCircle className="h-4 w-4 text-orange-500" />
+                          )}
+                          <span>表配置</span>
+                        </div>
+                        <div className="flex items-center justify-center space-x-2">
+                          {configComplete ? (
+                            <CheckCircle className="h-4 w-4 text-green-600" />
+                          ) : (
+                            <AlertCircle className="h-4 w-4 text-orange-500" />
+                          )}
+                          <span>字段配置</span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </TabsContent>
 
             {/* 代码生成标签页 */}
-            <TabsContent value="code-generation" className="h-full overflow-auto p-3">
-              {canGenerate ? (
-                <CodeGeneratorConfigPanel
-                  tableConfig={existingConfig?.data}
-                  tableConfigId={tableConfigId}
-                  onGenerate={handleGenerationComplete}
-                />
-              ) : (
-                <div className="h-full flex items-center justify-center">
-                  <div className="text-center">
-                    <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
-                    <p className="text-gray-600 mb-4">
-                      请先完成表配置和字段配置，然后才能进行代码生成
-                    </p>
-                    <div className="space-y-2 text-sm text-gray-500">
-                      <div className="flex items-center justify-center space-x-2">
-                        {tableConfigId ? (
-                          <CheckCircle className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <AlertCircle className="h-4 w-4 text-orange-500" />
-                        )}
-                        <span>表配置</span>
-                      </div>
-                      <div className="flex items-center justify-center space-x-2">
-                        {configComplete ? (
-                          <CheckCircle className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <AlertCircle className="h-4 w-4 text-orange-500" />
-                        )}
-                        <span>字段配置</span>
+            <TabsContent value="code-generation" className="h-full overflow-y-auto">
+              <div className="p-6">
+                {canGenerate ? (
+                  <CodeGeneratorConfigPanel
+                    tableConfig={existingConfig?.data}
+                    tableConfigId={tableConfigId}
+                    onGenerate={handleGenerationComplete}
+                  />
+                ) : (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="text-center">
+                      <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
+                      <p className="text-gray-600 mb-4">
+                        请先完成表配置和字段配置，然后才能进行代码生成
+                      </p>
+                      <div className="space-y-2 text-sm text-gray-500">
+                        <div className="flex items-center justify-center space-x-2">
+                          {tableConfigId ? (
+                            <CheckCircle className="h-4 w-4 text-green-600" />
+                          ) : (
+                            <AlertCircle className="h-4 w-4 text-orange-500" />
+                          )}
+                          <span>表配置</span>
+                        </div>
+                        <div className="flex items-center justify-center space-x-2">
+                          {configComplete ? (
+                            <CheckCircle className="h-4 w-4 text-green-600" />
+                          ) : (
+                            <AlertCircle className="h-4 w-4 text-orange-500" />
+                          )}
+                          <span>字段配置</span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </TabsContent>
           </div>
         </Tabs>

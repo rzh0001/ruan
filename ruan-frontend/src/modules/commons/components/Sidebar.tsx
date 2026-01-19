@@ -2,129 +2,14 @@
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
-import { 
-  Home, 
-  Users, 
-  Shield, 
-  Building, 
-  Menu as MenuIcon,
-  Clock,
-  TrendingUp,
-  ChevronDown,
-  ChevronRight,
-  Code,
-  Settings,
-  Database,
-  Cog
-} from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useTabsStore } from '../stores/tabs'
-
-interface MenuItem {
-  title: string
-  href?: string
-  icon: React.ComponentType<{ className?: string }>
-  children?: MenuItem[]
-}
-
-const menuItems: MenuItem[] = [
-  {
-    title: '首页',
-    href: '/dashboard',
-    icon: Home,
-  },
-  {
-    title: '系统管理',
-    icon: Shield,
-    children: [
-      {
-        title: '账户管理',
-        href: '/system/account',
-        icon: Users,
-      },
-      {
-        title: '角色管理',
-        href: '/system/role',
-        icon: Shield,
-      },
-      {
-        title: '部门管理',
-        href: '/system/departments',
-        icon: Building,
-      },
-      {
-        title: '菜单管理',
-        href: '/system/menu',
-        icon: MenuIcon,
-      },
-      
-      {
-        title: '菜单管理1',
-        href: '/system/sysMenu',
-        icon: MenuIcon,
-      },
-      {
-        title: '字典管理',
-        href: '/system/dict',
-        icon: MenuIcon,
-      },
-      {
-        title: '系统配置',
-        href: '/system/config',
-        icon: Cog,
-      },
-    ],
-  },
-  {
-    title: '开发工具',
-    icon: Code,
-    children: [
-      {
-        title: '表配置',
-        href: '/dev/tableConfig',
-        icon: Database,
-      },
-    ],
-  },
-  {
-    title: '任务调度',
-    icon: Clock,
-    children: [
-      {
-        title: '任务管理',
-        href: '/job/tasks',
-        icon: Clock,
-      },
-      {
-        title: '执行日志',
-        href: '/job/logs',
-        icon: MenuIcon,
-      },
-    ],
-  },
-  {
-    title: '币安模块',
-    icon: TrendingUp,
-    children: [
-      {
-        title: '账户管理',
-        href: '/binance/accounts',
-        icon: Users,
-      },
-      {
-        title: '余额监控',
-        href: '/binance/balances',
-        icon: TrendingUp,
-      },
-      {
-        title: 'K线数据',
-        href: '/binance/klines',
-        icon: TrendingUp,
-      },
-    ],
-  },
-]
+import { useNavigationMenu } from '../hooks/useNavigationMenu'
+import { getIcon } from '../utils/icon-mapper'
+import { Loading } from './Loading'
+import type { SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.types'
 
 interface SidebarProps {
   currentPath: string
@@ -134,91 +19,103 @@ export function Sidebar({ currentPath }: SidebarProps) {
   const router = useRouter()
   const { addTab } = useTabsStore()
   
+  // 从后端获取导航菜单
+  const { data: menuTree, isLoading, error } = useNavigationMenu()
+  
   // 根据当前路径自动确定应该展开的菜单项
-  const getInitialExpandedItems = () => {
+  const getInitialExpandedItems = (menus: SysMenuTreeVO[] = []) => {
     const expandedItems: string[] = []
     
-    if (currentPath.startsWith('/system/')) {
-      expandedItems.push('系统管理')
-    }
-    if (currentPath.startsWith('/dev/')) {
-      expandedItems.push('开发工具')
-    }
-    if (currentPath.startsWith('/job/')) {
-      expandedItems.push('任务调度')
-    }
-    if (currentPath.startsWith('/binance/')) {
-      expandedItems.push('币安模块')
+    // 确保 menus 是一个有效的数组
+    if (!menus || !Array.isArray(menus)) {
+      return expandedItems
     }
     
+    function checkPath(menuItems: SysMenuTreeVO[]) {
+      // 确保 menuItems 是一个有效的数组
+      if (!menuItems || !Array.isArray(menuItems)) {
+        return
+      }
+
+      for (const menu of menuItems) {
+        if (menu.children && Array.isArray(menu.children) && menu.children.length > 0) {
+          // 检查子菜单是否包含当前路径
+          const hasActiveChild = menu.children.some(child => 
+            child.path && (currentPath === child.path || currentPath.startsWith(child.path + '/'))
+          )
+          if (hasActiveChild) {
+            expandedItems.push(menu.menuName)
+          }
+          // 递归检查子菜单
+          checkPath(menu.children)
+        }
+      }
+    }
+    
+    checkPath(menus)
     return expandedItems
   }
   
-  const [expandedItems, setExpandedItems] = useState<string[]>(getInitialExpandedItems)
+  const [expandedItems, setExpandedItems] = useState<string[]>([])
   
-  // 当路径变化时，更新展开状态
+  // 当菜单数据加载完成或路径变化时，更新展开状态
   React.useEffect(() => {
-    const newExpandedItems: string[] = []
-    
-    if (currentPath.startsWith('/system/')) {
-      newExpandedItems.push('系统管理')
+    if (menuTree) {
+      const newExpandedItems = getInitialExpandedItems(menuTree)
+      setExpandedItems(prev => {
+        // 合并当前展开的项目和新的展开项目，避免折叠用户手动展开的菜单
+        const combined = [...new Set([...prev, ...newExpandedItems])]
+        return combined
+      })
     }
-    if (currentPath.startsWith('/dev/')) {
-      newExpandedItems.push('开发工具')
-    }
-    if (currentPath.startsWith('/job/')) {
-      newExpandedItems.push('任务调度')
-    }
-    if (currentPath.startsWith('/binance/')) {
-      newExpandedItems.push('币安模块')
-    }
-    
-    setExpandedItems(prev => {
-      // 合并当前展开的项目和新的展开项目，避免折叠用户手动展开的菜单
-      const combined = [...new Set([...prev, ...newExpandedItems])]
-      return combined
-    })
-  }, [currentPath])
+  }, [currentPath, menuTree])
 
-  const toggleExpanded = (title: string) => {
+  const toggleExpanded = (menuName: string) => {
     setExpandedItems(prev => 
-      prev.includes(title) 
-        ? prev.filter(item => item !== title)
-        : [...prev, title]
+      prev.includes(menuName) 
+        ? prev.filter(item => item !== menuName)
+        : [...prev, menuName]
     )
   }
 
-  const handleMenuClick = (item: MenuItem) => {
-    if (item.href) {
+  const handleMenuClick = (menu: SysMenuTreeVO) => {
+    if (menu.path) {
       // 添加到tab并导航
       addTab({
-        title: item.title,
-        href: item.href,
-        closable: item.href !== '/dashboard', // 首页不可关闭
+        title: menu.title || menu.menuName,
+        href: menu.path,
+        closable: menu.path !== '/dashboard', // 首页不可关闭
       })
-      router.push(item.href)
+      router.push(menu.path)
     }
   }
 
-  const isActive = (href: string) => {
-    return currentPath === href || currentPath.startsWith(href + '/')
+  const isActive = (path: string) => {
+    return currentPath === path || currentPath.startsWith(path + '/')
   }
 
-  const isParentActive = (children: MenuItem[]) => {
-    return children.some(child => child.href && isActive(child.href))
+  const isParentActive = (children: SysMenuTreeVO[]) => {
+    // 确保 children 是一个有效的数组
+    if (!children || !Array.isArray(children)) {
+      return false
+    }
+    return children.some(child => child.path && isActive(child.path))
   }
 
-  const renderMenuItem = (item: MenuItem, level = 0) => {
-    const hasChildren = item.children && item.children.length > 0
-    const isExpanded = expandedItems.includes(item.title)
-    const isItemActive = item.href ? isActive(item.href) : false
-    const isParentItemActive = hasChildren ? isParentActive(item.children!) : false
+  const renderMenuItem = (menu: SysMenuTreeVO, level = 0) => {
+    const hasChildren = menu.children && Array.isArray(menu.children) && menu.children.length > 0
+    const isExpanded = expandedItems.includes(menu.menuName)
+    const isItemActive = menu.path ? isActive(menu.path) : false
+    const isParentItemActive = hasChildren ? isParentActive(menu.children!) : false
+    
+    // 获取图标组件
+    const IconComponent = getIcon(menu.icon)
 
     if (hasChildren) {
       return (
-        <div key={item.title} className="mb-1">
+        <div key={menu.id} className="mb-1">
           <button
-            onClick={() => toggleExpanded(item.title)}
+            onClick={() => toggleExpanded(menu.menuName)}
             className={cn(
               'w-full flex items-center justify-between px-3 py-2 text-left text-sm font-medium rounded-md transition-colors',
               isParentItemActive 
@@ -227,8 +124,8 @@ export function Sidebar({ currentPath }: SidebarProps) {
             )}
           >
             <div className="flex items-center">
-              <item.icon className="mr-3 h-4 w-4 shrink-0" />
-              <span>{item.title}</span>
+              <IconComponent className="mr-3 h-4 w-4 shrink-0" />
+              <span>{menu.title || menu.menuName}</span>
             </div>
             {isExpanded ? (
               <ChevronDown className="h-4 w-4 shrink-0" />
@@ -238,7 +135,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
           </button>
           {isExpanded && (
             <div className="mt-1 ml-6 space-y-1">
-              {item.children!.map(child => renderMenuItem(child, level + 1))}
+              {menu.children!.map(child => renderMenuItem(child, level + 1))}
             </div>
           )}
         </div>
@@ -247,8 +144,8 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
     return (
       <button
-        key={item.title}
-        onClick={() => handleMenuClick(item)}
+        key={menu.id}
+        onClick={() => handleMenuClick(menu)}
         className={cn(
           'w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors text-left',
           level > 0 ? 'pl-6' : '',
@@ -257,16 +154,50 @@ export function Sidebar({ currentPath }: SidebarProps) {
             : 'text-gray-700 hover:bg-gray-100'
         )}
       >
-        <item.icon className="mr-3 h-4 w-4 shrink-0" />
-        <span className="flex-1">{item.title}</span>
+        <IconComponent className="mr-3 h-4 w-4 shrink-0" />
+        <span className="flex-1">{menu.title || menu.menuName}</span>
       </button>
+    )
+  }
+
+  // 加载状态
+  if (isLoading) {
+    return (
+      <nav className="flex-1 px-3 py-4">
+        <div className="flex items-center justify-center h-32">
+          <Loading size="sm" />
+        </div>
+      </nav>
+    )
+  }
+
+  // 错误状态
+  if (error) {
+    return (
+      <nav className="flex-1 px-3 py-4">
+        <div className="text-center text-red-500 text-sm">
+          <p>菜单加载失败</p>
+          <p className="text-xs text-gray-500 mt-1">请刷新页面重试</p>
+        </div>
+      </nav>
+    )
+  }
+
+  // 无菜单数据
+  if (!menuTree || menuTree.length === 0) {
+    return (
+      <nav className="flex-1 px-3 py-4">
+        <div className="text-center text-gray-500 text-sm">
+          <p>暂无菜单数据</p>
+        </div>
+      </nav>
     )
   }
 
   return (
     <nav className="flex-1 px-3 py-4">
       <div className="space-y-1">
-        {menuItems.map(item => renderMenuItem(item))}
+        {menuTree.map(menu => renderMenuItem(menu))}
       </div>
     </nav>
   )

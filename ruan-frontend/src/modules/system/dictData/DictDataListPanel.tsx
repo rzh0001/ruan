@@ -10,7 +10,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
-import { useDictDataTableData, useCreateDictData, useUpdateDictData, useDeleteDictData, useBatchDeleteDictDatas } from './dictData.hooks'
+import { useTableData } from '@/modules/commons/hooks/useTableData'
+import { useCreateDictData, useUpdateDictData, useDeleteDictData, useBatchDeleteDictDatas } from './dictData.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
@@ -22,6 +23,7 @@ import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
 import { DictDataForm } from './DictDataForm'
+import { dictDataApi } from './dictData.api'
 import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto } from './dictData.types'
 
 interface DictDataListPanelProps {
@@ -102,6 +104,7 @@ const defaultColumns: TableColumn[] = [
 
 
 export function DictDataListPanel({ 
+  dictCode,
   selectedDictDataId, 
   onEdit, 
   onDelete, 
@@ -111,49 +114,32 @@ export function DictDataListPanel({
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
+  // 数据获取
+  const { data, loading, error, selectedIds, selectAll, selectOne, clearSelection, total, updateParams: updateTableParams } = useTableData(
+    (params) => dictDataApi.getList({ ...params, dictCode }),
+    { ...queryParams, dictCode }
+  )
+
+  // 同步URL参数
+  const handleParamsUpdate = React.useCallback((newParams: Record<string, any>) => {
+    updateTableParams(newParams)
+    ;(updateParams as any)(newParams)
+  }, [updateTableParams, updateParams])
+
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
     if (selectedDictDataId !== undefined) {
-      handleParamsUpdate({
-        pageNum: 1, // 重置到第一页
-        parentId: selectedDictDataId || undefined,
-      })
+      // 使用 setTimeout 来避免在渲染过程中调用 setState
+      const timeoutId = setTimeout(() => {
+        handleParamsUpdate({
+          pageNum: 1, // 重置到第一页
+          parentId: selectedDictDataId || undefined,
+        })
+      }, 0)
+      
+      return () => clearTimeout(timeoutId)
     }
-  }, [selectedDictDataId])
-
-  // 表格数据管理 - 使用React Query
-  const {
-    data: queryResult,
-    isLoading: loading,
-    error,
-  } = useDictDataTableData(queryParams as any)
-
-  // 从React Query结果中提取数据
-  const data = queryResult?.data?.records || []
-  const total = queryResult?.data?.totalRow || 0
-
-  // 选择状态管理
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
-
-  // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
-  }
-
-  // 选择操作
-  const selectAll = (checked: boolean) => {
-    setSelectedIds(checked ? data.map(item => item.id) : [])
-  }
-
-  const selectOne = (id: number, checked: boolean) => {
-    setSelectedIds(prev => 
-      checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
-    )
-  }
-
-  const clearSelection = () => {
-    setSelectedIds([])
-  }
+  }, [selectedDictDataId, handleParamsUpdate])
 
   const isAllSelected = data.length > 0 && selectedIds.length === data.length
 

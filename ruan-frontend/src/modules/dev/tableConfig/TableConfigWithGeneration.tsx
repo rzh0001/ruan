@@ -18,12 +18,12 @@ import {
 import { toast } from 'sonner'
 
 import { TableConfigForm } from './TableConfigForm'
-import { ColumnConfigListPanel } from '@/modules/dev/columnConfig/ColumnConfigListPanel'
+import { ColumnConfigForm } from './ColumnConfigForm'
+import { ColumnConfigSimpleList } from './ColumnConfigSimpleList'
 import { GenerationPanel } from '@/modules/dev/codeGenerator/GenerationPanel'
-import { useCreateTableConfig, useGetTableConfig } from './tableConfig.hooks'
+import { useCreateTableConfig, useGetTableConfig, useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig } from './tableConfig.hooks'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
-import type { TableConfigCreateDto } from './tableConfig.types'
-import type { DevColumnConfig } from '@/modules/dev/columnConfig/columnConfig.types'
+import type { TableConfigCreateDto, DevColumnConfig } from './tableConfig.types'
 import type { GenerationResult, BatchGenerationResult } from '@/modules/dev/codeGenerator/types'
 
 export function TableConfigWithGeneration() {
@@ -204,85 +204,82 @@ export function TableConfigWithGeneration() {
 
           <div className="flex-1 overflow-hidden">
             {/* 表配置标签页 */}
-            <TabsContent value="config" className="h-full overflow-auto p-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle>基础表配置</CardTitle>
-                  <CardDescription>
+            <TabsContent value="config" className="h-full overflow-y-auto">
+              <div className="p-6">
+                <div className="mb-6">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-2">基础表配置</h2>
+                  <p className="text-sm text-gray-600">
                     配置表的基本信息和生成规则
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <TableConfigForm
-                    initialData={existingConfig?.data}
-                    onSubmit={handleFormSubmit}
-                    onCancel={handleCancel}
-                    loading={createMutation.isPending}
-                    defaultTableName={tableName}
-                    compact={false}
-                  />
-                </CardContent>
-              </Card>
+                  </p>
+                </div>
+                
+                <TableConfigForm
+                  initialData={existingConfig?.data}
+                  onSubmit={handleFormSubmit}
+                  onCancel={handleCancel}
+                  loading={createMutation.isPending}
+                  defaultTableName={tableName}
+                  compact={false}
+                />
+              </div>
             </TabsContent>
 
             {/* 字段配置标签页 */}
-            <TabsContent value="fields" className="h-full overflow-hidden flex flex-col">
-              <div className="shrink-0 p-4 pb-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-lg font-semibold text-gray-900">字段配置</h2>
-                    <p className="text-sm text-gray-600">配置每个字段的生成规则和属性</p>
+            <TabsContent value="fields" className="h-full overflow-y-auto">
+              <div className="p-6">
+                <div className="mb-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-lg font-semibold text-gray-900 mb-2">字段配置</h2>
+                      <p className="text-sm text-gray-600">配置每个字段的生成规则和属性</p>
+                    </div>
+                    
+                    {tableConfigId && (
+                      <Button
+                        onClick={handleColumnAdd}
+                        className="flex items-center space-x-2"
+                      >
+                        <Plus className="h-4 w-4" />
+                        <span>新增字段配置</span>
+                      </Button>
+                    )}
                   </div>
-                  
-                  {tableConfigId && (
-                    <Button
-                      onClick={handleColumnAdd}
-                      className="flex items-center space-x-2"
-                    >
-                      <Plus className="h-4 w-4" />
-                      <span>新增字段配置</span>
-                    </Button>
-                  )}
                 </div>
-              </div>
-              
-              <div className="flex-1 overflow-hidden px-4 pb-4">
+                
                 {tableConfigId ? (
-                  <ColumnConfigListPanel
-                    selectedColumnConfigId={tableConfigId}
+                  <ColumnConfigSimpleList
+                    tableConfigId={tableConfigId}
                     onEdit={handleColumnEdit}
                     onDelete={handleColumnDelete}
                     onAdd={handleColumnAdd}
                   />
                 ) : (
-                  <Card className="h-full">
-                    <CardContent className="h-full flex items-center justify-center">
-                      <div className="text-center">
-                        <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
-                          <Plus className="h-8 w-8 text-gray-400" />
-                        </div>
-                        <h3 className="text-lg font-medium text-gray-900 mb-2">暂无字段配置</h3>
-                        <p className="text-gray-600 mb-4">请先保存表配置，然后添加字段配置</p>
+                  <div className="flex items-center justify-center py-12">
+                    <div className="text-center">
+                      <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Plus className="h-8 w-8 text-gray-400" />
                       </div>
-                    </CardContent>
-                  </Card>
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">暂无字段配置</h3>
+                      <p className="text-gray-600 mb-4">请先保存表配置，然后添加字段配置</p>
+                    </div>
+                  </div>
                 )}
               </div>
             </TabsContent>
 
             {/* 代码生成标签页 */}
-            <TabsContent value="generate" className="h-full overflow-auto p-4">
-              {canGenerate ? (
-                <GenerationPanel
-                  configId={tableConfigId!}
-                  tableName={tableName}
-                  moduleName={existingConfig?.data?.moduleName}
-                  batchMode={false}
-                  onGenerationComplete={handleGenerationComplete}
-                />
-              ) : (
-                <Card>
-                  <CardContent className="flex items-center justify-center h-64">
+            <TabsContent value="generate" className="h-full overflow-y-auto">
+              <div className="p-6">
+                {canGenerate ? (
+                  <GenerationPanel
+                    configId={tableConfigId!}
+                    tableName={tableName}
+                    moduleName={existingConfig?.data?.moduleName}
+                    batchMode={false}
+                    onGenerationComplete={handleGenerationComplete}
+                  />
+                ) : (
+                  <div className="flex items-center justify-center py-12">
                     <div className="text-center">
                       <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
                       <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
@@ -308,9 +305,9 @@ export function TableConfigWithGeneration() {
                         </div>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
-              )}
+                  </div>
+                )}
+              </div>
             </TabsContent>
           </div>
         </Tabs>

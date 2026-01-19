@@ -10,10 +10,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from 'sonner'
 
-import { useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig, useBatchDeleteColumnConfigs } from './columnConfig.hooks'
+import { useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig, useBatchDeleteColumnConfigs } from './tableConfig.hooks'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
@@ -22,7 +21,8 @@ import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { DictSelect } from '@/modules/commons/components/DictSelect'
 
 import { ColumnConfigForm } from './ColumnConfigForm'
-import type { DevColumnConfig, ColumnConfigCreateDto, ColumnConfigUpdateDto } from './columnConfig.types'
+import { FORM_TYPE_OPTIONS, QUERY_TYPE_OPTIONS, JAVA_TYPE_OPTIONS } from './tableConfig.constants'
+import type { DevColumnConfig, ColumnConfigCreateDto, ColumnConfigUpdateDto } from './tableConfig.types'
 
 interface ColumnConfigSimpleListProps {
   tableConfigId: number
@@ -67,56 +67,6 @@ const defaultColumns: TableColumn[] = [
   { key: 'optionLabelField', label: '选项标签字段', visible: false, width: '120px'},
   { key: 'optionValueField', label: '选项值字段', visible: false, width: '120px'},
 ]
-
-// 表单类型选项
-const formTypeOptions = [
-  { value: 'input', label: '输入框' },
-  { value: 'select', label: '选择框' },
-  { value: 'textarea', label: '文本域' },
-  { value: 'date', label: '日期' },
-  { value: 'datetime', label: '日期时间' },
-  { value: 'number', label: '数字' },
-  { value: 'switch', label: '开关' },
-  { value: 'radio', label: '单选' },
-  { value: 'checkbox', label: '复选' },
-  { value: 'mobile', label: '手机号' },
-  { value: 'email', label: '邮箱' },
-]
-
-// 查询类型选项
-const queryTypeOptions = [
-  { value: 'eq', label: '等于' },
-  { value: 'ne', label: '不等于' },
-  { value: 'like', label: '模糊查询' },
-  { value: 'gt', label: '大于' },
-  { value: 'ge', label: '大于等于' },
-  { value: 'lt', label: '小于' },
-  { value: 'le', label: '小于等于' },
-  { value: 'in', label: '包含' },
-  { value: 'between', label: '区间' },
-]
-
-// Java类型选项
-const javaTypeOptions = [
-  { value: 'String', label: 'String' },
-  { value: 'Integer', label: 'Integer' },
-  { value: 'Long', label: 'Long' },
-  { value: 'BigDecimal', label: 'BigDecimal' },
-  { value: 'Double', label: 'Double' },
-  { value: 'Float', label: 'Float' },
-  { value: 'Boolean', label: 'Boolean' },
-  { value: 'LocalDateTime', label: 'LocalDateTime' },
-  { value: 'LocalDate', label: 'LocalDate' },
-  { value: 'LocalTime', label: 'LocalTime' },
-  { value: 'Date', label: 'Date' },
-  { value: 'Timestamp', label: 'Timestamp' },
-  { value: 'byte[]', label: 'byte[]' },
-  { value: 'Byte', label: 'Byte' },
-  { value: 'Short', label: 'Short' },
-  { value: 'Character', label: 'Character' },
-]
-
-// 删除重复的 queryTypeOptions 声明
 
 export function ColumnConfigSimpleList({ 
   tableConfigId,
@@ -206,12 +156,10 @@ export function ColumnConfigSimpleList({
     const newValue = editingCells[cellKey]
     
     if (newValue === undefined) {
-      // 没有编辑状态，不需要保存
       return
     }
     
     if (newValue === record[field as keyof DevColumnConfig]) {
-      // 没有变化，取消编辑
       setEditingCells(prev => {
         const { [cellKey]: _, ...rest } = prev
         return rest
@@ -228,7 +176,6 @@ export function ColumnConfigSimpleList({
       
       await updateMutation.mutateAsync(updateData)
       
-      // 清除编辑状态
       setEditingCells(prev => {
         const { [cellKey]: _, ...rest } = prev
         return rest
@@ -236,8 +183,6 @@ export function ColumnConfigSimpleList({
       
       toast.success('更新成功')
     } catch (error) {
-      // 错误已在 mutation 中处理
-      // 恢复原值
       setEditingCells(prev => {
         const { [cellKey]: _, ...rest } = prev
         return rest
@@ -282,7 +227,6 @@ export function ColumnConfigSimpleList({
       if (editingItem) {
         await updateMutation.mutateAsync(data as ColumnConfigUpdateDto)
       } else {
-        // 新增时自动设置表配置ID
         const createData = {
           ...data,
           configId: tableConfigId
@@ -291,7 +235,6 @@ export function ColumnConfigSimpleList({
       }
       setIsFormOpen(false)
       setEditingItem(null)
-      // React Query 会自动刷新数据
     } catch (error) {
       // 错误已在 mutation 中处理
     }
@@ -306,18 +249,15 @@ export function ColumnConfigSimpleList({
     if (onDelete) {
       onDelete(record)
     } else {
-      // 打开删除确认对话框
       deleteDialog.openDialog(record)
     }
   }
 
-  // 确认删除单个项目
   const confirmDelete = async () => {
     if (deleteDialog.target) {
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-        // React Query 会自动刷新数据
       } catch (error) {
         // 错误已在 mutation 中处理
       }
@@ -329,37 +269,33 @@ export function ColumnConfigSimpleList({
       toast.warning('请选择要删除的数据')
       return
     }
-    
-    // 弹出批量删除确认对话框
     setBatchDeleteDialogOpen(true)
   }
 
-  // 确认批量删除
   const confirmBatchDelete = async () => {
     try {
       await batchDeleteMutation.mutateAsync(selectedIds)
       clearSelection()
       setBatchDeleteDialogOpen(false)
-      // React Query 会自动刷新数据
     } catch (error) {
       // 错误已在 mutation 中处理
     }
   }
 
-  // 渲染可编辑单元格 - 默认可编辑模式
+  // 渲染可编辑单元格
   const renderEditableCell = (record: DevColumnConfig, columnKey: string) => {
     const cellKey = `${record.id}-${columnKey}`
     const isEditing = cellKey in editingCells
     const currentValue = isEditing ? editingCells[cellKey] : record[columnKey as keyof DevColumnConfig]
 
-    // 不可编辑的字段（只读显示）
+    // 不可编辑的字段
     const readOnlyFields = ['id', 'configId', 'columnName', 'columnType', 'columnLength', 'isNullable', 'columnDefault', 'columnComment', 'isPrimaryKey', 'javaFieldName']
     
     if (readOnlyFields.includes(columnKey)) {
       return renderCell(record, columnKey)
     }
 
-    // 可编辑字段默认显示编辑控件
+    // 可编辑字段
     switch (columnKey) {
       case 'formType':
         return (
@@ -374,7 +310,7 @@ export function ColumnConfigSimpleList({
                 <SelectValue placeholder="选择类型" />
               </SelectTrigger>
               <SelectContent>
-                {formTypeOptions.map(option => (
+                {FORM_TYPE_OPTIONS.map(option => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
@@ -407,7 +343,7 @@ export function ColumnConfigSimpleList({
                 <SelectValue placeholder="Java类型" />
               </SelectTrigger>
               <SelectContent>
-                {javaTypeOptions.map(option => (
+                {JAVA_TYPE_OPTIONS.map(option => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
@@ -440,7 +376,7 @@ export function ColumnConfigSimpleList({
                 <SelectValue placeholder="查询类型" />
               </SelectTrigger>
               <SelectContent>
-                {queryTypeOptions.map(option => (
+                {QUERY_TYPE_OPTIONS.map(option => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
@@ -543,55 +479,6 @@ export function ColumnConfigSimpleList({
           </div>
         )
 
-      case 'regexPattern':
-      case 'validationMessage':
-      case 'customOptions':
-      case 'optionsApiUrl':
-        return (
-          <div className="flex items-center gap-1">
-            <Input
-              value={currentValue || ''}
-              onChange={(e) => handleCellEdit(record.id, columnKey, e.target.value)}
-              className="h-8 text-xs w-36 border-green-300 focus:border-green-500"
-              placeholder={`输入${defaultColumns.find(col => col.key === columnKey)?.label}`}
-            />
-            {isEditing && (
-              <>
-                <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-green-600" onClick={() => handleCellSave(record, columnKey)}>
-                  ✓
-                </Button>
-                <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-red-600" onClick={() => handleCellCancel(record.id, columnKey)}>
-                  ✕
-                </Button>
-              </>
-            )}
-          </div>
-        )
-
-      case 'dictCode':
-      case 'optionLabelField':
-      case 'optionValueField':
-        return (
-          <div className="flex items-center gap-1">
-            <Input
-              value={currentValue || ''}
-              onChange={(e) => handleCellEdit(record.id, columnKey, e.target.value)}
-              className="h-8 text-xs w-28 border-green-300 focus:border-green-500"
-              placeholder={`输入${defaultColumns.find(col => col.key === columnKey)?.label}`}
-            />
-            {isEditing && (
-              <>
-                <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-green-600" onClick={() => handleCellSave(record, columnKey)}>
-                  ✓
-                </Button>
-                <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-red-600" onClick={() => handleCellCancel(record.id, columnKey)}>
-                  ✕
-                </Button>
-              </>
-            )}
-          </div>
-        )
-
       default:
         return renderCell(record, columnKey)
     }
@@ -610,10 +497,10 @@ export function ColumnConfigSimpleList({
       case 'isIgnored':
         return record[columnKey as keyof DevColumnConfig] === 1 ? '是' : '否'
       case 'formType':
-        const formTypeOption = formTypeOptions.find(opt => opt.value === record.formType)
+        const formTypeOption = FORM_TYPE_OPTIONS.find(opt => opt.value === record.formType)
         return formTypeOption?.label || record.formType || '-'
       case 'queryType':
-        const queryTypeOption = queryTypeOptions.find(opt => opt.value === record.queryType)
+        const queryTypeOption = QUERY_TYPE_OPTIONS.find(opt => opt.value === record.queryType)
         return queryTypeOption?.label || record.queryType || '-'
       case 'created':
         return record.created ? new Date(record.created).toLocaleString() : '-'
@@ -695,7 +582,7 @@ export function ColumnConfigSimpleList({
         onClearSelection={clearSelection}
       />
 
-      {/* 表单对话框 - 仅在没有外部处理时显示 */}
+      {/* 表单对话框 */}
       {!onEdit && !onAdd && (
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -715,82 +602,6 @@ export function ColumnConfigSimpleList({
           </DialogContent>
         </Dialog>
       )}
-
-      {/* 详情查看对话框 */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>字段配置详情</DialogTitle>
-          </DialogHeader>
-          
-          {detailItem && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-500">字段ID</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.id || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">数据库字段名</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.columnName || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">字段类型</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.columnType || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">字段注释</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.columnComment || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Java字段名</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.javaFieldName || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Java类型</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.javaType || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">显示名称</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.fieldLabel || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">表单类型</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.formType || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">是否忽略</label>
-                  <p className="mt-1 text-sm text-gray-900">
-                    {detailItem.isIgnored === 1 ? '是' : '否'}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="flex justify-end pt-4">
-                <Button variant="outline" onClick={() => setIsDetailOpen(false)}>
-                  关闭
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* 删除确认对话框 */}
       <DeleteConfirmDialog

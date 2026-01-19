@@ -94,15 +94,25 @@ export function RoleListPanel({
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
+  // 同步URL参数
+  const handleParamsUpdate = React.useCallback((newParams: Record<string, any>) => {
+    ;(updateParams as any)(newParams)
+  }, [updateParams])
+
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
     if (selectedRoleId !== undefined) {
-      handleParamsUpdate({
-        pageNum: 1, // 重置到第一页
-        parentId: selectedRoleId || undefined,
-      })
+      // 使用 setTimeout 来避免在渲染过程中调用 setState
+      const timeoutId = setTimeout(() => {
+        handleParamsUpdate({
+          pageNum: 1, // 重置到第一页
+          parentId: selectedRoleId || undefined,
+        })
+      }, 0)
+      
+      return () => clearTimeout(timeoutId)
     }
-  }, [selectedRoleId])
+  }, [selectedRoleId, handleParamsUpdate])
 
   // 表格数据管理 - 使用React Query
   const {
@@ -117,11 +127,6 @@ export function RoleListPanel({
 
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
-
-  // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
-  }
 
   // 选择操作
   const selectAll = (checked: boolean) => {

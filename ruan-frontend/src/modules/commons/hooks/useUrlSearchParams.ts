@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { SearchField } from '../components/SearchForm'
 
@@ -63,7 +63,22 @@ export function useUrlSearchParams(
     return result
   })
 
-  // 更新参数并同步到URL
+  // 同步URL的函数，使用防抖来避免频繁更新
+  const syncUrl = useCallback((newParams: any) => {
+    // 构建URL参数
+    const urlParams = new URLSearchParams()
+    Object.entries(newParams).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        urlParams.set(key, String(value))
+      }
+    })
+
+    // 更新URL
+    const newUrl = `${window.location.pathname}?${urlParams.toString()}`
+    router.replace(newUrl)
+  }, [router])
+
+  // 更新参数
   const updateParams = useCallback((newParams: any) => {
     setParams((currentParams: any) => {
       // 如果是重置操作（只包含分页参数），则完全替换而不是合并
@@ -73,21 +88,12 @@ export function useUrlSearchParams(
       
       const updatedParams = isReset ? newParams : { ...currentParams, ...newParams }
       
-      // 构建URL参数
-      const urlParams = new URLSearchParams()
-      Object.entries(updatedParams).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          urlParams.set(key, String(value))
-        }
-      })
-
-      // 更新URL
-      const newUrl = `${window.location.pathname}?${urlParams.toString()}`
-      router.replace(newUrl)
+      // 异步更新URL，避免在渲染过程中调用
+      setTimeout(() => syncUrl(updatedParams), 0)
       
       return updatedParams
     })
-  }, [router])
+  }, [syncUrl])
 
   // 重置参数
   const resetParams = useCallback(() => {
@@ -98,17 +104,12 @@ export function useUrlSearchParams(
         pageSize: currentParams.pageSize || 10,
       }
       
-      // 清空URL参数，只保留基本的分页
-      const urlParams = new URLSearchParams()
-      urlParams.set('pageNum', '1')
-      urlParams.set('pageSize', String(resetValues.pageSize))
-      
-      const newUrl = `${window.location.pathname}?${urlParams.toString()}`
-      router.replace(newUrl)
+      // 异步更新URL
+      setTimeout(() => syncUrl(resetValues), 0)
       
       return resetValues
     })
-  }, [router])
+  }, [syncUrl])
 
   return {
     params,

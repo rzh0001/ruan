@@ -272,7 +272,8 @@ export function GenerationPanel({
         </TabsList>
 
         {/* 生成选项 */}
-        <TabsContent value="options" className="space-y-6">
+        <TabsContent value="options" className="h-full overflow-y-auto">
+          <div className="p-6 space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>快速预设</CardTitle>
@@ -424,119 +425,118 @@ export function GenerationPanel({
             </CardContent>
           </Card>
 
-          {/* 操作按钮 */}
-          <div className="flex justify-end space-x-2">
-            <Button
-              variant="outline"
-              onClick={handleDownload}
-              disabled={generating || (!batchMode && !configId) || (batchMode && configIds.length === 0)}
-            >
-              <Download className="h-4 w-4 mr-2" />
-              下载代码
-            </Button>
+            {/* 操作按钮 */}
+            <div className="flex justify-end space-x-2">
+              <Button
+                variant="outline"
+                onClick={handleDownload}
+                disabled={generating || (!batchMode && !configId) || (batchMode && configIds.length === 0)}
+              >
+                <Download className="h-4 w-4 mr-2" />
+                下载代码
+              </Button>
 
-            <Button
-              variant="outline"
-              onClick={handlePreview}
-              disabled={previewLoading || generating || !configId || batchMode}
-              className="bg-blue-50 border-blue-200 hover:bg-blue-100 text-blue-700 disabled:bg-gray-50 disabled:text-gray-400"
-              title={batchMode ? "批量模式下不支持预览" : "预览生成的代码"}
-            >
-              {previewLoading ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <FileText className="h-4 w-4 mr-2" />
-              )}
-              预览代码
-            </Button>
+              <Button
+                variant="outline"
+                onClick={handlePreview}
+                disabled={previewLoading || generating || !configId || batchMode}
+                className="bg-blue-50 border-blue-200 hover:bg-blue-100 text-blue-700 disabled:bg-gray-50 disabled:text-gray-400"
+                title={batchMode ? "批量模式下不支持预览" : "预览生成的代码"}
+              >
+                {previewLoading ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <FileText className="h-4 w-4 mr-2" />
+                )}
+                预览代码
+              </Button>
 
-            <Button
-              onClick={handleGenerate}
-              disabled={generating || (!batchMode && !configId) || (batchMode && configIds.length === 0)}
-            >
-              {generating ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Play className="h-4 w-4 mr-2" />
-              )}
-              {generating ? '生成中...' : '开始生成'}
-            </Button>
+              <Button
+                onClick={handleGenerate}
+                disabled={generating || (!batchMode && !configId) || (batchMode && configIds.length === 0)}
+              >
+                {generating ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Play className="h-4 w-4 mr-2" />
+                )}
+                {generating ? '生成中...' : '开始生成'}
+              </Button>
+            </div>
           </div>
         </TabsContent>
 
         {/* 代码预览 */}
-        <TabsContent value="preview" className="space-y-4">
-          {batchMode ? (
-            <Card>
-              <CardContent className="flex items-center justify-center h-64">
+        <TabsContent value="preview" className="h-full overflow-y-auto">
+          <div className="p-6">
+            {batchMode ? (
+              <div className="flex items-center justify-center py-12">
                 <div className="text-center text-gray-500">
                   <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p className="text-lg font-medium mb-2">批量模式不支持预览</p>
                   <p className="text-sm">批量生成模式下无法预览代码，请切换到单个表模式使用预览功能</p>
                 </div>
-              </CardContent>
-            </Card>
-          ) : previewData ? (
-            <PreviewContent previewData={previewData} />
-          ) : (
-            <Card>
-              <CardContent className="flex items-center justify-center h-64">
+              </div>
+            ) : previewData ? (
+              <PreviewContent previewData={previewData} />
+            ) : (
+              <div className="flex items-center justify-center py-12">
                 <div className="text-center text-gray-500">
                   <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p className="text-lg font-medium mb-2">暂无预览数据</p>
                   <p className="text-sm">请先在生成选项中点击"预览代码"按钮</p>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              </div>
+            )}
+          </div>
         </TabsContent>
 
         {/* 生成结果 */}
-        <TabsContent value="result" className="space-y-4">
-          {/* 生成进度 */}
-          {progress && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  {progress.status === 'generating' && <Loader2 className="h-5 w-5 animate-spin" />}
-                  {progress.status === 'completed' && <CheckCircle className="h-5 w-5 text-green-600" />}
-                  {progress.status === 'failed' && <XCircle className="h-5 w-5 text-red-600" />}
-                  {progress.status === 'preparing' && <Clock className="h-5 w-5 text-blue-600" />}
-                  <span>生成进度</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <div className="flex justify-between text-sm mb-2">
-                    <span>{progress.message}</span>
-                    <span>{progress.completedCount}/{progress.totalCount}</span>
+        <TabsContent value="result" className="h-full overflow-y-auto">
+          <div className="p-6">
+            {/* 生成进度 */}
+            {progress && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    {progress.status === 'generating' && <Loader2 className="h-5 w-5 animate-spin" />}
+                    {progress.status === 'completed' && <CheckCircle className="h-5 w-5 text-green-600" />}
+                    {progress.status === 'failed' && <XCircle className="h-5 w-5 text-red-600" />}
+                    {progress.status === 'preparing' && <Clock className="h-5 w-5 text-blue-600" />}
+                    <span>生成进度</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <div className="flex justify-between text-sm mb-2">
+                      <span>{progress.message}</span>
+                      <span>{progress.completedCount}/{progress.totalCount}</span>
+                    </div>
+                    <Progress value={progress.percentage} className="w-full" />
                   </div>
-                  <Progress value={progress.percentage} className="w-full" />
-                </div>
-                
-                {progress.currentTable && (
-                  <div className="text-sm text-gray-600">
-                    当前处理: {progress.currentTable}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
+                  
+                  {progress.currentTable && (
+                    <div className="text-sm text-gray-600">
+                      当前处理: {progress.currentTable}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
-          {/* 生成结果 */}
-          {result ? (
-            <ResultContent result={result} batchMode={batchMode} />
-          ) : (
-            <Card>
-              <CardContent className="flex items-center justify-center h-64">
+            {/* 生成结果 */}
+            {result ? (
+              <ResultContent result={result} batchMode={batchMode} />
+            ) : (
+              <div className="flex items-center justify-center py-12">
                 <div className="text-center text-gray-500">
                   <CheckCircle className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>暂无生成结果</p>
                   <p className="text-sm">请先在生成选项中点击"开始生成"</p>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              </div>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
     </div>

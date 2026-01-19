@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 
 /**
@@ -22,57 +22,34 @@ export function useTableData<T extends { id: number }>(
   const [error, setError] = useState<Error | null>(null)
   const [params, setParams] = useState(defaultParams)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
-  
-  // 使用ref来避免fetchData变化导致的重新渲染
-  const fetchDataRef = useRef(fetchData)
-  fetchDataRef.current = fetchData
 
-  const loadData = useCallback(async () => {
+  // 稳定的数据加载函数
+  const loadData = useCallback(async (queryParams: any) => {
     setLoading(true)
     setError(null)
-    // 不清空数据，保持表格高度稳定
     
     try {
-      const result = await fetchDataRef.current(params)
+      const result = await fetchData(queryParams)
       setData(result.data.records || [])
       setTotal(result.data.totalRow || 0)
     } catch (err) {
       const error = err as Error
       setError(error)
       toast.error(`数据加载失败: ${error.message}`)
+      // 发生错误时不清空现有数据，保持用户体验
     } finally {
       setLoading(false)
     }
-  }, [params])
+  }, [fetchData])
 
-  // 使用 useRef 来避免 loadData 的依赖问题
-  const paramsRef = useRef(params)
-  paramsRef.current = params
-
-  const stableLoadData = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    
-    try {
-      const result = await fetchDataRef.current(paramsRef.current)
-      setData(result.data.records || [])
-      setTotal(result.data.totalRow || 0)
-    } catch (err) {
-      const error = err as Error
-      setError(error)
-      toast.error(`数据加载失败: ${error.message}`)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
+  // 当参数变化时加载数据
   useEffect(() => {
-    stableLoadData()
-  }, [params, stableLoadData])
+    loadData(params)
+  }, [params, loadData])
 
   const updateParams = useCallback((newParams: Partial<any>) => {
     setParams((prev: any) => ({ ...prev, ...newParams }))
-    setSelectedIds([])
+    setSelectedIds([]) // 参数变化时清空选择
   }, [])
 
   const selectAll = useCallback((checked: boolean) => {
@@ -93,8 +70,12 @@ export function useTableData<T extends { id: number }>(
     return data.length > 0 && selectedIds.length === data.length
   }, [data.length, selectedIds.length])
 
-  // 稳定化返回的对象
-  const result = useMemo(() => ({
+  // 手动刷新数据
+  const refresh = useCallback(() => {
+    loadData(params)
+  }, [loadData, params])
+
+  return {
     // 数据状态
     data,
     total,
@@ -107,25 +88,11 @@ export function useTableData<T extends { id: number }>(
     isAllSelected,
     
     // 操作方法
-    loadData: stableLoadData,
+    loadData: refresh,
     updateParams,
     selectAll,
     selectOne,
     clearSelection,
-  }), [
-    data,
-    total,
-    loading,
-    error,
-    params,
-    selectedIds,
-    isAllSelected,
-    stableLoadData,
-    updateParams,
-    selectAll,
-    selectOne,
-    clearSelection,
-  ])
-
-  return result
+    setSelectedIds, // 添加这个方法
+  }
 }

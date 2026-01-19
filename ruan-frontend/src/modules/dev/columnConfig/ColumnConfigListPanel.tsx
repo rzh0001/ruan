@@ -20,7 +20,8 @@ import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog }
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
-import { ColumnConfigForm } from './ColumnConfigForm'
+import { ColumnConfigForm } from '../tableConfig/ColumnConfigForm'
+import { FORM_TYPE_OPTIONS } from '../tableConfig/tableConfig.constants'
 import type { DevColumnConfig, ColumnConfigQueryDto, ColumnConfigCreateDto, ColumnConfigUpdateDto } from './columnConfig.types'
 
 interface ColumnConfigListPanelProps {
@@ -114,8 +115,9 @@ const searchFields: SearchField[] = [
   {
     key: 'formType',
     label: '表单类型',
-    type: 'text',
-    placeholder: '请输入表单类型',
+    type: 'select',
+    placeholder: '请选择表单类型',
+    options: FORM_TYPE_OPTIONS,
   },
   {
     key: 'isRequired',
@@ -294,15 +296,6 @@ export function ColumnConfigListPanel({
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
-  // 添加额外的参数（不在搜索表单中的）
-  React.useEffect(() => {
-    if (selectedColumnConfigId !== undefined) {
-      handleParamsUpdate({
-        parentId: selectedColumnConfigId || undefined,
-      })
-    }
-  }, [selectedColumnConfigId])
-
   // 表格数据管理 - 使用React Query
   const {
     data: queryResult,
@@ -318,9 +311,23 @@ export function ColumnConfigListPanel({
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
   // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
+  const handleParamsUpdate = React.useCallback((newParams: Record<string, any>) => {
     ;(updateParams as any)(newParams)
-  }
+  }, [updateParams])
+
+  // 添加额外的参数（不在搜索表单中的）
+  React.useEffect(() => {
+    if (selectedColumnConfigId !== undefined) {
+      // 使用 setTimeout 来避免在渲染过程中调用 setState
+      const timeoutId = setTimeout(() => {
+        handleParamsUpdate({
+          parentId: selectedColumnConfigId || undefined,
+        })
+      }, 0)
+      
+      return () => clearTimeout(timeoutId)
+    }
+  }, [selectedColumnConfigId, handleParamsUpdate])
 
   // 选择操作
   const selectAll = (checked: boolean) => {

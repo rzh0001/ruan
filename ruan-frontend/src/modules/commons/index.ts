@@ -28,9 +28,11 @@ export * from './hooks/useCrudActions'
 export * from './hooks/useTableData'
 export * from './hooks/useUrlSearchParams'
 export * from './hooks/useTabSync'
+export * from './hooks/useNavigationMenu'
 
 // 工具函数
 export * from './utils/import-export'
+export * from './utils/icon-mapper'
 
 // 状态管理
 export * from './stores/auth'

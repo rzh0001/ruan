@@ -14,18 +14,19 @@ export function Providers({ children }: ProvidersProps) {
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
-        // 全局禁用缓存配置
-        staleTime: 0,                    // 数据立即过期
-        gcTime: 0,                       // 垃圾回收时间为0，立即清理
+        // 合理的缓存配置
+        staleTime: 1 * 60 * 1000,        // 1分钟内数据保持新鲜
+        gcTime: 5 * 60 * 1000,           // 5分钟后清理未使用的缓存
         refetchOnMount: true,            // 组件挂载时重新获取
-        refetchOnWindowFocus: true,      // 窗口聚焦时重新获取
+        refetchOnWindowFocus: false,     // 窗口聚焦时不重新获取（避免频繁请求）
         refetchOnReconnect: true,        // 网络重连时重新获取
-        retry: 1,                        // 失败重试1次
-        networkMode: 'always',           // 始终发送网络请求
+        retry: 2,                        // 失败重试2次
+        retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000), // 指数退避
+        networkMode: 'online',           // 仅在在线时发送请求
       },
       mutations: {
         retry: 1,
-        networkMode: 'always',           // 始终发送网络请求
+        networkMode: 'online',           // 仅在在线时发送请求
       },
     },
   }))

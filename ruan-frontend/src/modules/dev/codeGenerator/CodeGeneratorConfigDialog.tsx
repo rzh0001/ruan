@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 import { toast } from 'sonner'
-import { TextField, CheckboxField } from '@/modules/commons/components/FormField'
+import { TextField, CheckboxField } from '@/components/form'
 import { codeGeneratorConfigApi } from './codeGeneratorConfig.api'
 import { generationApi } from './generation.api'
 import type { DevTableConfig } from '@/modules/dev/tableConfig/tableConfig.types'

@@ -5,13 +5,13 @@ import { useRouter, useParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { TableConfigForm } from './TableConfigForm'
-import { ColumnConfigSimpleList } from '@/modules/dev/columnConfig/ColumnConfigSimpleList'
+import { ColumnConfigSimpleList } from './ColumnConfigSimpleList'
 import { useUpdateTableConfig } from './tableConfig.hooks'
 import { tableConfigApi } from './tableConfig.api'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
 import { toast } from 'sonner'
 import type { DevTableConfig, TableConfigUpdateDto, TableConfigCreateDto } from './tableConfig.types'
-import type { DevColumnConfig } from '@/modules/dev/columnConfig/columnConfig.types'
+import type { DevColumnConfig } from './tableConfig.types'
 
 export function TableConfigEditPage() {
   const router = useRouter()

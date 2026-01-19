@@ -5,12 +5,12 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
 import { TableConfigForm } from './TableConfigForm'
-import { ColumnConfigListPanel } from '@/modules/dev/columnConfig/ColumnConfigListPanel'
+import { ColumnConfigSimpleList } from './ColumnConfigSimpleList'
 import { useCreateTableConfig } from './tableConfig.hooks'
 import { useTabsStore } from '@/modules/commons/stores/tabs'
 import { toast } from 'sonner'
 import type { TableConfigCreateDto } from './tableConfig.types'
-import type { DevColumnConfig } from '@/modules/dev/columnConfig/columnConfig.types'
+import type { DevColumnConfig } from './tableConfig.types'
 
 export function TableConfigFormPage() {
   const router = useRouter()
@@ -120,8 +120,8 @@ export function TableConfigFormPage() {
           
           <div className="flex-1 overflow-hidden">
             {tableConfigId ? (
-              <ColumnConfigListPanel
-                selectedColumnConfigId={tableConfigId}
+              <ColumnConfigSimpleList
+                tableConfigId={tableConfigId}
                 onEdit={handleColumnEdit}
                 onDelete={handleColumnDelete}
                 onAdd={handleColumnAdd}

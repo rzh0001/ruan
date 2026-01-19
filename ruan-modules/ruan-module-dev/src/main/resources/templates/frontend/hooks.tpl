@@ -13,6 +13,8 @@ export function use#(frontendComponentName)TableData(queryParams: #(frontendComp
     queryKey: ['#(frontendEntityName)', queryParams],
     queryFn: () => #(frontendEntityName)Api.getList(queryParams),
     staleTime: 30 * 1000, // 30秒内不重新获取
+    refetchOnWindowFocus: false, // 避免窗口聚焦时重复请求
+    refetchOnMount: false, // 避免组件挂载时重复请求
   })
 }
 
@@ -25,6 +27,8 @@ export function use#(frontendComponentName)Tree() {
     queryKey: ['#(frontendEntityName)-tree'],
     queryFn: () => #(frontendEntityName)Api.getTree(),
     staleTime: 5 * 60 * 1000, // 5分钟内不重新获取
+    refetchOnWindowFocus: false, // 避免窗口聚焦时重复请求
+    refetchOnMount: false, // 避免组件挂载时重复请求
   })
 }
 

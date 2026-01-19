@@ -128,26 +128,26 @@ const searchFields: SearchField[] = [
   },
 ]
 
-// 表格列配置
+// 表格列配置 - 优化默认显示列，避免表格过宽
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: 'ID', visible: true, width: '80px'},
-  { key: 'loginName', label: '登录账号', visible: true, width: ''},
-  { key: 'password', label: '密码', visible: true, width: ''},
-  { key: 'accountType', label: '账户类型', visible: true, width: ''},
-  { key: 'nickname', label: '昵称', visible: true, width: ''},
-  { key: 'mobile', label: '手机电话', visible: true, width: ''},
-  { key: 'email', label: '邮件', visible: true, width: ''},
-  { key: 'avatar', label: '账户头像', visible: true, width: ''},
-  { key: 'dataScope', label: '数据权限类型', visible: true, width: ''},
+  { key: 'loginName', label: '登录账号', visible: true, width: '120px'},
+  { key: 'password', label: '密码', visible: false, width: '100px'},
+  { key: 'accountType', label: '账户类型', visible: false, width: '100px'},
+  { key: 'nickname', label: '昵称', visible: true, width: '100px'},
+  { key: 'mobile', label: '手机电话', visible: true, width: '120px'},
+  { key: 'email', label: '邮件', visible: true, width: '150px'},
+  { key: 'avatar', label: '账户头像', visible: false, width: '100px'},
+  { key: 'dataScope', label: '数据权限类型', visible: false, width: '120px'},
   { key: 'status', label: '数据状态', visible: true, width: '80px'},
-  { key: 'remark', label: '备注', visible: true, width: ''},
-  { key: 'activationToken', label: '激活链接', visible: true, width: ''},
-  { key: 'activationExpired', label: '过期时间', visible: true, width: ''},
-  { key: 'activationDate', label: '激活时间', visible: true, width: ''},
-  { key: 'deptId', label: '所属部门ID', visible: true, width: ''},
-  { key: 'positionId', label: '职位ID', visible: true, width: ''},
-  { key: 'realName', label: '真实姓名', visible: true, width: ''},
-  { key: 'isDeptLeader', label: '是否部门主管', visible: true, width: ''},
+  { key: 'remark', label: '备注', visible: false, width: '120px'},
+  { key: 'activationToken', label: '激活链接', visible: false, width: '120px'},
+  { key: 'activationExpired', label: '过期时间', visible: false, width: '140px'},
+  { key: 'activationDate', label: '激活时间', visible: false, width: '140px'},
+  { key: 'deptId', label: '所属部门ID', visible: false, width: '100px'},
+  { key: 'positionId', label: '职位ID', visible: false, width: '100px'},
+  { key: 'realName', label: '真实姓名', visible: false, width: '100px'},
+  { key: 'isDeptLeader', label: '是否部门主管', visible: false, width: '120px'},
 ]
 
 export function AccountListPanel({ 
@@ -160,15 +160,25 @@ export function AccountListPanel({
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
+  // 同步URL参数
+  const handleParamsUpdate = React.useCallback((newParams: Record<string, any>) => {
+    ;(updateParams as any)(newParams)
+  }, [updateParams])
+
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
     if (selectedAccountId !== undefined) {
-      handleParamsUpdate({
-        pageNum: 1, // 重置到第一页
-        parentId: selectedAccountId || undefined,
-      })
+      // 使用 setTimeout 来避免在渲染过程中调用 setState
+      const timeoutId = setTimeout(() => {
+        handleParamsUpdate({
+          pageNum: 1, // 重置到第一页
+          parentId: selectedAccountId || undefined,
+        })
+      }, 0)
+      
+      return () => clearTimeout(timeoutId)
     }
-  }, [selectedAccountId])
+  }, [selectedAccountId, handleParamsUpdate])
 
   // 表格数据管理 - 使用React Query
   const {
@@ -183,11 +193,6 @@ export function AccountListPanel({
 
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
-
-  // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
-  }
 
   // 选择操作
   const selectAll = (checked: boolean) => {

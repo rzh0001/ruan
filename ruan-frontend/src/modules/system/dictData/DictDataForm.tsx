@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, TextareaField } from '@/modules/commons/components/FormField'
+import { TextField, NumberField, TextareaField } from '@/components/form'
 import type { SysDictData, DictDataCreateDto, DictDataUpdateDto } from './dictData.types'
 
 // 表单验证Schema

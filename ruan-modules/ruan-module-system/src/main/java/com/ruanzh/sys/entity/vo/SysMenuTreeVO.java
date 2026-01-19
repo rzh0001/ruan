@@ -41,9 +41,9 @@ public class SysMenuTreeVO {
     private String menuCode;
 
     /**
-     * 父菜单ID，0表示顶级菜单
+     * 父菜单ID
      */
-    @Schema(description = "父菜单ID，0表示顶级菜单")
+    @Schema(description = "父菜单ID")
     private Long parentId;
 
     /**

@@ -22,7 +22,6 @@ public record SysMenuUpdateDto(
     @Schema(description = "菜单名称")
     String menuName,
     
-    @NotNull(message = "菜单编码不能为空")
     @Size(max = 100, message = "菜单编码长度不能超过100个字符")
     @Schema(description = "菜单编码")
     String menuCode,

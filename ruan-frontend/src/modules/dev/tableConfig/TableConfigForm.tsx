@@ -6,11 +6,11 @@ import { z } from 'zod'
 import { useEffect, useState, useMemo } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, DictSelectField, SelectField, type SelectOption } from '@/modules/commons/components/FormField'
+import { TextField, DictSelectField, SelectField, type SelectOption } from '@/components/form'
 import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
-import { columnConfigApi } from '@/modules/dev/columnConfig/columnConfig.api'
+import { columnConfigApi } from './tableConfig.api'
 import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
-import type { DevColumnConfig } from '@/modules/dev/columnConfig/columnConfig.types'
+import type { DevColumnConfig } from './tableConfig.types'
 
 // 表单验证Schema
 const tableConfigSchema = z.object({

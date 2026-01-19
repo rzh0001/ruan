@@ -17,6 +17,9 @@ public record SysMenuQueryDto(
     @Schema(description = "菜单编码")
     String menuCode,
     
+    @Schema(description = "上级菜单")
+    Long parentId,
+    
     @Schema(description = "菜单类型")
     Integer menuType,
     

@@ -6,10 +6,11 @@ import { z } from 'zod'
 import { useState, useEffect, useMemo } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, SelectField, IconField, type SelectOption } from '@/modules/commons/components/FormField'
+import { TextField, NumberField, SelectField, IconField, type SelectOption } from '@/components/form'
 import { toast } from 'sonner'
-import { menuApi } from '@/modules/system/menu/menu.api'
-import type { MenuCreateDto, SysMenuTreeVO } from '@/modules/system/menu/menu.types'
+import { sysMenuApi } from '@/modules/system/sysMenu/sysMenu.api'
+import type { SysMenuCreateDto, SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.types'
+import type { DevTableConfig } from './tableConfig.types'
 
 // 菜单类型常量
 const MENU_TYPES = {
@@ -28,6 +29,7 @@ const menuFormSchema = z.object({
   component: z.string().optional(),
   icon: z.string().optional(),
   title: z.string().optional(),
+  isHidden: z.number().optional(),
   permissionCode: z.string().optional(),
   sortOrder: z.number().optional(),
   status: z.number().optional(),
@@ -38,13 +40,20 @@ type MenuFormData = z.infer<typeof menuFormSchema>
 interface MenuConfigFormProps {
   tableConfigId: number
   tableName?: string
+  tableConfig?: DevTableConfig
   onSuccess?: () => void
   onCancel?: () => void
+}
+
+// 辅助函数：将下划线命名转换为驼峰命名
+function toCamelCase(str: string): string {
+  return str.replace(/_([a-z])/g, (_match, letter) => letter.toUpperCase())
 }
 
 export function MenuConfigForm({ 
   tableConfigId, 
   tableName, 
+  tableConfig,
   onSuccess, 
   onCancel 
 }: MenuConfigFormProps) {
@@ -55,15 +64,16 @@ export function MenuConfigForm({
   const form = useForm<MenuFormData>({
     resolver: zodResolver(menuFormSchema),
     defaultValues: {
-      menuName: tableName ? `${tableName}管理` : '',
-      menuCode: tableName ? `${tableName.toLowerCase()}:manage` : '',
-      parentId: 0,
+      menuName: tableConfig?.functionName ? `${tableConfig.functionName}` : (tableName ? `${tableName}管理` : ''),
+      menuCode: tableConfig ? `${tableConfig.moduleName.toLowerCase()}:${tableConfig.tableName}` : (tableName ? `system:${tableName}` : ''),
+      parentId: tableConfig?.moduleName.toLowerCase() === 'dev' ? 3 : 2,
       menuType: MENU_TYPES.MENU,
-      path: tableName ? `/${tableName.toLowerCase()}` : '',
-      component: tableName ? `/modules/system/${tableName.toLowerCase()}/${tableName}ListPage` : '',
+      path: tableConfig ? `/${tableConfig.moduleName.toLowerCase()}/${toCamelCase(tableConfig.tableName)}` : (tableName ? `/system/${toCamelCase(tableName)}` : ''),
+      component: tableConfig ? `/${tableConfig.moduleName.toLowerCase()}/${toCamelCase(tableConfig.tableName)}/page` : (tableName ? `/system/${toCamelCase(tableName)}/page` : ''),
       icon: 'Table',
-      title: tableName ? `${tableName}管理` : '',
-      permissionCode: tableName ? `${tableName.toLowerCase()}:view` : '',
+      title: tableConfig?.functionName ? `${tableConfig.functionName}` : (tableName ? `${tableName}管理` : ''),
+      isHidden: 0,
+      permissionCode: tableConfig ? `${tableConfig.moduleName.toLowerCase()}:${tableConfig.tableName}:view` : (tableName ? `system:${tableName}:view` : ''),
       sortOrder: 100,
       status: 1,
     },
@@ -73,7 +83,7 @@ export function MenuConfigForm({
   useEffect(() => {
     const fetchMenuTree = async () => {
       try {
-        const response = await menuApi.getTree()
+        const response = await sysMenuApi.getTree()
         setMenuTree(response.data || [])
       } catch (error) {
         console.error('获取菜单树失败:', error)
@@ -117,16 +127,20 @@ export function MenuConfigForm({
     { label: '停用', value: 0 },
   ]
 
+  // 是否隐藏选项
+  const hiddenOptions: SelectOption[] = [
+    { label: '显示', value: 0 },
+    { label: '隐藏', value: 1 },
+  ]
+
   const onSubmit = async (data: MenuFormData) => {
     setLoading(true)
     try {
-      const menuData: MenuCreateDto = {
+      const menuData: SysMenuCreateDto = {
         ...data,
-        // 这里可以添加表配置ID的关联逻辑
-        // 比如在备注字段中记录表配置ID，或者通过其他方式关联
       }
       
-      await menuApi.create(menuData)
+      await sysMenuApi.create(menuData)
       toast.success('菜单创建成功')
       onSuccess?.()
     } catch (error) {
@@ -139,6 +153,7 @@ export function MenuConfigForm({
 
   // 监听菜单类型变化
   const menuTypeValue = form.watch('menuType')
+  
   useEffect(() => {
     if (menuTypeValue) {
       setCurrentMenuType(Number(menuTypeValue))
@@ -166,10 +181,23 @@ export function MenuConfigForm({
     <div className="space-y-6">
       <div className="bg-muted/50 p-4 rounded-lg">
         <h3 className="font-medium text-sm text-muted-foreground">关联表配置</h3>
-        <p className="text-lg font-medium">{tableName}</p>
-        <p className="text-sm text-muted-foreground">
-          配置ID: {tableConfigId}
-        </p>
+        {tableConfig ? (
+          <div className="space-y-1">
+            <p className="text-lg font-medium">{tableConfig.functionName}管理</p>
+            <div className="text-sm text-muted-foreground space-y-1">
+              <p>表名: {tableConfig.tableName}</p>
+              <p>模块: {tableConfig.moduleName}</p>
+              <p>配置ID: {tableConfigId}</p>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <p className="text-lg font-medium">{tableName}</p>
+            <p className="text-sm text-muted-foreground">
+              配置ID: {tableConfigId}
+            </p>
+          </div>
+        )}
       </div>
 
       <Form {...form}>
@@ -275,6 +303,15 @@ export function MenuConfigForm({
             label="状态"
             options={statusOptions}
             placeholder="请选择状态"
+            disabled={loading}
+          />
+
+          <SelectField
+            control={form.control}
+            name="isHidden"
+            label="是否隐藏"
+            options={hiddenOptions}
+            placeholder="请选择是否隐藏"
             disabled={loading}
           />
 

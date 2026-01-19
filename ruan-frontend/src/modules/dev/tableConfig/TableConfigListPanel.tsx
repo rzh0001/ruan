@@ -106,10 +106,15 @@ export function TableConfigListPanel({
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
     if (selectedTableConfigId !== undefined) {
-      handleParamsUpdate({
-        pageNum: 1, // 重置到第一页
-        parentId: selectedTableConfigId || undefined,
-      })
+      // 使用 setTimeout 来避免在渲染过程中调用 setState
+      const timeoutId = setTimeout(() => {
+        handleParamsUpdate({
+          pageNum: 1, // 重置到第一页
+          parentId: selectedTableConfigId || undefined,
+        })
+      }, 0)
+      
+      return () => clearTimeout(timeoutId)
     }
   }, [selectedTableConfigId, handleParamsUpdate])
 

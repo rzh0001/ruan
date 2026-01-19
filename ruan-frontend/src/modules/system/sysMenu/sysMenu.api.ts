@@ -24,6 +24,12 @@ export const sysMenuApi = {
     apiClient.get<SysMenu[]>('/api/system/sysMenu/tree'),
   
   /**
+   * 获取导航菜单树形数据（前端导航用）
+   */
+  getNavigationTree: () => 
+    apiClient.get<SysMenu[]>('/api/system/sysMenu/navigation'),
+  
+  /**
    * 根据ID查询菜单表详情
    */
   getById: (id: number) => 

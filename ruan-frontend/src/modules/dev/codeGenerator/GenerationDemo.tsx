@@ -101,82 +101,80 @@ export function GenerationDemo() {
         </TabsList>
 
         {/* 单表生成演示 */}
-        <TabsContent value="single" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>单表代码生成演示</CardTitle>
-              <CardDescription>
+        <TabsContent value="single" className="h-full overflow-y-auto">
+          <div className="p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-2">单表代码生成演示</h2>
+              <p className="text-sm text-gray-600">
                 为单个数据表生成完整的前后端代码
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-4">
-                <h4 className="font-medium mb-2">当前选择的表:</h4>
-                <div className="flex items-center space-x-2">
-                  <Badge variant="outline">
-                    {mockTableConfigs[0].tableName}
-                  </Badge>
-                  <span className="text-sm text-gray-600">
-                    {mockTableConfigs[0].displayName}
-                  </span>
-                  <Badge variant="secondary">
-                    {mockTableConfigs[0].moduleName}
-                  </Badge>
-                </div>
+              </p>
+            </div>
+            
+            <div className="mb-4">
+              <h4 className="font-medium mb-2">当前选择的表:</h4>
+              <div className="flex items-center space-x-2">
+                <Badge variant="outline">
+                  {mockTableConfigs[0].tableName}
+                </Badge>
+                <span className="text-sm text-gray-600">
+                  {mockTableConfigs[0].displayName}
+                </span>
+                <Badge variant="secondary">
+                  {mockTableConfigs[0].moduleName}
+                </Badge>
               </div>
-              
-              <Separator className="my-4" />
-              
-              <GenerationPanel
-                configId={mockTableConfigs[0].id}
-                tableName={mockTableConfigs[0].tableName}
-                moduleName={mockTableConfigs[0].moduleName}
-                batchMode={false}
-                onGenerationComplete={handleGenerationComplete}
-              />
-            </CardContent>
-          </Card>
+            </div>
+            
+            <Separator className="my-4" />
+            
+            <GenerationPanel
+              configId={mockTableConfigs[0].id}
+              tableName={mockTableConfigs[0].tableName}
+              moduleName={mockTableConfigs[0].moduleName}
+              batchMode={false}
+              onGenerationComplete={handleGenerationComplete}
+            />
+          </div>
         </TabsContent>
 
         {/* 批量生成演示 */}
-        <TabsContent value="batch" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>批量代码生成演示</CardTitle>
-              <CardDescription>
+        <TabsContent value="batch" className="h-full overflow-y-auto">
+          <div className="p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-2">批量代码生成演示</h2>
+              <p className="text-sm text-gray-600">
                 同时为多个数据表生成代码，提高开发效率
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-4">
-                <h4 className="font-medium mb-2">选择的表列表:</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {mockTableConfigs.map((config) => (
-                    <div key={config.id} className="flex items-center space-x-2 p-2 border rounded">
-                      <Database className="h-4 w-4 text-gray-500" />
-                      <Badge variant="outline">
-                        {config.tableName}
-                      </Badge>
-                      <span className="text-sm text-gray-600 flex-1">
-                        {config.displayName}
-                      </span>
-                      <Badge variant="secondary" className="text-xs">
-                        {config.moduleName}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
+              </p>
+            </div>
+            
+            <div className="mb-4">
+              <h4 className="font-medium mb-2">选择的表列表:</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {mockTableConfigs.map((config) => (
+                  <div key={config.id} className="flex items-center space-x-2 p-2 border rounded">
+                    <Database className="h-4 w-4 text-gray-500" />
+                    <Badge variant="outline">
+                      {config.tableName}
+                    </Badge>
+                    <span className="text-sm text-gray-600 flex-1">
+                      {config.displayName}
+                    </span>
+                    <Badge variant="secondary" className="text-xs">
+                      {config.moduleName}
+                    </Badge>
+                  </div>
+                ))}
               </div>
-              
-              <Separator className="my-4" />
-              
-              <GenerationPanel
-                configIds={mockTableConfigs.map(c => c.id)}
-                batchMode={true}
-                onGenerationComplete={handleGenerationComplete}
-              />
-            </CardContent>
-          </Card>
+            </div>
+            
+            <Separator className="my-4" />
+            
+            <GenerationPanel
+              configIds={mockTableConfigs.map(c => c.id)}
+              batchMode={true}
+              onGenerationComplete={handleGenerationComplete}
+            />
+          </div>
         </TabsContent>
       </Tabs>
 

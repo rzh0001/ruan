@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
-import { ColumnConfigPage } from '@/modules/dev/columnConfig'
+import { TableConfigPage } from '@/modules/dev/tableConfig'
 
 export default function ColumnConfigPageRoute() {
   return (
     <Suspense fallback={<div>加载中...</div>}>
-      <ColumnConfigPage />
+      <TableConfigPage />
     </Suspense>
   )
 }

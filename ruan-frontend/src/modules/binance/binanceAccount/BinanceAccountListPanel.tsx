@@ -29,22 +29,22 @@ const searchFields: SearchField[] = [
   {
     key: 'accountName',
     label: '账户名称',
-    type: 'like',
+    type: 'text',
     placeholder: '请输入账户名称',
   },
 ]
 
-// 表格列配置
+// 表格列配置 - 优化默认显示列，避免表格过宽
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: '主键', visible: true, width: '80'},
   { key: 'accountName', label: '账户名称', visible: true, width: '150'},
-  { key: 'mobile', label: '绑定手机号', visible: true, width: '150'},
+  { key: 'mobile', label: '绑定手机号', visible: true, width: '120'},
   { key: 'email', label: '绑定邮箱', visible: true, width: '150'},
-  { key: 'apiKey', label: 'Binance API Key', visible: true, width: '150'},
-  { key: 'secretKey', label: 'Binance Secret Key(加密存储)', visible: true, width: '150'},
-  { key: 'isActive', label: '是否启用', visible: true, width: '150'},
-  { key: 'created', label: '创建时间', visible: true, width: '160'},
-  { key: 'updated', label: '更新时间', visible: true, width: '160'},
+  { key: 'apiKey', label: 'API Key', visible: false, width: '120'},
+  { key: 'secretKey', label: 'Secret Key', visible: false, width: '120'},
+  { key: 'isActive', label: '是否启用', visible: true, width: '100'},
+  { key: 'created', label: '创建时间', visible: false, width: '140'},
+  { key: 'updated', label: '更新时间', visible: false, width: '140'},
 ]
 
 export function BinanceAccountListPanel({ 
@@ -271,7 +271,7 @@ export function BinanceAccountListPanel({
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
         getRecordName={(item: BinanceAccount) => {
-          return item?.name || `ID: ${item?.id}`
+          return item?.accountName || `ID: ${item?.id}`
         }}
       />
 

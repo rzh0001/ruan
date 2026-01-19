@@ -63,10 +63,10 @@ const searchFields: SearchField[] = [
 
 // 表格列配置
 const defaultColumns: TableColumn[] = [
-  { key: 'id', label: 'ID', visible: true, width: '80px'},
+  { key: 'id', label: 'ID', visible: true, width: '70px'},
 #for(column : table.columns)
 #if(column.name != 'id' && column.name != 'created_by' && column.name != 'updated_by' && column.name != 'version')
-  { key: '#(column.property)', label: '#(processColumnComment(column.comment))', visible: #if(column.name == 'created' || column.name == 'updated')false#else true#end, width: #if(column.name == 'status')'80px'#else''#end},
+  { key: '#(column.property)', label: '#(processColumnComment(column.comment))', visible: #if(column.name == 'created' || column.name == 'updated')false#else true#end, width: #if(column.name == 'status')'60px'#elseif(column.name == 'created' || column.name == 'updated')'120px'#elseif(column.property.contains("Id") || column.property.contains("Order") || column.property.contains("Sort"))'80px'#elseif(column.property.contains("Code") || column.property.contains("Type"))'100px'#elseif(column.property.contains("Name") || column.property.contains("Title"))'120px'#else'100px'#end},
 #end
 #end
 ]
@@ -87,18 +87,6 @@ export function #(frontendComponentName)ListPanel({
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
-#if(isTreeMode)
-  // 添加额外的参数（不在搜索表单中的）
-  React.useEffect(() => {
-    if (selected#(frontendComponentName)Id !== undefined) {
-      handleParamsUpdate({
-        pageNum: 1, // 重置到第一页
-        parentId: selected#(frontendComponentName)Id || undefined,
-      })
-    }
-  }, [selected#(frontendComponentName)Id])
-#end
-
   // 表格数据管理 - 使用React Query
   const {
     data: queryResult,
@@ -113,10 +101,27 @@ export function #(frontendComponentName)ListPanel({
   // 选择状态管理
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
-  // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
+  // 同步URL参数 - 使用useCallback确保稳定引用
+  const handleParamsUpdate = React.useCallback((newParams: Record<string, any>) => {
     ;(updateParams as any)(newParams)
-  }
+  }, [updateParams])
+
+#if(isTreeMode)
+  // 处理选中#(tableComment)变化 - 使用 useEffect 并添加正确的依赖
+  React.useEffect(() => {
+    if (selected#(frontendComponentName)Id !== undefined) {
+      // 使用 setTimeout 来避免在渲染过程中调用 setState
+      const timeoutId = setTimeout(() => {
+        handleParamsUpdate({
+          pageNum: 1, // 重置到第一页
+          parentId: selected#(frontendComponentName)Id || undefined,
+        })
+      }, 0)
+      
+      return () => clearTimeout(timeoutId)
+    }
+  }, [selected#(frontendComponentName)Id, handleParamsUpdate])
+#end
 
   // 选择操作
   const selectAll = (checked: boolean) => {

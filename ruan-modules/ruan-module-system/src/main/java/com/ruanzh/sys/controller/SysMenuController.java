@@ -176,4 +176,47 @@ public class SysMenuController extends BaseController {
         return Result.success(tree);
     }
 
+    /**
+     * 获取导航菜单树形结构（前端导航用）
+     * 只返回启用状态的菜单项，用于前端导航显示
+     *
+     * @return 导航菜单树形结构列表
+     */
+    @GetMapping("/navigation")
+    @Operation(summary = "获取导航菜单树形结构")
+    public Result<List<SysMenuTreeVO>> getNavigationTree() {
+        List<SysMenuTreeVO> navigationTree = sysMenuService.getNavigationTree();
+        return Result.success(navigationTree);
+    }
+
+    /**
+     * 调试接口：获取所有菜单数据（临时调试用）
+     * 
+     * @return 所有菜单数据
+     */
+    @GetMapping("/debug/all")
+    @Operation(summary = "调试：获取所有菜单数据")
+    public Result<List<SysMenu>> getAllMenusForDebug() {
+        List<SysMenu> allMenus = sysMenuService.list();
+        return Result.success(allMenus);
+    }
+
+    /**
+     * 调试接口：获取启用且可见的菜单数据（临时调试用）
+     * 
+     * @return 启用且可见的菜单数据
+     */
+    @GetMapping("/debug/enabled")
+    @Operation(summary = "调试：获取启用且可见的菜单数据")
+    public Result<List<SysMenu>> getEnabledMenusForDebug() {
+        // 直接查询数据库，不构建树形结构
+        List<SysMenu> enabledMenus = sysMenuService.list(
+            com.mybatisflex.core.query.QueryWrapper.create()
+                .where(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.STATUS.eq(1))
+                .and(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.IS_HIDDEN.eq(0))
+                .orderBy(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.SORT_ORDER.asc())
+        );
+        return Result.success(enabledMenus);
+    }
+
 }

@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
-import { MenuPage } from '@/modules/system/menu'
+import { SysMenuPage } from '@/modules/system/sysMenu'
 
 export default function MenuPageRoute() {
   return (
     <Suspense fallback={<div>加载中...</div>}>
-      <MenuPage />
+      <SysMenuPage />
     </Suspense>
   )
 }

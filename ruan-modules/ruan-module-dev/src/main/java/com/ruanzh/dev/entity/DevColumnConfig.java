@@ -116,9 +116,9 @@ public class DevColumnConfig extends BaseEntity {
     private Integer sortOrder;
 
     /**
-     * 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox
+     * 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox,icon,image
      */
-    @Schema(description = "表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox")
+    @Schema(description = "表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox,icon,image")
     private String formType;
 
     /**

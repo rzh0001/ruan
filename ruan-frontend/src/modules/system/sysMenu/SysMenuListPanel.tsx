@@ -14,7 +14,6 @@ import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog }
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
 import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
-import { DictLabel } from '@/modules/commons/components/DictLabel'
 
 import type { SysMenu, SysMenuQueryDto } from './sysMenu.types'
 
@@ -31,62 +30,76 @@ const searchFields: SearchField[] = [
   {
     key: 'menuName',
     label: '菜单名称',
-    type: 'like',
+    type: 'text',
     placeholder: '请输入菜单名称',
   },
   {
     key: 'menuCode',
     label: '菜单编码',
-    type: 'like',
+    type: 'text',
     placeholder: '请输入菜单编码',
+  },
+  {
+    key: 'parentId',
+    label: '上级菜单',
+    type: 'number',
+    placeholder: '请输入上级菜单',
   },
   {
     key: 'menuType',
     label: '菜单类型',
-    type: 'eq',
-    placeholder: '请输入菜单类型',
+    type: 'select',
+    placeholder: '请选择菜单类型',
+    options: [
+      { label: '目录', value: 1 },
+      { label: '菜单', value: 2 },
+      { label: '按钮', value: 3 },
+    ],
   },
   {
     key: 'title',
     label: '菜单标题',
-    type: 'like',
+    type: 'text',
     placeholder: '请输入菜单标题',
   },
   {
     key: 'permissionCode',
     label: '权限标识',
-    type: 'like',
+    type: 'text',
     placeholder: '请输入权限标识',
   },
   {
     key: 'status',
     label: '状态',
-    type: 'eq',
-    placeholder: '请输入状态',
-    dictCode: 'ENABLE_STATUS',
+    type: 'select',
+    placeholder: '请选择状态',
+    options: [
+      { label: '正常', value: 1 },
+      { label: '停用', value: 0 },
+    ],
   },
 ]
 
 // 表格列配置
 const defaultColumns: TableColumn[] = [
-  { key: 'id', label: '菜单ID', visible: true, width: '80'},
-  { key: 'menuName', label: '菜单名称', visible: true, width: '150'},
-  { key: 'menuCode', label: '菜单编码', visible: true, width: '150'},
-  { key: 'parentId', label: '上级菜单', visible: true, width: '150'},
-  { key: 'menuType', label: '菜单类型', visible: true, width: '100'},
-  { key: 'path', label: '路由路径', visible: true, width: '150'},
-  { key: 'component', label: '组件路径', visible: true, width: '150'},
-  { key: 'redirect', label: '重定向路径', visible: true, width: '150'},
-  { key: 'icon', label: '图标', visible: true, width: '150'},
-  { key: 'title', label: '菜单标题', visible: true, width: '150'},
-  { key: 'isHidden', label: '是否隐藏', visible: true, width: '150'},
-  { key: 'isCache', label: '是否缓存', visible: true, width: '150'},
-  { key: 'isAffix', label: '是否固定', visible: true, width: '150'},
-  { key: 'permissionCode', label: '权限标识', visible: true, width: '150'},
-  { key: 'sortOrder', label: '显示顺序', visible: true, width: '150'},
-  { key: 'status', label: '状态', visible: true, width: '100'},
-  { key: 'created', label: '创建时间', visible: true, width: '160'},
-  { key: 'updated', label: '更新时间', visible: true, width: '160'},
+  { key: 'id', label: '菜单ID', visible: true, width: '70px'},
+  { key: 'menuName', label: '菜单名称', visible: true, width: '120px'},
+  { key: 'menuCode', label: '菜单编码', visible: true, width: '100px'},
+  { key: 'parentId', label: '上级菜单', visible: true, width: '80px'},
+  { key: 'menuType', label: '菜单类型', visible: true, width: '80px'},
+  { key: 'path', label: '路由路径', visible: true, width: '120px'},
+  { key: 'component', label: '组件路径', visible: true, width: '120px'},
+  { key: 'redirect', label: '重定向路径', visible: false, width: '120px'},
+  { key: 'icon', label: '图标', visible: true, width: '60px'},
+  { key: 'title', label: '菜单标题', visible: true, width: '100px'},
+  { key: 'isHidden', label: '是否隐藏', visible: true, width: '80px'},
+  { key: 'isCache', label: '是否缓存', visible: false, width: '80px'},
+  { key: 'isAffix', label: '是否固定', visible: false, width: '80px'},
+  { key: 'permissionCode', label: '权限标识', visible: true, width: '100px'},
+  { key: 'sortOrder', label: '显示顺序', visible: true, width: '80px'},
+  { key: 'status', label: '状态', visible: true, width: '60px'},
+  { key: 'created', label: '创建时间', visible: true, width: '120px'},
+  { key: 'updated', label: '更新时间', visible: false, width: '120px'},
 ]
 
 export function SysMenuListPanel({ 
@@ -231,11 +244,9 @@ export function SysMenuListPanel({
     switch (columnKey) {
       case 'status':
         return (
-          <DictLabel 
-            dictCode="ENABLE_STATUS" 
-            value={record.status}
-            mode="badge"
-            useTagColor={true}
+          <StatusBadge 
+            status={record.status || 0} 
+            options={commonStatusOptions.enableDisable}
           />
         )
       case 'created':
@@ -261,7 +272,7 @@ export function SysMenuListPanel({
     if (!selectedNodeId || !data) return null
     
     const selectedNode = data.find((item: SysMenu) => item.id === selectedNodeId)
-    return selectedNode ? selectedNode.name : `ID: ${selectedNodeId}`
+    return selectedNode ? selectedNode.menuName : `ID: ${selectedNodeId}`
   }
 
   return (
@@ -374,7 +385,7 @@ export function SysMenuListPanel({
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
         getRecordName={(item: SysMenu) => {
-          return item?.name || `ID: ${item?.id}`
+          return item?.menuName || `ID: ${item?.id}`
         }}
       />
 

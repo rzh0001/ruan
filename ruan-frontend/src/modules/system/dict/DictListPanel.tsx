@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Settings } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { useDictTableData, useCreateDict, useUpdateDict, useDeleteDict, useBatchDeleteDicts } from './dict.hooks'
+import { useTableData } from '@/modules/commons/hooks/useTableData'
+import { useDictTree, useCreateDict, useUpdateDict, useDeleteDict, useBatchDeleteDicts } from './dict.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
 import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
@@ -23,6 +24,7 @@ import { Pagination } from '@/modules/commons/components/Pagination'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
 import { DictForm } from './DictForm'
+import { dictApi } from './dict.api'
 import type { SysDict, DictCreateDto, DictUpdateDto } from './dict.types'
 
 interface DictListPanelProps {
@@ -81,49 +83,32 @@ export function DictListPanel({
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
+  // 数据获取
+  const { data, loading, error, selectedIds, setSelectedIds, selectAll, selectOne, clearSelection, total, updateParams: updateTableParams } = useTableData(
+    (params) => dictApi.getList(params),
+    queryParams
+  )
+
+  // 同步URL参数
+  const handleParamsUpdate = React.useCallback((newParams: Record<string, any>) => {
+    updateTableParams(newParams)
+    ;(updateParams as any)(newParams)
+  }, [updateTableParams, updateParams])
+
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {
     if (selectedDictId !== undefined) {
-      handleParamsUpdate({
-        pageNum: 1, // 重置到第一页
-        parentId: selectedDictId || undefined,
-      })
+      // 使用 setTimeout 来避免在渲染过程中调用 setState
+      const timeoutId = setTimeout(() => {
+        handleParamsUpdate({
+          pageNum: 1, // 重置到第一页
+          parentId: selectedDictId || undefined,
+        })
+      }, 0)
+      
+      return () => clearTimeout(timeoutId)
     }
-  }, [selectedDictId])
-
-  // 表格数据管理 - 使用React Query
-  const {
-    data: queryResult,
-    isLoading: loading,
-    error,
-  } = useDictTableData(queryParams as any)
-
-  // 从React Query结果中提取数据
-  const data = queryResult?.data?.records || []
-  const total = queryResult?.data?.totalRow || 0
-
-  // 选择状态管理
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
-
-  // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
-  }
-
-  // 选择操作
-  const selectAll = (checked: boolean) => {
-    setSelectedIds(checked ? data.map(item => item.id) : [])
-  }
-
-  const selectOne = (id: number, checked: boolean) => {
-    setSelectedIds(prev => 
-      checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
-    )
-  }
-
-  const clearSelection = () => {
-    setSelectedIds([])
-  }
+  }, [selectedDictId, handleParamsUpdate])
 
   // CRUD 操作
   const createMutation = useCreateDict()

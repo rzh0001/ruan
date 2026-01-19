@@ -149,7 +149,7 @@ export function BinanceAccountPage() {
         target={deleteDialog.target}
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
-        getRecordName={(item: BinanceAccount) => item?.name || `ID: ${item?.id}`}
+        getRecordName={(item: BinanceAccount) => item?.accountName || `ID: ${item?.id}`}
       />
     </div>
   )

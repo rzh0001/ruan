@@ -80,26 +80,26 @@ const searchFields: SearchField[] = [
   },
 ]
 
-// 表格列配置
+// 表格列配置 - 恢复使用原来的 TableColumn 类型
 const defaultColumns: TableColumn[] = [
-  { key: 'id', label: '菜单ID', visible: true, width: '80px', responsive: 'always', priority: 1 },
-  { key: 'menuName', label: '菜单名称', visible: true, width: '120px', responsive: 'always', priority: 2 },
-  { key: 'menuCode', label: '菜单编码', visible: true, width: '120px', responsive: 'md', priority: 3 },
-  { key: 'parentId', label: '上级菜单', visible: false, width: '100px', responsive: 'lg', priority: 8 },
-  { key: 'menuType', label: '菜单类型', visible: true, width: '100px', responsive: 'always', priority: 4 },
-  { key: 'path', label: '路由路径', visible: true, width: '150px', responsive: 'md', priority: 5 },
-  { key: 'component', label: '组件路径', visible: false, width: '150px', responsive: 'xl', priority: 10 },
-  { key: 'redirect', label: '重定向路径', visible: false, width: '150px', responsive: 'xl', priority: 11 },
-  { key: 'icon', label: '图标', visible: true, width: '80px', responsive: 'lg', priority: 6 },
-  { key: 'title', label: '菜单标题', visible: true, width: '120px', responsive: 'md', priority: 7 },
-  { key: 'isHidden', label: '是否隐藏', visible: false, width: '100px', responsive: 'xl', priority: 12 },
-  { key: 'isCache', label: '是否缓存', visible: false, width: '100px', responsive: 'xl', priority: 13 },
-  { key: 'isAffix', label: '是否固定', visible: false, width: '100px', responsive: 'xl', priority: 14 },
-  { key: 'permissionCode', label: '权限标识', visible: false, width: '120px', responsive: 'lg', priority: 9 },
-  { key: 'sortOrder', label: '显示顺序', visible: true, width: '100px', responsive: 'lg', priority: 8 },
-  { key: 'status', label: '状态', visible: true, width: '80px', responsive: 'always', priority: 3 },
-  { key: 'created', label: '创建时间', visible: true, width: '150px', responsive: 'lg', priority: 15 },
-  { key: 'updated', label: '更新时间', visible: false, width: '150px', responsive: 'xl', priority: 16 },
+  { key: 'id', label: 'ID', visible: true, width: '60px' },
+  { key: 'menuName', label: '菜单名称', visible: true, width: '100px' },
+  { key: 'menuCode', label: '菜单编码', visible: true, width: '100px' },
+  { key: 'parentId', label: '上级菜单', visible: false, width: '80px' },
+  { key: 'menuType', label: '类型', visible: true, width: '80px' },
+  { key: 'path', label: '路由路径', visible: true, width: '120px' },
+  { key: 'component', label: '组件路径', visible: false, width: '120px' },
+  { key: 'redirect', label: '重定向路径', visible: false, width: '120px' },
+  { key: 'icon', label: '图标', visible: true, width: '60px' },
+  { key: 'title', label: '标题', visible: true, width: '100px' },
+  { key: 'isHidden', label: '隐藏', visible: false, width: '60px' },
+  { key: 'isCache', label: '缓存', visible: false, width: '60px' },
+  { key: 'isAffix', label: '固定', visible: false, width: '60px' },
+  { key: 'permissionCode', label: '权限标识', visible: false, width: '100px' },
+  { key: 'sortOrder', label: '排序', visible: true, width: '80px' },
+  { key: 'status', label: '状态', visible: true, width: '60px' },
+  { key: 'created', label: '创建时间', visible: true, width: '120px' },
+  { key: 'updated', label: '更新时间', visible: false, width: '120px' },
 ]
 
 export function SysMenuListPanel({ 
@@ -276,35 +276,37 @@ export function SysMenuListPanel({
   }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
+    <div className="h-full flex flex-col overflow-hidden bg-white">
       {/* 过滤状态提示 */}
       {selectedNodeId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 flex-shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-blue-800">
-                当前查看：{getSelectedNodeName()} 下的子项
-              </span>
+        <div className="px-2 pt-2 shrink-0">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-blue-800">
+                  当前查看：{getSelectedNodeName()} 下的子项
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  // 清除过滤，显示所有数据
+                  handleParamsUpdate({ pageNum: 1, parentId: undefined })
+                  // 通知父组件清除选择状态
+                  onClearSelection?.()
+                }}
+                className="text-blue-600 hover:text-blue-800"
+              >
+                显示所有数据
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                // 清除过滤，显示所有数据
-                handleParamsUpdate({ pageNum: 1, parentId: undefined })
-                // 通知父组件清除选择状态
-                onClearSelection?.()
-              }}
-              className="text-blue-600 hover:text-blue-800"
-            >
-              显示所有数据
-            </Button>
           </div>
         </div>
       )}
 
       {/* 搜索表单 */}
-      <div className="mb-4 flex-shrink-0">
+      <div className="px-2 pb-4 shrink-0" style={{ paddingTop: selectedNodeId ? '0' : '8px' }}>
         <SearchForm
           fields={searchFields}
           initialValues={queryParams}
@@ -339,35 +341,38 @@ export function SysMenuListPanel({
         />
       </div>
 
-      {/* 数据表格 - 固定高度，强制滚动 */}
-      <div className="flex-1 min-h-0 w-full overflow-hidden">
-        <DataTable
-          data={data || []}
-          columns={visibleColumns}
-          loading={loading}
-          error={error}
-          selectedIds={selectedIds}
-          onSelectAll={handleSelectAll}
-          onSelectOne={handleSelectOne}
-          getRowId={(record) => record.id}
-          renderCell={renderCell}
-          renderActions={renderActions}
-        />
-      </div>
-
-      {/* 分页 */}
-      <div className="mt-4 flex-shrink-0">
-        <Pagination
-          current={(queryParams as any).pageNum || 1}
-          pageSize={(queryParams as any).pageSize || 10}
-          total={total}
-          onPageChange={(pageNum: number) => 
-            handleParamsUpdate({ pageNum })
-          }
-          onPageSizeChange={(pageSize: number) => 
-            handleParamsUpdate({ pageNum: 1, pageSize })
-          }
-        />
+      {/* 数据表格容器 - 使用auto模式，无内部垂直滚动 */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="px-2 pb-2">
+          <DataTable
+            data={data || []}
+            columns={visibleColumns}
+            loading={loading}
+            error={error}
+            selectedIds={selectedIds}
+            onSelectAll={handleSelectAll}
+            onSelectOne={handleSelectOne}
+            getRowId={(record) => record.id}
+            renderCell={renderCell}
+            renderActions={renderActions}
+            scrollMode="auto"
+          />
+          
+          {/* 分页组件 */}
+          <div className="mt-4">
+            <Pagination
+              current={(queryParams as any).pageNum || 1}
+              pageSize={(queryParams as any).pageSize || 10}
+              total={total}
+              onPageChange={(pageNum: number) => 
+                handleParamsUpdate({ pageNum })
+              }
+              onPageSizeChange={(pageSize: number) => 
+                handleParamsUpdate({ pageNum: 1, pageSize })
+              }
+            />
+          </div>
+        </div>
       </div>
 
       {/* 批量操作 */}

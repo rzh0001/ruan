@@ -123,6 +123,9 @@ interface DataTableProps<T> {
   showActions?: boolean
   emptyText?: string
   onRetry?: () => void
+  
+  // 滚动模式配置
+  scrollMode?: 'fixed' | 'auto' // 'fixed' 为固定高度内部滚动，'auto' 为自适应高度页面滚动
 }
 
 export function DataTable<T>({
@@ -141,6 +144,7 @@ export function DataTable<T>({
   showActions = true,
   emptyText = '暂无数据',
   onRetry,
+  scrollMode = 'fixed', // 默认使用固定高度模式
 }: DataTableProps<T>) {
   const visibleColumns = columns.filter(col => col.visible)
   
@@ -151,6 +155,11 @@ export function DataTable<T>({
 
   // 计算总列数（选择列 + 数据列 + 操作列）
   const totalColumns = (showSelection ? 1 : 0) + visibleColumns.length + (showActions ? 1 : 0)
+
+  // 根据滚动模式选择不同的容器样式
+  const containerClassName = scrollMode === 'fixed' 
+    ? "overflow-x-auto max-h-[calc(100vh-280px)] min-h-[400px] relative"
+    : "overflow-x-auto relative"
 
   return (
     <div className="border rounded-lg bg-white overflow-hidden relative">
@@ -164,8 +173,8 @@ export function DataTable<T>({
         </div>
       )}
       
-      {/* 表格容器 - 固定宽度，内部滚动 */}
-      <div className="overflow-x-auto max-h-[calc(100vh-280px)] min-h-[400px] relative">
+      {/* 表格容器 - 根据滚动模式调整样式 */}
+      <div className={containerClassName}>
         <Table className="[&_tr]:h-12 w-full">
           <DataTableHeader
             columns={columns}

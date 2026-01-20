@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 
 import { useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig, useBatchDeleteColumnConfigs } from './tableConfig.hooks'
 import { BatchActions } from '@/modules/commons/components/BatchActions'
-import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
+import { SimpleDataTable, type SimpleTableColumn } from '@/modules/commons/components/SimpleDataTable'
 import { ActionMenu } from '@/modules/commons/components/ActionMenu'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/modules/commons/components/ColumnControl'
@@ -32,7 +32,7 @@ interface ColumnConfigSimpleListProps {
 }
 
 // 完整的表格列配置 - 包含所有字段，默认可编辑
-const defaultColumns: TableColumn[] = [
+const defaultColumns: SimpleTableColumn[] = [
   { key: 'id', label: 'ID', visible: true, width: '80px'},
   { key: 'columnName', label: '数据库字段名', visible: true, width: '150px'},
   { key: 'columnType', label: '字段类型', visible: true, width: '120px'},
@@ -561,7 +561,7 @@ export function ColumnConfigSimpleList({
 
       {/* 数据表格 */}
       <div>
-        <DataTable
+        <SimpleDataTable
           data={data || []}
           columns={visibleColumns}
           loading={loading}

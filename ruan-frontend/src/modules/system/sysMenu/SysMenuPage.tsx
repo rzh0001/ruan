@@ -1,11 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/modules/commons/components/ActionButtons'
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable'
 import { SysMenuTreePanel } from './SysMenuTreePanel'
 import { SysMenuListPanel } from './SysMenuListPanel'
 import { SysMenuForm } from './SysMenuForm'
@@ -65,7 +63,7 @@ export function SysMenuPage() {
       setIsFormOpen(false)
       setEditingItem(null)
       setParentId(undefined)
-    } catch (error) {
+    } catch {
       // 错误已在hooks中处理
     }
   }
@@ -84,7 +82,7 @@ export function SysMenuPage() {
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch (error) {
+      } catch {
         // 错误已在hooks中处理
       }
     }
@@ -102,7 +100,7 @@ export function SysMenuPage() {
       const filename = generateTimestampFilename('菜单表数据', 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
-    } catch (error) {
+    } catch {
       toast.error('导出失败')
     }
   }
@@ -115,9 +113,9 @@ export function SysMenuPage() {
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col bg-white">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 bg-white">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">菜单表管理</h1>
         </div>
@@ -132,30 +130,24 @@ export function SysMenuPage() {
         />
       </div>
 
-      {/* 主要内容区域 */}
-      <div className="flex-1 min-h-0">
-        {/* 树形结构：左右布局 - 左边固定宽度，右边自适应 */}
-        <div className="h-full flex gap-6">
-          {/* 左侧树形面板 - 固定宽度 */}
-          <div className="w-64 flex-shrink-0">
-            <div className="h-full border border-gray-200 rounded-lg bg-white">
-              <div className="p-4 border-b border-gray-200">
-                <h2 className="text-base font-semibold text-gray-900">菜单表树</h2>
-              </div>
-              <div className="h-full overflow-hidden">
-                <SysMenuTreePanel
-                  selectedNodeId={selectedNodeId}
-                  onNodeSelect={handleTreeNodeSelect}
-                  onAdd={openCreateDialog}
-                  onEdit={openEditDialog}
-                  onDelete={handleDelete}
-                />
-              </div>
+      {/* 主要内容区域 - 白色背景 */}
+      <div className="flex-1 min-h-0 bg-white">
+        <div className="h-full flex gap-4 bg-white">
+          {/* 左侧树形面板 - 固定宽度，使用表格样式 */}
+          <div className="w-64 shrink-0">
+            <div className="h-full rounded-lg bg-white overflow-hidden">
+              <SysMenuTreePanel
+                selectedNodeId={selectedNodeId}
+                onNodeSelect={handleTreeNodeSelect}
+                onAdd={openCreateDialog}
+                onEdit={openEditDialog}
+                onDelete={handleDelete}
+              />
             </div>
           </div>
 
-          {/* 右侧列表面板 - 自适应宽度 */}
-          <div className="flex-1 min-h-0">
+          {/* 右侧列表面板 - 自适应宽度，但不超出容器 */}
+          <div className="flex-1 min-h-0 min-w-0 overflow-hidden bg-white">
             <SysMenuListPanel
               selectedNodeId={selectedNodeId}
               onEdit={openEditDialog}

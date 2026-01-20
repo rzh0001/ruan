@@ -134,10 +134,10 @@ export function SysMenuPage() {
 
       {/* 主要内容区域 */}
       <div className="flex-1 min-h-0">
-        {/* 树形结构：左右布局 */}
+        {/* 树形结构：左右布局 - 左边固定宽度，右边自适应 */}
         <div className="h-full flex gap-6">
-          {/* 左侧树形面板 */}
-          <div className="w-80 flex-shrink-0">
+          {/* 左侧树形面板 - 固定宽度 */}
+          <div className="w-64 flex-shrink-0">
             <div className="h-full border border-gray-200 rounded-lg bg-white">
               <div className="p-4 border-b border-gray-200">
                 <h2 className="text-base font-semibold text-gray-900">菜单表树</h2>
@@ -154,7 +154,7 @@ export function SysMenuPage() {
             </div>
           </div>
 
-          {/* 右侧列表面板 */}
+          {/* 右侧列表面板 - 自适应宽度 */}
           <div className="flex-1 min-h-0">
             <SysMenuListPanel
               selectedNodeId={selectedNodeId}

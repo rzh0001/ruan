@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { Code, FileText } from 'lucide-react'
 
 import { useTableConfigTableData, useDeleteTableConfig, useBatchDeleteTableConfigs } from './tableConfig.hooks'
 import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
@@ -23,7 +22,6 @@ import { useTabsStore } from '@/modules/commons/stores/tabs'
 import { useRouter } from 'next/navigation'
 import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
 
-import { CodeGeneratorConfigDialog } from '@/modules/dev/codeGenerator/CodeGeneratorConfigDialog'
 import type { DevTableConfig, TableConfigQueryDto } from './tableConfig.types'
 
 interface TableConfigListPanelProps {
@@ -77,12 +75,12 @@ const searchFields: SearchField[] = [
 // 表格列配置
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: 'ID', visible: true, width: '80px'},
-  { key: 'tableName', label: '表名', visible: true, width: ''},
-  { key: 'tableComment', label: '表注释', visible: true, width: ''},
-  { key: 'moduleName', label: '模块名称', visible: true, width: ''},
-  { key: 'packageName', label: '包名', visible: true, width: ''},
-  { key: 'className', label: '类名', visible: true, width: ''},
-  { key: 'functionName', label: '功能名称', visible: true, width: ''},
+  { key: 'tableName', label: '表名', visible: true, width: '150px'},
+  { key: 'tableComment', label: '表注释', visible: true, width: '200px'},
+  { key: 'moduleName', label: '模块名称', visible: true, width: '120px'},
+  { key: 'packageName', label: '包名', visible: true, width: '180px'},
+  { key: 'className', label: '类名', visible: true, width: '150px'},
+  { key: 'functionName', label: '功能名称', visible: true, width: '120px'},
 ]
 
 export function TableConfigListPanel({
@@ -161,10 +159,6 @@ export function TableConfigListPanel({
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
 
-  // 代码生成对话框状态
-  const [isGeneratorOpen, setIsGeneratorOpen] = useState(false)
-  const [generatorTableConfig, setGeneratorTableConfig] = useState<DevTableConfig | null>(null)
-
   // 表格操作
   const handleSelectAll = (checked: boolean) => {
     selectAll(checked)
@@ -182,38 +176,6 @@ export function TableConfigListPanel({
     } else {
       setEditingItem(record)
       setIsFormOpen(true)
-    }
-  }
-
-  // 打开代码生成对话框
-  const openGeneratorDialog = async (record: DevTableConfig) => {
-    setGeneratorTableConfig(record)
-    setIsGeneratorOpen(true)
-  }
-
-  // 打开代码预览页面
-  const openPreviewDialog = (record: DevTableConfig) => {
-    // 构建预览页面URL
-    const previewUrl = `/dev/code-preview?configId=${record.id}&tableName=${encodeURIComponent(record.tableName)}`
-    
-    // 添加新tab
-    addTab({
-      title: `预览 - ${record.tableName}`,
-      href: previewUrl,
-      closable: true,
-    })
-    
-    // 导航到预览页面
-    router.push(previewUrl)
-  }
-
-  // 处理代码生成
-  const handleGenerate = async () => {
-    try {
-      // 这里可以调用代码生成API
-      toast.success(`代码生成成功：${generatorTableConfig?.tableName}`)
-    } catch {
-      toast.error('代码生成失败')
     }
   }
 
@@ -274,43 +236,23 @@ export function TableConfigListPanel({
 
   // 渲染操作菜单
   const renderActions = (record: DevTableConfig) => (
-    <div className="flex items-center gap-2">
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => openPreviewDialog(record)}
-        className="flex items-center gap-1 bg-blue-50 border-blue-200 hover:bg-blue-100 text-blue-700"
-      >
-        <FileText className="h-3 w-3" />
-        预览
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => openGeneratorDialog(record)}
-        className="flex items-center gap-1"
-      >
-        <Code className="h-3 w-3" />
-        生成
-      </Button>
-      <ActionMenu
-        record={record}
-        onEdit={() => {
-          if (onEdit) {
-            onEdit(record)
-          } else {
-            openEditDialog(record)
-          }
-        }}
-        onDelete={() => {
-          if (onDelete) {
-            onDelete(record)
-          } else {
-            handleDelete(record)
-          }
-        }}
-      />
-    </div>
+    <ActionMenu
+      record={record}
+      onEdit={() => {
+        if (onEdit) {
+          onEdit(record)
+        } else {
+          openEditDialog(record)
+        }
+      }}
+      onDelete={() => {
+        if (onDelete) {
+          onDelete(record)
+        } else {
+          handleDelete(record)
+        }
+      }}
+    />
   )
 
   // 获取当前选中开发工具表配置的名称（用于显示过滤状态）
@@ -442,15 +384,6 @@ export function TableConfigListPanel({
           </DialogContent>
         </Dialog>
       )}
-
-
-      {/* 代码生成配置对话框 */}
-      <CodeGeneratorConfigDialog
-        open={isGeneratorOpen}
-        onOpenChange={setIsGeneratorOpen}
-        tableConfig={generatorTableConfig || undefined}
-        onGenerate={handleGenerate}
-      />
 
       {/* 删除确认对话框 */}
       <DeleteConfirmDialog

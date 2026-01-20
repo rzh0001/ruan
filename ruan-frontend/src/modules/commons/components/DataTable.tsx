@@ -165,8 +165,8 @@ export function DataTable<T>({
       )}
       
       {/* 表格容器 - 固定宽度，内部滚动 */}
-      <div className="overflow-x-auto max-h-[calc(100vh-280px)] min-h-[400px]">
-        <Table className="[&_tr]:h-12 w-full table-fixed">
+      <div className="overflow-x-auto max-h-[calc(100vh-280px)] min-h-[400px] relative">
+        <Table className="[&_tr]:h-12 w-full">
           <DataTableHeader
             columns={columns}
             showSelection={showSelection}
@@ -208,9 +208,9 @@ export function DataTable<T>({
                         style={{ 
                           textAlign: column.align || 'left',
                           width: column.width,
-                          minWidth: column.width || '120px'
+                          minWidth: column.width || '100px'
                         }}
-                        className="py-2 px-3 whitespace-nowrap"
+                        className="py-2 px-3 whitespace-nowrap overflow-hidden text-ellipsis"
                         title={String(renderCell(item, column.key))}
                       >
                         {renderCell(item, column.key)}

@@ -82,24 +82,24 @@ const searchFields: SearchField[] = [
 
 // 表格列配置
 const defaultColumns: TableColumn[] = [
-  { key: 'id', label: '菜单ID', visible: true, width: '70px'},
-  { key: 'menuName', label: '菜单名称', visible: true, width: '120px'},
-  { key: 'menuCode', label: '菜单编码', visible: true, width: '100px'},
-  { key: 'parentId', label: '上级菜单', visible: true, width: '80px'},
-  { key: 'menuType', label: '菜单类型', visible: true, width: '80px'},
-  { key: 'path', label: '路由路径', visible: true, width: '120px'},
-  { key: 'component', label: '组件路径', visible: true, width: '120px'},
-  { key: 'redirect', label: '重定向路径', visible: false, width: '120px'},
-  { key: 'icon', label: '图标', visible: true, width: '60px'},
-  { key: 'title', label: '菜单标题', visible: true, width: '100px'},
-  { key: 'isHidden', label: '是否隐藏', visible: true, width: '80px'},
-  { key: 'isCache', label: '是否缓存', visible: false, width: '80px'},
-  { key: 'isAffix', label: '是否固定', visible: false, width: '80px'},
-  { key: 'permissionCode', label: '权限标识', visible: true, width: '100px'},
-  { key: 'sortOrder', label: '显示顺序', visible: true, width: '80px'},
-  { key: 'status', label: '状态', visible: true, width: '60px'},
-  { key: 'created', label: '创建时间', visible: true, width: '120px'},
-  { key: 'updated', label: '更新时间', visible: false, width: '120px'},
+  { key: 'id', label: '菜单ID', visible: true, width: '80px', responsive: 'always', priority: 1 },
+  { key: 'menuName', label: '菜单名称', visible: true, width: '120px', responsive: 'always', priority: 2 },
+  { key: 'menuCode', label: '菜单编码', visible: true, width: '120px', responsive: 'md', priority: 3 },
+  { key: 'parentId', label: '上级菜单', visible: false, width: '100px', responsive: 'lg', priority: 8 },
+  { key: 'menuType', label: '菜单类型', visible: true, width: '100px', responsive: 'always', priority: 4 },
+  { key: 'path', label: '路由路径', visible: true, width: '150px', responsive: 'md', priority: 5 },
+  { key: 'component', label: '组件路径', visible: false, width: '150px', responsive: 'xl', priority: 10 },
+  { key: 'redirect', label: '重定向路径', visible: false, width: '150px', responsive: 'xl', priority: 11 },
+  { key: 'icon', label: '图标', visible: true, width: '80px', responsive: 'lg', priority: 6 },
+  { key: 'title', label: '菜单标题', visible: true, width: '120px', responsive: 'md', priority: 7 },
+  { key: 'isHidden', label: '是否隐藏', visible: false, width: '100px', responsive: 'xl', priority: 12 },
+  { key: 'isCache', label: '是否缓存', visible: false, width: '100px', responsive: 'xl', priority: 13 },
+  { key: 'isAffix', label: '是否固定', visible: false, width: '100px', responsive: 'xl', priority: 14 },
+  { key: 'permissionCode', label: '权限标识', visible: false, width: '120px', responsive: 'lg', priority: 9 },
+  { key: 'sortOrder', label: '显示顺序', visible: true, width: '100px', responsive: 'lg', priority: 8 },
+  { key: 'status', label: '状态', visible: true, width: '80px', responsive: 'always', priority: 3 },
+  { key: 'created', label: '创建时间', visible: true, width: '150px', responsive: 'lg', priority: 15 },
+  { key: 'updated', label: '更新时间', visible: false, width: '150px', responsive: 'xl', priority: 16 },
 ]
 
 export function SysMenuListPanel({ 
@@ -276,10 +276,10 @@ export function SysMenuListPanel({
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col overflow-hidden">
       {/* 过滤状态提示 */}
       {selectedNodeId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-blue-800">
@@ -304,7 +304,7 @@ export function SysMenuListPanel({
       )}
 
       {/* 搜索表单 */}
-      <div className="mb-4">
+      <div className="mb-4 flex-shrink-0">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams}
@@ -339,8 +339,8 @@ export function SysMenuListPanel({
         />
       </div>
 
-      {/* 数据表格 */}
-      <div className="flex-1">
+      {/* 数据表格 - 固定高度，强制滚动 */}
+      <div className="flex-1 min-h-0 w-full overflow-hidden">
         <DataTable
           data={data || []}
           columns={visibleColumns}

@@ -32,7 +32,7 @@ export interface DevColumnConfig extends BaseEntity {
   fieldDescription?: string
   /** 排序 */
   sortOrder?: number
-  /** 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox */
+  /** 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox,icon,image */
   formType?: string
   /** 是否必填：0-否 1-是 */
   isRequired?: number
@@ -104,7 +104,7 @@ export interface ColumnConfigCreateDto {
   fieldDescription?: string
   /** 排序 */
   sortOrder?: number
-  /** 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox */
+  /** 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox,icon,image */
   formType?: string
   /** 是否必填：0-否 1-是 */
   isRequired?: number
@@ -187,7 +187,7 @@ export interface ColumnConfigQueryDto extends BaseQuery {
   fieldDescription?: string
   /** 排序 */
   sortOrder?: number
-  /** 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox */
+  /** 表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox,icon,image */
   formType?: string
   /** 是否必填：0-否 1-是 */
   isRequired?: number

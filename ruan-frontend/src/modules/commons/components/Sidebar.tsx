@@ -13,9 +13,10 @@ import type { SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.types'
 
 interface SidebarProps {
   currentPath: string
+  collapsed?: boolean
 }
 
-export function Sidebar({ currentPath }: SidebarProps) {
+export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
   const router = useRouter()
   const { addTab } = useTabsStore()
   
@@ -111,6 +112,60 @@ export function Sidebar({ currentPath }: SidebarProps) {
     // 获取图标组件
     const IconComponent = getIcon(menu.icon)
 
+    // 在折叠状态下，如果是有子菜单的父级菜单，则渲染其子菜单项
+    if (collapsed && hasChildren) {
+      return (
+        <div key={menu.id}>
+          {menu.children!.map(child => {
+            if (child.path) {
+              const ChildIconComponent = getIcon(child.icon)
+              return (
+                <button
+                  key={child.id}
+                  onClick={() => handleMenuClick(child)}
+                  className={cn(
+                    'w-full flex items-center justify-center px-3 py-2 text-sm font-medium rounded-md transition-colors mb-1',
+                    isActive(child.path)
+                      ? 'bg-blue-100 text-blue-700'
+                      : 'text-gray-700 hover:bg-gray-100'
+                  )}
+                  title={child.title || child.menuName}
+                >
+                  <ChildIconComponent className="h-4 w-4 shrink-0" />
+                </button>
+              )
+            }
+            return null
+          })}
+        </div>
+      )
+    }
+
+    // 在折叠状态下，如果是没有子菜单的叶子节点，正常渲染
+    if (collapsed && !hasChildren && menu.path) {
+      return (
+        <button
+          key={menu.id}
+          onClick={() => handleMenuClick(menu)}
+          className={cn(
+            'w-full flex items-center justify-center px-3 py-2 text-sm font-medium rounded-md transition-colors mb-1',
+            isItemActive
+              ? 'bg-blue-100 text-blue-700'
+              : 'text-gray-700 hover:bg-gray-100'
+          )}
+          title={menu.title || menu.menuName}
+        >
+          <IconComponent className="h-4 w-4 shrink-0" />
+        </button>
+      )
+    }
+
+    // 在折叠状态下，如果是没有路径的父级菜单，不渲染
+    if (collapsed && hasChildren && !menu.path) {
+      return null
+    }
+
+    // 展开状态下的正常渲染逻辑
     if (hasChildren) {
       return (
         <div key={menu.id} className="mb-1">

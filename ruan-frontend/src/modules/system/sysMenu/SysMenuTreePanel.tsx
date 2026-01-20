@@ -271,7 +271,7 @@ export function SysMenuTreePanel({
           onClick={expandAll}
           className="text-xs"
         >
-          展开全部
+          展开
         </Button>
         <Button
           variant="ghost"
@@ -279,7 +279,7 @@ export function SysMenuTreePanel({
           onClick={collapseAll}
           className="text-xs"
         >
-          收起全部
+          收起
         </Button>
         <Button
           variant="ghost"
@@ -288,7 +288,7 @@ export function SysMenuTreePanel({
           className="text-xs text-green-600 hover:text-green-700"
         >
           <Plus className="w-3 h-3 mr-1" />
-          添加根节点
+          根节点
         </Button>
       </div>
 

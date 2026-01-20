@@ -1,0 +1,70 @@
+/* 布局宽度约束样式 */
+
+/* 确保所有容器都不超出父容器宽度 */
+.layout-container {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* 表格容器宽度约束 */
+.table-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+/* 页面内容区域宽度约束 */
+.page-content {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* Tab内容区域宽度约束 */
+.tab-content {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* 防止任何元素超出容器宽度 */
+* {
+  box-sizing: border-box;
+}
+
+/* 确保flex容器不会超出父容器 */
+.flex-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0; /* 允许flex项目收缩 */
+}
+
+/* 表格固定滚动样式 */
+.fixed-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.fixed-table-scroll table {
+  width: 100%;
+  min-width: max-content;
+  border-collapse: collapse;
+}
+
+/* 操作列固定样式 */
+.sticky-actions-column {
+  position: sticky;
+  right: 0;
+  background-color: white;
+  border-left: 1px solid #e5e7eb;
+  z-index: 10;
+}
+
+.sticky-actions-column.header {
+  background-color: #f9fafb;
+  z-index: 20;
+}

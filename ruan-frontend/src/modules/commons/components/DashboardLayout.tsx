@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { Menu, X, User, LogOut, Settings } from 'lucide-react'
+import { Menu, X, User, LogOut, Settings, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { 
@@ -26,7 +26,8 @@ interface DashboardLayoutProps {
 }
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
   const { user, logout } = useAuthStore()
@@ -179,45 +180,70 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <div className="h-screen flex bg-gray-50">
       {/* 移动端侧边栏遮罩 */}
-      {sidebarOpen && (
+      {mobileSidebarOpen && (
         <div 
           className="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
+          onClick={() => setMobileSidebarOpen(false)}
         />
       )}
       
-      {/* 侧边栏 */}
+      {/* 侧边栏 - 固定宽度 */}
       <div className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out
+        fixed inset-y-0 left-0 z-50 bg-white shadow-lg transform transition-all duration-300 ease-in-out
         lg:translate-x-0 lg:static lg:inset-0
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        ${sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'}
+        w-64
       `}>
         <div className="flex flex-col h-full">
           {/* Logo区域 */}
           <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
-            <div className="flex items-center">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+            <div className={`flex items-center transition-all duration-300 ${sidebarCollapsed ? 'lg:justify-center lg:w-full' : ''}`}>
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shrink-0">
                 <span className="text-white font-bold text-sm">R</span>
               </div>
-              <span className="ml-2 text-lg font-semibold text-gray-900">Ruan Admin</span>
+              {!sidebarCollapsed && (
+                <span className="ml-2 text-lg font-semibold text-gray-900 lg:block hidden">Ruan Admin</span>
+              )}
+              <span className="ml-2 text-lg font-semibold text-gray-900 lg:hidden">Ruan Admin</span>
             </div>
+            
+            {/* 移动端关闭按钮 */}
             <Button
               variant="ghost"
               size="sm"
               className="lg:hidden"
-              onClick={() => setSidebarOpen(false)}
+              onClick={() => setMobileSidebarOpen(false)}
             >
               <X className="h-4 w-4" />
             </Button>
           </div>
           
           {/* 导航菜单 */}
-          <Sidebar currentPath={pathname} />
+          <div className="flex-1 relative">
+            <Sidebar currentPath={pathname} collapsed={sidebarCollapsed} />
+            
+            {/* 桌面端折叠按钮 - 放在右下角 */}
+            <div className="absolute bottom-4 right-4 hidden lg:block">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                className="bg-white shadow-md hover:shadow-lg border border-gray-200"
+              >
+                {sidebarCollapsed ? (
+                  <ChevronRight className="h-4 w-4" />
+                ) : (
+                  <ChevronLeft className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* 主内容区域 */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      {/* 主内容区域 - 响应式宽度，不超出视口 */}
+      <div className="flex-1 flex flex-col overflow-hidden w-full max-w-full">
         {/* 顶部导航栏 */}
         <header className="bg-white shadow-sm border-b border-gray-200">
           <div className="flex items-center justify-between h-16 px-4">
@@ -226,7 +252,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 variant="ghost"
                 size="sm"
                 className="lg:hidden mr-2"
-                onClick={() => setSidebarOpen(true)}
+                onClick={() => setMobileSidebarOpen(true)}
               >
                 <Menu className="h-4 w-4" />
               </Button>
@@ -262,8 +288,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <TabBar />
 
         {/* 页面内容 */}
-        <main className="flex-1 overflow-hidden bg-gray-50 p-6">
-          <div className="h-full overflow-auto">
+        <main className="flex-1 overflow-hidden bg-gray-50 p-6 w-full">
+          <div className="h-full w-full overflow-hidden">
             <ErrorBoundary>
               {children}
             </ErrorBoundary>

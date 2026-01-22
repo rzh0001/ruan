@@ -99,6 +99,9 @@ public record DevColumnConfigQueryDto(
         /* 是否在列表显示：0-否 1-是 */
         @Schema(description = "是否在列表显示：0-否 1-是")
         Integer isListShow,
+        /* 默认显示配置：0-否 1-是 */
+        @Schema(description = "默认显示配置：0-否 1-是")
+        Integer isDefaultShow,
         /* 列表列宽度 */
         @Schema(description = "列表列宽度")
         Integer listWidth,
@@ -125,6 +128,9 @@ public record DevColumnConfigQueryDto(
         @Size(max = 100)
         @Schema(description = "选项值字段")
         String optionValueField,
+        /* 是否忽略：0-否 1-是（用于@JsonIgnore） */
+        @Schema(description = "是否忽略：0-否 1-是（用于@JsonIgnore）")
+        Integer isIgnored,
     
     /* 分页参数 */
     @Schema(description = "页码")

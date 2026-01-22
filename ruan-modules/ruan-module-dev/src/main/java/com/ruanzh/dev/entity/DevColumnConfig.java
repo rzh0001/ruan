@@ -188,6 +188,12 @@ public class DevColumnConfig extends BaseEntity {
     private Integer isListShow;
 
     /**
+     * 默认显示配置：0-否 1-是
+     */
+    @Schema(description = "默认显示配置：0-否 1-是")
+    private Integer isDefaultShow;
+
+    /**
      * 列表列宽度
      */
     @Schema(description = "列表列宽度")

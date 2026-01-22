@@ -39,24 +39,28 @@ export function ImageUploadField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="space-y-2">
-          <FormLabel className="flex items-center gap-1 text-sm font-medium">
+        <FormItem className="grid grid-cols-4 items-center gap-4">
+          <FormLabel className="text-center text-sm font-medium w-24 flex-shrink-0 flex items-center justify-center">
             {label}
-            {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
-          <FormControl>
-            <ImageUpload
-              value={field.value}
-              onChange={field.onChange}
-              disabled={disabled}
-              maxSize={maxSize}
-              accept={accept}
-            />
-          </FormControl>
-          {description && (
-            <p className="text-xs text-gray-500">{description}</p>
-          )}
-          <FormMessage />
+          <div className="flex-1 flex items-center gap-2">
+            <span className="text-red-500 w-3 text-center flex-shrink-0">
+              {required ? '*' : ''}
+            </span>
+            <FormControl className="flex-1">
+              <ImageUpload
+                value={field.value}
+                onChange={field.onChange}
+                disabled={disabled}
+                maxSize={maxSize}
+                accept={accept}
+              />
+            </FormControl>
+            <FormMessage />
+            {description && (
+              <p className="text-xs text-gray-500 mt-1">{description}</p>
+            )}
+          </div>
         </FormItem>
       )}
     />

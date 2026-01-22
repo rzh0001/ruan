@@ -215,7 +215,7 @@ export function #(frontendComponentName)TreePanel({
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col bg-white">
       {/* #(tableComment)树 - 确保树内容不超出容器 */}
       <div className="flex-1 min-h-0 overflow-auto p-2">
         {treeData.map((#(frontendEntityName)) => (

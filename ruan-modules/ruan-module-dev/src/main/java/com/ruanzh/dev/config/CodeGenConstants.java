@@ -45,7 +45,7 @@ public class CodeGenConstants {
         /** 邮箱输入框 */
         public static final String EMAIL = "email";
         /** 手机号输入框 */
-        public static final String MOBILE = "mobile";
+        public static final String PHONE = "phone";
         /** URL输入框 */
         public static final String URL = "url";
     }

@@ -245,37 +245,39 @@ export function #(className)ListPanel({
 #end
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col overflow-hidden bg-white">
 #if(isTreeStructure)
       {/* 过滤状态提示 */}
       {selectedNodeId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-blue-800">
-                当前查看：{getSelectedNodeName()} 下的子项
-              </span>
+        <div className="px-2 pt-2 shrink-0">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-blue-800">
+                  当前查看：{getSelectedNodeName()} 下的子项
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  // 清除过滤，显示所有数据
+                  handleParamsUpdate({ pageNum: 1, #(parentIdField): undefined })
+                  // 通知父组件清除选择状态
+                  onClearSelection?.()
+                }}
+                className="text-blue-600 hover:text-blue-800"
+              >
+                显示所有数据
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                // 清除过滤，显示所有数据
-                handleParamsUpdate({ pageNum: 1, #(parentIdField): undefined })
-                // 通知父组件清除选择状态
-                onClearSelection?.()
-              }}
-              className="text-blue-600 hover:text-blue-800"
-            >
-              显示所有数据
-            </Button>
           </div>
         </div>
       )}
 #end
 
       {/* 搜索表单 */}
-      <div className="mb-4">
+      <div className="px-2 pb-4 shrink-0" style={{ paddingTop: selectedNodeId ? '0' : '8px' }}>
         <SearchForm
           fields={searchFields}
           initialValues={queryParams}
@@ -312,35 +314,38 @@ export function #(className)ListPanel({
         />
       </div>
 
-      {/* 数据表格 */}
-      <div className="flex-1">
-        <DataTable
-          data={data || []}
-          columns={visibleColumns}
-          loading={loading}
-          error={error}
-          selectedIds={selectedIds}
-          onSelectAll={handleSelectAll}
-          onSelectOne={handleSelectOne}
-          getRowId={(record) => record.id}
-          renderCell={renderCell}
-          renderActions={renderActions}
-        />
-      </div>
-
-      {/* 分页 */}
-      <div className="mt-4 flex-shrink-0">
-        <Pagination
-          current={(queryParams as any).pageNum || 1}
-          pageSize={(queryParams as any).pageSize || 10}
-          total={total}
-          onPageChange={(pageNum: number) => 
-            handleParamsUpdate({ pageNum })
-          }
-          onPageSizeChange={(pageSize: number) => 
-            handleParamsUpdate({ pageNum: 1, pageSize })
-          }
-        />
+      {/* 数据表格容器 - 使用auto模式，无内部垂直滚动 */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="px-2 pb-2">
+          <DataTable
+            data={data || []}
+            columns={visibleColumns}
+            loading={loading}
+            error={error}
+            selectedIds={selectedIds}
+            onSelectAll={handleSelectAll}
+            onSelectOne={handleSelectOne}
+            getRowId={(record) => record.id}
+            renderCell={renderCell}
+            renderActions={renderActions}
+            scrollMode="auto"
+          />
+          
+          {/* 分页组件 */}
+          <div className="mt-4">
+            <Pagination
+              current={(queryParams as any).pageNum || 1}
+              pageSize={(queryParams as any).pageSize || 10}
+              total={total}
+              onPageChange={(pageNum: number) => 
+                handleParamsUpdate({ pageNum })
+              }
+              onPageSizeChange={(pageSize: number) => 
+                handleParamsUpdate({ pageNum: 1, pageSize })
+              }
+            />
+          </div>
+        </div>
       </div>
 
       {/* 批量操作 */}

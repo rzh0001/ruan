@@ -135,7 +135,7 @@ export function SysDeptForm({
           name="parentId"
           render={({ field }) => (
             <FormItem className="grid grid-cols-4 items-center gap-4">
-              <FormLabel className="flex items-center justify-center text-sm font-medium">
+              <FormLabel className="text-center text-sm font-medium col-span-1 flex flex-col items-center justify-center relative">
                 上级部门
               </FormLabel>
               <div className="col-span-3">

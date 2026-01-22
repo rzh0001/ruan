@@ -76,18 +76,18 @@ function TreeNode({
     <div>
       <div
         className={cn(
-          'flex items-center gap-1 py-1 px-2 rounded cursor-pointer transition-colors',
-          'hover:bg-gray-100',
+          'flex items-center gap-1 py-2 px-3 cursor-pointer transition-colors border-b border-gray-100',
+          'hover:bg-gray-50',
           isSelected && 'bg-blue-50 border-l-2 border-blue-500'
         )}
-        style={{ paddingLeft: `${level * 16 + 8}px` }}
+        style={{ paddingLeft: `${level * 16 + 12}px` }}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={handleNodeClick}
       >
         {/* 展开/收起图标 */}
         <div
-          className="w-4 h-4 flex items-center justify-center flex-shrink-0"
+          className="w-4 h-4 flex items-center justify-center shrink-0"
           onClick={handleToggleExpand}
         >
           {hasChildren ? (
@@ -108,7 +108,7 @@ function TreeNode({
 
         {/* 操作按钮 */}
         {isHovered && (
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <Button
               variant="ghost"
               size="sm"
@@ -252,7 +252,7 @@ export function #(className)TreePanel({
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col bg-white">
       {/* 搜索框 */}
       <div className="p-3 border-b border-gray-200">
         <Input
@@ -271,7 +271,7 @@ export function #(className)TreePanel({
           onClick={expandAll}
           className="text-xs"
         >
-          展开全部
+          展开
         </Button>
         <Button
           variant="ghost"
@@ -279,7 +279,7 @@ export function #(className)TreePanel({
           onClick={collapseAll}
           className="text-xs"
         >
-          收起全部
+          收起
         </Button>
         <Button
           variant="ghost"
@@ -288,7 +288,7 @@ export function #(className)TreePanel({
           className="text-xs text-green-600 hover:text-green-700"
         >
           <Plus className="w-3 h-3 mr-1" />
-          添加根节点
+          根节点
         </Button>
       </div>
 

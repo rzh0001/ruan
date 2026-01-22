@@ -161,7 +161,7 @@ export function SysMenuPage() {
 
       {/* 表单对话框 */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="min-w-[900px] max-w-4xl">
           <DialogHeader>
             <DialogTitle>
               {editingItem ? '编辑菜单表' : '新增菜单表'}

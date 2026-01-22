@@ -47,6 +47,9 @@
         <enjoy.version>5.1.3</enjoy.version>
         <expressly.version>5.0.0</expressly.version>
 
+        <!-- 网络库版本 - 解决Java 25兼容性问题 -->
+        <netty.version>4.1.129.Final</netty.version>
+
         <!-- Maven插件版本 -->
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
 
@@ -197,6 +200,15 @@
                 <groupId>com.mybatis-flex</groupId>
                 <artifactId>mybatis-flex-dependencies</artifactId>
                 <version>${mybatis-flex.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- 覆盖Spring Boot管理的Netty版本，解决Java 25兼容性问题 -->
+            <dependency>
+                <groupId>io.netty</groupId>
+                <artifactId>netty-bom</artifactId>
+                <version>${netty.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

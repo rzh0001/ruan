@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, SelectField } from '@/components/form'
+import { DictCodeField } from '@/components/form/widgets'
 import { 
   FORM_TYPE_OPTIONS, 
   QUERY_TYPE_OPTIONS, 
@@ -36,6 +37,7 @@ const columnConfigSchema = z.object({
   isQueryField: z.number().optional(),
   queryType: z.string().max(50, '查询类型长度不能超过50个字符').optional(),
   isListShow: z.number().optional(),
+  isDefaultShow: z.number().optional(),
   listWidth: z.number().optional(),
   isSortable: z.number().optional(),
   dictCode: z.string().max(100, '数据字典编码长度不能超过100个字符').optional(),
@@ -81,6 +83,7 @@ export function ColumnConfigForm({
       isQueryField: initialData?.isQueryField || 0,
       queryType: initialData?.queryType || '',
       isListShow: initialData?.isListShow || 1,
+      isDefaultShow: initialData?.isDefaultShow || 1,
       listWidth: initialData?.listWidth,
       isSortable: initialData?.isSortable || 0,
       dictCode: initialData?.dictCode || '',
@@ -105,28 +108,20 @@ export function ColumnConfigForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        {/* 基础字段信息 */}
+        {/* 数据库配置 */}
         <div className="space-y-4">
           <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
-            <h3 className="text-lg font-semibold text-gray-900">基础字段信息</h3>
+            <div className="w-1 h-5 bg-blue-500 rounded-full shrink-0"></div>
+            <h3 className="text-base font-medium text-gray-900">数据库配置</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <NumberField
-              control={form.control}
-              name="configId"
-              label="配置ID"
-              required
-              placeholder="请输入配置ID"
-              disabled={loading}
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
             <TextField
               control={form.control}
               name="columnName"
               label="数据库字段名"
               required
               placeholder="请输入数据库字段名"
-              disabled={loading}
+              disabled={true}
             />
             <SelectField
               control={form.control}
@@ -135,14 +130,14 @@ export function ColumnConfigForm({
               required
               options={COLUMN_TYPE_OPTIONS}
               placeholder="请选择数据库字段类型"
-              disabled={loading}
+              disabled={true}
             />
             <NumberField
               control={form.control}
               name="columnLength"
               label="字段长度"
               placeholder="请输入字段长度"
-              disabled={loading}
+              disabled={true}
             />
             <SelectField
               control={form.control}
@@ -151,31 +146,30 @@ export function ColumnConfigForm({
               required
               options={YES_NO_OPTIONS}
               placeholder="请选择是否可为空"
-              disabled={loading}
+              disabled={true}
             />
             <TextField
               control={form.control}
               name="columnDefault"
               label="默认值"
               placeholder="请输入默认值"
-              disabled={loading}
+              disabled={true}
             />
-            <div className="md:col-span-2">
-              <TextField
-                control={form.control}
-                name="columnComment"
-                label="字段注释"
-                placeholder="请输入字段注释"
-                disabled={loading}
-              />
-            </div>
+            <TextField
+              control={form.control}
+              name="columnComment"
+              label="字段注释"
+              placeholder="请输入字段注释"
+              disabled={true}
+              fullWidth={true}
+            />
             <SelectField
               control={form.control}
               name="isPrimaryKey"
               label="是否主键"
               options={YES_NO_OPTIONS}
               placeholder="请选择是否主键"
-              disabled={loading}
+              disabled={true}
             />
           </div>
         </div>
@@ -183,10 +177,10 @@ export function ColumnConfigForm({
         {/* Java字段配置 */}
         <div className="space-y-4">
           <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-6 bg-green-500 rounded-full"></div>
-            <h3 className="text-lg font-semibold text-gray-900">Java字段配置</h3>
+            <div className="w-1 h-5 bg-green-500 rounded-full shrink-0"></div>
+            <h3 className="text-base font-medium text-gray-900">Java字段配置</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
             <TextField
               control={form.control}
               name="javaFieldName"
@@ -219,25 +213,33 @@ export function ColumnConfigForm({
               placeholder="请输入排序"
               disabled={loading}
             />
-            <div className="md:col-span-2">
-              <TextField
-                control={form.control}
-                name="fieldDescription"
-                label="字段描述"
-                placeholder="请输入字段描述"
-                disabled={loading}
-              />
-            </div>
+            <TextField
+              control={form.control}
+              name="fieldDescription"
+              label="字段描述"
+              placeholder="请输入字段描述"
+              disabled={loading}
+              fullWidth={true}
+            />
+            <SelectField
+              control={form.control}
+              name="isIgnored"
+              label="是否忽略"
+              options={YES_NO_OPTIONS}
+              placeholder="请选择是否忽略"
+              disabled={loading}
+              allowClear={true}
+            />
           </div>
         </div>
 
         {/* 表单配置 */}
         <div className="space-y-4">
           <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-6 bg-purple-500 rounded-full"></div>
-            <h3 className="text-lg font-semibold text-gray-900">表单配置</h3>
+            <div className="w-1 h-5 bg-purple-500 rounded-full shrink-0"></div>
+            <h3 className="text-base font-medium text-gray-900">表单配置</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
             <SelectField
               control={form.control}
               name="formType"
@@ -245,7 +247,18 @@ export function ColumnConfigForm({
               options={FORM_TYPE_OPTIONS}
               placeholder="请选择表单类型"
               disabled={loading}
+              allowClear={true}
             />
+            {/* 数据字典编码 - 只在表单类型为select时显示 */}
+            {form.watch('formType') === 'select' && (
+              <DictCodeField
+                control={form.control}
+                name="dictCode"
+                label="数据字典编码"
+                placeholder="请选择数据字典编码"
+                disabled={loading}
+              />
+            )}
             <SelectField
               control={form.control}
               name="isRequired"
@@ -253,6 +266,7 @@ export function ColumnConfigForm({
               options={YES_NO_OPTIONS}
               placeholder="请选择是否必填"
               disabled={loading}
+              allowClear={true}
             />
             <SelectField
               control={form.control}
@@ -261,37 +275,18 @@ export function ColumnConfigForm({
               options={YES_NO_OPTIONS}
               placeholder="请选择是否只读"
               disabled={loading}
+              allowClear={true}
             />
-            <TextField
-              control={form.control}
-              name="dictCode"
-              label="数据字典编码"
-              placeholder="请输入数据字典编码"
-              disabled={loading}
-            />
-          </div>
-          
-          {/* 表单类型选项调试信息 */}
-          <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <h4 className="font-medium text-blue-800 mb-2">表单类型选项 (共 {FORM_TYPE_OPTIONS.length} 个)</h4>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
-              {FORM_TYPE_OPTIONS.map((option, index) => (
-                <div key={index} className="flex justify-between bg-white p-2 rounded border">
-                  <span className="font-medium">{option.label}</span>
-                  <code className="text-blue-600">{option.value}</code>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
 
         {/* 查询配置 */}
         <div className="space-y-4">
           <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-6 bg-orange-500 rounded-full"></div>
-            <h3 className="text-lg font-semibold text-gray-900">查询配置</h3>
+            <div className="w-1 h-5 bg-orange-500 rounded-full shrink-0"></div>
+            <h3 className="text-base font-medium text-gray-900">查询配置</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
             <SelectField
               control={form.control}
               name="isQueryField"
@@ -299,6 +294,7 @@ export function ColumnConfigForm({
               options={YES_NO_OPTIONS}
               placeholder="请选择是否查询字段"
               disabled={loading}
+              allowClear={true}
             />
             <SelectField
               control={form.control}
@@ -314,10 +310,10 @@ export function ColumnConfigForm({
         {/* 列表显示配置 */}
         <div className="space-y-4">
           <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-6 bg-red-500 rounded-full"></div>
-            <h3 className="text-lg font-semibold text-gray-900">列表显示配置</h3>
+            <div className="w-1 h-5 bg-red-500 rounded-full shrink-0"></div>
+            <h3 className="text-base font-medium text-gray-900">列表显示配置</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
             <SelectField
               control={form.control}
               name="isListShow"
@@ -325,6 +321,16 @@ export function ColumnConfigForm({
               options={YES_NO_OPTIONS}
               placeholder="请选择是否在列表显示"
               disabled={loading}
+              allowClear={true}
+            />
+            <SelectField
+              control={form.control}
+              name="isDefaultShow"
+              label="默认显示配置"
+              options={YES_NO_OPTIONS}
+              placeholder="请选择默认显示配置"
+              disabled={loading}
+              allowClear={true}
             />
             <NumberField
               control={form.control}
@@ -340,14 +346,7 @@ export function ColumnConfigForm({
               options={YES_NO_OPTIONS}
               placeholder="请选择是否可排序"
               disabled={loading}
-            />
-            <SelectField
-              control={form.control}
-              name="isIgnored"
-              label="是否忽略"
-              options={YES_NO_OPTIONS}
-              placeholder="请选择是否忽略"
-              disabled={loading}
+              allowClear={true}
             />
           </div>
         </div>

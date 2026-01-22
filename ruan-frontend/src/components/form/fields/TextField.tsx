@@ -22,6 +22,7 @@ interface TextFieldProps<T extends FieldValues> {
   disabled?: boolean
   placeholder?: string
   description?: string
+  fullWidth?: boolean // 是否跨列显示
 }
 
 export function TextField<T extends FieldValues>({
@@ -32,31 +33,36 @@ export function TextField<T extends FieldValues>({
   required = false,
   disabled = false,
   placeholder,
-  description
+  description,
+  fullWidth = false
 }: TextFieldProps<T>) {
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="space-y-2">
-          <FormLabel className="flex items-center gap-1 text-sm font-medium">
+        <FormItem className={fullWidth ? "md:col-span-2 flex items-center gap-4" : "flex items-center gap-4"}>
+          <FormLabel className="text-center text-sm font-medium w-24 flex-shrink-0 flex items-center justify-center">
             {label}
-            {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
-          <FormControl>
-            <Input
-              type={type}
-              placeholder={placeholder || `请输入${label}`}
-              disabled={disabled}
-              className="w-full"
-              {...field}
-            />
-          </FormControl>
-          {description && (
-            <p className="text-xs text-gray-500">{description}</p>
-          )}
-          <FormMessage />
+          <div className="flex-1 flex items-center gap-2">
+            <span className="text-red-500 w-3 text-center flex-shrink-0">
+              {required ? '*' : ''}
+            </span>
+            <FormControl className="flex-1">
+              <Input
+                type={type}
+                placeholder={placeholder || `请输入${label}`}
+                disabled={disabled}
+                className="w-full"
+                {...field}
+              />
+            </FormControl>
+            <FormMessage />
+            {description && (
+              <p className="text-xs text-gray-500 mt-1">{description}</p>
+            )}
+          </div>
         </FormItem>
       )}
     />

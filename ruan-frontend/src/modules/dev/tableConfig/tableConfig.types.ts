@@ -84,6 +84,8 @@ export interface DevColumnConfig extends BaseEntity {
   queryType?: string
   /** 是否在列表显示：0-否 1-是 */
   isListShow?: number
+  /** 默认显示配置：0-否 1-是 */
+  isDefaultShow?: number
   /** 列表列宽度 */
   listWidth?: number
   /** 是否可排序：0-否 1-是 */
@@ -156,6 +158,8 @@ export interface ColumnConfigCreateDto {
   queryType?: string
   /** 是否在列表显示：0-否 1-是 */
   isListShow?: number
+  /** 默认显示配置：0-否 1-是 */
+  isDefaultShow?: number
   /** 列表列宽度 */
   listWidth?: number
   /** 是否可排序：0-否 1-是 */
@@ -239,6 +243,8 @@ export interface ColumnConfigQueryDto extends BaseQuery {
   queryType?: string
   /** 是否在列表显示：0-否 1-是 */
   isListShow?: number
+  /** 默认显示配置：0-否 1-是 */
+  isDefaultShow?: number
   /** 列表列宽度 */
   listWidth?: number
   /** 是否可排序：0-否 1-是 */

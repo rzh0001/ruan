@@ -329,37 +329,39 @@ export function #(frontendComponentName)ListPanel({
 #end
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col overflow-hidden bg-white">
 #if(isTreeMode)
       {/* 过滤状态提示 */}
       {selected#(frontendComponentName)Id && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-blue-800">
-                当前查看：{getSelected#(frontendComponentName)Name()} 下的子#(tableComment)
-              </span>
+        <div className="px-2 pt-2 shrink-0">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-blue-800">
+                  当前查看：{getSelected#(frontendComponentName)Name()} 下的子#(tableComment)
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  // 清除过滤，显示所有#(tableComment)
+                  handleParamsUpdate({ pageNum: 1, parentId: undefined })
+                  // 通知父组件清除选择状态
+                  onClearSelection?.()
+                }}
+                className="text-blue-600 hover:text-blue-800"
+              >
+                显示所有#(tableComment)
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                // 清除过滤，显示所有#(tableComment)
-                handleParamsUpdate({ pageNum: 1, parentId: undefined })
-                // 通知父组件清除选择状态
-                onClearSelection?.()
-              }}
-              className="text-blue-600 hover:text-blue-800"
-            >
-              显示所有#(tableComment)
-            </Button>
           </div>
         </div>
       )}
 #end
 
       {/* 搜索表单和列控制 */}
-      <div className="flex items-center justify-between gap-4 mb-4">
+      <div className="px-2 pb-4 shrink-0" style={{ paddingTop: selected#(frontendComponentName)Id ? '0' : '8px' }}>
         <SearchForm
           fields={searchFields}
           initialValues={queryParams}

@@ -121,6 +121,10 @@ public record DevColumnConfigCreateDto(
     @Schema(description = "是否在列表显示")
     Integer isListShow,
     
+    /** 默认显示配置 */
+    @Schema(description = "默认显示配置：0-否 1-是")
+    Integer isDefaultShow,
+    
     /** 列表列宽度 */
     @Schema(description = "列表列宽度")
     Integer listWidth,
@@ -186,6 +190,7 @@ public record DevColumnConfigCreateDto(
         entity.setIsQueryField(this.isQueryField);
         entity.setQueryType(this.queryType);
         entity.setIsListShow(this.isListShow);
+        entity.setIsDefaultShow(this.isDefaultShow);
         entity.setListWidth(this.listWidth);
         entity.setIsSortable(this.isSortable);
         entity.setDictCode(this.dictCode);

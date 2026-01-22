@@ -7,6 +7,9 @@
  */
 export const FORM_TYPE_OPTIONS = [
   { label: '文本输入框', value: 'input' },
+  { label: '密码输入框', value: 'password' },
+  { label: '手机号输入框', value: 'phone' },
+  { label: '邮箱输入框', value: 'email' },
   { label: '下拉选择', value: 'select' },
   { label: '多行文本', value: 'textarea' },
   { label: '日期选择', value: 'date' },

@@ -145,9 +145,9 @@ export function #(frontendComponentName)Page() {
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col bg-white">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 bg-white">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">#(tableComment)管理</h1>
         </div>
@@ -162,30 +162,25 @@ export function #(frontendComponentName)Page() {
         />
       </div>
 
-      {/* 主要内容区域 */}
-      <div className="flex-1 min-h-0">
+      {/* 主要内容区域 - 白色背景 */}
+      <div className="flex-1 min-h-0 bg-white">
 #if(isTreeMode)
-        <div className="h-full flex gap-6">
-          {/* 左侧#(tableComment)结构 */}
-          <div className="w-80 flex-shrink-0">
-            <div className="h-full border border-gray-200 rounded-lg bg-white flex flex-col">
-              <div className="p-4 border-b border-gray-200 flex-shrink-0">
-                <h2 className="text-base font-semibold text-gray-900">#(tableComment)结构</h2>
-              </div>
-              <div className="flex-1 min-h-0 overflow-hidden">
-                <#(frontendComponentName)TreePanel
-                  selected#(frontendComponentName)Id={selected#(frontendComponentName)Id}
-                  onNodeSelect={handleTreeNodeSelect}
-                  onAdd={openCreateDialog}
-                  onEdit={openEditDialog}
-                  onDelete={handleDelete}
-                />
-              </div>
+        <div className="h-full flex gap-6 bg-white">
+          {/* 左侧#(tableComment)结构 - 固定宽度，使用表格样式 */}
+          <div className="w-64 shrink-0">
+            <div className="h-full rounded-lg bg-white overflow-hidden">
+              <#(frontendComponentName)TreePanel
+                selected#(frontendComponentName)Id={selected#(frontendComponentName)Id}
+                onNodeSelect={handleTreeNodeSelect}
+                onAdd={openCreateDialog}
+                onEdit={openEditDialog}
+                onDelete={handleDelete}
+              />
             </div>
           </div>
 
-          {/* 右侧#(tableComment)列表 */}
-          <div className="flex-1 min-h-0">
+          {/* 右侧#(tableComment)列表 - 自适应宽度，但不超出容器 */}
+          <div className="flex-1 min-h-0 min-w-0 overflow-hidden bg-white">
             <#(frontendComponentName)ListPanel
               selected#(frontendComponentName)Id={selected#(frontendComponentName)Id}
               onEdit={openEditDialog}
@@ -197,11 +192,13 @@ export function #(frontendComponentName)Page() {
         </div>
 #else
         {/* CRUD模式：只显示列表面板 */}
-        <#(frontendComponentName)ListPanel
-          onEdit={openEditDialog}
-          onDelete={handleDelete}
-          onAdd={openCreateDialog}
-        />
+        <div className="bg-white">
+          <#(frontendComponentName)ListPanel
+            onEdit={openEditDialog}
+            onDelete={handleDelete}
+            onAdd={openCreateDialog}
+          />
+        </div>
 #end
       </div>
 

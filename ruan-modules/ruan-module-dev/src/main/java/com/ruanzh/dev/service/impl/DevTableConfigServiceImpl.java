@@ -307,7 +307,7 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
         } else if (columnName.contains("email")) {
             return "email";
         } else if (columnName.contains("phone") || columnName.contains("mobile")) {
-            return "mobile";
+            return "phone";
         } else if (columnName.contains("url") || columnName.contains("link")) {
             return "url";
         } else if (columnName.contains("status") || columnName.contains("type") || columnName.contains("gender")) {

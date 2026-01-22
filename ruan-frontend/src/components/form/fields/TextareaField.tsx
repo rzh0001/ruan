@@ -39,24 +39,30 @@ export function TextareaField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="space-y-2">
-          <FormLabel className="flex items-center gap-1 text-sm font-medium">
+        <FormItem className="flex items-start gap-4">
+          <FormLabel className="text-center text-sm font-medium w-24 flex-shrink-0 pt-2 flex items-center justify-center">
             {label}
-            {required && <span className="text-red-500 text-xs">●</span>}
           </FormLabel>
-          <FormControl>
-            <Textarea
-              placeholder={placeholder || `请输入${label}`}
-              disabled={disabled}
-              rows={rows}
-              className="w-full"
-              {...field}
-            />
-          </FormControl>
-          {description && (
-            <p className="text-xs text-gray-500">{description}</p>
-          )}
-          <FormMessage />
+          <div className="flex-1 flex items-start gap-2">
+            <span className="text-red-500 w-3 text-center flex-shrink-0 pt-2">
+              {required ? '*' : ''}
+            </span>
+            <div className="flex-1">
+              <FormControl>
+              <Textarea
+                placeholder={placeholder || `请输入${label}`}
+                disabled={disabled}
+                rows={rows}
+                className="w-full"
+                {...field}
+              />
+              </FormControl>
+              <FormMessage />
+              {description && (
+                <p className="text-xs text-gray-500 mt-1">{description}</p>
+              )}
+            </div>
+          </div>
         </FormItem>
       )}
     />

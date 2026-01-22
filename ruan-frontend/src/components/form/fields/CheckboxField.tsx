@@ -47,9 +47,9 @@ export function CheckboxField<T extends FieldValues>({
             />
           </FormControl>
           <div className="space-y-1 leading-none">
-            <FormLabel className="flex items-center gap-1 text-sm font-medium">
+            <FormLabel className="flex items-center gap-1 text-sm font-medium relative">
+              {required && <span className="text-red-500 mr-1">*</span>}
               {label}
-              {required && <span className="text-red-500 text-xs">●</span>}
             </FormLabel>
             {description && (
               <p className="text-xs text-gray-500">{description}</p>

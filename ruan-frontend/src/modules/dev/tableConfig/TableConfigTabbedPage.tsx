@@ -5,6 +5,7 @@ import { useRouter, useSearchParams, useParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { 
   Settings, 
   Database, 
@@ -19,6 +20,7 @@ import { toast } from 'sonner'
 
 import { TableConfigForm } from './TableConfigForm'
 import { ColumnConfigSimpleList } from './ColumnConfigSimpleList'
+import { ColumnConfigForm } from './ColumnConfigForm'
 import { MenuConfigForm } from './MenuConfigForm'
 import { CodePreviewWrapper } from '@/modules/dev/codeGenerator/CodePreviewWrapper'
 import { CodeGeneratorConfigPanel } from '@/modules/dev/codeGenerator/CodeGeneratorConfigPanel'
@@ -142,12 +144,25 @@ export function TableConfigTabbedPage() {
   }
 
   // 处理字段配置的编辑和删除
+  const [isColumnFormOpen, setIsColumnFormOpen] = useState(false)
+  const [editingColumn, setEditingColumn] = useState<DevColumnConfig | null>(null)
+  
+  const createColumnMutation = useCreateColumnConfig()
+  const updateColumnMutation = useUpdateColumnConfig()
+  const deleteColumnMutation = useDeleteColumnConfig()
+
   const handleColumnEdit = (columnConfig: DevColumnConfig) => {
-    toast.info(`编辑字段配置：${columnConfig.columnName}`)
+    setEditingColumn(columnConfig)
+    setIsColumnFormOpen(true)
   }
 
-  const handleColumnDelete = (columnConfig: DevColumnConfig) => {
-    toast.info(`删除字段配置：${columnConfig.columnName}`)
+  const handleColumnDelete = async (columnConfig: DevColumnConfig) => {
+    try {
+      await deleteColumnMutation.mutateAsync(columnConfig.id)
+      toast.success(`字段配置 ${columnConfig.columnName} 删除成功`)
+    } catch {
+      // 错误已在hooks中处理
+    }
   }
 
   const handleColumnAdd = () => {
@@ -155,7 +170,38 @@ export function TableConfigTabbedPage() {
       toast.warning('请先保存表配置')
       return
     }
-    toast.info('新增字段配置')
+    setEditingColumn(null)
+    setIsColumnFormOpen(true)
+  }
+
+  const handleColumnFormSubmit = async (data: any) => {
+    try {
+      if (editingColumn) {
+        // 更新模式
+        await updateColumnMutation.mutateAsync({
+          ...data,
+          id: editingColumn.id,
+          version: editingColumn.version,
+        })
+        toast.success('字段配置更新成功')
+      } else {
+        // 创建模式
+        await createColumnMutation.mutateAsync({
+          ...data,
+          configId: tableConfigId!,
+        })
+        toast.success('字段配置创建成功')
+      }
+      setIsColumnFormOpen(false)
+      setEditingColumn(null)
+    } catch {
+      // 错误已在hooks中处理
+    }
+  }
+
+  const handleColumnFormCancel = () => {
+    setIsColumnFormOpen(false)
+    setEditingColumn(null)
   }
 
   // 处理菜单配置成功
@@ -456,6 +502,27 @@ export function TableConfigTabbedPage() {
           </div>
         </Tabs>
       </div>
+
+      {/* 字段配置表单对话框 */}
+      <Dialog open={isColumnFormOpen} onOpenChange={setIsColumnFormOpen}>
+        <DialogContent className="min-w-[800px] max-w-5xl max-h-[90vh] flex flex-col">
+          <DialogHeader className="shrink-0">
+            <DialogTitle>
+              {editingColumn ? '编辑字段配置' : '新增字段配置'}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-y-auto pr-2">
+            <ColumnConfigForm
+              initialData={editingColumn || undefined}
+              defaultConfigId={tableConfigId || undefined}
+              onSubmit={handleColumnFormSubmit}
+              onCancel={handleColumnFormCancel}
+              loading={createColumnMutation.isPending || updateColumnMutation.isPending}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

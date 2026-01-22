@@ -9,7 +9,7 @@ export * from './TableConfigListPanel'
 
 // 字段配置相关
 export * from './ColumnConfigForm'
-export * from './ColumnConfigSimpleList'
+export { ColumnConfigSimpleList } from './ColumnConfigSimpleList'
 export * from './TableConfigFormPage'
 export * from './TableConfigEditPage'
 export * from './TableConfigWithGeneration'

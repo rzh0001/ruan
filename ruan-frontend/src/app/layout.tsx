@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Providers } from "@/modules/commons/components/Providers";
+import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
   title: "Ruan 管理系统",

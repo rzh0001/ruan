@@ -13,13 +13,13 @@ import {
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu'
 
-import { useAuthStore } from '../stores/auth'
-import { useTabSync } from '../hooks/useTabSync'
-import { useNavigationMenu, getMenuBreadcrumb } from '../hooks/useNavigationMenu'
-import { Sidebar } from './Sidebar'
-import { ErrorBoundary } from './ErrorBoundary'
-import { Breadcrumb } from './Breadcrumb'
-import { TabBar } from './TabBar'
+import { useAuthStore } from '@/stores/auth'
+import { useTabSync } from '@/hooks/useTabSync'
+import { useNavigationMenu, getMenuBreadcrumb } from '@/hooks/useNavigationMenu'
+import { Sidebar } from '@/components/Sidebar'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { Breadcrumb } from '@/components/Breadcrumb'
+import { TabBar } from '@/components/TabBar'
 
 interface DashboardLayoutProps {
   children: React.ReactNode

@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/modules/commons/components/ActionButtons'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { ActionButtons } from '@/components/ActionButtons'
 #if(isTreeStructure)
 import { #(className)TreePanel } from './#(className)TreePanel'
 #end
@@ -11,7 +11,7 @@ import { #(className)ListPanel } from './#(className)ListPanel'
 import { #(className)Form } from './#(className)Form'
 import { useCreate#(className), useUpdate#(className), useDelete#(className)#if(isTreeStructure), use#(className)Tree#end } from './#(entityName).hooks'
 import { #(entityName)Api } from './#(entityName).api'
-import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
+import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
 import { toast } from 'sonner'
 import type { #(className), #(className)CreateDto, #(className)UpdateDto } from './#(entityName).types'
 

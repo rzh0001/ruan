@@ -1,6 +1,6 @@
-import { apiClient } from '@/modules/commons/lib/api/client'
+import { apiClient } from '@/lib/client'
 import type { SysConfig, ConfigQueryDto, ConfigCreateDto, ConfigUpdateDto} from './config.types'
-import type { Page } from '@/modules/commons/types/api'
+import type { Page } from '@/types/api'
 
 export const configApi = {
   // 分页查询系统配置列表

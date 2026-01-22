@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Progress } from '@/components/ui/progress'
 import { toast } from 'sonner'
-import { validateUploadFile, type FileValidationOptions } from '../utils/import-export'
+import { validateUploadFile, type FileValidationOptions } from '@/utils/import-export'
 
 /**
  * 通用导入对话框组件

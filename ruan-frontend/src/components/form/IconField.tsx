@@ -8,12 +8,12 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { DictCodePicker } from './DictCodePicker'
+import { IconPicker } from '@/components/IconPicker'
 
 /**
- * 数据字典编码选择字段
+ * 图标选择字段
  */
-interface DictCodeFieldProps<T extends FieldValues> {
+interface IconFieldProps<T extends FieldValues> {
   control: Control<T>
   name: FieldPath<T>
   label: string
@@ -23,7 +23,7 @@ interface DictCodeFieldProps<T extends FieldValues> {
   description?: string
 }
 
-export function DictCodeField<T extends FieldValues>({
+export function IconField<T extends FieldValues>({
   control,
   name,
   label,
@@ -31,30 +31,28 @@ export function DictCodeField<T extends FieldValues>({
   disabled = false,
   placeholder,
   description
-}: DictCodeFieldProps<T>) {
+}: IconFieldProps<T>) {
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="flex items-center gap-4">
-          <FormLabel className="text-center text-sm font-medium w-24 shrink-0 flex items-center justify-center">
+        <FormItem className="grid grid-cols-4 items-center gap-4">
+          <FormLabel className="text-center text-sm font-medium w-24 flex-shrink-0 flex items-center justify-center">
             {label}
           </FormLabel>
           <div className="flex-1 flex items-center gap-2">
-            <span className="text-red-500 w-3 text-center shrink-0">
+            <span className="text-red-500 w-3 text-center flex-shrink-0">
               {required ? '*' : ''}
             </span>
-            <div className="flex-1 relative">
-              <FormControl>
-                <DictCodePicker
-                  value={field.value}
-                  onChange={field.onChange}
-                  disabled={disabled}
-                  placeholder={placeholder || `请选择${label}`}
-                />
-              </FormControl>
-            </div>
+            <FormControl className="flex-1">
+              <IconPicker
+                value={field.value}
+                onChange={field.onChange}
+                disabled={disabled}
+                placeholder={placeholder || `请选择${label}`}
+              />
+            </FormControl>
             <FormMessage />
             {description && (
               <p className="text-xs text-gray-500 mt-1">{description}</p>

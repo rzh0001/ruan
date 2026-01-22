@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/modules/commons/components/ActionButtons'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { ActionButtons } from '@/components/ActionButtons'
 import { SysMenuTreePanel } from './SysMenuTreePanel'
 import { SysMenuListPanel } from './SysMenuListPanel'
 import { SysMenuForm } from './SysMenuForm'
 import { useCreateSysMenu, useUpdateSysMenu, useDeleteSysMenu, useSysMenuTree} from './sysMenu.hooks'
 import { sysMenuApi } from './sysMenu.api'
-import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
+import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
 import { toast } from 'sonner'
 import type { SysMenu, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
 

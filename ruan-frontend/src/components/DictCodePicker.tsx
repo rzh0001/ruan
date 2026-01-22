@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Check, ChevronsUpDown, Search, X } from 'lucide-react'
+import { Check, ChevronsUpDown, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,12 +19,6 @@ import {
 } from '@/components/ui/popover'
 import { dictApi } from '@/modules/system/dict/dict.api'
 import type { SysDict } from '@/modules/system/dict/dict.types'
-
-interface DictCodeOption {
-  dictCode: string
-  dictName: string
-  description?: string
-}
 
 interface DictCodePickerProps {
   value?: string
@@ -62,7 +56,6 @@ export function DictCodePicker({
             dictCode: 'sys_yes_no', 
             dictName: '是否', 
             description: '通用是否选项',
-            status: 1,
             created: new Date().toISOString(),
             updated: new Date().toISOString(),
             version: 1
@@ -72,7 +65,6 @@ export function DictCodePicker({
             dictCode: 'sys_status', 
             dictName: '状态', 
             description: '通用状态选项',
-            status: 1,
             created: new Date().toISOString(),
             updated: new Date().toISOString(),
             version: 1
@@ -82,7 +74,6 @@ export function DictCodePicker({
             dictCode: 'sys_gender', 
             dictName: '性别', 
             description: '性别选项',
-            status: 1,
             created: new Date().toISOString(),
             updated: new Date().toISOString(),
             version: 1
@@ -92,7 +83,6 @@ export function DictCodePicker({
             dictCode: 'user_type', 
             dictName: '用户类型', 
             description: '用户类型分类',
-            status: 1,
             created: new Date().toISOString(),
             updated: new Date().toISOString(),
             version: 1

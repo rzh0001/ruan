@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/modules/commons/components/ActionButtons'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { ActionButtons } from '@/components/ActionButtons'
 import { TableConfigListPanel } from '@/modules/dev/tableConfig/TableConfigListPanel'
 import { TableSelectorDialog } from './TableSelectorDialog'
 import { useDeleteTableConfig, useGenerateDefaultConfig } from './tableConfig.hooks'
 import { tableConfigApi } from './tableConfig.api'
-import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
-import { useTabsStore } from '@/modules/commons/stores/tabs'
+import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
+import { useTabsStore } from '@/stores/tabs'
 import { toast } from 'sonner'
 import type { DevTableConfig } from './tableConfig.types'
 

@@ -5,8 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
-import { TextField, NumberField, SelectField, type SelectOption } from '@/components/form/fields'
-import { IconField } from '@/components/form/widgets'
+import { TextField, NumberField, SelectField, type SelectOption } from '@/components/form'
+import { IconField } from '@/components/form'
 import type { SysMenu, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
 
 // 表单验证模式

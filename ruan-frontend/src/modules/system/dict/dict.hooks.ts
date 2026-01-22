@@ -4,7 +4,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { dictApi } from './dict.api'
 import type { SysDict, DictQueryDto, DictCreateDto, DictUpdateDto, SysDictTreeVO } from './dict.types'
 import { toast } from 'sonner'
-import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
+import { defaultQueryConfig } from '@/utils/query-utils'
 
 /**
  * 字典表格数据管理 - 使用React Query

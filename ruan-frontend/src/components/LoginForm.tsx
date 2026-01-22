@@ -13,9 +13,9 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 
-import { useAuthStore } from '../stores/auth'
-import { authApi } from '../api/auth'
-import { ButtonLoading } from './Loading'
+import { useAuthStore } from '@/stores/auth'
+import { authApi } from '@/lib/auth'
+import { ButtonLoading } from '@/components/Loading'
 
 const loginSchema = z.object({
   loginName: z.string().min(3, '登录名至少3个字符').max(20, '登录名最多20个字符'),

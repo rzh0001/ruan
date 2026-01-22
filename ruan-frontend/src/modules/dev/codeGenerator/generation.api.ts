@@ -1,4 +1,4 @@
-import { apiClient } from '@/modules/commons/lib/api/client'
+import { apiClient } from '@/lib/client'
 import type {
   GenerationOptions,
   GenerationResult,

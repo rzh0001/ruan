@@ -4,7 +4,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { binanceAccountApi } from './binanceAccount.api'
 import type { BinanceAccount, BinanceAccountQueryDto, BinanceAccountCreateDto, BinanceAccountUpdateDto } from './binanceAccount.types'
 import { toast } from 'sonner'
-import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
+import { defaultQueryConfig } from '@/utils/query-utils'
 
 /**
  * Binance账户表列表数据管理 - 使用React Query

@@ -1,3 +1,15 @@
-// 表单组件统一导出
-export * from './fields'
-export * from './widgets'
+// 表单字段组件统一导出
+
+// 基础表单字段组件
+export { TextField } from './TextField'
+export { NumberField } from './NumberField'
+export { TextareaField } from './TextareaField'
+export { SelectField, type SelectOption } from './SelectField'
+export { CheckboxField } from './CheckboxField'
+export { PhoneField } from './PhoneField'
+
+// 业务相关表单字段组件
+export { DictSelectField } from './DictSelectField'
+export { DictCodeField } from './DictCodeField'
+export { IconField } from './IconField'
+export { ImageUploadField } from './ImageUploadField'

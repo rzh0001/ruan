@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { useDictData } from '../hooks/useDictData'
+import { useDictData } from '@/hooks/useDictData'
 
 /**
  * 字典选择组件

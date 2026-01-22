@@ -22,7 +22,7 @@ import { ColumnConfigForm } from './ColumnConfigForm'
 import { ColumnConfigSimpleList } from './ColumnConfigSimpleList'
 import { GenerationPanel } from '@/modules/dev/codeGenerator/GenerationPanel'
 import { useCreateTableConfig, useGetTableConfig, useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig } from './tableConfig.hooks'
-import { useTabsStore } from '@/modules/commons/stores/tabs'
+import { useTabsStore } from '@/stores/tabs'
 import type { TableConfigCreateDto, DevColumnConfig } from './tableConfig.types'
 import type { GenerationResult, BatchGenerationResult } from '@/modules/dev/codeGenerator/types'
 

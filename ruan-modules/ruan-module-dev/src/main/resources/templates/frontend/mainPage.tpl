@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
-import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/modules/commons/components/ActionButtons'
+import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { ActionButtons } from '@/components/ActionButtons'
 #if(isTreeMode)
 import { #(frontendComponentName)TreePanel } from '@/modules/#(moduleName)/#(frontendEntityName)/#(frontendComponentName)TreePanel'
 #end
@@ -13,7 +13,7 @@ import { #(frontendComponentName)ListPanel } from '@/modules/#(moduleName)/#(fro
 import { #(frontendComponentName)Form } from './#(frontendComponentName)Form'
 import { useCreate#(frontendComponentName), useUpdate#(frontendComponentName), useDelete#(frontendComponentName)#if(isTreeMode), use#(frontendComponentName)Tree#end } from './#(frontendEntityName).hooks'
 import { #(frontendEntityName)Api } from './#(frontendEntityName).api'
-import { downloadExcel, generateTimestampFilename } from '@/modules/commons/utils/import-export'
+import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
 import { toast } from 'sonner'
 import type { #(entityClassName), #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'
 

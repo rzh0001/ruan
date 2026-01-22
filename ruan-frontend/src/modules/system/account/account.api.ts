@@ -1,6 +1,6 @@
-import { apiClient } from '@/modules/commons/lib/api/client'
+import { apiClient } from '@/lib/client'
 import type { SysAccount, AccountQueryDto, AccountCreateDto, AccountUpdateDto} from './account.types'
-import type { Page } from '@/modules/commons/types/api'
+import type { Page } from '@/types/api'
 
 export const accountApi = {
   // 分页查询账户列表

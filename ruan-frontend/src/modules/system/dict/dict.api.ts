@@ -1,6 +1,6 @@
-import { apiClient } from '@/modules/commons/lib/api/client'
+import { apiClient } from '@/lib/client'
 import type { SysDict, DictQueryDto, DictCreateDto, DictUpdateDto, SysDictTreeVO } from './dict.types'
-import type { Page } from '@/modules/commons/types/api'
+import type { Page } from '@/types/api'
 
 export const dictApi = {
   // 分页查询字典列表

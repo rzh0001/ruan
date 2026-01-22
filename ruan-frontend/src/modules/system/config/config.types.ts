@@ -1,4 +1,4 @@
-import { BaseQuery, BaseEntity } from '@/modules/commons/types/api'
+import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
  * 系统配置实体类型 - 与后端SysConfig完全对应

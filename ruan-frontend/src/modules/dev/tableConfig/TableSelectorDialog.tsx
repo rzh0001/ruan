@@ -6,10 +6,10 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Search, Database } from 'lucide-react'
-import { DataTable } from '@/modules/commons/components/DataTable'
+import { DataTable } from '@/components/DataTable'
 import { useAvailableTables } from './tableConfig.hooks'
 import type { TableInfo } from './tableConfig.types'
-import type { TableColumn } from '@/modules/commons/components/DataTable'
+import type { TableColumn } from '@/components/DataTable'
 
 interface TableSelectorDialogProps {
   open: boolean

@@ -8,7 +8,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { DictSelect } from '@/modules/commons/components/DictSelect'
+import { DictSelect } from '@/components/DictSelect'
 
 /**
  * 字典选择字段

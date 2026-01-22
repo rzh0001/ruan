@@ -1,7 +1,7 @@
 'use client'
 
 import React, { ReactNode } from 'react'
-import { DataTable, type TableColumn } from './DataTable'
+import { DataTable, type TableColumn } from '@/components/DataTable'
 
 /**
  * 简化的数据表格组件

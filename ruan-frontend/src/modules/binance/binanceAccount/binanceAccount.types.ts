@@ -1,4 +1,4 @@
-import { BaseQuery, BaseEntity } from '@/modules/commons/types/api'
+import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
  * Binance账户表 实体类型

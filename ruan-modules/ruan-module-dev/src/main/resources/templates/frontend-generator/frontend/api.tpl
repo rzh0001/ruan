@@ -1,5 +1,5 @@
-import { apiClient } from '@/modules/commons/lib/api/client'
-import type { Page } from '@/modules/commons/types/api'
+import { apiClient } from '@/lib/client'
+import type { Page } from '@/types/api'
 import type {
   #(className),
   #(className)CreateDto,

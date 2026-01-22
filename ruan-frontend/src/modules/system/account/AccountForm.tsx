@@ -6,9 +6,9 @@ import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { DictLabel } from '@/modules/commons/components/DictLabel'
+import { DictLabel } from '@/components/DictLabel'
 import { TextField, NumberField, TextareaField, DictSelectField } from '@/components/form'
-import { ACCOUNT_DICT_CODES, COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
+import { ACCOUNT_DICT_CODES, COMMON_DICT_CODES } from '@/constants/dictCodes'
 import type { SysAccount, AccountCreateDto, AccountUpdateDto } from './account.types'
 
 // 表单验证Schema

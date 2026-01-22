@@ -4,7 +4,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { sysMenuApi } from './sysMenu.api'
 import type { SysMenu, SysMenuQueryDto, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
 import { toast } from 'sonner'
-import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
+import { defaultQueryConfig } from '@/utils/query-utils'
 
 /**
  * 菜单表列表数据管理 - 使用React Query

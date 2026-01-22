@@ -1,6 +1,6 @@
-import { apiClient } from '@/modules/commons/lib/api/client'
+import { apiClient } from '@/lib/client'
 import type { SysDept, SysDeptQueryDto, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
-import type { Page } from '@/modules/commons/types/api'
+import type { Page } from '@/types/api'
 
 // 部门树形结构类型
 export interface SysDeptTreeVO extends SysDept {

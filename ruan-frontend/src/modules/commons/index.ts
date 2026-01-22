@@ -4,39 +4,45 @@
  */
 
 // 类型定义
-export * from './types/api'
-export * from './types/auth'
+export * from '@/types/api'
+export * from '@/types/auth'
 
 // API 相关
-export * from './api/auth'
+export * from '@/lib/auth'
 
 // 组件
-export * from './components/ActionButtons'
-export * from './components/ActionMenu'
-export * from './components/BatchActions'
-export * from './components/ColumnControl'
-export * from './components/DataTable'
-export * from './components/DeleteConfirmDialog'
-export * from './components/ImportDialog'
-export * from './components/Loading'
-export * from './components/Pagination'
-export * from './components/SearchForm'
-export * from './components/StatusBadge'
+export * from '@/components/ActionButtons'
+export * from '@/components/ActionMenu'
+export * from '@/components/BatchActions'
+export * from '@/components/ColumnControl'
+export * from '@/components/DataTable'
+export * from '@/components/DeleteConfirmDialog'
+export * from '@/components/DictCodePicker'
+export * from '@/components/DictLabel'
+export * from '@/components/DictSelect'
+export * from '@/components/IconPicker'
+export * from '@/components/ImageUpload'
+export * from '@/components/ImportDialog'
+export * from '@/components/Loading'
+export * from '@/components/LoginForm'
+export * from '@/components/Pagination'
+export * from '@/components/SearchForm'
+export * from '@/components/StatusBadge'
+export * from '@/components/TreeSelect'
 
 // Hooks
-export * from './hooks/useCrudActions'
-export * from './hooks/useTableData'
-export * from './hooks/useUrlSearchParams'
-export * from './hooks/useTabSync'
-export * from './hooks/useNavigationMenu'
+export * from '@/hooks/useTableData'
+export * from '@/hooks/useUrlSearchParams'
+export * from '@/hooks/useTabSync'
+export * from '@/hooks/useNavigationMenu'
 
 // 工具函数
-export * from './utils/import-export'
-export * from './utils/icon-mapper'
+export * from '@/utils/import-export'
+export * from '@/utils/icon-mapper'
 
 // 状态管理
-export * from './stores/auth'
-export * from './stores/tabs'
+export * from '@/stores/auth'
+export * from '@/stores/tabs'
 
 // 提供者
-export * from './components/Providers'
+export * from '@/components/Providers'

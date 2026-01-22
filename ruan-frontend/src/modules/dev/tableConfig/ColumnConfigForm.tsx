@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, SelectField } from '@/components/form'
-import { DictCodeField } from '@/components/form/widgets'
+import { DictCodeField } from '@/components/form'
 import { 
   FORM_TYPE_OPTIONS, 
   QUERY_TYPE_OPTIONS, 

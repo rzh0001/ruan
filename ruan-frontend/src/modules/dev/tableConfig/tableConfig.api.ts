@@ -1,4 +1,4 @@
-import { apiClient } from '@/modules/commons/lib/api/client'
+import { apiClient } from '@/lib/client'
 import type { 
   DevTableConfig, 
   TableConfigQueryDto, 
@@ -10,7 +10,7 @@ import type {
   ColumnConfigCreateDto,
   ColumnConfigUpdateDto
 } from './tableConfig.types'
-import type { Page } from '@/modules/commons/types/api'
+import type { Page } from '@/types/api'
 
 export const tableConfigApi = {
   // 分页查询开发工具表配置列表

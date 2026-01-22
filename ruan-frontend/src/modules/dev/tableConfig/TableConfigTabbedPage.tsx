@@ -26,7 +26,7 @@ import { CodePreviewWrapper } from '@/modules/dev/codeGenerator/CodePreviewWrapp
 import { CodeGeneratorConfigPanel } from '@/modules/dev/codeGenerator/CodeGeneratorConfigPanel'
 import { generationApi } from '@/modules/dev/codeGenerator/generation.api'
 import { useCreateTableConfig, useUpdateTableConfig, useGetTableConfig, useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig } from './tableConfig.hooks'
-import { useTabsStore } from '@/modules/commons/stores/tabs'
+import { useTabsStore } from '@/stores/tabs'
 import type { TableConfigCreateDto, TableConfigUpdateDto, DevColumnConfig } from './tableConfig.types'
 import type { CodeGenerationConfig } from '@/modules/dev/codeGenerator/CodeGeneratorConfigPanel'
 

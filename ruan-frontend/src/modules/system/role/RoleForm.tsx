@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, TextareaField, DictSelectField } from '@/components/form'
-import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
+import { COMMON_DICT_CODES } from '@/constants/dictCodes'
 import type { SysRole, RoleCreateDto, RoleUpdateDto } from './role.types'
 
 // 表单验证Schema

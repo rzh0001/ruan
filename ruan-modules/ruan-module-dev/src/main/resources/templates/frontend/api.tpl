@@ -1,6 +1,6 @@
-import { apiClient } from '@/modules/commons/lib/api/client'
+import { apiClient } from '@/lib/client'
 import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto#if(isTreeMode), #(entityClassName)TreeVO#end } from './#(frontendEntityName).types'
-import type { Page } from '@/modules/commons/types/api'
+import type { Page } from '@/types/api'
 
 export const #(frontendEntityName)Api = {
   // 分页查询#(tableComment)列表

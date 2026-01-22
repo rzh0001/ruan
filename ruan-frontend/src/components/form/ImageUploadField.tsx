@@ -8,7 +8,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { ImageUpload } from '@/modules/commons/components/ImageUpload'
+import { ImageUpload } from '@/components/ImageUpload'
 
 /**
  * 图片上传字段

@@ -4,7 +4,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { #(entityName)Api } from './#(entityName).api'
 import type { #(className), #(className)QueryDto, #(className)CreateDto, #(className)UpdateDto } from './#(entityName).types'
 import { toast } from 'sonner'
-import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
+import { defaultQueryConfig } from '@/utils/query-utils'
 
 /**
  * #(tableComment)列表数据管理 - 使用React Query

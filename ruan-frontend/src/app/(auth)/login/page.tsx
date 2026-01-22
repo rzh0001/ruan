@@ -2,8 +2,8 @@
 
 import { useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { LoginForm } from '@/modules/commons/components/LoginForm'
-import { useAuthStore } from '@/modules/commons/stores/auth'
+import { LoginForm } from '@/components/LoginForm'
+import { useAuthStore } from '@/stores/auth'
 
 function LoginPageContent() {
   const router = useRouter()

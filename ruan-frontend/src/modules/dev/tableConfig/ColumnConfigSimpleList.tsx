@@ -5,11 +5,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { toast } from 'sonner'
 
 import { useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig, useBatchDeleteColumnConfigs } from './tableConfig.hooks'
-import { BatchActions } from '@/modules/commons/components/BatchActions'
-import { SimpleDataTable, type SimpleTableColumn } from '@/modules/commons/components/SimpleDataTable'
-import { ActionMenu } from '@/modules/commons/components/ActionMenu'
-import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
-import { ColumnControl } from '@/modules/commons/components/ColumnControl'
+import { BatchActions } from '@/components/BatchActions'
+import { SimpleDataTable, type SimpleTableColumn } from '@/components/SimpleDataTable'
+import { ActionMenu } from '@/components/ActionMenu'
+import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { ColumnControl } from '@/components/ColumnControl'
 
 import { ColumnConfigForm } from './ColumnConfigForm'
 import { FORM_TYPE_OPTIONS, QUERY_TYPE_OPTIONS } from './tableConfig.constants'

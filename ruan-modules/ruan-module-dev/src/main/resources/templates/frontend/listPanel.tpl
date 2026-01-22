@@ -11,20 +11,20 @@ import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
 import { use#(frontendComponentName)TableData, useCreate#(frontendComponentName), useUpdate#(frontendComponentName), useDelete#(frontendComponentName), useBatchDelete#(frontendComponentName)s } from './#(frontendEntityName).hooks'
-import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
-import { BatchActions } from '@/modules/commons/components/BatchActions'
-import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
-import { ActionMenu } from '@/modules/commons/components/ActionMenu'
+import { SearchForm, type SearchField } from '@/components/SearchForm'
+import { BatchActions } from '@/components/BatchActions'
+import { DataTable, type TableColumn } from '@/components/DataTable'
+import { ActionMenu } from '@/components/ActionMenu'
 #for(column : table.columns)
 #if(column.name == 'status')
-import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
+import { StatusBadge, commonStatusOptions } from '@/components/StatusBadge'
 #break
 #end
 #end
-import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
-import { ColumnControl } from '@/modules/commons/components/ColumnControl'
-import { Pagination } from '@/modules/commons/components/Pagination'
-import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
+import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { ColumnControl } from '@/components/ColumnControl'
+import { Pagination } from '@/components/Pagination'
+import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 
 import { #(frontendComponentName)Form } from './#(frontendComponentName)Form'
 import type { #(entityClassName), #(frontendComponentName)QueryDto, #(frontendComponentName)CreateDto, #(frontendComponentName)UpdateDto } from './#(frontendEntityName).types'

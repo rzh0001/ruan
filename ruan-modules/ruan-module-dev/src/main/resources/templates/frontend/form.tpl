@@ -5,11 +5,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, TextareaField, SelectField } from '@/components/form/fields'
-import { DictSelectField } from '@/components/form/widgets'
+import { TextField, NumberField, TextareaField, SelectField, DictSelectField } from '@/components/form'
 #for(column : table.columns)
 #if(column.name == 'status' || column.property.endsWith("Type") || column.property.endsWith("Status"))
-import { COMMON_DICT_CODES } from '@/modules/commons/constants/dictCodes'
+import { COMMON_DICT_CODES } from '@/constants/dictCodes'
 #break
 #end
 #end

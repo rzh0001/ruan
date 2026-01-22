@@ -1,4 +1,4 @@
-import { BaseQuery, BaseEntity } from '@/modules/commons/types/api'
+import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
  * 开发工具表配置实体类型 - 与后端DevTableConfig完全对应

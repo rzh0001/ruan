@@ -1,4 +1,4 @@
-import { BaseQuery, BaseEntity } from '@/modules/commons/types/api'
+import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
  * 字典实体类型 - 与后端SysDict完全对应

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAuthStore } from '@/modules/commons/stores/auth'
+import { useAuthStore } from '@/stores/auth'
 
 export default function Home() {
   const router = useRouter()

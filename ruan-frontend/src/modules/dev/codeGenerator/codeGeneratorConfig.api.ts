@@ -1,4 +1,4 @@
-import { apiClient } from '@/modules/commons/lib/api/client'
+import { apiClient } from '@/lib/client'
 
 /**
  * 代码生成器配置类型（与数据库字段名保持一致）

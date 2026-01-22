@@ -21,9 +21,10 @@ export interface TreeSelectItem {
 interface TreeSelectProps {
   data: TreeSelectItem[]
   value?: number | null // 允许null值
-  onChange?: (value: number | undefined) => void // 允许传递undefined来清空
+  onValueChange?: (value: number | undefined) => void // 允许传递undefined来清空
   placeholder?: string
   loading?: boolean
+  disabled?: boolean
   className?: string
   allowClear?: boolean // 是否允许清空
 }
@@ -31,9 +32,10 @@ interface TreeSelectProps {
 export function TreeSelect({
   data,
   value,
-  onChange,
+  onValueChange,
   placeholder = '请选择',
   loading = false,
+  disabled = false,
   className,
   allowClear = false,
 }: TreeSelectProps) {
@@ -85,7 +87,7 @@ export function TreeSelect({
           onSelect={(e) => {
             e.preventDefault()
             if (!item.disabled) {
-              onChange?.(item.value)
+              onValueChange?.(item.value)
               setOpen(false)
             }
           }}
@@ -138,7 +140,7 @@ export function TreeSelect({
   const handleClear = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    onChange?.(undefined)
+    onValueChange?.(undefined)
   }
 
   return (
@@ -149,7 +151,7 @@ export function TreeSelect({
           role="combobox"
           aria-expanded={open}
           className={cn('w-full justify-between h-10', className)}
-          disabled={loading}
+          disabled={loading || disabled}
         >
           <span className="flex-1 text-left truncate">
             {loading ? (

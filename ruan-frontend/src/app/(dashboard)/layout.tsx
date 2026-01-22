@@ -1,4 +1,4 @@
-import { DashboardLayout } from '@/modules/commons/components/DashboardLayout'
+import { DashboardLayout } from '@/components/DashboardLayout'
 
 export default function Layout({
   children,

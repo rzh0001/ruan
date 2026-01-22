@@ -1,6 +1,6 @@
 import axios from 'axios'
-import { errorHandler } from '../../utils/error-handler'
-import { handleAuthFailure, isLoginPage } from '../../utils/auth-utils'
+import { errorHandler } from '../utils/error-handler'
+import { handleAuthFailure, isLoginPage } from '../utils/auth-utils'
 
 // 创建 axios 实例
 export const apiClient = axios.create({

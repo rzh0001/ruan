@@ -13,7 +13,7 @@ import type {
   ColumnConfigUpdateDto
 } from './tableConfig.types'
 import { toast } from 'sonner'
-import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
+import { defaultQueryConfig } from '@/utils/query-utils'
 
 /**
  * 开发工具表配置列表数据管理 - 使用React Query

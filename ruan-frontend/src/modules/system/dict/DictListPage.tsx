@@ -14,21 +14,21 @@ import { toast } from 'sonner'
 import { 
   downloadExcel, 
   generateTimestampFilename,
-} from '@/modules/commons/utils/import-export'
+} from '@/utils/import-export'
 
 // 使用字典专用的 hooks
 import { useDictTableData, useCreateDict, useUpdateDict, useDeleteDict, useBatchDeleteDicts, useImportDicts } from './dict.hooks'
-import { SearchForm, type SearchField } from '@/modules/commons/components/SearchForm'
-import { ActionButtons } from '@/modules/commons/components/ActionButtons'
-import { BatchActions } from '@/modules/commons/components/BatchActions'
-import { DataTable, type TableColumn } from '@/modules/commons/components/DataTable'
-import { ActionMenu } from '@/modules/commons/components/ActionMenu'
-import { StatusBadge, commonStatusOptions } from '@/modules/commons/components/StatusBadge'
-import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/modules/commons/components/DeleteConfirmDialog'
-import { ColumnControl } from '@/modules/commons/components/ColumnControl'
-import { Pagination } from '@/modules/commons/components/Pagination'
-import { ImportDialog, type ImportResult } from '@/modules/commons/components/ImportDialog'
-import { useUrlSearchParams } from '@/modules/commons/hooks/useUrlSearchParams'
+import { SearchForm, type SearchField } from '@/components/SearchForm'
+import { ActionButtons } from '@/components/ActionButtons'
+import { BatchActions } from '@/components/BatchActions'
+import { DataTable, type TableColumn } from '@/components/DataTable'
+import { ActionMenu } from '@/components/ActionMenu'
+import { StatusBadge, commonStatusOptions } from '@/components/StatusBadge'
+import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { ColumnControl } from '@/components/ColumnControl'
+import { Pagination } from '@/components/Pagination'
+import { ImportDialog, type ImportResult } from '@/components/ImportDialog'
+import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 
 import { dictApi } from './dict.api'
 import { DictForm } from './DictForm'

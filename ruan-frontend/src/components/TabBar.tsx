@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useTabsStore, type TabItem } from '../stores/tabs'
+import { useTabsStore, type TabItem } from '@/stores/tabs'
 
 interface TabBarProps {
   className?: string

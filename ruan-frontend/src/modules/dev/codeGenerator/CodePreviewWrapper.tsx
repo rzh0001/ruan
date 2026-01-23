@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
@@ -49,6 +49,8 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
   const [selectedFile, setSelectedFile] = useState<GeneratedFile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [fileTree, setFileTree] = useState<FileTreeNode[]>([])
+  const loadedConfigRef = useRef<number | null>(null) // 跟踪已加载的配置ID
+  const loadingRef = useRef(false) // 跟踪加载状态
   
   // 代码生成对话框状态
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false)
@@ -170,13 +172,24 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
   }
 
   // 加载预览数据
-  const loadPreview = useCallback(async () => {
+  const loadPreview = async (forceReload = false) => {
     if (!configId) {
       setError('缺少配置ID参数')
       return
     }
 
+    // 如果已经加载过相同的配置且不是强制重新加载，则跳过
+    if (loadedConfigRef.current === configId && !forceReload) {
+      return
+    }
+
+    // 如果正在加载中，也跳过
+    if (loadingRef.current) {
+      return
+    }
+
     try {
+      loadingRef.current = true
       setLoading(true)
       setError(null)
       
@@ -195,27 +208,29 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       const tree = buildFileTree(response.data)
       setFileTree(tree)
       
-      // 默认选择第一个文件
-      if (response.data.length > 0 && !selectedFile) {
-        setSelectedFile(response.data[0])
+      // 默认选择第一个文件（只在没有选中文件时）
+      if (response.data.length > 0) {
+        setSelectedFile(prev => prev || response.data[0])
       }
       
+      loadedConfigRef.current = configId // 记录已加载的配置ID
       toast.success('代码预览加载成功')
     } catch (error) {
       console.error('加载预览失败:', error)
       setError('加载预览失败')
       toast.error('加载预览失败')
     } finally {
+      loadingRef.current = false
       setLoading(false)
     }
-  }, [configId, selectedFile])
+  }
 
   // 自动加载预览数据
   useEffect(() => {
     if (configId) {
       loadPreview()
     }
-  }, [configId, loadPreview])
+  }, [configId]) // 只依赖 configId
 
   // 根据文件扩展名确定语言
   const getLanguage = (fileName: string) => {
@@ -418,7 +433,8 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       
       if (response.data.success) {
         toast.success('代码生成成功！')
-        loadPreview()
+        // 强制重新加载预览数据
+        loadPreview(true)
       } else {
         toast.error('代码生成失败：' + response.data.message)
       }
@@ -435,7 +451,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
           <AlertCircle className="h-12 w-12 mx-auto mb-4 text-red-500" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">加载失败</h3>
           <p className="text-gray-600 mb-4">{error}</p>
-          <Button onClick={loadPreview}>
+          <Button onClick={() => loadPreview(true)}>
             <RefreshCw className="h-4 w-4 mr-2" />
             重试
           </Button>
@@ -462,7 +478,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
           <Code className="h-12 w-12 mx-auto mb-4 text-gray-400" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">暂无预览数据</h3>
           <p className="text-gray-600 mb-4">点击下方按钮生成代码预览</p>
-          <Button onClick={loadPreview}>
+          <Button onClick={() => loadPreview()}>
             <Play className="h-4 w-4 mr-2" />
             生成预览
           </Button>
@@ -485,7 +501,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
           </div>
           
           <div className="flex items-center space-x-2">
-            <Button variant="outline" onClick={loadPreview} disabled={loading}>
+            <Button variant="outline" onClick={() => loadPreview(true)} disabled={loading}>
               <RefreshCw className="h-4 w-4 mr-2" />
               刷新预览
             </Button>

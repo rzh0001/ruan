@@ -101,6 +101,38 @@ export const ColumnConfigForm = forwardRef<
     },
   })
 
+  // 当 initialData 变化时重置表单数据
+  useEffect(() => {
+    if (initialData) {
+      form.reset({
+        configId: initialData.configId || defaultConfigId,
+        columnName: initialData.columnName || '',
+        columnType: initialData.columnType || '',
+        columnLength: initialData.columnLength,
+        isNullable: initialData.isNullable || 0,
+        columnDefault: initialData.columnDefault || '',
+        columnComment: initialData.columnComment || '',
+        isPrimaryKey: initialData.isPrimaryKey || 0,
+        javaFieldName: initialData.javaFieldName || '',
+        javaType: initialData.javaType || '',
+        fieldLabel: initialData.fieldLabel || '',
+        fieldDescription: initialData.fieldDescription || '',
+        sortOrder: initialData.sortOrder,
+        formType: initialData.formType || '',
+        isRequired: initialData.isRequired || 0,
+        isReadonly: initialData.isReadonly || 0,
+        isQueryField: initialData.isQueryField || 0,
+        queryType: initialData.queryType || '',
+        isListShow: initialData.isListShow || 1,
+        isDefaultShow: initialData.isDefaultShow || 1,
+        listWidth: initialData.listWidth,
+        isSortable: initialData.isSortable || 0,
+        dictCode: initialData.dictCode || '',
+        isIgnored: initialData.isIgnored || 0,
+      })
+    }
+  }, [initialData, defaultConfigId, form])
+
   // 暴露 getValues 方法给父组件
   useImperativeHandle(ref, () => ({
     getValues: () => form.getValues()
@@ -130,18 +162,18 @@ export const ColumnConfigForm = forwardRef<
 
   return (
     <Form {...form}>
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* 数据库配置 */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-              <div className="w-1 h-5 bg-blue-500 rounded-full shrink-0"></div>
-              <h3 className="text-base font-medium text-gray-900">数据库配置</h3>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
+              <div className="w-1 h-4 bg-blue-500 rounded-full shrink-0"></div>
+              <h3 className="text-sm font-medium text-gray-900">数据库配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
               <TextField
                 control={form.control}
                 name="columnName"
-                label="数据库字段名"
+                label="字段名"
                 required
                 placeholder="请输入数据库字段名"
                 disabled={true}
@@ -149,7 +181,7 @@ export const ColumnConfigForm = forwardRef<
               <SelectField
                 control={form.control}
                 name="columnType"
-                label="数据库字段类型"
+                label="字段类型"
                 required
                 options={COLUMN_TYPE_OPTIONS}
                 placeholder="请选择数据库字段类型"
@@ -158,14 +190,14 @@ export const ColumnConfigForm = forwardRef<
               <NumberField
                 control={form.control}
                 name="columnLength"
-                label="字段长度"
+                label="长度"
                 placeholder="请输入字段长度"
                 disabled={true}
               />
               <SelectField
                 control={form.control}
                 name="isNullable"
-                label="是否可为空"
+                label="可为空"
                 required
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否可为空"
@@ -181,7 +213,7 @@ export const ColumnConfigForm = forwardRef<
                <SelectField
                 control={form.control}
                 name="isPrimaryKey"
-                label="是否主键"
+                label="主键"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否主键"
                 disabled={true}
@@ -189,7 +221,7 @@ export const ColumnConfigForm = forwardRef<
               <TextField
                 control={form.control}
                 name="columnComment"
-                label="字段注释"
+                label="注释"
                 placeholder="请输入字段注释"
                 disabled={true}
                 fullWidth={true}
@@ -198,12 +230,12 @@ export const ColumnConfigForm = forwardRef<
           </div>
 
           {/* Java字段配置 */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-              <div className="w-1 h-5 bg-green-500 rounded-full shrink-0"></div>
-              <h3 className="text-base font-medium text-gray-900">Java字段配置</h3>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
+              <div className="w-1 h-4 bg-green-500 rounded-full shrink-0"></div>
+              <h3 className="text-sm font-medium text-gray-900">Java配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
               <TextField
                 control={form.control}
                 name="javaFieldName"
@@ -224,7 +256,7 @@ export const ColumnConfigForm = forwardRef<
               <TextField
                 control={form.control}
                 name="fieldLabel"
-                label="字段显示名称"
+                label="显示名称"
                 required
                 placeholder="请输入字段显示名称"
                 disabled={loading}
@@ -239,7 +271,7 @@ export const ColumnConfigForm = forwardRef<
               <TextField
                 control={form.control}
                 name="fieldDescription"
-                label="字段描述"
+                label="描述"
                 placeholder="请输入字段描述"
                 disabled={loading}
                 fullWidth={true}
@@ -247,7 +279,7 @@ export const ColumnConfigForm = forwardRef<
               <SelectField
                 control={form.control}
                 name="isIgnored"
-                label="是否忽略"
+                label="忽略"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否忽略"
                 disabled={loading}
@@ -257,12 +289,12 @@ export const ColumnConfigForm = forwardRef<
           </div>
 
           {/* 表单配置 */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-              <div className="w-1 h-5 bg-purple-500 rounded-full shrink-0"></div>
-              <h3 className="text-base font-medium text-gray-900">表单配置</h3>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
+              <div className="w-1 h-4 bg-purple-500 rounded-full shrink-0"></div>
+              <h3 className="text-sm font-medium text-gray-900">表单配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
               <SelectField
                 control={form.control}
                 name="formType"
@@ -277,7 +309,7 @@ export const ColumnConfigForm = forwardRef<
                 <DictCodeField
                   control={form.control}
                   name="dictCode"
-                  label="数据字典编码"
+                  label="字典编码"
                   placeholder="请选择数据字典编码"
                   disabled={loading}
                   tableName={tableName}
@@ -288,7 +320,7 @@ export const ColumnConfigForm = forwardRef<
               <SelectField
                 control={form.control}
                 name="isRequired"
-                label="是否必填"
+                label="必填"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否必填"
                 disabled={loading}
@@ -297,7 +329,7 @@ export const ColumnConfigForm = forwardRef<
               <SelectField
                 control={form.control}
                 name="isReadonly"
-                label="是否只读"
+                label="只读"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否只读"
                 disabled={loading}
@@ -307,16 +339,16 @@ export const ColumnConfigForm = forwardRef<
           </div>
 
           {/* 查询配置 */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-              <div className="w-1 h-5 bg-orange-500 rounded-full shrink-0"></div>
-              <h3 className="text-base font-medium text-gray-900">查询配置</h3>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
+              <div className="w-1 h-4 bg-orange-500 rounded-full shrink-0"></div>
+              <h3 className="text-sm font-medium text-gray-900">查询配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
               <SelectField
                 control={form.control}
                 name="isQueryField"
-                label="是否查询字段"
+                label="查询字段"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否查询字段"
                 disabled={loading}
@@ -334,16 +366,16 @@ export const ColumnConfigForm = forwardRef<
           </div>
 
           {/* 列表显示配置 */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-              <div className="w-1 h-5 bg-red-500 rounded-full shrink-0"></div>
-              <h3 className="text-base font-medium text-gray-900">列表显示配置</h3>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
+              <div className="w-1 h-4 bg-red-500 rounded-full shrink-0"></div>
+              <h3 className="text-sm font-medium text-gray-900">列表配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
               <SelectField
                 control={form.control}
                 name="isListShow"
-                label="是否在列表显示"
+                label="列表显示"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否在列表显示"
                 disabled={loading}
@@ -352,7 +384,7 @@ export const ColumnConfigForm = forwardRef<
               <SelectField
                 control={form.control}
                 name="isDefaultShow"
-                label="默认显示配置"
+                label="默认显示"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择默认显示配置"
                 disabled={loading}
@@ -361,14 +393,14 @@ export const ColumnConfigForm = forwardRef<
               <NumberField
                 control={form.control}
                 name="listWidth"
-                label="列表列宽度"
+                label="列宽"
                 placeholder="请输入列表列宽度"
                 disabled={loading}
               />
               <SelectField
                 control={form.control}
                 name="isSortable"
-                label="是否可排序"
+                label="可排序"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否可排序"
                 disabled={loading}

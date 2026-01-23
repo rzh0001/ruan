@@ -278,8 +278,6 @@ export function TableConfigTabbedPage() {
           {/* 字段配置标签页 */}
           <TabsContent value="column-config" className="h-full overflow-hidden">
             <div className="h-full flex flex-col">
-             
-              
               <div className="flex-1 px-6 pb-6 overflow-hidden">
                 {tableConfigId ? (
                   <ColumnConfigSplitView
@@ -304,7 +302,6 @@ export function TableConfigTabbedPage() {
           {/* 菜单配置标签页 */}
           <TabsContent value="menu-config" className="h-full overflow-y-auto">
             <div className="p-6">
-              
               {tableConfigId ? (
                 <MenuConfigForm
                   tableConfigId={tableConfigId}
@@ -329,7 +326,7 @@ export function TableConfigTabbedPage() {
 
           {/* 代码预览标签页 */}
           <TabsContent value="code-preview" className="h-full overflow-y-auto">
-            <div className="p-6">
+            <div className="p-2">
               {canGenerate ? (
                 <CodePreviewWrapper 
                   configId={tableConfigId!}

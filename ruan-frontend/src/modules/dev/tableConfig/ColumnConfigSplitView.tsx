@@ -29,6 +29,7 @@ export function ColumnConfigSplitView({
   tableName
 }: ColumnConfigSplitViewProps) {
   const queryParams = { configId: tableConfigId }
+  
   const { data: queryResult, isLoading: loading } = useColumnConfigTableData(queryParams)
   const data = queryResult?.data || []
 
@@ -42,12 +43,13 @@ export function ColumnConfigSplitView({
 
   // 过滤字段列表
   const filteredData = data.filter(column => {
-    const matchesSearch = !searchTerm || 
-      column.columnName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      column.columnComment?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      column.fieldLabel?.toLowerCase().includes(searchTerm.toLowerCase())
+    if (!searchTerm) return true
     
-    return matchesSearch
+    const searchLower = searchTerm.toLowerCase()
+    const displayName = column.fieldLabel || column.columnComment || column.columnName
+    
+    return column.columnName.toLowerCase().includes(searchLower) ||
+           displayName.toLowerCase().includes(searchLower)
   })
 
   // 自动选择第一个字段
@@ -186,17 +188,20 @@ export function ColumnConfigSplitView({
                 </p>
               </div>
             ) : (
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {filteredData.map((column) => {
                   const status = getColumnStatus(column)
                   const isSelected = selectedColumn?.id === column.id
+                  
+                  // 精简字段名称显示
+                  const displayName = column.fieldLabel || column.columnComment || column.columnName
                   
                   return (
                     <div
                       key={column.id}
                       onClick={() => handleColumnSelect(column)}
                       className={`
-                        px-2 py-1.5 rounded cursor-pointer transition-all duration-200 flex items-center justify-between
+                        px-2 py-1 rounded cursor-pointer transition-all duration-200 flex items-center justify-between
                         ${isSelected 
                           ? 'bg-blue-100 text-blue-900 border border-blue-200' 
                           : 'hover:bg-white text-gray-700'
@@ -206,7 +211,7 @@ export function ColumnConfigSplitView({
                       <div className="flex items-center space-x-2 flex-1 min-w-0">
                         {getColumnTypeIcon(column)}
                         <span className="text-sm font-medium truncate">
-                          {column.columnName}
+                          {displayName}
                         </span>
                       </div>
                       
@@ -270,6 +275,7 @@ export function ColumnConfigSplitView({
             <div className="flex-1 overflow-y-auto">
               <div className="p-3">
                 <ColumnConfigForm
+                  key={selectedColumn?.id} // 添加 key 确保组件重新渲染
                   initialData={selectedColumn}
                   defaultConfigId={tableConfigId}
                   onSubmit={handleFormSubmit}

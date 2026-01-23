@@ -8,7 +8,7 @@ import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, SelectField, IconField, type SelectOption } from '@/components/form'
 import { toast } from 'sonner'
-import { sysMenuApi } from '@/modules/system/sysMenu/sysMenu.api'
+import { useSysMenuTree, useCreateSysMenu } from '@/modules/system/sysMenu/sysMenu.hooks'
 import type { SysMenuCreateDto, SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.types'
 import type { DevTableConfig } from './tableConfig.types'
 
@@ -43,6 +43,8 @@ interface MenuConfigFormProps {
   tableConfig?: DevTableConfig
   onSuccess?: () => void
   onCancel?: () => void
+  /** 是否激活，用于控制数据请求 */
+  isActive?: boolean
 }
 
 // 辅助函数：将下划线命名转换为驼峰命名
@@ -55,11 +57,17 @@ export function MenuConfigForm({
   tableName, 
   tableConfig,
   onSuccess, 
-  onCancel 
+  onCancel,
+  isActive = true
 }: MenuConfigFormProps) {
   const [loading, setLoading] = useState(false)
   const [currentMenuType, setCurrentMenuType] = useState<number>(MENU_TYPES.MENU)
-  const [menuTree, setMenuTree] = useState<SysMenuTreeVO[]>([])
+  
+  // 使用React Query hook获取菜单树数据，避免重复请求
+  const { data: menuTree = [], isLoading: menuTreeLoading } = useSysMenuTree({
+    enabled: isActive
+  })
+  const createMenuMutation = useCreateSysMenu()
   
   const form = useForm<MenuFormData>({
     resolver: zodResolver(menuFormSchema),
@@ -78,19 +86,6 @@ export function MenuConfigForm({
       status: 1,
     },
   })
-
-  // 获取菜单树数据
-  useEffect(() => {
-    const fetchMenuTree = async () => {
-      try {
-        const response = await sysMenuApi.getTree()
-        setMenuTree(response.data || [])
-      } catch (error) {
-        console.error('获取菜单树失败:', error)
-      }
-    }
-    fetchMenuTree()
-  }, [])
 
   // 转换菜单树为选择选项
   const menuOptions: SelectOption[] = useMemo(() => {
@@ -140,11 +135,10 @@ export function MenuConfigForm({
         ...data,
       }
       
-      await sysMenuApi.create(menuData)
-      toast.success('菜单创建成功')
+      await createMenuMutation.mutateAsync(menuData)
       onSuccess?.()
     } catch (error) {
-      toast.error('菜单创建失败')
+      // 错误已在mutation中处理
       console.error('创建菜单失败:', error)
     } finally {
       setLoading(false)
@@ -179,7 +173,12 @@ export function MenuConfigForm({
 
   return (
     <div className="space-y-6">
-
+      {menuTreeLoading && (
+        <div className="flex items-center justify-center py-4">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+          <span className="ml-2 text-sm text-gray-600">加载菜单数据中...</span>
+        </div>
+      )}
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">

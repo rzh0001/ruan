@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -9,7 +9,7 @@ import { Form } from '@/components/ui/form'
 import { Separator } from '@/components/ui/separator'
 import { toast } from 'sonner'
 import { TextField, CheckboxField } from '@/components/form'
-import { codeGeneratorConfigApi } from './codeGeneratorConfig.api'
+import { useCodeGeneratorConfig, useUpdateCodeGeneratorConfig, useResetCodeGeneratorConfig } from './codeGeneratorConfig.hooks'
 import { generationApi } from './generation.api'
 import type { DevTableConfig } from '@/modules/dev/tableConfig/tableConfig.types'
 
@@ -55,17 +55,25 @@ interface CodeGeneratorConfigPanelProps {
   tableConfig?: DevTableConfig
   tableConfigId?: number
   onGenerate?: (config: CodeGenerationConfig) => void
+  /** 是否激活，用于控制数据请求 */
+  isActive?: boolean
 }
 
 export function CodeGeneratorConfigPanel({
   tableConfig,
   tableConfigId,
-  onGenerate
+  onGenerate,
+  isActive = true
 }: CodeGeneratorConfigPanelProps) {
-  const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
-  const [saving, setSaving] = useState(false)
   const [downloading, setDownloading] = useState(false)
+
+  // 使用React Query hooks
+  const { data: configData, isLoading: configLoading } = useCodeGeneratorConfig({
+    enabled: isActive
+  })
+  const updateConfigMutation = useUpdateCodeGeneratorConfig()
+  const resetConfigMutation = useResetCodeGeneratorConfig()
 
   const form = useForm<ConfigFormData>({
     resolver: zodResolver(configSchema),
@@ -95,64 +103,24 @@ export function CodeGeneratorConfigPanel({
     },
   })
 
-  // 加载配置
-  const loadConfig = async () => {
-    try {
-      setLoading(true)
-      console.log('开始加载代码生成器配置...')
-      const response = await codeGeneratorConfigApi.getConfig()
-      console.log('API返回的配置数据:', response.data)
-      
-      // 直接使用API返回的数据，字段名已经保持一致，不提供默认值
-      const configData = {
+  // 当配置数据加载完成时，更新表单
+  useEffect(() => {
+    if (configData) {
+      const formData = {
         // 基本信息配置
-        author: response.data.author || '',
+        author: configData.author || '',
         
-        // 后端配置 - 使用数据库字段名，不提供默认值
-        packageName: response.data.packageName || '',
-        entityBase: response.data.entityBase || '',
-        backendRootDir: response.data.backendRootDir || '',
-        entityPath: response.data.entityPath || '',
-        mapperPath: response.data.mapperPath || '',
-        servicePath: response.data.servicePath || '',
-        controllerPath: response.data.controllerPath || '',
+        // 后端配置 - 使用数据库字段名
+        packageName: configData.packageName || '',
+        entityBase: configData.entityBase || '',
+        backendRootDir: configData.backendRootDir || '',
+        entityPath: configData.entityPath || '',
+        mapperPath: configData.mapperPath || '',
+        servicePath: configData.servicePath || '',
+        controllerPath: configData.controllerPath || '',
         
-        // 前端配置 - 使用数据库字段名，不提供默认值
-        frontendRootDir: response.data.frontendRootDir || '',
-        
-        // 代码生成选项：默认全选，不从后端获取
-        genEntity: 1,
-        genController: 1,
-        genService: 1,
-        genMapper: 1,
-        genDto: 1,
-        genFrontend: 1,
-      }
-      
-      console.log('处理后的配置数据:', configData)
-      form.reset(configData)
-      console.log('配置加载完成')
-    } catch (error) {
-      console.error('加载配置失败:', error)
-      toast.error('加载配置失败')
-      
-      // 如果加载失败，使用空配置
-      console.log('使用空配置')
-      form.reset({
-        // 基本信息配置
-        author: '',
-        
-        // 后端配置（字段名与数据库保持一致）
-        packageName: '',
-        entityBase: '',
-        backendRootDir: '',
-        entityPath: '',
-        mapperPath: '',
-        servicePath: '',
-        controllerPath: '',
-        
-        // 前端配置（字段名与数据库保持一致）
-        frontendRootDir: '',
+        // 前端配置 - 使用数据库字段名
+        frontendRootDir: configData.frontendRootDir || '',
         
         // 代码生成选项：默认全选
         genEntity: 1,
@@ -161,17 +129,15 @@ export function CodeGeneratorConfigPanel({
         genMapper: 1,
         genDto: 1,
         genFrontend: 1,
-      })
-    } finally {
-      setLoading(false)
+      }
+      
+      form.reset(formData)
     }
-  }
+  }, [configData, form])
 
   // 保存配置
   const handleSaveConfig = async (data: ConfigFormData) => {
     try {
-      setSaving(true)
-      
       // 只保存配置字段，不保存生成选项
       const configForSave = {
         author: data.author,
@@ -185,13 +151,10 @@ export function CodeGeneratorConfigPanel({
         frontendRootDir: data.frontendRootDir,
       }
       
-      await codeGeneratorConfigApi.updateConfig(configForSave)
-      toast.success('配置保存成功')
+      await updateConfigMutation.mutateAsync(configForSave)
     } catch (error) {
+      // 错误已在mutation中处理
       console.error('保存配置失败:', error)
-      toast.error('保存配置失败')
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -376,10 +339,7 @@ export function CodeGeneratorConfigPanel({
   // 重置为默认配置
   const handleReset = async () => {
     try {
-      setSaving(true)
-      console.log('调用后端重置默认配置接口...')
-      const response = await codeGeneratorConfigApi.resetToDefault()
-      console.log('重置默认配置成功:', response.data)
+      const response = await resetConfigMutation.mutateAsync()
       
       // 使用后端返回的默认配置更新表单
       const configData = {
@@ -408,20 +368,29 @@ export function CodeGeneratorConfigPanel({
       }
       
       form.reset(configData)
-      toast.success('已重置为默认配置')
     } catch (error) {
+      // 错误已在mutation中处理
       console.error('重置默认配置失败:', error)
-      toast.error('重置默认配置失败')
-    } finally {
-      setSaving(false)
     }
   }
 
   useEffect(() => {
-    loadConfig()
+    let isMounted = true // 防止组件卸载后设置状态
+    
+    const initializeConfig = async () => {
+      if (isMounted) {
+        await loadConfig()
+      }
+    }
+    
+    initializeConfig()
+    
+    return () => {
+      isMounted = false
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading) {
+  if (configLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
@@ -584,17 +553,17 @@ export function CodeGeneratorConfigPanel({
                 type="button"
                 variant="outline"
                 onClick={handleReset}
-                disabled={generating || saving || downloading}
+                disabled={generating || updateConfigMutation.isPending || downloading}
               >
-                重置默认
+                {resetConfigMutation.isPending ? '重置中...' : '重置默认'}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSaveConfig(form.getValues())}
-                disabled={generating || saving || downloading}
+                disabled={generating || updateConfigMutation.isPending || downloading}
               >
-                {saving ? '保存中...' : '保存配置'}
+                {updateConfigMutation.isPending ? '保存中...' : '保存配置'}
               </Button>
             </div>
             
@@ -603,7 +572,7 @@ export function CodeGeneratorConfigPanel({
                 type="button"
                 variant="outline"
                 onClick={() => handleDownload(form.getValues())}
-                disabled={generating || saving || downloading}
+                disabled={generating || updateConfigMutation.isPending || downloading}
                 className="min-w-24"
               >
                 {downloading ? '下载中...' : '下载代码'}
@@ -611,7 +580,7 @@ export function CodeGeneratorConfigPanel({
               
               <Button
                 type="submit"
-                disabled={generating || saving || downloading}
+                disabled={generating || updateConfigMutation.isPending || downloading}
                 className="min-w-24"
               >
                 {generating ? '生成中...' : '生成代码'}

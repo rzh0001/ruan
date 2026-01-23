@@ -8,7 +8,7 @@ import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, DictSelectField, SelectField, type SelectOption } from '@/components/form'
 import { COMMON_DICT_CODES } from '@/constants/dictCodes'
-import { columnConfigApi } from './tableConfig.api'
+import { useCreateTableConfig, useUpdateTableConfig, useColumnConfigTableData } from './tableConfig.hooks'
 import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
 import type { DevColumnConfig } from './tableConfig.types'
 
@@ -45,8 +45,6 @@ export function TableConfigForm({
   defaultTableName,
   compact = false
 }: TableConfigFormProps) {
-  const [columnFields, setColumnFields] = useState<DevColumnConfig[]>([])
-  const [loadingFields, setLoadingFields] = useState(false)
   
   const form = useForm<TableConfigFormData>({
     resolver: zodResolver(tableConfigSchema),
@@ -71,25 +69,12 @@ export function TableConfigForm({
   // 支持多种值类型的判断：数字1或字符串'1'都表示启用树形结构
   const isTree = isTreeValue === 1 || String(isTreeValue) === '1'
   
-  // 获取字段配置数据
-  useEffect(() => {
-    const fetchColumnFields = async () => {
-      if (initialData?.id) {
-        setLoadingFields(true)
-        try {
-          const response = await columnConfigApi.getList({ configId: initialData.id })
-          setColumnFields(response.data || [])
-        } catch (error) {
-          console.error('获取字段配置失败:', error)
-          setColumnFields([])
-        } finally {
-          setLoadingFields(false)
-        }
-      }
-    }
-    
-    fetchColumnFields()
-  }, [initialData?.id])
+  // 使用React Query hook获取字段配置数据，避免重复请求
+  const { data: columnFieldsResult, isLoading: loadingFields } = useColumnConfigTableData(
+    { configId: initialData?.id || 0 },
+    { enabled: !!initialData?.id }
+  )
+  const columnFields = columnFieldsResult?.data || []
 
   // 转换字段配置为选择选项
   const fieldOptions: SelectOption[] = useMemo(() => {

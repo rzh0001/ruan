@@ -18,7 +18,7 @@ const dictSchema = z.object({
 type DictFormData = z.infer<typeof dictSchema>
 
 interface DictFormProps {
-  initialData?: SysDict
+  initialData?: SysDict | Partial<SysDict>
   defaultParentId?: number
   onSubmit: (data: DictCreateDto | DictUpdateDto) => void
   onCancel: () => void
@@ -42,7 +42,7 @@ export function DictForm({
   })
 
   const handleSubmit = (data: DictFormData) => {
-    if (initialData) {
+    if (initialData && 'id' in initialData && initialData.id) {
       // 更新模式
       onSubmit({
         ...data,
@@ -90,7 +90,7 @@ export function DictForm({
             取消
           </Button>
           <Button type="submit" disabled={loading}>
-            {loading ? '提交中...' : (initialData ? '更新' : '创建')}
+            {loading ? '提交中...' : (initialData && 'id' in initialData && initialData.id ? '更新' : '创建')}
           </Button>
         </div>
       </form>

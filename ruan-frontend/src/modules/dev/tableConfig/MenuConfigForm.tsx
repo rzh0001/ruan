@@ -179,26 +179,7 @@ export function MenuConfigForm({
 
   return (
     <div className="space-y-6">
-      <div className="bg-muted/50 p-4 rounded-lg">
-        <h3 className="font-medium text-sm text-muted-foreground">关联表配置</h3>
-        {tableConfig ? (
-          <div className="space-y-1">
-            <p className="text-lg font-medium">{tableConfig.functionName}管理</p>
-            <div className="text-sm text-muted-foreground space-y-1">
-              <p>表名: {tableConfig.tableName}</p>
-              <p>模块: {tableConfig.moduleName}</p>
-              <p>配置ID: {tableConfigId}</p>
-            </div>
-          </div>
-        ) : (
-          <div>
-            <p className="text-lg font-medium">{tableName}</p>
-            <p className="text-sm text-muted-foreground">
-              配置ID: {tableConfigId}
-            </p>
-          </div>
-        )}
-      </div>
+
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">

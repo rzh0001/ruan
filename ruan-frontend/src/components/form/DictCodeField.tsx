@@ -21,6 +21,12 @@ interface DictCodeFieldProps<T extends FieldValues> {
   disabled?: boolean
   placeholder?: string
   description?: string
+  /** 表名，用于快速添加字典时生成字典编码 */
+  tableName?: string
+  /** 字段名，用于快速添加字典时生成字典编码 */
+  fieldName?: string
+  /** 字段显示名称，用于快速添加字典时生成字典名称 */
+  fieldLabel?: string
 }
 
 export function DictCodeField<T extends FieldValues>({
@@ -30,7 +36,10 @@ export function DictCodeField<T extends FieldValues>({
   required = false,
   disabled = false,
   placeholder,
-  description
+  description,
+  tableName,
+  fieldName,
+  fieldLabel
 }: DictCodeFieldProps<T>) {
   return (
     <FormField
@@ -52,6 +61,9 @@ export function DictCodeField<T extends FieldValues>({
                   onChange={field.onChange}
                   disabled={disabled}
                   placeholder={placeholder || `请选择${label}`}
+                  tableName={tableName}
+                  fieldName={fieldName}
+                  fieldLabel={fieldLabel}
                 />
               </FormControl>
             </div>

@@ -288,7 +288,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <TabBar />
 
         {/* 页面内容 */}
-        <main className="flex-1 overflow-hidden bg-white p-6 w-full">
+        <main className="flex-1 overflow-hidden bg-white p-4 w-full">
           <div className="h-full w-full overflow-hidden">
             <ErrorBoundary>
               {children}

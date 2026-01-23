@@ -3,6 +3,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { useEffect, forwardRef, useImperativeHandle } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, SelectField } from '@/components/form'
@@ -52,15 +53,24 @@ interface ColumnConfigFormProps {
   onSubmit: (data: ColumnConfigCreateDto | ColumnConfigUpdateDto) => void
   onCancel: () => void
   loading?: boolean
+  /** 表名，用于快速添加字典 */
+  tableName?: string
+  /** 表单引用回调 */
+  onFormRef?: (ref: { getValues: () => any } | null) => void
 }
 
-export function ColumnConfigForm({ 
+export const ColumnConfigForm = forwardRef<
+  { getValues: () => any },
+  ColumnConfigFormProps
+>(function ColumnConfigForm({ 
   initialData, 
   defaultConfigId,
   onSubmit, 
   onCancel, 
-  loading = false 
-}: ColumnConfigFormProps) {
+  loading = false,
+  tableName,
+  onFormRef
+}, ref) {
   const form = useForm<ColumnConfigFormData>({
     resolver: zodResolver(columnConfigSchema),
     defaultValues: {
@@ -91,6 +101,19 @@ export function ColumnConfigForm({
     },
   })
 
+  // 暴露 getValues 方法给父组件
+  useImperativeHandle(ref, () => ({
+    getValues: () => form.getValues()
+  }), [form])
+
+  // 通知父组件表单引用 - 简化版本，避免循环
+  useEffect(() => {
+    if (onFormRef) {
+      const formRef = { getValues: () => form.getValues() }
+      onFormRef(formRef)
+    }
+  }, []) // 移除依赖，只在组件挂载时执行一次
+
   const handleSubmit = (data: ColumnConfigFormData) => {
     if (initialData) {
       // 更新模式
@@ -107,259 +130,253 @@ export function ColumnConfigForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        {/* 数据库配置 */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-5 bg-blue-500 rounded-full shrink-0"></div>
-            <h3 className="text-base font-medium text-gray-900">数据库配置</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-            <TextField
-              control={form.control}
-              name="columnName"
-              label="数据库字段名"
-              required
-              placeholder="请输入数据库字段名"
-              disabled={true}
-            />
-            <SelectField
-              control={form.control}
-              name="columnType"
-              label="数据库字段类型"
-              required
-              options={COLUMN_TYPE_OPTIONS}
-              placeholder="请选择数据库字段类型"
-              disabled={true}
-            />
-            <NumberField
-              control={form.control}
-              name="columnLength"
-              label="字段长度"
-              placeholder="请输入字段长度"
-              disabled={true}
-            />
-            <SelectField
-              control={form.control}
-              name="isNullable"
-              label="是否可为空"
-              required
-              options={YES_NO_OPTIONS}
-              placeholder="请选择是否可为空"
-              disabled={true}
-            />
-            <TextField
-              control={form.control}
-              name="columnDefault"
-              label="默认值"
-              placeholder="请输入默认值"
-              disabled={true}
-            />
-            <TextField
-              control={form.control}
-              name="columnComment"
-              label="字段注释"
-              placeholder="请输入字段注释"
-              disabled={true}
-              fullWidth={true}
-            />
-            <SelectField
-              control={form.control}
-              name="isPrimaryKey"
-              label="是否主键"
-              options={YES_NO_OPTIONS}
-              placeholder="请选择是否主键"
-              disabled={true}
-            />
-          </div>
-        </div>
-
-        {/* Java字段配置 */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-5 bg-green-500 rounded-full shrink-0"></div>
-            <h3 className="text-base font-medium text-gray-900">Java字段配置</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-            <TextField
-              control={form.control}
-              name="javaFieldName"
-              label="Java字段名"
-              required
-              placeholder="请输入Java字段名"
-              disabled={loading}
-            />
-            <SelectField
-              control={form.control}
-              name="javaType"
-              label="Java类型"
-              required
-              options={JAVA_TYPE_OPTIONS}
-              placeholder="请选择Java类型"
-              disabled={loading}
-            />
-            <TextField
-              control={form.control}
-              name="fieldLabel"
-              label="字段显示名称"
-              required
-              placeholder="请输入字段显示名称"
-              disabled={loading}
-            />
-            <NumberField
-              control={form.control}
-              name="sortOrder"
-              label="排序"
-              placeholder="请输入排序"
-              disabled={loading}
-            />
-            <TextField
-              control={form.control}
-              name="fieldDescription"
-              label="字段描述"
-              placeholder="请输入字段描述"
-              disabled={loading}
-              fullWidth={true}
-            />
-            <SelectField
-              control={form.control}
-              name="isIgnored"
-              label="是否忽略"
-              options={YES_NO_OPTIONS}
-              placeholder="请选择是否忽略"
-              disabled={loading}
-              allowClear={true}
-            />
-          </div>
-        </div>
-
-        {/* 表单配置 */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-5 bg-purple-500 rounded-full shrink-0"></div>
-            <h3 className="text-base font-medium text-gray-900">表单配置</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-            <SelectField
-              control={form.control}
-              name="formType"
-              label="表单类型"
-              options={FORM_TYPE_OPTIONS}
-              placeholder="请选择表单类型"
-              disabled={loading}
-              allowClear={true}
-            />
-            {/* 数据字典编码 - 只在表单类型为select时显示 */}
-            {form.watch('formType') === 'select' && (
-              <DictCodeField
+        <div className="space-y-6">
+          {/* 数据库配置 */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+              <div className="w-1 h-5 bg-blue-500 rounded-full shrink-0"></div>
+              <h3 className="text-base font-medium text-gray-900">数据库配置</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <TextField
                 control={form.control}
-                name="dictCode"
-                label="数据字典编码"
-                placeholder="请选择数据字典编码"
+                name="columnName"
+                label="数据库字段名"
+                required
+                placeholder="请输入数据库字段名"
+                disabled={true}
+              />
+              <SelectField
+                control={form.control}
+                name="columnType"
+                label="数据库字段类型"
+                required
+                options={COLUMN_TYPE_OPTIONS}
+                placeholder="请选择数据库字段类型"
+                disabled={true}
+              />
+              <NumberField
+                control={form.control}
+                name="columnLength"
+                label="字段长度"
+                placeholder="请输入字段长度"
+                disabled={true}
+              />
+              <SelectField
+                control={form.control}
+                name="isNullable"
+                label="是否可为空"
+                required
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否可为空"
+                disabled={true}
+              />
+              <TextField
+                control={form.control}
+                name="columnDefault"
+                label="默认值"
+                placeholder="请输入默认值"
+                disabled={true}
+              />
+               <SelectField
+                control={form.control}
+                name="isPrimaryKey"
+                label="是否主键"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否主键"
+                disabled={true}
+              />
+              <TextField
+                control={form.control}
+                name="columnComment"
+                label="字段注释"
+                placeholder="请输入字段注释"
+                disabled={true}
+                fullWidth={true}
+              />
+            </div>
+          </div>
+
+          {/* Java字段配置 */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+              <div className="w-1 h-5 bg-green-500 rounded-full shrink-0"></div>
+              <h3 className="text-base font-medium text-gray-900">Java字段配置</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <TextField
+                control={form.control}
+                name="javaFieldName"
+                label="Java字段名"
+                required
+                placeholder="请输入Java字段名"
                 disabled={loading}
               />
-            )}
-            <SelectField
-              control={form.control}
-              name="isRequired"
-              label="是否必填"
-              options={YES_NO_OPTIONS}
-              placeholder="请选择是否必填"
-              disabled={loading}
-              allowClear={true}
-            />
-            <SelectField
-              control={form.control}
-              name="isReadonly"
-              label="是否只读"
-              options={YES_NO_OPTIONS}
-              placeholder="请选择是否只读"
-              disabled={loading}
-              allowClear={true}
-            />
+              <SelectField
+                control={form.control}
+                name="javaType"
+                label="Java类型"
+                required
+                options={JAVA_TYPE_OPTIONS}
+                placeholder="请选择Java类型"
+                disabled={loading}
+              />
+              <TextField
+                control={form.control}
+                name="fieldLabel"
+                label="字段显示名称"
+                required
+                placeholder="请输入字段显示名称"
+                disabled={loading}
+              />
+              <NumberField
+                control={form.control}
+                name="sortOrder"
+                label="排序"
+                placeholder="请输入排序"
+                disabled={loading}
+              />
+              <TextField
+                control={form.control}
+                name="fieldDescription"
+                label="字段描述"
+                placeholder="请输入字段描述"
+                disabled={loading}
+                fullWidth={true}
+              />
+              <SelectField
+                control={form.control}
+                name="isIgnored"
+                label="是否忽略"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否忽略"
+                disabled={loading}
+                allowClear={true}
+              />
+            </div>
           </div>
-        </div>
 
-        {/* 查询配置 */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-5 bg-orange-500 rounded-full shrink-0"></div>
-            <h3 className="text-base font-medium text-gray-900">查询配置</h3>
+          {/* 表单配置 */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+              <div className="w-1 h-5 bg-purple-500 rounded-full shrink-0"></div>
+              <h3 className="text-base font-medium text-gray-900">表单配置</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <SelectField
+                control={form.control}
+                name="formType"
+                label="表单类型"
+                options={FORM_TYPE_OPTIONS}
+                placeholder="请选择表单类型"
+                disabled={loading}
+                allowClear={true}
+              />
+              {/* 数据字典编码 - 只在表单类型为select时显示 */}
+              {form.watch('formType') === 'select' && (
+                <DictCodeField
+                  control={form.control}
+                  name="dictCode"
+                  label="数据字典编码"
+                  placeholder="请选择数据字典编码"
+                  disabled={loading}
+                  tableName={tableName}
+                  fieldName={form.watch('columnName')}
+                  fieldLabel={form.watch('fieldLabel')}
+                />
+              )}
+              <SelectField
+                control={form.control}
+                name="isRequired"
+                label="是否必填"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否必填"
+                disabled={loading}
+                allowClear={true}
+              />
+              <SelectField
+                control={form.control}
+                name="isReadonly"
+                label="是否只读"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否只读"
+                disabled={loading}
+                allowClear={true}
+              />
+            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-            <SelectField
-              control={form.control}
-              name="isQueryField"
-              label="是否查询字段"
-              options={YES_NO_OPTIONS}
-              placeholder="请选择是否查询字段"
-              disabled={loading}
-              allowClear={true}
-            />
-            <SelectField
-              control={form.control}
-              name="queryType"
-              label="查询类型"
-              options={QUERY_TYPE_OPTIONS}
-              placeholder="请选择查询类型"
-              disabled={loading}
-            />
-          </div>
-        </div>
 
-        {/* 列表显示配置 */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-            <div className="w-1 h-5 bg-red-500 rounded-full shrink-0"></div>
-            <h3 className="text-base font-medium text-gray-900">列表显示配置</h3>
+          {/* 查询配置 */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+              <div className="w-1 h-5 bg-orange-500 rounded-full shrink-0"></div>
+              <h3 className="text-base font-medium text-gray-900">查询配置</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <SelectField
+                control={form.control}
+                name="isQueryField"
+                label="是否查询字段"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否查询字段"
+                disabled={loading}
+                allowClear={true}
+              />
+              <SelectField
+                control={form.control}
+                name="queryType"
+                label="查询类型"
+                options={QUERY_TYPE_OPTIONS}
+                placeholder="请选择查询类型"
+                disabled={loading}
+              />
+            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-            <SelectField
-              control={form.control}
-              name="isListShow"
-              label="是否在列表显示"
-              options={YES_NO_OPTIONS}
-              placeholder="请选择是否在列表显示"
-              disabled={loading}
-              allowClear={true}
-            />
-            <SelectField
-              control={form.control}
-              name="isDefaultShow"
-              label="默认显示配置"
-              options={YES_NO_OPTIONS}
-              placeholder="请选择默认显示配置"
-              disabled={loading}
-              allowClear={true}
-            />
-            <NumberField
-              control={form.control}
-              name="listWidth"
-              label="列表列宽度"
-              placeholder="请输入列表列宽度"
-              disabled={loading}
-            />
-            <SelectField
-              control={form.control}
-              name="isSortable"
-              label="是否可排序"
-              options={YES_NO_OPTIONS}
-              placeholder="请选择是否可排序"
-              disabled={loading}
-              allowClear={true}
-            />
-          </div>
-        </div>
 
-        <div className="flex justify-end gap-3 pt-6 border-t border-gray-200">
-          <Button type="button" variant="outline" onClick={onCancel} size="lg">
-            取消
-          </Button>
-          <Button type="submit" disabled={loading} size="lg">
-            {loading ? '提交中...' : (initialData ? '更新' : '创建')}
-          </Button>
+          {/* 列表显示配置 */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+              <div className="w-1 h-5 bg-red-500 rounded-full shrink-0"></div>
+              <h3 className="text-base font-medium text-gray-900">列表显示配置</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <SelectField
+                control={form.control}
+                name="isListShow"
+                label="是否在列表显示"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否在列表显示"
+                disabled={loading}
+                allowClear={true}
+              />
+              <SelectField
+                control={form.control}
+                name="isDefaultShow"
+                label="默认显示配置"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择默认显示配置"
+                disabled={loading}
+                allowClear={true}
+              />
+              <NumberField
+                control={form.control}
+                name="listWidth"
+                label="列表列宽度"
+                placeholder="请输入列表列宽度"
+                disabled={loading}
+              />
+              <SelectField
+                control={form.control}
+                name="isSortable"
+                label="是否可排序"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否可排序"
+                disabled={loading}
+                allowClear={true}
+              />
+            </div>
+          </div>
         </div>
-      </form>
     </Form>
   )
-}
+})

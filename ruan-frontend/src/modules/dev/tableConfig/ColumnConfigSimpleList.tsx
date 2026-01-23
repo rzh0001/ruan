@@ -20,6 +20,8 @@ interface ColumnConfigSimpleListProps {
   onEdit?: (columnConfig: DevColumnConfig) => void
   onDelete?: (columnConfig: DevColumnConfig) => void
   onAdd?: () => void
+  /** 表名，用于快速添加字典 */
+  tableName?: string
 }
 
 const defaultColumns: SimpleTableColumn[] = [
@@ -42,7 +44,8 @@ export function ColumnConfigSimpleList({
   tableConfigId,
   onEdit, 
   onDelete, 
-  onAdd
+  onAdd,
+  tableName
 }: ColumnConfigSimpleListProps) {
   const queryParams = { configId: tableConfigId }
   const { data: queryResult, isLoading: loading } = useColumnConfigTableData(queryParams)
@@ -213,6 +216,7 @@ export function ColumnConfigSimpleList({
                 setEditingItem(null)
               }}
               loading={createMutation.isPending || updateMutation.isPending}
+              tableName={tableName}
             />
           </DialogContent>
         </Dialog>

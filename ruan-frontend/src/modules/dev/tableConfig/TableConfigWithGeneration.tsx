@@ -252,6 +252,7 @@ export function TableConfigWithGeneration() {
                     onEdit={handleColumnEdit}
                     onDelete={handleColumnDelete}
                     onAdd={handleColumnAdd}
+                    tableName={tableName}
                   />
                 ) : (
                   <div className="flex items-center justify-center py-12">

@@ -194,6 +194,7 @@ export function TableConfigEditPage() {
               onEdit={handleColumnEdit}
               onDelete={handleColumnDelete}
               onAdd={handleColumnAdd}
+              tableName={tableConfig.tableName}
             />
           </div>
         </div>

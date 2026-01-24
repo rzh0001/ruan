@@ -375,20 +375,8 @@ export function CodeGeneratorConfigPanel({
   }
 
   useEffect(() => {
-    let isMounted = true // 防止组件卸载后设置状态
-    
-    const initializeConfig = async () => {
-      if (isMounted) {
-        await loadConfig()
-      }
-    }
-    
-    initializeConfig()
-    
-    return () => {
-      isMounted = false
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    // 使用React Query hook自动加载配置，无需手动调用
+  }, [])
 
   if (configLoading) {
     return (

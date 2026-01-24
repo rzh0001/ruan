@@ -169,7 +169,7 @@ export const ColumnConfigForm = forwardRef<
               <div className="w-1 h-4 bg-blue-500 rounded-full shrink-0"></div>
               <h3 className="text-sm font-medium text-gray-900">数据库配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <TextField
                 control={form.control}
                 name="columnName"
@@ -235,7 +235,7 @@ export const ColumnConfigForm = forwardRef<
               <div className="w-1 h-4 bg-green-500 rounded-full shrink-0"></div>
               <h3 className="text-sm font-medium text-gray-900">Java配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <TextField
                 control={form.control}
                 name="javaFieldName"
@@ -261,21 +261,6 @@ export const ColumnConfigForm = forwardRef<
                 placeholder="请输入字段显示名称"
                 disabled={loading}
               />
-              <NumberField
-                control={form.control}
-                name="sortOrder"
-                label="排序"
-                placeholder="请输入排序"
-                disabled={loading}
-              />
-              <TextField
-                control={form.control}
-                name="fieldDescription"
-                label="描述"
-                placeholder="请输入字段描述"
-                disabled={loading}
-                fullWidth={true}
-              />
               <SelectField
                 control={form.control}
                 name="isIgnored"
@@ -284,6 +269,14 @@ export const ColumnConfigForm = forwardRef<
                 placeholder="请选择是否忽略"
                 disabled={loading}
                 allowClear={true}
+              />
+              <TextField
+                control={form.control}
+                name="fieldDescription"
+                label="描述"
+                placeholder="请输入字段描述"
+                disabled={loading}
+                fullWidth={true}
               />
             </div>
           </div>
@@ -294,7 +287,7 @@ export const ColumnConfigForm = forwardRef<
               <div className="w-1 h-4 bg-purple-500 rounded-full shrink-0"></div>
               <h3 className="text-sm font-medium text-gray-900">表单配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <SelectField
                 control={form.control}
                 name="formType"
@@ -344,7 +337,7 @@ export const ColumnConfigForm = forwardRef<
               <div className="w-1 h-4 bg-orange-500 rounded-full shrink-0"></div>
               <h3 className="text-sm font-medium text-gray-900">查询配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <SelectField
                 control={form.control}
                 name="isQueryField"
@@ -371,7 +364,7 @@ export const ColumnConfigForm = forwardRef<
               <div className="w-1 h-4 bg-red-500 rounded-full shrink-0"></div>
               <h3 className="text-sm font-medium text-gray-900">列表配置</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <SelectField
                 control={form.control}
                 name="isListShow"
@@ -389,6 +382,13 @@ export const ColumnConfigForm = forwardRef<
                 placeholder="请选择默认显示配置"
                 disabled={loading}
                 allowClear={true}
+              />
+              <NumberField
+                control={form.control}
+                name="sortOrder"
+                label="排序"
+                placeholder="请输入排序"
+                disabled={loading}
               />
               <NumberField
                 control={form.control}

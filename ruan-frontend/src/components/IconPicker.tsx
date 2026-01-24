@@ -75,7 +75,7 @@ export function IconPicker({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between"
+          className="w-full justify-between group"
           disabled={disabled}
         >
           <div className="flex items-center gap-2">
@@ -88,12 +88,21 @@ export function IconPicker({
               <span className="text-muted-foreground">{placeholder}</span>
             )}
           </div>
-          {value && !disabled && (
-            <X
-              className="h-4 w-4 shrink-0 opacity-50 hover:opacity-100"
-              onClick={handleClear}
-            />
-          )}
+          {/* 自定义右侧图标区域 */}
+          <div className="flex items-center">
+            {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
+            {value && !disabled && (
+              <button
+                type="button"
+                className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-sm flex items-center justify-center mr-1"
+                onClick={handleClear}
+              >
+                <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+              </button>
+            )}
+            {/* 搜索图标 - 始终显示 */}
+            <Search className="h-4 w-4 opacity-50" />
+          </div>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[400px] p-0" align="start">

@@ -219,15 +219,15 @@ export function DictCodePicker({
 
   return (
     <>
-      <div className="relative flex items-center gap-2">
-        <div className="flex-1">
+      <div className="relative flex items-center gap-2 group">
+        <div className="flex-1 relative">
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
                 role="combobox"
                 aria-expanded={open}
-                className="w-full justify-between"
+                className="w-full justify-between group"
                 disabled={disabled}
               >
                 {selectedDict ? (
@@ -238,7 +238,27 @@ export function DictCodePicker({
                 ) : (
                   <span className="text-gray-500">{placeholder}</span>
                 )}
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                {/* 自定义右侧图标区域 */}
+                <div className="flex items-center">
+                  {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
+                  {value && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onChange('')
+                      }}
+                      disabled={disabled}
+                    >
+                      <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+                    </Button>
+                  )}
+                  {/* 下拉箭头 - 始终显示 */}
+                  <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+                </div>
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-[350px] p-0" align="start">
@@ -282,23 +302,6 @@ export function DictCodePicker({
               </Command>
             </PopoverContent>
           </Popover>
-          
-          {/* 清空按钮 */}
-          {value && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="absolute right-8 top-1/2 -translate-y-1/2 h-6 w-6 p-0 hover:bg-gray-100"
-              onClick={(e) => {
-                e.stopPropagation()
-                onChange('')
-              }}
-              disabled={disabled}
-            >
-              <X className="h-3 w-3 text-gray-400" />
-            </Button>
-          )}
         </div>
         
         {/* 快速添加字典按钮 */}

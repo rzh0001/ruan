@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useMemo } from 'react'
+import { X, ChevronDown } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import {
   Select,
   SelectContent,
@@ -95,17 +97,29 @@ export function DictSelect({
       onValueChange={handleValueChange}
       disabled={disabled}
     >
-      <SelectTrigger className={className}>
+      <SelectTrigger className={cn("w-full [&>svg]:hidden group", className)}>
         <SelectValue placeholder={placeholder} />
+        {/* 自定义右侧图标区域 */}
+        <div className="flex items-center">
+          {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
+          {allowClear && value !== undefined && value !== null && value !== '' && (
+            <button
+              type="button"
+              className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-sm flex items-center justify-center mr-1"
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                onValueChange?.('')
+              }}
+            >
+              <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+            </button>
+          )}
+          {/* 下拉箭头 - 始终显示 */}
+          <ChevronDown className="h-4 w-4 opacity-50" />
+        </div>
       </SelectTrigger>
       <SelectContent>
-        {/* 清空选项 */}
-        {allowClear && value !== undefined && value !== null && value !== '' && (
-          <SelectItem value="__clear__" className="text-gray-500">
-            清空选择
-          </SelectItem>
-        )}
-        
         {/* 字典选项 */}
         {dictItems?.map((item) => (
           <SelectItem key={item.id} value={item.dictValue}>

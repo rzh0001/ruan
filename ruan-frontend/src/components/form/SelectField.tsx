@@ -10,7 +10,8 @@ import {
 } from '@/components/ui/form'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import { X } from 'lucide-react'
+import { X, ChevronDown as ChevronDownIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 /**
  * 通用选择字段
@@ -59,7 +60,7 @@ export function SelectField<T extends FieldValues>({
             <span className="text-red-500 w-3 text-center shrink-0">
               {required ? '*' : ''}
             </span>
-            <div className="flex-1 relative">
+            <div className="flex-1 relative group">
               <FormControl>
                 <Select
                   value={field.value !== null && field.value !== undefined && field.value !== "" ? String(field.value) : ""}
@@ -78,8 +79,30 @@ export function SelectField<T extends FieldValues>({
                   }}
                   disabled={disabled || loading}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full [&>svg]:hidden group">
                     <SelectValue placeholder={loading ? '加载中...' : placeholder || `请选择${label}`} />
+                    {/* 自定义右侧图标区域 */}
+                    <div className="flex items-center">
+                      {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
+                      {allowClear && field.value !== null && field.value !== undefined && field.value !== '' && String(field.value).trim() !== '' && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1"
+                          onClick={(e) => {
+                            e.preventDefault()
+                            e.stopPropagation()
+                            field.onChange("")
+                          }}
+                          disabled={disabled || loading}
+                        >
+                          <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+                        </Button>
+                      )}
+                      {/* 下拉箭头 - 始终显示 */}
+                      <ChevronDownIcon className="h-4 w-4 opacity-50" />
+                    </div>
                   </SelectTrigger>
                   <SelectContent>
                     {/* 选项列表 */}
@@ -102,25 +125,6 @@ export function SelectField<T extends FieldValues>({
                   </SelectContent>
                 </Select>
               </FormControl>
-              
-              {/* 清空按钮 */}
-              {allowClear && field.value !== null && field.value !== undefined && field.value !== '' && String(field.value).trim() !== '' && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-7 top-1/2 -translate-y-1/2 h-6 w-6 p-0 hover:bg-gray-100 z-10 bg-white/80"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    console.log('清空按钮被点击', field.name, '当前值:', field.value) // 调试日志
-                    field.onChange("")
-                  }}
-                  disabled={disabled || loading}
-                >
-                  <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
-                </Button>
-              )}
             </div>
             <FormMessage />
           </div>

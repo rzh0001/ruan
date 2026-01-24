@@ -71,8 +71,7 @@ export function TableConfigForm({
   
   // 使用React Query hook获取字段配置数据，避免重复请求
   const { data: columnFieldsResult, isLoading: loadingFields } = useColumnConfigTableData(
-    { configId: initialData?.id || 0 },
-    { enabled: !!initialData?.id }
+    { configId: initialData?.id || 0 }
   )
   const columnFields = columnFieldsResult?.data || []
 

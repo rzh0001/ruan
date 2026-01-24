@@ -150,7 +150,7 @@ export function TreeSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn('w-full justify-between h-10', className)}
+          className={cn('w-full justify-between h-10 group', className)}
           disabled={loading || disabled}
         >
           <span className="flex-1 text-left truncate">
@@ -162,18 +162,19 @@ export function TreeSelect({
               <span className="text-muted-foreground">{placeholder}</span>
             )}
           </span>
-          <div className="flex items-center gap-1 ml-2">
+          {/* 自定义右侧图标区域 */}
+          <div className="flex items-center ml-2">
+            {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
             {allowClear && selectedLabel && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-4 w-4 p-0 hover:bg-gray-200 rounded-full"
-                onClick={handleClear}
+              <button
                 type="button"
+                className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-sm flex items-center justify-center mr-1"
+                onClick={handleClear}
               >
-                <X className="h-3 w-3" />
-              </Button>
+                <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+              </button>
             )}
+            {/* 下拉箭头 - 始终显示 */}
             <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
           </div>
         </Button>

@@ -79,7 +79,6 @@ export function MenuConfigForm({
       path: tableConfig ? `/${tableConfig.moduleName.toLowerCase()}/${toCamelCase(tableConfig.tableName)}` : (tableName ? `/system/${toCamelCase(tableName)}` : ''),
       component: tableConfig ? `/${tableConfig.moduleName.toLowerCase()}/${toCamelCase(tableConfig.tableName)}/page` : (tableName ? `/system/${toCamelCase(tableName)}/page` : ''),
       icon: 'Table',
-      title: tableConfig?.functionName ? `${tableConfig.functionName}` : (tableName ? `${tableName}管理` : ''),
       isHidden: 0,
       permissionCode: tableConfig ? `${tableConfig.moduleName.toLowerCase()}:${tableConfig.tableName}:view` : (tableName ? `system:${tableName}:view` : ''),
       sortOrder: 100,
@@ -131,9 +130,23 @@ export function MenuConfigForm({
   const onSubmit = async (data: MenuFormData) => {
     setLoading(true)
     try {
+      // 根据菜单类型过滤字段
       const menuData: SysMenuCreateDto = {
         ...data,
       }
+      
+      // 根据菜单类型清理不需要的字段
+      if (data.menuType === MENU_TYPES.BUTTON) {
+        // 按钮类型不需要路径、组件、图标
+        delete menuData.path
+        delete menuData.component
+        delete menuData.icon
+      } else if (data.menuType === MENU_TYPES.DIRECTORY) {
+        // 目录类型不需要组件路径
+        delete menuData.component
+      }
+      
+      console.log('提交菜单数据:', menuData) // 调试日志
       
       await createMenuMutation.mutateAsync(menuData)
       onSuccess?.()
@@ -151,6 +164,7 @@ export function MenuConfigForm({
   useEffect(() => {
     if (menuTypeValue) {
       setCurrentMenuType(Number(menuTypeValue))
+      console.log('菜单类型变化:', menuTypeValue)
     }
   }, [menuTypeValue])
 
@@ -162,7 +176,6 @@ export function MenuConfigForm({
       case 'component':
         return currentMenuType === MENU_TYPES.MENU
       case 'icon':
-      case 'title':
         return currentMenuType === MENU_TYPES.DIRECTORY || currentMenuType === MENU_TYPES.MENU
       case 'permissionCode':
         return currentMenuType === MENU_TYPES.MENU || currentMenuType === MENU_TYPES.BUTTON
@@ -249,15 +262,7 @@ export function MenuConfigForm({
             />
           )}
 
-          {shouldShowField('title') && (
-            <TextField
-              control={form.control}
-              name="title"
-              label="菜单标题"
-              placeholder="请输入菜单标题"
-              disabled={loading}
-            />
-          )}
+          {/* 移除菜单标题字段，因为与菜单名称重复 */}
 
           {shouldShowField('permissionCode') && (
             <TextField

@@ -46,136 +46,23 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   // 根据路径和菜单数据生成面包屑
   const getBreadcrumbItems = () => {
     if (!menuTree || !Array.isArray(menuTree) || menuTree.length === 0) {
-      // 如果菜单数据还没加载，使用默认的面包屑逻辑
-      return getDefaultBreadcrumbItems()
+      // 如果菜单数据还没加载，返回空数组
+      return []
     }
     
     // 使用菜单数据生成面包屑
     const breadcrumbPath = getMenuBreadcrumb(menuTree, pathname)
     
     if (!breadcrumbPath || breadcrumbPath.length === 0) {
-      return getDefaultBreadcrumbItems()
+      return []
     }
     
     return breadcrumbPath.map((menu, index) => ({
-      label: menu.title || menu.menuName,
+      label: menu.menuName,
       href: index === breadcrumbPath.length - 1 ? undefined : menu.path // 最后一项不需要链接
     }))
   }
-  
-  // 默认面包屑逻辑（作为后备方案）
-  const getDefaultBreadcrumbItems = () => {
-    // 系统管理模块
-    if (pathname.includes('/system/account')) {
-      return [
-        { label: '系统管理', href: '/system' },
-        { label: '账户管理' }
-      ]
-    }
-    if (pathname.includes('/system/role')) {
-      return [
-        { label: '系统管理', href: '/system' },
-        { label: '角色管理' }
-      ]
-    }
-    if (pathname.includes('/system/departments')) {
-      return [
-        { label: '系统管理', href: '/system' },
-        { label: '部门管理' }
-      ]
-    }
-    if (pathname.includes('/system/menu')) {
-      return [
-        { label: '系统管理', href: '/system' },
-        { label: '菜单管理' }
-      ]
-    }
-    if (pathname.includes('/system/sysMenu')) {
-      return [
-        { label: '系统管理', href: '/system' },
-        { label: '系统菜单' }
-      ]
-    }
-    if (pathname.includes('/system/dict')) {
-      return [
-        { label: '系统管理', href: '/system' },
-        { label: '字典管理' }
-      ]
-    }
-    if (pathname.includes('/system/dictData')) {
-      return [
-        { label: '系统管理', href: '/system' },
-        { label: '字典数据' }
-      ]
-    }
-    if (pathname.includes('/system/config')) {
-      return [
-        { label: '系统管理', href: '/system' },
-        { label: '系统配置' }
-      ]
-    }
-    
-    // 开发工具模块
-    if (pathname.includes('/dev/tableConfig')) {
-      return [
-        { label: '开发工具', href: '/dev' },
-        { label: '表格配置' }
-      ]
-    }
-    if (pathname.includes('/dev/columnConfig')) {
-      return [
-        { label: '开发工具', href: '/dev' },
-        { label: '字段配置' }
-      ]
-    }
-    if (pathname.includes('/dev/code-preview')) {
-      return [
-        { label: '开发工具', href: '/dev' },
-        { label: '代码预览' }
-      ]
-    }
-    
-    // 任务调度模块
-    if (pathname.includes('/job/tasks')) {
-      return [
-        { label: '任务调度', href: '/job' },
-        { label: '任务管理' }
-      ]
-    }
-    if (pathname.includes('/job/logs')) {
-      return [
-        { label: '任务调度', href: '/job' },
-        { label: '执行日志' }
-      ]
-    }
-    
-    // 币安模块
-    if (pathname.includes('/binance/accounts')) {
-      return [
-        { label: '币安模块', href: '/binance' },
-        { label: '账户管理' }
-      ]
-    }
-    if (pathname.includes('/binance/balances')) {
-      return [
-        { label: '币安模块', href: '/binance' },
-        { label: '余额监控' }
-      ]
-    }
-    if (pathname.includes('/binance/klines')) {
-      return [
-        { label: '币安模块', href: '/binance' },
-        { label: 'K线数据' }
-      ]
-    }
-    
-    // 默认情况
-    if (pathname === '/dashboard') {
-      return [{ label: '首页' }]
-    }
-    
-    return []
-  }
+
 
   return (
     <div className="h-screen flex bg-gray-50">

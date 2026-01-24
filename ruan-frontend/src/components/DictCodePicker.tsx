@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Check, ChevronsUpDown, X, Plus } from 'lucide-react'
+import { Check, ChevronsUpDown, X, Plus, ExternalLink } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -60,6 +61,7 @@ export function DictCodePicker({
   fieldName,
   fieldLabel
 }: DictCodePickerProps) {
+  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [dictCodes, setDictCodes] = useState<SysDict[]>([])
   const [loading, setLoading] = useState(false)
@@ -217,6 +219,15 @@ export function DictCodePicker({
     }
   }
 
+  // 跳转到字典维护页面
+  const handleGoToDict = () => {
+    if (!value) return
+    
+    // 跳转到字典数据管理页面，并传递字典编码参数
+    const url = `/system/dictData?dictCode=${encodeURIComponent(value)}`
+    router.push(url)
+  }
+
   return (
     <>
       <div className="relative flex items-center gap-2 group">
@@ -242,19 +253,15 @@ export function DictCodePicker({
                 <div className="flex items-center">
                   {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
                   {value && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1"
+                    <div
+                      className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1 cursor-pointer rounded flex items-center justify-center"
                       onClick={(e) => {
                         e.stopPropagation()
                         onChange('')
                       }}
-                      disabled={disabled}
                     >
                       <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
-                    </Button>
+                    </div>
                   )}
                   {/* 下拉箭头 - 始终显示 */}
                   <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
@@ -316,6 +323,21 @@ export function DictCodePicker({
             title={`快速添加 ${suggestedCode} 字典`}
           >
             <Plus className="h-4 w-4" />
+          </Button>
+        )}
+        
+        {/* 跳转到字典维护页面按钮 */}
+        {value && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={handleGoToDict}
+            disabled={disabled}
+            title={`维护 ${value} 字典数据`}
+          >
+            <ExternalLink className="h-4 w-4" />
           </Button>
         )}
       </div>

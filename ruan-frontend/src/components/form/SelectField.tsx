@@ -85,20 +85,16 @@ export function SelectField<T extends FieldValues>({
                     <div className="flex items-center">
                       {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
                       {allowClear && field.value !== null && field.value !== undefined && field.value !== '' && String(field.value).trim() !== '' && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1"
+                        <div
+                          className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1 cursor-pointer rounded flex items-center justify-center"
                           onClick={(e) => {
                             e.preventDefault()
                             e.stopPropagation()
                             field.onChange("")
                           }}
-                          disabled={disabled || loading}
                         >
                           <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
-                        </Button>
+                        </div>
                       )}
                       {/* 下拉箭头 - 始终显示 */}
                       <ChevronDownIcon className="h-4 w-4 opacity-50" />

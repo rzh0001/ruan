@@ -57,12 +57,6 @@ const searchFields: SearchField[] = [
     ],
   },
   {
-    key: 'title',
-    label: '菜单标题',
-    type: 'text',
-    placeholder: '请输入菜单标题',
-  },
-  {
     key: 'permissionCode',
     label: '权限标识',
     type: 'text',
@@ -91,7 +85,6 @@ const defaultColumns: TableColumn[] = [
   { key: 'component', label: '组件路径', visible: false, width: '120px' },
   { key: 'redirect', label: '重定向路径', visible: false, width: '120px' },
   { key: 'icon', label: '图标', visible: true, width: '60px' },
-  { key: 'title', label: '标题', visible: true, width: '100px' },
   { key: 'isHidden', label: '隐藏', visible: false, width: '60px' },
   { key: 'isCache', label: '缓存', visible: false, width: '60px' },
   { key: 'isAffix', label: '固定', visible: false, width: '60px' },

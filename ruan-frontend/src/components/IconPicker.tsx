@@ -92,13 +92,20 @@ export function IconPicker({
           <div className="flex items-center">
             {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
             {value && !disabled && (
-              <button
-                type="button"
-                className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-sm flex items-center justify-center mr-1"
+              <div
+                role="button"
+                tabIndex={0}
+                className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-sm flex items-center justify-center mr-1 cursor-pointer"
                 onClick={handleClear}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    handleClear(e as any)
+                  }
+                }}
               >
                 <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
-              </button>
+              </div>
             )}
             {/* 搜索图标 - 始终显示 */}
             <Search className="h-4 w-4 opacity-50" />

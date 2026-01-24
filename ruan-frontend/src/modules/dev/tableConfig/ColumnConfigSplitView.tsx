@@ -9,7 +9,8 @@ import {
   Settings, 
   Search,
   ChevronRight,
-  Save
+  Save,
+  Trash2
 } from 'lucide-react'
 
 import { useColumnConfigTableData, useUpdateColumnConfig, useDeleteColumnConfig } from './tableConfig.hooks'
@@ -251,23 +252,45 @@ export function ColumnConfigSplitView({
                   </h3>
                 </div>
                 
-                <Button
-                  onClick={handleManualSave}
-                  disabled={updateMutation.isPending}
-                  size="sm"
-                >
-                  {updateMutation.isPending ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      更新中...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 mr-2" />
-                      更新
-                    </>
-                  )}
-                </Button>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    onClick={() => deleteDialog.openDialog(selectedColumn)}
+                    disabled={deleteMutation.isPending}
+                    variant="outline"
+                    size="sm"
+                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                  >
+                    {deleteMutation.isPending ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600 mr-2"></div>
+                        删除中...
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        删除
+                      </>
+                    )}
+                  </Button>
+                  
+                  <Button
+                    onClick={handleManualSave}
+                    disabled={updateMutation.isPending}
+                    size="sm"
+                  >
+                    {updateMutation.isPending ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        更新中...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4 mr-2" />
+                        更新
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
 

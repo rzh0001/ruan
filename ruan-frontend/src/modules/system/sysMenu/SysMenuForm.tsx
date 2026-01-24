@@ -19,7 +19,6 @@ const sysMenuSchema = z.object({
   component: z.string().optional(),
   redirect: z.string().optional(),
   icon: z.string().optional(),
-  title: z.string().optional(),
   isHidden: z.number().optional(),
   isCache: z.number().optional(),
   isAffix: z.number().optional(),
@@ -50,7 +49,6 @@ export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading
       component: initialData?.component || '',
       redirect: initialData?.redirect || '',
       icon: initialData?.icon || '',
-      title: initialData?.title || '',
       isHidden: initialData?.isHidden || 0,
       isCache: initialData?.isCache || 0,
       isAffix: initialData?.isAffix || 0,
@@ -157,14 +155,6 @@ export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading
 
           <TextField
             control={form.control}
-            name="title"
-            label="菜单标题"
-            placeholder="请输入菜单标题"
-            disabled={loading}
-          />
-
-          <TextField
-            control={form.control}
             name="permissionCode"
             label="权限标识"
             placeholder="请输入权限标识"
@@ -196,6 +186,8 @@ export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading
             placeholder="请选择是否隐藏"
             disabled={loading}
           />
+
+
         </div>
 
         <div className="flex justify-end space-x-2 pt-4">

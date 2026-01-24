@@ -83,9 +83,9 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
     if (menu.path) {
       // 添加到tab并导航
       addTab({
-        title: menu.title || menu.menuName,
+        title: menu.menuName,
         href: menu.path,
-        closable: menu.path !== '/dashboard', // 首页不可关闭
+        closable: menu.path !== '/dashboard', // 只有仪表盘不可关闭
       })
       router.push(menu.path)
     }
@@ -129,7 +129,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
                       ? 'bg-blue-100 text-blue-700'
                       : 'text-gray-700 hover:bg-gray-100'
                   )}
-                  title={child.title || child.menuName}
+                  title={child.menuName}
                 >
                   <ChildIconComponent className="h-4 w-4 shrink-0" />
                 </button>
@@ -153,7 +153,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
               ? 'bg-blue-100 text-blue-700'
               : 'text-gray-700 hover:bg-gray-100'
           )}
-          title={menu.title || menu.menuName}
+          title={menu.menuName}
         >
           <IconComponent className="h-4 w-4 shrink-0" />
         </button>
@@ -180,7 +180,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
           >
             <div className="flex items-center">
               <IconComponent className="mr-3 h-4 w-4 shrink-0" />
-              <span>{menu.title || menu.menuName}</span>
+              <span>{menu.menuName}</span>
             </div>
             {isExpanded ? (
               <ChevronDown className="h-4 w-4 shrink-0" />
@@ -210,7 +210,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
         )}
       >
         <IconComponent className="mr-3 h-4 w-4 shrink-0" />
-        <span className="flex-1">{menu.title || menu.menuName}</span>
+        <span className="flex-1">{menu.menuName}</span>
       </button>
     )
   }

@@ -118,7 +118,7 @@ export default function ComponentsShowcasePage() {
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button onClick={() => setBasicValue("option2")} variant="outline" size="sm">
               设置原始Select值
             </Button>

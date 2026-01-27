@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { useState, useEffect, useMemo } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, SelectField, IconField, type SelectOption } from '@/components/form'
+import { TextField, NumberField, SelectClearField, IconField, type SelectClearOption } from '@/components/form'
 import { toast } from 'sonner'
 import { useSysMenuTree, useCreateSysMenu } from '@/modules/system/sysMenu/sysMenu.hooks'
 import type { SysMenuCreateDto, SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.types'
@@ -87,8 +87,8 @@ export function MenuConfigForm({
   })
 
   // 转换菜单树为选择选项
-  const menuOptions: SelectOption[] = useMemo(() => {
-    const options: SelectOption[] = [{ label: '顶级菜单', value: 0 }]
+  const menuOptions: SelectClearOption[] = useMemo(() => {
+    const options: SelectClearOption[] = [{ label: '顶级菜单', value: 0 }]
     
     const flattenMenuTree = (menus: SysMenuTreeVO[], level = 0): void => {
       menus.forEach(menu => {
@@ -109,20 +109,20 @@ export function MenuConfigForm({
   }, [menuTree])
 
   // 菜单类型选项
-  const menuTypeOptions: SelectOption[] = [
+  const menuTypeOptions: SelectClearOption[] = [
     { label: '目录', value: MENU_TYPES.DIRECTORY },
     { label: '菜单', value: MENU_TYPES.MENU },
     { label: '按钮', value: MENU_TYPES.BUTTON },
   ]
 
   // 状态选项
-  const statusOptions: SelectOption[] = [
+  const statusOptions: SelectClearOption[] = [
     { label: '正常', value: 1 },
     { label: '停用', value: 0 },
   ]
 
   // 是否隐藏选项
-  const hiddenOptions: SelectOption[] = [
+  const hiddenOptions: SelectClearOption[] = [
     { label: '显示', value: 0 },
     { label: '隐藏', value: 1 },
   ]
@@ -204,7 +204,7 @@ export function MenuConfigForm({
             disabled={loading}
           />
 
-          <SelectField
+          <SelectClearField
             control={form.control}
             name="menuType"
             label="菜单类型"
@@ -214,7 +214,7 @@ export function MenuConfigForm({
             disabled={loading}
           />
 
-          <SelectField
+          <SelectClearField
             control={form.control}
             name="parentId"
             label="上级菜单"
@@ -282,7 +282,7 @@ export function MenuConfigForm({
             disabled={loading}
           />
 
-          <SelectField
+          <SelectClearField
             control={form.control}
             name="status"
             label="状态"
@@ -291,7 +291,7 @@ export function MenuConfigForm({
             disabled={loading}
           />
 
-          <SelectField
+          <SelectClearField
             control={form.control}
             name="isHidden"
             label="是否隐藏"

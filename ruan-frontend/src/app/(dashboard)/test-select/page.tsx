@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import { SelectWithClear, SelectWithClearContent, SelectWithClearItem, SelectWithClearTrigger, SelectWithClearValue } from '@/components/ui/select-with-clear'
+import { SelectClear, SelectClearContent, SelectClearItem, SelectClearTrigger, SelectClearValue } from '@/components/ui/select-clear'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DictSelectField } from '@/components/form/DictSelectField'
@@ -54,23 +54,22 @@ export default function TestSelectPage() {
         <CardContent className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-2">基础Select (带清空功能)</label>
-            <SelectWithClear value={basicValue} onValueChange={(value) => {
+            <SelectClear value={basicValue} onValueChange={(value) => {
               setBasicValue(value)
             }}>
-              <SelectWithClearTrigger 
+              <SelectClearTrigger 
                 className="w-[300px]" 
-                value={basicValue}
-                onReset={handleReset}
-                allowClear={true}
+                hasValue={Boolean(basicValue)}
+                onClear={handleReset}
               >
-                <SelectWithClearValue placeholder="请选择选项" />
-              </SelectWithClearTrigger>
-              <SelectWithClearContent>
-                <SelectWithClearItem value="option1">选项1</SelectWithClearItem>
-                <SelectWithClearItem value="option2">选项2</SelectWithClearItem>
-                <SelectWithClearItem value="option3">选项3</SelectWithClearItem>
-              </SelectWithClearContent>
-            </SelectWithClear>
+                <SelectClearValue placeholder="请选择选项" />
+              </SelectClearTrigger>
+              <SelectClearContent>
+                <SelectClearItem value="option1">选项1</SelectClearItem>
+                <SelectClearItem value="option2">选项2</SelectClearItem>
+                <SelectClearItem value="option3">选项3</SelectClearItem>
+              </SelectClearContent>
+            </SelectClear>
             <p className="text-sm text-gray-500 mt-2">当前值: "{basicValue}" (长度: {basicValue.length})</p>
             <p className="text-sm text-blue-500">
               {basicValue ? '应该显示 CircleX 图标，点击可清空' : '应该显示下拉箭头'}
@@ -106,26 +105,25 @@ export default function TestSelectPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>基础表单Select</FormLabel>
-                    <SelectWithClear onValueChange={(value) => {
+                    <SelectClear onValueChange={(value) => {
                       field.onChange(value)
                     }} value={field.value || ''} open={undefined}>
                       <FormControl>
-                        <SelectWithClearTrigger 
-                          value={field.value || ''} 
-                          onReset={() => {
+                        <SelectClearTrigger 
+                          hasValue={Boolean(field.value)} 
+                          onClear={() => {
                             field.onChange('')
                           }}
-                          allowClear={true}
                         >
-                          <SelectWithClearValue placeholder="请选择基础选项" />
-                        </SelectWithClearTrigger>
+                          <SelectClearValue placeholder="请选择基础选项" />
+                        </SelectClearTrigger>
                       </FormControl>
-                      <SelectWithClearContent>
-                        <SelectWithClearItem value="basic1">基础选项1</SelectWithClearItem>
-                        <SelectWithClearItem value="basic2">基础选项2</SelectWithClearItem>
-                        <SelectWithClearItem value="basic3">基础选项3</SelectWithClearItem>
-                      </SelectWithClearContent>
-                    </SelectWithClear>
+                      <SelectClearContent>
+                        <SelectClearItem value="basic1">基础选项1</SelectClearItem>
+                        <SelectClearItem value="basic2">基础选项2</SelectClearItem>
+                        <SelectClearItem value="basic3">基础选项3</SelectClearItem>
+                      </SelectClearContent>
+                    </SelectClear>
                     <p className="text-xs text-gray-500">
                       当前值: "{field.value || ''}" 
                       {field.value ? ' (应显示 CircleX)' : ' (应显示下拉箭头)'}
@@ -253,25 +251,24 @@ export default function TestSelectPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Dialog 中的基础 Select</label>
-                  <SelectWithClear value={basicValue} onValueChange={(value) => {
+                  <SelectClear value={basicValue} onValueChange={(value) => {
                     setBasicValue(value)
                   }}>
-                    <SelectWithClearTrigger 
+                    <SelectClearTrigger 
                       className="w-[300px]" 
-                      value={basicValue}
-                      onReset={() => {
+                      hasValue={Boolean(basicValue)}
+                      onClear={() => {
                         setBasicValue("")
                       }}
-                      allowClear={true}
                     >
-                      <SelectWithClearValue placeholder="请选择选项" />
-                    </SelectWithClearTrigger>
-                    <SelectWithClearContent>
-                      <SelectWithClearItem value="dialog1">Dialog选项1</SelectWithClearItem>
-                      <SelectWithClearItem value="dialog2">Dialog选项2</SelectWithClearItem>
-                      <SelectWithClearItem value="dialog3">Dialog选项3</SelectWithClearItem>
-                    </SelectWithClearContent>
-                  </SelectWithClear>
+                      <SelectClearValue placeholder="请选择选项" />
+                    </SelectClearTrigger>
+                    <SelectClearContent>
+                      <SelectClearItem value="dialog1">Dialog选项1</SelectClearItem>
+                      <SelectClearItem value="dialog2">Dialog选项2</SelectClearItem>
+                      <SelectClearItem value="dialog3">Dialog选项3</SelectClearItem>
+                    </SelectClearContent>
+                  </SelectClear>
                   <p className="text-sm text-gray-500 mt-2">
                     当前值: "{basicValue}" 
                     {basicValue ? ' (应显示 CircleX)' : ' (应显示下拉箭头)'}

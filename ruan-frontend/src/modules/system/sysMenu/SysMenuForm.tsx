@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
-import { TextField, NumberField, SelectField, type SelectOption } from '@/components/form'
+import { TextField, NumberField, SelectClearField, type SelectClearOption } from '@/components/form'
 import { IconField } from '@/components/form'
 import type { SysMenu, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
 
@@ -59,20 +59,20 @@ export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading
   })
 
   // 菜单类型选项
-  const menuTypeOptions: SelectOption[] = [
+  const menuTypeOptions: SelectClearOption[] = [
     { label: '目录', value: 1 },
     { label: '菜单', value: 2 },
     { label: '按钮', value: 3 },
   ]
 
   // 状态选项
-  const statusOptions: SelectOption[] = [
+  const statusOptions: SelectClearOption[] = [
     { label: '正常', value: 1 },
     { label: '停用', value: 0 },
   ]
 
   // 是否隐藏选项
-  const hiddenOptions: SelectOption[] = [
+  const hiddenOptions: SelectClearOption[] = [
     { label: '显示', value: 0 },
     { label: '隐藏', value: 1 },
   ]
@@ -120,7 +120,7 @@ export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading
             disabled={loading}
           />
 
-          <SelectField
+          <SelectClearField
             control={form.control}
             name="menuType"
             label="菜单类型"
@@ -169,7 +169,7 @@ export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading
             disabled={loading}
           />
 
-          <SelectField
+          <SelectClearField
             control={form.control}
             name="status"
             label="状态"
@@ -178,7 +178,7 @@ export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading
             disabled={loading}
           />
 
-          <SelectField
+          <SelectClearField
             control={form.control}
             name="isHidden"
             label="是否隐藏"

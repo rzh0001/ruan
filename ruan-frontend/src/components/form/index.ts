@@ -5,7 +5,7 @@ export { TextField } from './TextField'
 export { NumberField } from './NumberField'
 export { TextareaField } from './TextareaField'
 export { SelectField, type SelectOption } from './SelectField'
-export { SelectClearField } from './SelectClearField'
+export { SelectClearField, type SelectClearOption } from './SelectClearField'
 export { CheckboxField } from './CheckboxField'
 export { PhoneField } from './PhoneField'
 

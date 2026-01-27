@@ -9,9 +9,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Button } from '@/components/ui/button'
 import { X, ChevronDown as ChevronDownIcon } from 'lucide-react'
-import { cn } from '@/lib/utils'
 
 /**
  * 通用选择字段
@@ -43,7 +41,7 @@ export function SelectField<T extends FieldValues>({
   required = false,
   disabled = false,
   placeholder,
-  allowClear = false,
+  allowClear = true,
   loading = false,
   emptyText = '暂无数据'
 }: SelectFieldProps<T>) {
@@ -87,13 +85,17 @@ export function SelectField<T extends FieldValues>({
                       {allowClear && field.value !== null && field.value !== undefined && field.value !== '' && String(field.value).trim() !== '' && (
                         <div
                           className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1 cursor-pointer rounded flex items-center justify-center"
+                          onMouseDown={(e) => {
+                            e.preventDefault()
+                            e.stopPropagation()
+                          }}
                           onClick={(e) => {
                             e.preventDefault()
                             e.stopPropagation()
                             field.onChange("")
                           }}
                         >
-                          <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+                          <X className="h-3 w-3 text-gray-400 hover:text-gray-600 pointer-events-none" />
                         </div>
                       )}
                       {/* 下拉箭头 - 始终显示 */}

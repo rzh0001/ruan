@@ -38,7 +38,7 @@ const searchFields: SearchField[] = [
   {
     key: '#(field.javaFieldName)',
     label: '#(field.fieldLabel)',
-    type: '#(field.queryType)',
+    type: '#(getSearchFieldType(field))',
     placeholder: '请输入#(field.fieldLabel)',
 #if(field.dictCode)
     dictCode: '#(field.dictCode)',

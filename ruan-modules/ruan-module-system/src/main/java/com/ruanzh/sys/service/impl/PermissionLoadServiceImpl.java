@@ -234,11 +234,9 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         menuObj.put("component", menu.getComponent());
         menuObj.put("redirect", menu.getRedirect());
         menuObj.put("icon", menu.getIcon());
-        menuObj.put("title", menu.getTitle());
         menuObj.put("sortOrder", menu.getSortOrder());
         menuObj.put("isHidden", menu.getIsHidden());
         menuObj.put("isCache", menu.getIsCache());
-        menuObj.put("isAffix", menu.getIsAffix());
         menuObj.put("permissionCode", menu.getPermissionCode());
         menuObj.put("status", menu.getStatus());
         

@@ -40,11 +40,11 @@ export function TextareaField<T extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem className="flex items-start gap-4">
-          <FormLabel className="text-center text-sm font-medium w-24 flex-shrink-0 pt-2 flex items-center justify-center">
+          <FormLabel className="text-center text-sm font-medium w-24 shrink-0 pt-2 flex items-center justify-center">
             {label}
           </FormLabel>
           <div className="flex-1 flex items-start gap-2">
-            <span className="text-red-500 w-3 text-center flex-shrink-0 pt-2">
+            <span className="text-red-500 w-3 text-center shrink-0 pt-2">
               {required ? '*' : ''}
             </span>
             <div className="flex-1">

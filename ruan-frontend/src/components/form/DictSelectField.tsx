@@ -1,6 +1,6 @@
 'use client'
 
-import { Control, FieldPath, FieldValues } from 'react-hook-form'
+import { Control, FieldPath, FieldValues, useFormContext } from 'react-hook-form'
 import {
   FormControl,
   FormField,
@@ -34,21 +34,23 @@ export function DictSelectField<T extends FieldValues>({
   required = false,
   disabled = false,
   placeholder,
-  allowClear = false,
+  allowClear = true,
   valueType = 'string',
   description
 }: DictSelectFieldProps<T>) {
+  const { resetField } = useFormContext<T>()
+  
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="grid grid-cols-4 items-center gap-4">
-          <FormLabel className="text-center text-sm font-medium w-24 flex-shrink-0 flex items-center justify-center">
+        <FormItem className="flex items-center gap-4">
+          <FormLabel className="text-center text-sm font-medium w-24 shrink-0 flex items-center justify-center">
             {label}
           </FormLabel>
           <div className="flex-1 flex items-center gap-2">
-            <span className="text-red-500 w-3 text-center flex-shrink-0">
+            <span className="text-red-500 w-3 text-center shrink-0">
               {required ? '*' : ''}
             </span>
             <FormControl className="flex-1">
@@ -63,9 +65,17 @@ export function DictSelectField<T extends FieldValues>({
                     field.onChange(value === '' ? undefined : value)
                   }
                 }}
+                onReset={allowClear && !required ? () => {
+                  // 直接调用 field.onChange 设置空值
+                  if (valueType === 'number') {
+                    field.onChange(undefined)
+                  } else {
+                    field.onChange('')
+                  }
+                } : undefined}
+                allowClear={allowClear && !required}
                 placeholder={placeholder || `请选择${label}`}
                 disabled={disabled}
-                allowClear={allowClear}
                 valueType={valueType}
                 className="w-full"
               />

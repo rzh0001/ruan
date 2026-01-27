@@ -206,7 +206,7 @@ export function #(className)Page() {
 
       {/* 表单对话框 */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent width="80%" className="max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>
               {editingItem ? '编辑#(tableComment)' : '新增#(tableComment)'}

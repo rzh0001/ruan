@@ -1,15 +1,14 @@
 'use client'
 
-import React, { useMemo } from 'react'
-import { X, ChevronDown } from 'lucide-react'
+import React from 'react'
 import { cn } from '@/lib/utils'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+  SelectWithClear,
+  SelectWithClearContent,
+  SelectWithClearItem,
+  SelectWithClearTrigger,
+  SelectWithClearValue,
+} from '@/components/ui/select-with-clear'
 import { useDictData } from '@/hooks/useDictData'
 
 /**
@@ -24,27 +23,30 @@ interface DictSelectProps {
   value?: string | number
   /** 值变化回调 */
   onValueChange?: (value: string) => void
+  /** 重置回调 */
+  onReset?: () => void
   /** 占位符 */
   placeholder?: string
   /** 是否禁用 */
   disabled?: boolean
-  /** 是否允许清空 */
-  allowClear?: boolean
   /** 自定义样式类名 */
   className?: string
   /** 值类型：string 或 number */
   valueType?: 'string' | 'number'
+  /** 是否允许清空 */
+  allowClear?: boolean
 }
 
 export function DictSelect({
   dictCode,
   value,
   onValueChange,
+  onReset,
   placeholder = '请选择',
   disabled = false,
-  allowClear = false,
   className,
-  valueType = 'string'
+  valueType = 'string',
+  allowClear = true
 }: DictSelectProps) {
   // 获取字典数据
   const { data: dictItems, isLoading: loading, error } = useDictData(dictCode)
@@ -52,89 +54,84 @@ export function DictSelect({
   // 格式化显示值 - 确保值的类型正确
   const formatValue = (val: string | number | undefined) => {
     if (val === undefined || val === null || val === '') {
-      return undefined
+      return ''
     }
     // 确保返回字符串，支持数字类型的初始值
     return String(val)
   }
 
+  // 当前是否有值
+  const hasValue = React.useMemo(() => {
+    const formattedValue = formatValue(value)
+    return formattedValue !== '' && formattedValue !== 'undefined'
+  }, [value])
+
   // 处理值变化
   const handleValueChange = (selectedValue: string) => {
-    if (selectedValue === '__clear__') {
-      onValueChange?.('')
-      return
-    }
-    
     // 直接传递字符串值，让上层组件处理类型转换
     onValueChange?.(selectedValue)
+  }
+
+  // 处理重置
+  const handleReset = () => {
+    if (onReset) {
+      onReset()
+    }
   }
 
   // 如果加载中，显示加载状态
   if (loading) {
     return (
-      <Select disabled value={formatValue(value)}>
-        <SelectTrigger className={className}>
-          <SelectValue placeholder="加载中..." />
-        </SelectTrigger>
-      </Select>
+      <SelectWithClear disabled value="">
+        <SelectWithClearTrigger className={className} allowClear={false}>
+          <SelectWithClearValue placeholder="加载中..." />
+        </SelectWithClearTrigger>
+      </SelectWithClear>
     )
   }
 
   // 如果加载失败，显示错误状态
   if (error) {
     return (
-      <Select disabled value={formatValue(value)}>
-        <SelectTrigger className={className}>
-          <SelectValue placeholder="加载失败" />
-        </SelectTrigger>
-      </Select>
+      <SelectWithClear disabled value="">
+        <SelectWithClearTrigger className={className} allowClear={false}>
+          <SelectWithClearValue placeholder="加载失败" />
+        </SelectWithClearTrigger>
+      </SelectWithClear>
     )
   }
 
   return (
-    <Select
+    <SelectWithClear
       value={formatValue(value)}
       onValueChange={handleValueChange}
       disabled={disabled}
+      key={`${dictCode}-${formatValue(value)}`} // 更好的 key
     >
-      <SelectTrigger className={cn("w-full [&>svg]:hidden group", className)}>
-        <SelectValue placeholder={placeholder} />
-        {/* 自定义右侧图标区域 */}
-        <div className="flex items-center">
-          {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
-          {allowClear && value !== undefined && value !== null && value !== '' && (
-            <button
-              type="button"
-              className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-sm flex items-center justify-center mr-1"
-              onClick={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                onValueChange?.('')
-              }}
-            >
-              <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
-            </button>
-          )}
-          {/* 下拉箭头 - 始终显示 */}
-          <ChevronDown className="h-4 w-4 opacity-50" />
-        </div>
-      </SelectTrigger>
-      <SelectContent>
+      <SelectWithClearTrigger 
+        className={cn("w-full", className)}
+        value={formatValue(value)}
+        onReset={allowClear && hasValue ? handleReset : undefined}
+        allowClear={allowClear}
+      >
+        <SelectWithClearValue placeholder={placeholder} />
+      </SelectWithClearTrigger>
+      <SelectWithClearContent>
         {/* 字典选项 */}
         {dictItems?.map((item) => (
-          <SelectItem key={item.id} value={item.dictValue}>
+          <SelectWithClearItem key={item.id} value={item.dictValue}>
             {item.dictLabel}
-          </SelectItem>
+          </SelectWithClearItem>
         ))}
         
         {/* 空数据提示 */}
         {(!dictItems || dictItems.length === 0) && (
-          <SelectItem value="__empty__" disabled className="text-gray-400">
+          <SelectWithClearItem value="__empty__" disabled className="text-gray-400">
             暂无数据
-          </SelectItem>
+          </SelectWithClearItem>
         )}
-      </SelectContent>
-    </Select>
+      </SelectWithClearContent>
+    </SelectWithClear>
   )
 }
 
@@ -204,36 +201,36 @@ export function DictMultiSelect({
 
   if (loading) {
     return (
-      <Select disabled>
-        <SelectTrigger className={className}>
-          <SelectValue placeholder="加载中..." />
-        </SelectTrigger>
-      </Select>
+      <SelectWithClear disabled>
+        <SelectWithClearTrigger className={className} allowClear={false}>
+          <SelectWithClearValue placeholder="加载中..." />
+        </SelectWithClearTrigger>
+      </SelectWithClear>
     )
   }
 
   if (error) {
     return (
-      <Select disabled>
-        <SelectTrigger className={className}>
-          <SelectValue placeholder="加载失败" />
-        </SelectTrigger>
-      </Select>
+      <SelectWithClear disabled>
+        <SelectWithClearTrigger className={className} allowClear={false}>
+          <SelectWithClearValue placeholder="加载失败" />
+        </SelectWithClearTrigger>
+      </SelectWithClear>
     )
   }
 
   return (
-    <Select disabled={disabled}>
-      <SelectTrigger className={className}>
-        <SelectValue placeholder={getDisplayText()} />
-      </SelectTrigger>
-      <SelectContent>
+    <SelectWithClear disabled={disabled}>
+      <SelectWithClearTrigger className={className} allowClear={false}>
+        <SelectWithClearValue placeholder={getDisplayText()} />
+      </SelectWithClearTrigger>
+      <SelectWithClearContent>
         {dictItems?.map((item) => {
           const itemValue = valueType === 'number' ? Number(item.dictValue) : item.dictValue
           const isSelected = value.includes(itemValue)
           
           return (
-            <SelectItem 
+            <SelectWithClearItem 
               key={item.id} 
               value={item.dictValue}
               onSelect={() => handleValueChange(item.dictValue)}
@@ -248,16 +245,16 @@ export function DictMultiSelect({
                 />
                 {item.dictLabel}
               </div>
-            </SelectItem>
+            </SelectWithClearItem>
           )
         })}
         
         {(!dictItems || dictItems.length === 0) && (
-          <SelectItem value="__empty__" disabled className="text-gray-400">
+          <SelectWithClearItem value="__empty__" disabled className="text-gray-400">
             暂无数据
-          </SelectItem>
+          </SelectWithClearItem>
         )}
-      </SelectContent>
-    </Select>
+      </SelectWithClearContent>
+    </SelectWithClear>
   )
 }

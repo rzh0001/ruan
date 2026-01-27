@@ -33,7 +33,7 @@ import java.util.List;
 #end
 public class #(treeVOClassName) {
 
-#for(column : table.columns)
+#for(column : table.getColumns())
 #if(column.property != "created" && column.property != "createdBy" && column.property != "updated" && column.property != "updatedBy" && column.property != "version")
     /**
      * #(processColumnComment(column.comment))

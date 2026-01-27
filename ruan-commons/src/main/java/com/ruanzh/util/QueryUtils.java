@@ -113,6 +113,12 @@ public class QueryUtils {
                     // 精确查询 - 使用QueryColumn的eq方法
                     queryWrapper.and(column.eq(strValue));
                 }
+            } else if (value instanceof List) {
+                // 列表类型使用IN查询
+                List<?> listValue = (List<?>) value;
+                if (!listValue.isEmpty()) {
+                    queryWrapper.and(column.in(listValue));
+                }
             } else {
                 // 数值类型精确查询 - 使用QueryColumn的eq方法
                 queryWrapper.and(column.eq(value));

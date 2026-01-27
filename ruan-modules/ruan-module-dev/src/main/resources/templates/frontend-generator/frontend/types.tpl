@@ -5,7 +5,7 @@ import { BaseQuery, BaseEntity } from '@/types/api'
  */
 export interface #(className) extends BaseEntity {
 #for(field : formFields)
-  /** #(field.fieldDescription) */
+  /** #if(field.fieldDescription)#(field.fieldDescription)#else#(field.columnComment)#end */
   #(field.javaFieldName)#if(field.isNullable == 1)?#end: #(mapJavaTypeToTS(field.javaType))
 #end
 }
@@ -15,10 +15,8 @@ export interface #(className) extends BaseEntity {
  */
 export interface #(className)CreateDto {
 #for(field : formFields)
-#if(!field.isPrimaryKey)
-  /** #(field.fieldDescription) */
+  /** #if(field.fieldDescription)#(field.fieldDescription)#else#(field.columnComment)#end */
   #(field.javaFieldName)#if(field.isRequired != 1)?#end: #(mapJavaTypeToTS(field.javaType))
-#end
 #end
 }
 
@@ -37,7 +35,7 @@ export interface #(className)UpdateDto extends #(className)CreateDto {
  */
 export interface #(className)QueryDto extends BaseQuery {
 #for(field : queryFields)
-  /** #(field.fieldDescription) */
+  /** #if(field.fieldDescription)#(field.fieldDescription)#else#(field.columnComment)#end */
   #(field.javaFieldName)?: #(mapJavaTypeToTS(field.javaType))
 #end
 }

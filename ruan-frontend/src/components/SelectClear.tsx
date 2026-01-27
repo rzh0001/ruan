@@ -2,12 +2,12 @@
 
 import * as React from "react"
 import {
-  SelectWithClearIcon,
-  SelectWithClearIconContent,
-  SelectWithClearIconItem,
-  SelectWithClearIconTrigger,
-  SelectWithClearIconValue,
-} from "@/components/ui/select-with-clear-icon"
+  SelectClear,
+  SelectClearContent,
+  SelectClearItem,
+  SelectClearTrigger,
+  SelectClearValue,
+} from "@/components/ui/select-clear"
 
 interface Option {
   value: string
@@ -15,7 +15,7 @@ interface Option {
   disabled?: boolean
 }
 
-interface SelectWithClearIconProps {
+interface SelectClearProps {
   value?: string
   onValueChange?: (value: string | undefined) => void
   placeholder?: string
@@ -30,7 +30,7 @@ interface SelectWithClearIconProps {
  * - 未选中时显示下拉图标
  * - 选中时显示删除图标，点击可清除选择
  */
-export function SelectWithClearIconComponent({
+export function SelectClearComponent({
   value,
   onValueChange,
   placeholder = "请选择...",
@@ -38,7 +38,7 @@ export function SelectWithClearIconComponent({
   disabled = false,
   className,
   size = "default"
-}: SelectWithClearIconProps) {
+}: SelectClearProps) {
   const hasValue = Boolean(value && value !== "" && value !== undefined)
 
   const handleClear = () => {
@@ -54,31 +54,31 @@ export function SelectWithClearIconComponent({
   const selectValue = hasValue ? value : ""
 
   return (
-    <SelectWithClearIcon
+    <SelectClear
       value={selectValue}
       onValueChange={handleValueChange}
       disabled={disabled}
     >
-      <SelectWithClearIconTrigger
+      <SelectClearTrigger
         className={className}
         hasValue={hasValue}
         onClear={handleClear}
       >
-        <SelectWithClearIconValue placeholder={placeholder} />
-      </SelectWithClearIconTrigger>
-      <SelectWithClearIconContent>
+        <SelectClearValue placeholder={placeholder} />
+      </SelectClearTrigger>
+      <SelectClearContent>
         {options.map((option) => (
-          <SelectWithClearIconItem
+          <SelectClearItem
             key={option.value}
             value={option.value}
             disabled={option.disabled}
           >
             {option.label}
-          </SelectWithClearIconItem>
+          </SelectClearItem>
         ))}
-      </SelectWithClearIconContent>
-    </SelectWithClearIcon>
+      </SelectClearContent>
+    </SelectClear>
   )
 }
 
-export default SelectWithClearIconComponent
+export default SelectClearComponent

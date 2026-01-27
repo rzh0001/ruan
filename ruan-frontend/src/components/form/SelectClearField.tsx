@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { SelectWithClearIconComponent } from "@/components/SelectWithClearIcon"
+import { SelectClearComponent } from "@/components/SelectClear"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
@@ -11,7 +11,7 @@ interface Option {
   disabled?: boolean
 }
 
-interface SelectWithClearIconFieldProps {
+interface SelectClearFieldProps {
   label?: string
   value?: string
   onValueChange?: (value: string | undefined) => void
@@ -28,7 +28,7 @@ interface SelectWithClearIconFieldProps {
 /**
  * 表单中使用的带清除图标的选择字段
  */
-export function SelectWithClearIconField({
+export function SelectClearField({
   label,
   value,
   onValueChange,
@@ -40,7 +40,7 @@ export function SelectWithClearIconField({
   className,
   size = "default",
   description
-}: SelectWithClearIconFieldProps) {
+}: SelectClearFieldProps) {
   return (
     <div className={cn("space-y-2", className)}>
       {label && (
@@ -50,7 +50,7 @@ export function SelectWithClearIconField({
         </Label>
       )}
       
-      <SelectWithClearIconComponent
+      <SelectClearComponent
         value={value}
         onValueChange={onValueChange}
         placeholder={placeholder}
@@ -73,4 +73,4 @@ export function SelectWithClearIconField({
   )
 }
 
-export default SelectWithClearIconField
+export default SelectClearField

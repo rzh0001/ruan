@@ -5,12 +5,12 @@ import { Search, RotateCcw, ChevronsDown, ChevronsUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+  SelectClear,
+  SelectClearContent,
+  SelectClearItem,
+  SelectClearTrigger,
+  SelectClearValue,
+} from '@/components/ui/select-clear'
 
 /**
  * 通用搜索表单组件
@@ -100,25 +100,29 @@ export function SearchForm({
     switch (field.type) {
       case 'select':
         return (
-          <Select
+          <SelectClear
             key={field.key}
-            value={value !== undefined && value !== null && value !== '' ? value.toString() : '__all__'}
+            value={value !== undefined && value !== null && value !== '' ? value.toString() : ''}
             onValueChange={(newValue) => 
-              setValues(prev => ({ ...prev, [field.key]: newValue === '__all__' ? undefined : newValue }))
+              setValues(prev => ({ ...prev, [field.key]: newValue || undefined }))
             }
           >
-            <SelectTrigger className="bg-white" style={{ width: defaultWidth }}>
-              <SelectValue placeholder={field.placeholder || field.label} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">全部{field.label}</SelectItem>
+            <SelectClearTrigger 
+              className="bg-white" 
+              style={{ width: defaultWidth }}
+              hasValue={Boolean(value !== undefined && value !== null && value !== '')}
+              onClear={() => setValues(prev => ({ ...prev, [field.key]: undefined }))}
+            >
+              <SelectClearValue placeholder={field.placeholder || `请选择${field.label}`} />
+            </SelectClearTrigger>
+            <SelectClearContent>
               {field.options?.map(option => (
-                <SelectItem key={option.value} value={option.value.toString()}>
+                <SelectClearItem key={option.value} value={option.value.toString()}>
                   {option.label}
-                </SelectItem>
+                </SelectClearItem>
               ))}
-            </SelectContent>
-          </Select>
+            </SelectClearContent>
+          </SelectClear>
         )
       
       case 'number':

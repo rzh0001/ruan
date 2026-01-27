@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, SelectField, TextareaField, PhoneField, DictSelectField } from '@/components/form'
+import { TextField, NumberField, SelectClearField, TextareaField, PhoneField, DictSelectField } from '@/components/form'
 import type { #(className), #(className)CreateDto, #(className)UpdateDto } from './#(entityName).types'
 
 // 表单验证模式

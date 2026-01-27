@@ -6,11 +6,11 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-const SelectWithClearIcon = SelectPrimitive.Root
+const SelectClear = SelectPrimitive.Root
 
-const SelectWithClearIconGroup = SelectPrimitive.Group
+const SelectClearGroup = SelectPrimitive.Group
 
-const SelectWithClearIconValue = React.forwardRef<
+const SelectClearValue = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Value>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Value>
 >(({ className, placeholder, ...props }, ref) => (
@@ -21,17 +21,17 @@ const SelectWithClearIconValue = React.forwardRef<
     {...props}
   />
 ))
-SelectWithClearIconValue.displayName = "SelectWithClearIconValue"
+SelectClearValue.displayName = "SelectClearValue"
 
-interface SelectWithClearIconTriggerProps extends React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> {
+interface SelectClearTriggerProps extends React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> {
   onClear?: () => void
   hasValue?: boolean
   placeholder?: string
 }
 
-const SelectWithClearIconTrigger = React.forwardRef<
+const SelectClearTrigger = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Trigger>,
-  SelectWithClearIconTriggerProps
+  SelectClearTriggerProps
 >(({ className, children, onClear, hasValue, placeholder, ...props }, ref) => {
   const handleClear = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -77,9 +77,9 @@ const SelectWithClearIconTrigger = React.forwardRef<
     </div>
   )
 })
-SelectWithClearIconTrigger.displayName = "SelectWithClearIconTrigger"
+SelectClearTrigger.displayName = "SelectClearTrigger"
 
-const SelectWithClearIconContent = React.forwardRef<
+const SelectClearContent = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
 >(({ className, children, position = "popper", ...props }, ref) => (
@@ -95,7 +95,7 @@ const SelectWithClearIconContent = React.forwardRef<
       position={position}
       {...props}
     >
-      <SelectWithClearIconScrollUpButton />
+      <SelectClearScrollUpButton />
       <SelectPrimitive.Viewport
         className={cn(
           "p-1",
@@ -105,13 +105,13 @@ const SelectWithClearIconContent = React.forwardRef<
       >
         {children}
       </SelectPrimitive.Viewport>
-      <SelectWithClearIconScrollDownButton />
+      <SelectClearScrollDownButton />
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
 ))
-SelectWithClearIconContent.displayName = "SelectWithClearIconContent"
+SelectClearContent.displayName = "SelectClearContent"
 
-const SelectWithClearIconLabel = React.forwardRef<
+const SelectClearLabel = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Label>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
 >(({ className, ...props }, ref) => (
@@ -121,9 +121,9 @@ const SelectWithClearIconLabel = React.forwardRef<
     {...props}
   />
 ))
-SelectWithClearIconLabel.displayName = "SelectWithClearIconLabel"
+SelectClearLabel.displayName = "SelectClearLabel"
 
-const SelectWithClearIconItem = React.forwardRef<
+const SelectClearItem = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
 >(({ className, children, ...props }, ref) => (
@@ -143,9 +143,9 @@ const SelectWithClearIconItem = React.forwardRef<
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
 ))
-SelectWithClearIconItem.displayName = "SelectWithClearIconItem"
+SelectClearItem.displayName = "SelectClearItem"
 
-const SelectWithClearIconSeparator = React.forwardRef<
+const SelectClearSeparator = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
 >(({ className, ...props }, ref) => (
@@ -155,9 +155,9 @@ const SelectWithClearIconSeparator = React.forwardRef<
     {...props}
   />
 ))
-SelectWithClearIconSeparator.displayName = "SelectWithClearIconSeparator"
+SelectClearSeparator.displayName = "SelectClearSeparator"
 
-const SelectWithClearIconScrollUpButton = React.forwardRef<
+const SelectClearScrollUpButton = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.ScrollUpButton>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
 >(({ className, ...props }, ref) => (
@@ -172,9 +172,9 @@ const SelectWithClearIconScrollUpButton = React.forwardRef<
     <ChevronUpIcon className="h-4 w-4" />
   </SelectPrimitive.ScrollUpButton>
 ))
-SelectWithClearIconScrollUpButton.displayName = "SelectWithClearIconScrollUpButton"
+SelectClearScrollUpButton.displayName = "SelectClearScrollUpButton"
 
-const SelectWithClearIconScrollDownButton = React.forwardRef<
+const SelectClearScrollDownButton = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.ScrollDownButton>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollDownButton>
 >(({ className, ...props }, ref) => (
@@ -189,17 +189,17 @@ const SelectWithClearIconScrollDownButton = React.forwardRef<
     <ChevronDownIcon className="h-4 w-4" />
   </SelectPrimitive.ScrollDownButton>
 ))
-SelectWithClearIconScrollDownButton.displayName = "SelectWithClearIconScrollDownButton"
+SelectClearScrollDownButton.displayName = "SelectClearScrollDownButton"
 
 export {
-  SelectWithClearIcon,
-  SelectWithClearIconGroup,
-  SelectWithClearIconValue,
-  SelectWithClearIconTrigger,
-  SelectWithClearIconContent,
-  SelectWithClearIconLabel,
-  SelectWithClearIconItem,
-  SelectWithClearIconSeparator,
-  SelectWithClearIconScrollUpButton,
-  SelectWithClearIconScrollDownButton,
+  SelectClear,
+  SelectClearGroup,
+  SelectClearValue,
+  SelectClearTrigger,
+  SelectClearContent,
+  SelectClearLabel,
+  SelectClearItem,
+  SelectClearSeparator,
+  SelectClearScrollUpButton,
+  SelectClearScrollDownButton,
 }

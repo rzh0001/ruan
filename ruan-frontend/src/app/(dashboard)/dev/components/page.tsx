@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { SelectWithClear, SelectWithClearContent, SelectWithClearItem, SelectWithClearTrigger, SelectWithClearValue } from '@/components/ui/select-with-clear'
+import { SelectClear, SelectClearContent, SelectClearItem, SelectClearTrigger, SelectClearValue } from '@/components/ui/select-clear'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { DictSelect } from '@/components/DictSelect'
 import { DictSelectField } from '@/components/form/DictSelectField'
@@ -94,23 +94,23 @@ export default function ComponentsShowcasePage() {
             {/* 带清空功能的 Select */}
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <h3 className="font-medium">SelectWithClear</h3>
+                <h3 className="font-medium">SelectClear</h3>
                 <Badge variant="default">带清空功能</Badge>
               </div>
-              <SelectWithClear value={clearableValue} onValueChange={setClearableValue}>
-                <SelectWithClearTrigger 
+              <SelectClear value={clearableValue} onValueChange={setClearableValue}>
+                <SelectClearTrigger 
                   className="w-full"
-                  onReset={() => setClearableValue("")}
-                  allowClear={true}
+                  hasValue={Boolean(clearableValue)}
+                  onClear={() => setClearableValue("")}
                 >
-                  <SelectWithClearValue placeholder="请选择选项" />
-                </SelectWithClearTrigger>
-                <SelectWithClearContent>
-                  <SelectWithClearItem value="option1">选项1</SelectWithClearItem>
-                  <SelectWithClearItem value="option2">选项2</SelectWithClearItem>
-                  <SelectWithClearItem value="option3">选项3</SelectWithClearItem>
-                </SelectWithClearContent>
-              </SelectWithClear>
+                  <SelectClearValue placeholder="请选择选项" />
+                </SelectClearTrigger>
+                <SelectClearContent>
+                  <SelectClearItem value="option1">选项1</SelectClearItem>
+                  <SelectClearItem value="option2">选项2</SelectClearItem>
+                  <SelectClearItem value="option3">选项3</SelectClearItem>
+                </SelectClearContent>
+              </SelectClear>
               <p className="text-sm text-gray-500">
                 当前值: "{clearableValue}" | 
                 {clearableValue ? ' 显示清空按钮 (CircleX)' : ' 显示下拉箭头'}
@@ -240,21 +240,21 @@ export default function ComponentsShowcasePage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>带清空功能的表单Select</FormLabel>
-                      <SelectWithClear onValueChange={field.onChange} value={field.value || ''}>
+                      <SelectClear onValueChange={field.onChange} value={field.value || ''}>
                         <FormControl>
-                          <SelectWithClearTrigger
-                            onReset={() => field.onChange('')}
-                            allowClear={true}
+                          <SelectClearTrigger
+                            hasValue={Boolean(field.value)}
+                            onClear={() => field.onChange('')}
                           >
-                            <SelectWithClearValue placeholder="请选择清空选项" />
-                          </SelectWithClearTrigger>
+                            <SelectClearValue placeholder="请选择清空选项" />
+                          </SelectClearTrigger>
                         </FormControl>
-                        <SelectWithClearContent>
-                          <SelectWithClearItem value="clear1">清空选项1</SelectWithClearItem>
-                          <SelectWithClearItem value="clear2">清空选项2</SelectWithClearItem>
-                          <SelectWithClearItem value="clear3">清空选项3</SelectWithClearItem>
-                        </SelectWithClearContent>
-                      </SelectWithClear>
+                        <SelectClearContent>
+                          <SelectClearItem value="clear1">清空选项1</SelectClearItem>
+                          <SelectClearItem value="clear2">清空选项2</SelectClearItem>
+                          <SelectClearItem value="clear3">清空选项3</SelectClearItem>
+                        </SelectClearContent>
+                      </SelectClear>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -342,19 +342,19 @@ export default function ComponentsShowcasePage() {
 
                   <div>
                     <label className="block text-sm font-medium mb-2">Dialog 中的清空 Select</label>
-                    <SelectWithClear value={clearableValue} onValueChange={setClearableValue}>
-                      <SelectWithClearTrigger
-                        onReset={() => setClearableValue("")}
-                        allowClear={true}
+                    <SelectClear value={clearableValue} onValueChange={setClearableValue}>
+                      <SelectClearTrigger
+                        hasValue={Boolean(clearableValue)}
+                        onClear={() => setClearableValue("")}
                       >
-                        <SelectWithClearValue placeholder="请选择选项" />
-                      </SelectWithClearTrigger>
-                      <SelectWithClearContent>
-                        <SelectWithClearItem value="dialog1">Dialog选项1</SelectWithClearItem>
-                        <SelectWithClearItem value="dialog2">Dialog选项2</SelectWithClearItem>
-                        <SelectWithClearItem value="dialog3">Dialog选项3</SelectWithClearItem>
-                      </SelectWithClearContent>
-                    </SelectWithClear>
+                        <SelectClearValue placeholder="请选择选项" />
+                      </SelectClearTrigger>
+                      <SelectClearContent>
+                        <SelectClearItem value="dialog1">Dialog选项1</SelectClearItem>
+                        <SelectClearItem value="dialog2">Dialog选项2</SelectClearItem>
+                        <SelectClearItem value="dialog3">Dialog选项3</SelectClearItem>
+                      </SelectClearContent>
+                    </SelectClear>
                   </div>
                 </div>
 
@@ -407,7 +407,7 @@ export default function ComponentsShowcasePage() {
                   </ul>
                 </div>
                 <div className="p-4 border rounded-lg bg-blue-50">
-                  <h5 className="font-medium mb-2">SelectWithClear</h5>
+                  <h5 className="font-medium mb-2">SelectClear</h5>
                   <ul className="text-sm space-y-1 text-gray-600">
                     <li>• 智能图标切换</li>
                     <li>• 无值时显示下拉箭头</li>
@@ -432,7 +432,7 @@ export default function ComponentsShowcasePage() {
             <div>
               <h4 className="font-medium text-purple-600 mb-2">开发建议：</h4>
               <ul className="list-disc list-inside space-y-1 text-sm">
-                <li>需要清空功能时使用 SelectWithClear</li>
+                <li>需要清空功能时使用 SelectClear</li>
                 <li>必填字段设置 allowClear={false}</li>
                 <li>字典选择推荐使用 DictSelectField</li>
                 <li>注意数字和字符串类型的正确处理</li>

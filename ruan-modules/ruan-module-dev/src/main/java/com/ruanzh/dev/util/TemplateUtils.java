@@ -55,7 +55,39 @@ public class TemplateUtils {
                 if (StrUtil.isNotBlank(config.getDictCode())) {
                     validation.append("z.string()");
                 } else if ("email".equals(config.getFormType())) {
-                    validation.append("z.string().email('请输入有效的邮箱地址')");
+                    if (isRequired) {
+                        validation.append("z.string().email('请输入有效的邮箱地址')");
+                        // 邮箱字段的长度验证
+                        if (config.getMinLength() != null && config.getMaxLength() != null) {
+                            validation.append(".min(").append(config.getMinLength())
+                                     .append(", '长度不能少于").append(config.getMinLength()).append("个字符')")
+                                     .append(".max(").append(config.getMaxLength())
+                                     .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
+                        } else if (config.getMinLength() != null) {
+                            validation.append(".min(").append(config.getMinLength())
+                                     .append(", '长度不能少于").append(config.getMinLength()).append("个字符')");
+                        } else if (config.getMaxLength() != null) {
+                            validation.append(".max(").append(config.getMaxLength())
+                                     .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
+                        }
+                    } else {
+                        // 非必填邮箱字段，需要特殊处理长度验证
+                        StringBuilder emailValidation = new StringBuilder("z.string().email('请输入有效的邮箱地址')");
+                        if (config.getMinLength() != null && config.getMaxLength() != null) {
+                            emailValidation.append(".min(").append(config.getMinLength())
+                                         .append(", '长度不能少于").append(config.getMinLength()).append("个字符')")
+                                         .append(".max(").append(config.getMaxLength())
+                                         .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
+                        } else if (config.getMinLength() != null) {
+                            emailValidation.append(".min(").append(config.getMinLength())
+                                         .append(", '长度不能少于").append(config.getMinLength()).append("个字符')");
+                        } else if (config.getMaxLength() != null) {
+                            emailValidation.append(".max(").append(config.getMaxLength())
+                                         .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
+                        }
+                        validation.append("z.union([").append(emailValidation).append(", z.literal('')])");
+                    }
+                    // 邮箱字段已经处理了长度验证，跳过后面的通用长度验证
                 } else if ("icon".equals(config.getFormType())) {
                     validation.append("z.string()");
                 } else if ("image".equals(config.getFormType())) {
@@ -64,18 +96,20 @@ public class TemplateUtils {
                     validation.append("z.string()");
                 }
                 
-                // 字符串长度验证
-                if (config.getMinLength() != null && config.getMaxLength() != null) {
-                    validation.append(".min(").append(config.getMinLength())
-                             .append(", '长度不能少于").append(config.getMinLength()).append("个字符')")
-                             .append(".max(").append(config.getMaxLength())
-                             .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
-                } else if (config.getMinLength() != null) {
-                    validation.append(".min(").append(config.getMinLength())
-                             .append(", '长度不能少于").append(config.getMinLength()).append("个字符')");
-                } else if (config.getMaxLength() != null) {
-                    validation.append(".max(").append(config.getMaxLength())
-                             .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
+                // 字符串长度验证（邮箱字段已经处理过，跳过）
+                if (!"email".equals(config.getFormType())) {
+                    if (config.getMinLength() != null && config.getMaxLength() != null) {
+                        validation.append(".min(").append(config.getMinLength())
+                                 .append(", '长度不能少于").append(config.getMinLength()).append("个字符')")
+                                 .append(".max(").append(config.getMaxLength())
+                                 .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
+                    } else if (config.getMinLength() != null) {
+                        validation.append(".min(").append(config.getMinLength())
+                                 .append(", '长度不能少于").append(config.getMinLength()).append("个字符')");
+                    } else if (config.getMaxLength() != null) {
+                        validation.append(".max(").append(config.getMaxLength())
+                                 .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
+                    }
                 }
                 
                 // 正则表达式验证

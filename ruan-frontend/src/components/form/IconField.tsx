@@ -37,24 +37,28 @@ export function IconField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="flex items-center gap-4">
-          <FormLabel className="text-center text-sm font-medium w-24 shrink-0 flex items-center justify-center">
-            {label}
-          </FormLabel>
-          <div className="flex-1 flex items-center gap-2 min-w-0">
-            <span className="text-red-500 w-3 text-center shrink-0">
-              {required ? '*' : ''}
-            </span>
-            <div className="flex-1">
-              <FormControl>
-                <IconPicker
-                  value={field.value}
-                  onChange={field.onChange}
-                  disabled={disabled}
-                  placeholder={placeholder || `请选择${label}`}
-                />
-              </FormControl>
+        <FormItem>
+          <div className="flex items-center gap-4">
+            <FormLabel className="text-center text-sm font-medium w-24 shrink-0 flex items-center justify-center">
+              {label}
+            </FormLabel>
+            <div className="flex-1 flex items-center gap-2 min-w-0">
+              <span className="text-red-500 w-3 text-center shrink-0">
+                {required ? '*' : ''}
+              </span>
+              <div className="flex-1">
+                <FormControl>
+                  <IconPicker
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={disabled}
+                    placeholder={placeholder || `请选择${label}`}
+                  />
+                </FormControl>
+              </div>
             </div>
+          </div>
+          <div className="ml-28">
             <FormMessage />
             {description && (
               <p className="text-xs text-gray-500 mt-1">{description}</p>

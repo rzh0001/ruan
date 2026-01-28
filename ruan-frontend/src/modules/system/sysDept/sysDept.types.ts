@@ -1,45 +1,59 @@
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
- * 部门实体类型 - 与后端SysDept完全对应
+ * 部门表 实体类型
  */
 export interface SysDept extends BaseEntity {
-  /** 部门ID */
-  id: number  /** 部门名称 */
-  deptName: string  /** 父部门ID */
-  parentId?: number  /** 部门编码 */
-  deptCode?: string  /** 部门层级 */
-  deptLevel?: number  /** 部门路径 */
-  deptPath?: string  /** 部门主管账户ID */
-  leaderAccountId?: number  /** 联系电话 */
-  phone?: string  /** 邮箱 */
-  email?: string  /** 状态 */
-  status?: number  /** 显示顺序 */
-  sortOrder?: number  /** 创建时间 */
-  created?: string  /** 创建人 */
-  createdBy?: number  /** 更新时间 */
-  updated?: string  /** 更新人 */
-  updatedBy?: number  /** 版本号 */
-  version?: number}
+  /** 部门名称 */
+  deptName: string
+  /** 父部门ID：0表示顶级部门 */
+  parentId?: number
+  /** 部门编码 */
+  deptCode?: string
+  /** 部门层级：1为顶级 */
+  deptLevel?: number
+  /** 部门路径：如：1,2,3 */
+  deptPath?: string
+  /** 部门主管账户ID */
+  leaderAccountId?: number
+  /** 联系电话 */
+  phone?: string
+  /** 邮箱 */
+  email?: string
+  /** 状态：1正常，0停用 */
+  status?: number
+  /** 显示顺序 */
+  sortOrder?: number
+}
 
 /**
- * 部门创建DTO
+ * 部门表 创建DTO
  */
 export interface SysDeptCreateDto {
   /** 部门名称 */
-  deptName: string  /** 父部门ID */
-  parentId?: number  /** 部门编码 */
-  deptCode?: string  /** 部门层级 */
-  deptLevel?: number  /** 部门路径 */
-  deptPath?: string  /** 部门主管账户ID */
-  leaderAccountId?: number  /** 联系电话 */
-  phone?: string  /** 邮箱 */
-  email?: string  /** 状态 */
-  status?: number  /** 显示顺序 */
-  sortOrder?: number}
+  deptName: string
+  /** 父部门ID：0表示顶级部门 */
+  parentId?: number
+  /** 部门编码 */
+  deptCode?: string
+  /** 部门层级：1为顶级 */
+  deptLevel?: number
+  /** 部门路径：如：1,2,3 */
+  deptPath?: string
+  /** 部门主管账户ID */
+  leaderAccountId?: number
+  /** 联系电话 */
+  phone?: string
+  /** 邮箱 */
+  email?: string
+  /** 状态：1正常，0停用 */
+  status?: number
+  /** 显示顺序 */
+  sortOrder?: number
+}
 
 /**
- * 部门更新DTO
+ * 部门表 更新DTO
  */
 export interface SysDeptUpdateDto extends SysDeptCreateDto {
   /** ID */
@@ -49,22 +63,21 @@ export interface SysDeptUpdateDto extends SysDeptCreateDto {
 }
 
 /**
- * 部门查询DTO
+ * 部门表 查询DTO
  */
 export interface SysDeptQueryDto extends BaseQuery {
   /** 部门名称 */
   deptName?: string
   /** 部门编码 */
   deptCode?: string
-  /** 状态 */
+  /** 状态：1正常，0停用 */
   status?: number
-  /** 父部门ID - 用于查询指定部门下的子部门 */
-  parentId?: number
 }
 
 /**
- * 部门视图对象
+ * 部门表 树形结构VO
  */
-export interface SysDeptVO extends SysDept {
-  // 可以在这里添加额外的显示字段
+export interface SysDeptTreeVO extends SysDept {
+  /** 子节点列表 */
+  children?: SysDeptTreeVO[]
 }

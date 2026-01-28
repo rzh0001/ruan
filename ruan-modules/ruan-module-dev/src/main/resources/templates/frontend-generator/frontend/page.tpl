@@ -216,7 +216,7 @@ export function #(className)Page() {
           <#(className)Form
             initialData={editingItem || undefined}
 #if(isTreeStructure)
-            parentId={parentId} // 传递预设的父节点ID
+            #(parentIdField)={parentId} // 传递预设的父节点ID
 #end
             onSubmit={handleFormSubmit}
             onCancel={() => setIsFormOpen(false)}

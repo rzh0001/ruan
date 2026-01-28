@@ -1,21 +1,21 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, RefreshCw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable'
 import { ActionButtons } from '@/components/ActionButtons'
-import { SysDeptTreePanel } from '@/modules/system/sysDept/SysDeptTreePanel'
-import { SysDeptListPage } from '@/modules/system/sysDept/SysDeptListPage'
+import { SysDeptTreePanel } from './SysDeptTreePanel'
+import { SysDeptListPanel } from './SysDeptListPanel'
 import { SysDeptForm } from './SysDeptForm'
-import { useCreateSysDept, useUpdateSysDept, useDeleteSysDept, useDeptTree } from './sysDept.hooks'
+import { useCreateSysDept, useUpdateSysDept, useDeleteSysDept, useSysDeptTree} from './sysDept.hooks'
+import { sysDeptApi } from './sysDept.api'
+import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
+import { toast } from 'sonner'
 import type { SysDept, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
 
-export function SysDeptTreeListPage() {
-  // 选中的部门（用于右侧列表过滤）
-  const [selectedDeptId, setSelectedDeptId] = useState<number | null>(null)
+export function SysDeptPage() {
+  // 选中的节点（用于右侧列表过滤）
+  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null)
   
   // 表单状态
   const [isFormOpen, setIsFormOpen] = useState(false)
@@ -26,23 +26,23 @@ export function SysDeptTreeListPage() {
   const createMutation = useCreateSysDept()
   const updateMutation = useUpdateSysDept()
   const deleteMutation = useDeleteSysDept()
-  const { refetch: refetchTree } = useDeptTree()
+  const { refetch: refetchTree } = useSysDeptTree()
 
   // 处理树形节点选择
-  const handleTreeNodeSelect = (deptId: number | null) => {
-    setSelectedDeptId(deptId)
+  const handleTreeNodeSelect = (nodeId: number | null) => {
+    setSelectedNodeId(nodeId)
   }
 
   // 打开创建对话框
-  const openCreateDialog = (parentDeptId?: number) => {
-    setParentId(parentDeptId)
+  const openCreateDialog = (parentNodeId?: number) => {
+    setParentId(parentNodeId)
     setEditingItem(null)
     setIsFormOpen(true)
   }
 
   // 打开编辑对话框
-  const openEditDialog = (dept: SysDept) => {
-    setEditingItem(dept)
+  const openEditDialog = (item: SysDept) => {
+    setEditingItem(item)
     setParentId(undefined)
     setIsFormOpen(true)
   }
@@ -58,13 +58,12 @@ export function SysDeptTreeListPage() {
           ...data, 
           parentId: data.parentId !== undefined ? data.parentId : (parentId || 0) 
         } as SysDeptCreateDto
-        console.log('🚀 Creating dept with data:', createData)
         await createMutation.mutateAsync(createData)
       }
       setIsFormOpen(false)
       setEditingItem(null)
       setParentId(undefined)
-    } catch (error) {
+    } catch {
       // 错误已在hooks中处理
     }
   }
@@ -73,8 +72,8 @@ export function SysDeptTreeListPage() {
   const deleteDialog = useDeleteConfirmDialog<SysDept>()
 
   // 处理删除
-  const handleDelete = async (dept: SysDept) => {
-    deleteDialog.openDialog(dept)
+  const handleDelete = async (item: SysDept) => {
+    deleteDialog.openDialog(item)
   }
 
   // 确认删除
@@ -83,7 +82,7 @@ export function SysDeptTreeListPage() {
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch (error) {
+      } catch {
         // 错误已在hooks中处理
       }
     }
@@ -94,24 +93,31 @@ export function SysDeptTreeListPage() {
     refetchTree()
   }
 
-  // 导出功能（占位）
+  // 导出功能
   const handleExport = async () => {
-    // TODO: 实现导出功能
-    console.log('导出部门数据')
+    try {
+      const response = await sysDeptApi.export({})
+      const filename = generateTimestampFilename('部门表数据', 'xlsx')
+      downloadExcel(response.data, filename)
+      toast.success('导出成功')
+    } catch {
+      toast.error('导出失败')
+    }
   }
 
   // 导入功能（占位）
   const handleImport = async () => {
     // TODO: 实现导入功能
-    console.log('导入部门数据')
+    console.log('导入部门表数据')
+    toast.info('导入功能开发中...')
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col bg-white">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 bg-white">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">部门管理</h1>
+          <h1 className="text-2xl font-bold text-gray-900">部门表管理</h1>
         </div>
         
         <ActionButtons
@@ -124,35 +130,31 @@ export function SysDeptTreeListPage() {
         />
       </div>
 
-      {/* 主要内容区域 - 移除分隔线，调整布局 */}
-      <div className="flex-1 min-h-0">
-        <div className="h-full flex gap-6">
-          {/* 左侧组织架构 */}
-          <div className="w-80 flex-shrink-0">
-            <div className="h-full border border-gray-200 rounded-lg bg-white">
-              <div className="p-4 border-b border-gray-200">
-                <h2 className="text-base font-semibold text-gray-900">组织架构</h2>
-              </div>
-              <div className="h-full overflow-hidden">
-                <SysDeptTreePanel
-                  selectedDeptId={selectedDeptId}
-                  onNodeSelect={handleTreeNodeSelect}
-                  onAdd={openCreateDialog}
-                  onEdit={openEditDialog}
-                  onDelete={handleDelete}
-                />
-              </div>
+      {/* 主要内容区域 - 白色背景 */}
+      <div className="flex-1 min-h-0 bg-white">
+        {/* 树形结构：左右布局 */}
+        <div className="h-full flex gap-6 bg-white">
+          {/* 左侧树形面板 - 固定宽度，使用表格样式 */}
+          <div className="w-64 shrink-0">
+            <div className="h-full rounded-lg bg-white overflow-hidden">
+              <SysDeptTreePanel
+                selectedNodeId={selectedNodeId}
+                onNodeSelect={handleTreeNodeSelect}
+                onAdd={openCreateDialog}
+                onEdit={openEditDialog}
+                onDelete={handleDelete}
+              />
             </div>
           </div>
 
-          {/* 右侧部门列表 */}
-          <div className="flex-1 min-h-0">
-            <SysDeptListPage
-              selectedDeptId={selectedDeptId}
+          {/* 右侧列表面板 - 自适应宽度，但不超出容器 */}
+          <div className="flex-1 min-h-0 min-w-0 overflow-hidden bg-white">
+            <SysDeptListPanel
+              selectedNodeId={selectedNodeId}
               onEdit={openEditDialog}
               onDelete={handleDelete}
               onAdd={openCreateDialog}
-              onClearSelection={() => setSelectedDeptId(null)}
+              onClearSelection={() => setSelectedNodeId(null)}
             />
           </div>
         </div>
@@ -160,16 +162,16 @@ export function SysDeptTreeListPage() {
 
       {/* 表单对话框 */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent width="80%" className="max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>
-              {editingItem ? '编辑部门' : '新增部门'}
+              {editingItem ? '编辑部门表' : '新增部门表'}
             </DialogTitle>
           </DialogHeader>
           
           <SysDeptForm
             initialData={editingItem || undefined}
-            parentId={parentId} // 传递预设的父部门ID
+            parentId={parentId} // 传递预设的父节点ID
             onSubmit={handleFormSubmit}
             onCancel={() => setIsFormOpen(false)}
             loading={createMutation.isPending || updateMutation.isPending}
@@ -184,7 +186,7 @@ export function SysDeptTreeListPage() {
         target={deleteDialog.target}
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
-        getRecordName={(item: SysDept) => item?.deptName || `ID: ${item?.id}`}
+        getRecordName={(item: SysDept) => `ID: ${item?.id}`}
       />
     </div>
   )

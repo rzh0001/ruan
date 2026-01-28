@@ -1,194 +1,322 @@
 'use client'
 
-import { useState } from 'react'
-import { ChevronDown, ChevronRight, Building, Plus, Edit, Trash2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { ChevronRight, ChevronDown, Plus, Edit, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { useDeptTree } from './sysDept.hooks'
-import type { SysDept } from './sysDept.types'
-import type { SysDeptTreeVO } from './sysDept.api'
+import { Input } from '@/components/ui/input'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 
+import { useSysDeptTree } from './sysDept.hooks'
+import type { SysDept } from './sysDept.types'
+
 interface SysDeptTreePanelProps {
-  selectedDeptId: number | null
-  onNodeSelect: (deptId: number | null) => void
+  selectedNodeId?: number | null
+  onNodeSelect?: (nodeId: number | null) => void
   onAdd?: (parentId?: number) => void
-  onEdit?: (dept: SysDept) => void
-  onDelete?: (dept: SysDept) => void
+  onEdit?: (node: SysDept) => void
+  onDelete?: (node: SysDept) => void
 }
 
-export function SysDeptTreePanel({ 
-  selectedDeptId, 
-  onNodeSelect, 
-  onAdd, 
-  onEdit, 
-  onDelete 
-}: SysDeptTreePanelProps) {
-  // 使用树形数据而不是列表数据
-  const { data: treeData, isLoading: loading } = useDeptTree()
-  
-  const [expandedKeys, setExpandedKeys] = useState<Set<number>>(new Set())
+interface TreeNodeProps {
+  node: SysDept & { children?: SysDept[] }
+  level: number
+  selectedNodeId?: number | null
+  expandedNodes: Set<number>
+  onToggleExpand: (nodeId: number) => void
+  onNodeSelect?: (nodeId: number | null) => void
+  onAdd?: (parentId?: number) => void
+  onEdit?: (node: SysDept) => void
+  onDelete?: (node: SysDept) => void
+}
 
-  const toggleExpanded = (key: number) => {
-    const newExpanded = new Set(expandedKeys)
-    if (newExpanded.has(key)) {
-      newExpanded.delete(key)
-    } else {
-      newExpanded.add(key)
+function TreeNode({
+  node,
+  level,
+  selectedNodeId,
+  expandedNodes,
+  onToggleExpand,
+  onNodeSelect,
+  onAdd,
+  onEdit,
+  onDelete
+}: TreeNodeProps) {
+  const [isHovered, setIsHovered] = useState(false)
+  const hasChildren = node.children && node.children.length > 0
+  const isExpanded = expandedNodes.has(node.id)
+  const isSelected = selectedNodeId === node.id
+
+  const handleToggleExpand = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (hasChildren) {
+      onToggleExpand(node.id)
     }
-    setExpandedKeys(newExpanded)
   }
 
-  // 直接使用树形数据，不需要构建
-  const renderTreeNode = (nodes: SysDeptTreeVO[], level = 0) => {
-    return nodes.map((node) => {
-      const hasChildren = node.children && node.children.length > 0
-      const isExpanded = expandedKeys.has(node.id)
-      const isSelected = selectedDeptId === node.id
+  const handleNodeClick = () => {
+    onNodeSelect?.(node.id)
+  }
 
-      return (
-        <div key={node.id} className="select-none">
-          <div 
-            className={cn(
-              'flex items-center justify-between py-0.5 px-2 rounded hover:bg-gray-50 group cursor-pointer transition-colors text-sm',
-              isSelected && 'bg-blue-50 border border-blue-200'
-            )}
-            style={{ marginLeft: `${level * 10}px` }}
-            onClick={() => onNodeSelect(node.id)}
-          >
-            <div className="flex items-center space-x-1 flex-1 min-w-0">
-              {hasChildren ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-3 w-3 p-0 flex-shrink-0"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    toggleExpanded(node.id)
-                  }}
-                >
-                  {isExpanded ? (
-                    <ChevronDown className="h-2.5 w-2.5" />
-                  ) : (
-                    <ChevronRight className="h-2.5 w-2.5" />
-                  )}
-                </Button>
-              ) : (
-                <div className="w-3 flex-shrink-0" />
-              )}
-              
-              <Building className="h-2.5 w-2.5 text-blue-500 flex-shrink-0" />
-              
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center space-x-1">
-                  <span className="font-medium text-gray-900 truncate text-xs">
-                    {node.deptName}
-                  </span>
-                  {node.deptCode && (
-                    <span className="px-1 py-0.5 text-xs bg-gray-100 text-gray-600 rounded flex-shrink-0">
-                      {node.deptCode}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
+  const handleAdd = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    onAdd?.(node.id)
+  }
 
-            <div className="flex items-center space-x-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-5 w-5 p-0"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onAdd?.(node.id)
-                }}
-                title="添加子部门"
-              >
-                <Plus className="h-2.5 w-2.5" />
-              </Button>
-              
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="h-5 w-5 p-0"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <span className="sr-only">操作菜单</span>
-                    <div className="flex items-center justify-center">
-                      <div className="w-0.5 h-0.5 bg-gray-500 rounded-full"></div>
-                      <div className="w-0.5 h-0.5 bg-gray-500 rounded-full mx-0.5"></div>
-                      <div className="w-0.5 h-0.5 bg-gray-500 rounded-full"></div>
-                    </div>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => onEdit?.(node)}>
-                    <Edit className="mr-2 h-2.5 w-2.5" />
-                    编辑
-                  </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={() => onDelete?.(node)}
-                    className="text-red-600"
-                  >
-                    <Trash2 className="mr-2 h-2.5 w-2.5" />
-                    删除
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
+  const handleEdit = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    onEdit?.(node)
+  }
 
-          {hasChildren && isExpanded && (
-            <div className="mt-0.5">
-              {renderTreeNode(node.children!, level + 1)}
-            </div>
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    onDelete?.(node)
+  }
+
+  return (
+    <div>
+      <div
+        className={cn(
+          'flex items-center gap-1 py-2 px-3 cursor-pointer transition-colors border-b border-gray-100',
+          'hover:bg-gray-50',
+          isSelected && 'bg-blue-50 border-l-2 border-blue-500'
+        )}
+        style={{ paddingLeft: `${level * 16 + 12}px` }}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onClick={handleNodeClick}
+      >
+        {/* 展开/收起图标 */}
+        <div
+          className="w-4 h-4 flex items-center justify-center shrink-0"
+          onClick={handleToggleExpand}
+        >
+          {hasChildren ? (
+            isExpanded ? (
+              <ChevronDown className="w-3 h-3 text-gray-500" />
+            ) : (
+              <ChevronRight className="w-3 h-3 text-gray-500" />
+            )
+          ) : (
+            <div className="w-3 h-3" />
           )}
         </div>
-      )
+
+        {/* 节点名称 */}
+        <span className="flex-1 text-sm truncate" title={node.deptName}>
+          {node.deptName}
+        </span>
+
+        {/* 操作按钮 */}
+        {isHovered && (
+          <div className="flex items-center gap-1 shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0 hover:bg-green-100"
+              onClick={handleAdd}
+              title="添加子项"
+            >
+              <Plus className="w-3 h-3 text-green-600" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0 hover:bg-blue-100"
+              onClick={handleEdit}
+              title="编辑"
+            >
+              <Edit className="w-3 h-3 text-blue-600" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0 hover:bg-red-100"
+              onClick={handleDelete}
+              title="删除"
+            >
+              <Trash2 className="w-3 h-3 text-red-600" />
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* 子节点 */}
+      {hasChildren && isExpanded && (
+        <div>
+          {node.children!.map((child) => (
+            <TreeNode
+              key={child.id}
+              node={child}
+              level={level + 1}
+              selectedNodeId={selectedNodeId}
+              expandedNodes={expandedNodes}
+              onToggleExpand={onToggleExpand}
+              onNodeSelect={onNodeSelect}
+              onAdd={onAdd}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function SysDeptTreePanel({
+  selectedNodeId,
+  onNodeSelect,
+  onAdd,
+  onEdit,
+  onDelete
+}: SysDeptTreePanelProps) {
+  const [searchTerm, setSearchTerm] = useState('')
+  const [expandedNodes, setExpandedNodes] = useState<Set<number>>(new Set())
+
+  // 获取树形数据
+  const { data: treeData, isLoading, error } = useSysDeptTree()
+
+  // 切换节点展开状态
+  const handleToggleExpand = (nodeId: number) => {
+    setExpandedNodes(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(nodeId)) {
+        newSet.delete(nodeId)
+      } else {
+        newSet.add(nodeId)
+      }
+      return newSet
     })
   }
 
-  if (loading) {
+  // 展开所有节点
+  const expandAll = () => {
+    if (!treeData) return
+    
+    const getAllNodeIds = (nodes: any[]): number[] => {
+      const ids: number[] = []
+      nodes.forEach(node => {
+        ids.push(node.id)
+        if (node.children && node.children.length > 0) {
+          ids.push(...getAllNodeIds(node.children))
+        }
+      })
+      return ids
+    }
+    
+    setExpandedNodes(new Set(getAllNodeIds(treeData)))
+  }
+
+  // 收起所有节点
+  const collapseAll = () => {
+    setExpandedNodes(new Set())
+  }
+
+  // 过滤树形数据
+  const filterTreeData = (nodes: any[], searchTerm: string): any[] => {
+    if (!searchTerm) return nodes
+    
+    return nodes.filter(node => {
+      const matchesSearch = node.deptName.toLowerCase().includes(searchTerm.toLowerCase())
+      const hasMatchingChildren = node.children && filterTreeData(node.children, searchTerm).length > 0
+      
+      if (matchesSearch || hasMatchingChildren) {
+        return {
+          ...node,
+          children: node.children ? filterTreeData(node.children, searchTerm) : []
+        }
+      }
+      return false
+    }).map(node => ({
+      ...node,
+      children: node.children ? filterTreeData(node.children, searchTerm) : []
+    }))
+  }
+
+  const filteredData = treeData ? filterTreeData(treeData, searchTerm) : []
+
+  if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-8">
-        <div className="text-gray-500 text-sm">加载中...</div>
+      <div className="p-4 text-center text-gray-500">
+        加载中...
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 text-center text-red-500">
+        加载失败
       </div>
     )
   }
 
   return (
-    <div className="p-1 h-full overflow-y-auto">
-      {/* 部门树 */}
-      {treeData && treeData.length > 0 ? (
-        <div className="space-y-0.5">
-          {renderTreeNode(treeData)}
+    <div className="h-full flex flex-col bg-white">
+      {/* 搜索框 */}
+      <div className="p-3 border-b border-gray-200">
+        <Input
+          placeholder="搜索部门表..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="text-sm"
+        />
+      </div>
+
+      {/* 操作按钮 */}
+      <div className="p-2 border-b border-gray-200 flex gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={expandAll}
+          className="text-xs"
+        >
+          展开
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={collapseAll}
+          className="text-xs"
+        >
+          收起
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onAdd?.(0)}
+          className="text-xs text-green-600 hover:text-green-700"
+        >
+          <Plus className="w-3 h-3 mr-1" />
+          根节点
+        </Button>
+      </div>
+
+      {/* 树形结构 */}
+      <ScrollArea className="flex-1">
+        <div className="p-2">
+          {filteredData.length > 0 ? (
+            filteredData.map((node) => (
+              <TreeNode
+                key={node.id}
+                node={node}
+                level={0}
+                selectedNodeId={selectedNodeId}
+                expandedNodes={expandedNodes}
+                onToggleExpand={handleToggleExpand}
+                onNodeSelect={onNodeSelect}
+                onAdd={onAdd}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ))
+          ) : (
+            <div className="text-center text-gray-500 py-8">
+              {searchTerm ? '没有找到匹配的数据' : '暂无数据'}
+            </div>
+          )}
         </div>
-      ) : treeData && treeData.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-gray-500">
-          <Building className="h-6 w-6 mb-2 opacity-50" />
-          <p className="text-xs">暂无部门数据</p>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="mt-2 h-6 text-xs"
-            onClick={() => onAdd?.(0)}
-          >
-            <Plus className="mr-1 h-2.5 w-2.5" />
-            创建第一个部门
-          </Button>
-        </div>
-      ) : (
-        <div className="flex items-center justify-center py-8">
-          <div className="text-gray-500 text-xs">加载中...</div>
-        </div>
-      )}
+      </ScrollArea>
     </div>
   )
 }

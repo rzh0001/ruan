@@ -94,55 +94,59 @@ export function DictClearField<T extends FieldValues>({
         }
 
         return (
-          <FormItem className="flex items-center gap-4">
-            <FormLabel className="text-center text-sm font-medium w-24 shrink-0 flex items-center justify-center">
-              {label}
-            </FormLabel>
-            <div className="flex-1 flex items-center gap-2">
-              <span className="text-red-500 w-3 text-center shrink-0">
-                {required ? '*' : ''}
-              </span>
-              <div className="flex-1">
-                <FormControl>
-                  <SelectClear
-                    value={formatValue(field.value)}
-                    onValueChange={handleValueChange}
-                    disabled={disabled || loading}
-                  >
-                    <SelectClearTrigger
-                      className="w-full"
-                      hasValue={hasValue}
-                      onClear={handleClear}
+          <FormItem>
+            <div className="flex items-center gap-4">
+              <FormLabel className="text-center text-sm font-medium w-24 shrink-0 flex items-center justify-center">
+                {label}
+              </FormLabel>
+              <div className="flex-1 flex items-center gap-2">
+                <span className="text-red-500 w-3 text-center shrink-0">
+                  {required ? '*' : ''}
+                </span>
+                <div className="flex-1">
+                  <FormControl>
+                    <SelectClear
+                      value={formatValue(field.value)}
+                      onValueChange={handleValueChange}
+                      disabled={disabled || loading}
                     >
-                      <SelectClearValue 
-                        placeholder={
-                          loading ? '加载中...' : 
-                          error ? '加载失败' : 
-                          placeholder || `请选择${label}`
-                        } 
-                      />
-                    </SelectClearTrigger>
-                    <SelectClearContent>
-                      {/* 字典选项 */}
-                      {dictItems?.map((item) => (
-                        <SelectClearItem key={item.id} value={item.dictValue}>
-                          {item.dictLabel}
-                        </SelectClearItem>
-                      ))}
-                      
-                      {/* 空数据提示 */}
-                      {(!dictItems || dictItems.length === 0) && !loading && (
-                        <SelectClearItem value="__empty__" disabled className="text-gray-400">
-                          暂无数据
-                        </SelectClearItem>
-                      )}
-                    </SelectClearContent>
-                  </SelectClear>
-                </FormControl>
-                {description && (
-                  <p className="text-xs text-gray-500 mt-1">{description}</p>
-                )}
+                      <SelectClearTrigger
+                        className="w-full"
+                        hasValue={hasValue}
+                        onClear={handleClear}
+                      >
+                        <SelectClearValue 
+                          placeholder={
+                            loading ? '加载中...' : 
+                            error ? '加载失败' : 
+                            placeholder || `请选择${label}`
+                          } 
+                        />
+                      </SelectClearTrigger>
+                      <SelectClearContent>
+                        {/* 字典选项 */}
+                        {dictItems?.map((item) => (
+                          <SelectClearItem key={item.id} value={item.dictValue}>
+                            {item.dictLabel}
+                          </SelectClearItem>
+                        ))}
+                        
+                        {/* 空数据提示 */}
+                        {(!dictItems || dictItems.length === 0) && !loading && (
+                          <SelectClearItem value="__empty__" disabled className="text-gray-400">
+                            暂无数据
+                          </SelectClearItem>
+                        )}
+                      </SelectClearContent>
+                    </SelectClear>
+                  </FormControl>
+                  {description && (
+                    <p className="text-xs text-gray-500 mt-1">{description}</p>
+                  )}
+                </div>
               </div>
+            </div>
+            <div className="ml-28">
               <FormMessage />
             </div>
           </FormItem>

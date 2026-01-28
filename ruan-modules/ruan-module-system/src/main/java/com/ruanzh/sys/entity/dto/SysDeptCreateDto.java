@@ -1,55 +1,54 @@
 package com.ruanzh.sys.entity.dto;
 
+import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Size;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import com.ruanzh.sys.entity.SysDept;
 
-
 /**
- * SysDeptCreateDto 部门创建请求体
+ * 部门表创建DTO
  *
  * @author ruanzh
  * @since 1.0
  */
+@Schema(description = "部门表创建DTO")
 public record SysDeptCreateDto(
-        /* 部门名称 */
-        @NotBlank
-        @Size(max = 50)
-        @Schema(description = "部门名称")
-        String deptName,
-        /* 父部门ID：0表示顶级部门 */
-        @Schema(description = "父部门ID：0表示顶级部门")
-        Long parentId,
-        /* 部门编码 */
-        @Size(max = 50)
-        @Schema(description = "部门编码")
-        String deptCode,
-        /* 部门层级：1为顶级 */
-        @Schema(description = "部门层级：1为顶级")
-        Integer deptLevel,
-        /* 部门路径：如：1,2,3 */
-        @Size(max = 500)
-        @Schema(description = "部门路径：如：1,2,3")
-        String deptPath,
-        /* 部门主管账户ID */
-        @Schema(description = "部门主管账户ID")
-        Long leaderAccountId,
-        /* 联系电话 */
-        @Size(max = 20)
-        @Schema(description = "联系电话")
-        String phone,
-        /* 邮箱 */
-        @Size(max = 50)
-        @Schema(description = "邮箱")
-        String email,
-        /* 状态：1正常，0停用 */
-        @Schema(description = "状态：1正常，0停用")
-        Integer status,
-        /* 显示顺序 */
-        @Schema(description = "显示顺序")
-        Integer sortOrder
+    
+    @NotBlank(message = "部门名称不能为空")
+    @Size(max = 50, message = "部门名称长度不能超过50个字符")
+    @Schema(description = "部门名称")
+    String deptName,
+    
+    @Schema(description = "上级部门")
+    Long parentId,
+    
+    @Size(max = 50, message = "部门编码长度不能超过50个字符")
+    @Schema(description = "部门编码")
+    String deptCode,
+    
+    @Schema(description = "部门层级")
+    Integer deptLevel,
+    
+    @Size(max = 500, message = "部门路径长度不能超过500个字符")
+    @Schema(description = "部门路径")
+    String deptPath,
+    
+    @Schema(description = "部门主管")
+    Long leaderAccountId,
+    
+    @Size(max = 20, message = "联系电话长度不能超过20个字符")
+    @Schema(description = "联系电话")
+    String phone,
+    
+    @Size(max = 50, message = "邮箱长度不能超过50个字符")
+    @Email(message = "邮箱格式不正确")
+    @Schema(description = "邮箱")
+    String email,
+    
+    @Schema(description = "状态")
+    Integer status,
+    
+    @Schema(description = "显示顺序")
+    Integer sortOrder
 ) {
     
     /**

@@ -4,10 +4,10 @@ import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.SysDept;
-import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.web.domain.Result;
 
+import com.ruanzh.base.BaseController;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -16,6 +16,7 @@ import java.util.List;
 import com.ruanzh.sys.entity.dto.SysDeptCreateDto;
 import com.ruanzh.sys.entity.dto.SysDeptUpdateDto;
 import com.ruanzh.sys.entity.dto.SysDeptQueryDto;
+import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
 import jakarta.validation.Valid;
 
 /**
@@ -26,9 +27,9 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "部门表管理接口")
-@RequestMapping("/api/sysDept")
+@RequestMapping("/api/system/sysDept")
 @RequiredArgsConstructor
-public class SysDeptController {
+public class SysDeptController extends BaseController {
 
     private final SysDeptService sysDeptService;
 
@@ -164,28 +165,15 @@ public class SysDeptController {
     }
 
     /**
-     * 获取部门树形结构
+     * 获取部门表树形结构
      *
-     * @return 部门树
+     * @return 树形结构列表
      */
     @GetMapping("/tree")
-    @Operation(summary = "获取部门树形结构")
-    public Result<List<SysDeptTreeVO>> tree() {
-        List<SysDeptTreeVO> tree = sysDeptService.getDeptTree();
+    @Operation(summary = "获取部门表树形结构")
+    public Result<List<SysDeptTreeVO>> getTree() {
+        List<SysDeptTreeVO> tree = sysDeptService.getTree();
         return Result.success(tree);
-    }
-
-    /**
-     * 获取指定部门的子部门ID列表
-     *
-     * @param deptId 部门ID
-     * @return 子部门ID列表
-     */
-    @GetMapping("/{deptId}/children")
-    @Operation(summary = "获取子部门ID列表")
-    public Result<List<Long>> getChildDeptIds(@PathVariable @Parameter(description = "部门ID") Long deptId) {
-        List<Long> childIds = sysDeptService.getChildDeptIds(deptId);
-        return Result.success(childIds);
     }
 
 }

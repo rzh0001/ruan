@@ -13,7 +13,7 @@ import com.ruanzh.sys.entity.SysMenu;
 @Schema(description = "菜单表创建DTO")
 public record SysMenuCreateDto(
     
-    @NotNull(message = "菜单名称不能为空")
+    @NotBlank(message = "菜单名称不能为空")
     @Size(max = 50, message = "菜单名称长度不能超过50个字符")
     @Schema(description = "菜单名称")
     String menuName,

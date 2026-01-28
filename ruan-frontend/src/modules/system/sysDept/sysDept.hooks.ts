@@ -1,73 +1,50 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { sysDeptApi, type SysDeptTreeVO } from './sysDept.api'
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
+import { sysDeptApi } from './sysDept.api'
 import type { SysDept, SysDeptQueryDto, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
 import { toast } from 'sonner'
+import { defaultQueryConfig } from '@/utils/query-utils'
 
 /**
- * 部门表格数据管理
+ * 部门表列表数据管理 - 使用React Query
  */
-export function useSysDeptTableData(defaultParams: SysDeptQueryDto) {
-  const [params, setParams] = useState(defaultParams)
-  
-  const query = useQuery({
-    queryKey: ['sysDepts', params],
-    queryFn: async () => {
-      const response = await sysDeptApi.getList(params)
-      return response.data
-    },
-    staleTime: 30 * 1000, // 30秒内不重新请求
+export function useSysDeptTableData(queryParams: SysDeptQueryDto) {
+  return useQuery({
+    queryKey: ['sysDept', queryParams],
+    queryFn: () => sysDeptApi.getList(queryParams),
+    ...defaultQueryConfig,
   })
-
-  const updateParams = useCallback((newParams: Partial<SysDeptQueryDto>) => {
-    setParams(prev => ({ ...prev, ...newParams }))
-  }, [])
-
-  return {
-    data: query.data?.records || [],
-    total: query.data?.totalRow || 0,
-    loading: query.isLoading,
-    error: query.error,
-    params,
-    updateParams,
-    refetch: query.refetch,
-  }
 }
 
 /**
- * 获取部门树形结构
+ * 部门表树形数据管理
  */
-export function useDeptTree() {
+export function useSysDeptTree() {
   return useQuery({
-    queryKey: ['deptTree'],
+    queryKey: ['sysDept', 'tree'],
     queryFn: async () => {
       const response = await sysDeptApi.getTree()
-      console.log('🌳 Dept tree API response:', response)
       return response.data
     },
-    staleTime: 5 * 60 * 1000, // 5分钟内不重新请求
+    ...defaultQueryConfig,
   })
 }
 
 /**
- * 获取子部门ID列表
+ * 获取单个部门表详情
  */
-export function useChildDeptIds(deptId: number | null) {
+export function useGetSysDept(id: number, options?: { enabled?: boolean }) {
   return useQuery({
-    queryKey: ['childDeptIds', deptId],
-    queryFn: async () => {
-      if (!deptId) return []
-      const response = await sysDeptApi.getChildDeptIds(deptId)
-      return response.data
-    },
-    enabled: !!deptId,
+    queryKey: ['sysDept', id],
+    queryFn: () => sysDeptApi.getById(id),
+    enabled: options?.enabled !== false && id > 0,
+    ...defaultQueryConfig,
   })
 }
 
 /**
- * 创建部门
+ * 创建部门表
  */
 export function useCreateSysDept() {
   const queryClient = useQueryClient()
@@ -75,21 +52,17 @@ export function useCreateSysDept() {
   return useMutation({
     mutationFn: (data: SysDeptCreateDto) => sysDeptApi.create(data),
     onSuccess: () => {
-      toast.success('创建部门成功')
-      // 刷新所有相关查询
-      queryClient.invalidateQueries({ queryKey: ['sysDepts'] })
-      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
-      queryClient.refetchQueries({ queryKey: ['sysDepts'] })
-      queryClient.refetchQueries({ queryKey: ['deptTree'] })
+      toast.success('创建部门表成功')
+      queryClient.invalidateQueries({ queryKey: ['sysDept'] })
     },
     onError: (error: Error) => {
-      toast.error(error.message || '创建部门失败')
+      toast.error(error.message || '创建部门表失败')
     },
   })
 }
 
 /**
- * 更新部门
+ * 更新部门表
  */
 export function useUpdateSysDept() {
   const queryClient = useQueryClient()
@@ -97,21 +70,17 @@ export function useUpdateSysDept() {
   return useMutation({
     mutationFn: (data: SysDeptUpdateDto) => sysDeptApi.update(data),
     onSuccess: () => {
-      toast.success('更新部门成功')
-      // 刷新所有相关查询
-      queryClient.invalidateQueries({ queryKey: ['sysDepts'] })
-      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
-      queryClient.refetchQueries({ queryKey: ['sysDepts'] })
-      queryClient.refetchQueries({ queryKey: ['deptTree'] })
+      toast.success('更新部门表成功')
+      queryClient.invalidateQueries({ queryKey: ['sysDept'] })
     },
     onError: (error: Error) => {
-      toast.error(error.message || '更新部门失败')
+      toast.error(error.message || '更新部门表失败')
     },
   })
 }
 
 /**
- * 删除部门
+ * 删除部门表
  */
 export function useDeleteSysDept() {
   const queryClient = useQueryClient()
@@ -119,21 +88,17 @@ export function useDeleteSysDept() {
   return useMutation({
     mutationFn: (id: number) => sysDeptApi.delete(id),
     onSuccess: () => {
-      toast.success('删除部门成功')
-      // 刷新所有相关查询
-      queryClient.invalidateQueries({ queryKey: ['sysDepts'] })
-      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
-      queryClient.refetchQueries({ queryKey: ['sysDepts'] })
-      queryClient.refetchQueries({ queryKey: ['deptTree'] })
+      toast.success('删除部门表成功')
+      queryClient.invalidateQueries({ queryKey: ['sysDept'] })
     },
     onError: (error: Error) => {
-      toast.error(error.message || '删除部门失败')
+      toast.error(error.message || '删除部门表失败')
     },
   })
 }
 
 /**
- * 批量删除部门
+ * 批量删除部门表
  */
 export function useBatchDeleteSysDepts() {
   const queryClient = useQueryClient()
@@ -141,9 +106,8 @@ export function useBatchDeleteSysDepts() {
   return useMutation({
     mutationFn: (ids: number[]) => sysDeptApi.batchDelete(ids),
     onSuccess: (_, variables) => {
-      toast.success(`成功删除 ${variables.length} 个部门`)
-      queryClient.invalidateQueries({ queryKey: ['sysDepts'] })
-      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
+      toast.success(`成功删除 ${variables.length} 个部门表`)
+      queryClient.invalidateQueries({ queryKey: ['sysDept'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')
@@ -152,7 +116,7 @@ export function useBatchDeleteSysDepts() {
 }
 
 /**
- * 导入部门
+ * 导入部门表
  */
 export function useImportSysDepts() {
   const queryClient = useQueryClient()
@@ -166,8 +130,7 @@ export function useImportSysDepts() {
       } else {
         toast.success(`导入成功：${data.successCount} 条数据`)
       }
-      queryClient.invalidateQueries({ queryKey: ['sysDepts'] })
-      queryClient.invalidateQueries({ queryKey: ['deptTree'] })
+      queryClient.invalidateQueries({ queryKey: ['sysDept'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '导入失败')

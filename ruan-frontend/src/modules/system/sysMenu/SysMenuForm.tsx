@@ -31,12 +31,13 @@ type SysMenuFormData = z.infer<typeof sysMenuSchema>
 
 interface SysMenuFormProps {
   initialData?: SysMenu
+  parentId?: number // 预设的父节点ID，用于添加子项时自动带入上级菜单
   onSubmit: (data: SysMenuCreateDto | SysMenuUpdateDto) => void
   onCancel?: () => void
   loading?: boolean
 }
 
-export function SysMenuForm({ initialData, onSubmit, onCancel, loading }: SysMenuFormProps) {
+export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading }: SysMenuFormProps) {
   // 获取树形数据
   const { data: treeData = [], isLoading: treeLoading } = useSysMenuTree()
 
@@ -67,7 +68,7 @@ export function SysMenuForm({ initialData, onSubmit, onCancel, loading }: SysMen
     defaultValues: {
       menuName: initialData?.menuName ?? '',
       menuCode: initialData?.menuCode ?? '',
-      parentId: initialData?.parentId ?? 0,
+      parentId: initialData?.parentId ?? parentId ?? 0, // 优先使用传入的parentId
       menuType: initialData?.menuType ?? 2,
       path: initialData?.path ?? '',
       component: initialData?.component ?? '',

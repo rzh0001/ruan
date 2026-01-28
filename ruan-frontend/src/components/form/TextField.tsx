@@ -41,23 +41,27 @@ export function TextField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className={fullWidth ? "md:col-span-2 flex items-center gap-4" : "flex items-center gap-4"}>
-          <FormLabel className="text-center text-sm font-medium w-24 shrink-0 flex items-center justify-center">
-            {label}
-          </FormLabel>
-          <div className="flex-1 flex items-center gap-2">
-            <span className="text-red-500 w-3 text-center shrink-0">
-              {required ? '*' : ''}
-            </span>
-            <FormControl className="flex-1">
-              <Input
-                type={type}
-                placeholder={placeholder || `请输入${label}`}
-                disabled={disabled}
-                className="w-full"
-                {...field}
-              />
-            </FormControl>
+        <FormItem className={fullWidth ? "md:col-span-2" : ""}>
+          <div className="flex items-center gap-4">
+            <FormLabel className="text-center text-sm font-medium w-24 shrink-0 flex items-center justify-center">
+              {label}
+            </FormLabel>
+            <div className="flex-1 flex items-center gap-2">
+              <span className="text-red-500 w-3 text-center shrink-0">
+                {required ? '*' : ''}
+              </span>
+              <FormControl className="flex-1">
+                <Input
+                  type={type}
+                  placeholder={placeholder || `请输入${label}`}
+                  disabled={disabled}
+                  className="w-full"
+                  {...field}
+                />
+              </FormControl>
+            </div>
+          </div>
+          <div className="ml-28">
             <FormMessage />
             {description && (
               <p className="text-xs text-gray-500 mt-1">{description}</p>

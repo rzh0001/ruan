@@ -26,12 +26,15 @@ type #(className)FormData = z.infer<typeof #(entityName)Schema>
 
 interface #(className)FormProps {
   initialData?: #(className)
+#if(isTreeStructure)
+  #(parentIdField)?: number // 预设的父节点ID，用于添加子项时自动带入上级节点
+#end
   onSubmit: (data: #(className)CreateDto | #(className)UpdateDto) => void
   onCancel?: () => void
   loading?: boolean
 }
 
-export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #(className)FormProps) {
+export function #(className)Form({ initialData#if(isTreeStructure), #(parentIdField)#end, onSubmit, onCancel, loading }: #(className)FormProps) {
 #if(isTreeStructure)
   // 获取树形数据
   const { data: treeData = [], isLoading: treeLoading } = use#(className)Tree()
@@ -63,7 +66,11 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
     resolver: zodResolver(#(entityName)Schema),
     defaultValues: {
 #for(field : formFields)
+#if(field.javaFieldName == parentIdField && isTreeStructure)
+      #(field.javaFieldName): initialData?.#(field.javaFieldName) ?? #(parentIdField) ?? #(getDefaultValue(field)),
+#else
       #(field.javaFieldName): initialData?.#(field.javaFieldName) ?? #(getDefaultValue(field)),
+#end
 #end
     },
   })
@@ -88,7 +95,7 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 #for(field : formFields)
-#if(field.javaFieldName == "parentId" && isTreeStructure)
+#if(field.javaFieldName == parentIdField && isTreeStructure)
             <SelectClearField
               control={form.control}
               name="#(field.javaFieldName)"
@@ -177,7 +184,7 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
               control={form.control}
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"
-              type="email"
+              type="text"
 #if(field.isRequired == 1)
               required
 #end

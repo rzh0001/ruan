@@ -20,13 +20,20 @@ public record #(className)CreateDto(
 #for(field : formFields)
     
     #if(field.isRequired == 1)
+    #if(field.javaType == "String")
+    @NotBlank(message = "#(field.fieldLabel)不能为空")
+    #else
     @NotNull(message = "#(field.fieldLabel)不能为空")
+    #end
     #end
     #if(field.javaType == "String" && field.maxLength != null)
     @Size(max = #(field.maxLength), message = "#(field.fieldLabel)长度不能超过#(field.maxLength)个字符")
     #end
     #if(field.javaType == "String" && field.minLength != null)
     @Size(min = #(field.minLength), message = "#(field.fieldLabel)长度不能少于#(field.minLength)个字符")
+    #end
+    #if(field.formType == "email")
+    @Email(message = "邮箱格式不正确")
     #end
     #if(field.regexPattern != null && field.regexPattern != "")
     @Pattern(regexp = "#(field.regexPattern)", message = "#(field.validationMessage ?? field.fieldLabel + '格式不正确')")

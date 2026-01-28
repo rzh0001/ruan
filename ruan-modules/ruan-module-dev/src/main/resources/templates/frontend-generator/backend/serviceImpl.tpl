@@ -48,13 +48,6 @@ public class #(table.buildServiceImplClassName()) #if(table.getGlobalConfig().is
         return #(table.buildEntityClassName()).class;
     }
 
-    /**
-     * 创建前检查
-     * 子类可以重写此方法实现创建前的业务检查和数据处理
-     * 
-     * @param entity 实体对象
-     * @return 处理后的实体
-     */
     @Override
     public #(entityClassName) createCheck(#(entityClassName) entity) {
         // TODO: 实现创建前的业务检查逻辑
@@ -64,13 +57,6 @@ public class #(table.buildServiceImplClassName()) #if(table.getGlobalConfig().is
         return entity;
     }
 
-    /**
-     * 更新前检查
-     * 子类可以重写此方法实现更新前的业务检查和数据处理
-     * 
-     * @param entity 实体对象
-     * @return 处理后的实体
-     */
     @Override
     public #(entityClassName) updateCheck(#(entityClassName) entity) {
         // TODO: 实现更新前的业务检查逻辑
@@ -80,14 +66,6 @@ public class #(table.buildServiceImplClassName()) #if(table.getGlobalConfig().is
         return entity;
     }
 
-    /**
-     * 删除前检查
-     * 子类可以重写此方法实现删除前的业务检查
-     * 
-     * @param id 实体ID
-     * @return 要删除的实体（用于删除后处理）
-     * @throws RuntimeException 当实体不存在或不允许删除时抛出异常
-     */
     @Override
     public #(entityClassName) deleteCheck(java.io.Serializable id) {
         // TODO: 实现删除前的业务检查逻辑
@@ -106,11 +84,7 @@ public class #(table.buildServiceImplClassName()) #if(table.getGlobalConfig().is
     }
 
 #if(isTreeType)
-    /**
-     * 获取树形结构数据
-     *
-     * @return 树形结构列表
-     */
+    
     @Override
     public List<#(entityClassName)TreeVO> getTree() {
         // 查询所有数据，按排序字段排序
@@ -137,13 +111,6 @@ public class #(table.buildServiceImplClassName()) #if(table.getGlobalConfig().is
         return treeVO;
     }
 
-    /**
-     * 构建树形结构
-     * 
-     * @param allRecords 所有记录列表
-     * @param parentId 父节点ID，null表示构建完整树
-     * @return 树形结构列表
-     */
     private List<#(entityClassName)TreeVO> buildTree(List<#(entityClassName)TreeVO> allRecords, Long parentId) {
         if (allRecords == null || allRecords.isEmpty()) {
             return new java.util.ArrayList<>();

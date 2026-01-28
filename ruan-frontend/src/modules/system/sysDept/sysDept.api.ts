@@ -1,64 +1,75 @@
 import { apiClient } from '@/lib/client'
-import type { SysDept, SysDeptQueryDto, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
 import type { Page } from '@/types/api'
+import type {
+  SysDept,
+  SysDeptCreateDto,
+  SysDeptUpdateDto,
+  SysDeptQueryDto,
+} from './sysDept.types'
 
-// 部门树形结构类型
-export interface SysDeptTreeVO extends SysDept {
-  children?: SysDeptTreeVO[]
-}
-
+/**
+ * 部门表 API服务
+ */
 export const sysDeptApi = {
-  // 分页查询部门列表
+  /**
+   * 分页查询部门表列表
+   */
   getList: (params: SysDeptQueryDto) => 
-    apiClient.get<Page<SysDept>>('/api/sysDept/page', { params }),
+    apiClient.get<Page<SysDept>>('/api/system/sysDept/page', { params }),
   
-  // 根据ID查询部门详情
+  /**
+   * 获取部门表树形数据
+   */
+  getTree: () => 
+    apiClient.get<SysDept[]>('/api/system/sysDept/tree'),
+  
+  /**
+   * 根据ID查询部门表详情
+   */
   getById: (id: number) => 
-    apiClient.get<SysDept>(`/api/sysDept/${id}`),
+    apiClient.get<SysDept>(`/api/system/sysDept/${id}`),
   
-  // 创建部门
+  /**
+   * 创建部门表
+   */
   create: (data: SysDeptCreateDto) => 
-    apiClient.post<SysDept>('/api/sysDept', data),
+    apiClient.post<SysDept>('/api/system/sysDept', data),
   
-  // 更新部门
+  /**
+   * 更新部门表
+   */
   update: (data: SysDeptUpdateDto) => 
-    apiClient.put<SysDept>('/api/sysDept', data),
+    apiClient.put<SysDept>('/api/system/sysDept', data),
   
-  // 删除部门
+  /**
+   * 删除部门表
+   */
   delete: (id: number) => 
-    apiClient.delete<boolean>(`/api/sysDept/${id}`),
+    apiClient.delete<boolean>(`/api/system/sysDept/${id}`),
   
-  // 批量删除部门
+  /**
+   * 批量删除部门表
+   */
   batchDelete: (ids: number[]) => 
-    apiClient.delete<boolean>('/api/sysDept/batch', { data: ids }),
+    apiClient.delete<boolean>('/api/system/sysDept/batch', { data: ids }),
 
-  // 获取部门树形结构
-  getTree: () =>
-    apiClient.get<SysDeptTreeVO[]>('/api/sysDept/tree'),
-
-  // 获取子部门ID列表
-  getChildDeptIds: (deptId: number) =>
-    apiClient.get<number[]>(`/api/sysDept/${deptId}/children`),
-
-  // 导出部门数据
+  /**
+   * 导出部门表数据
+   */
   export: (params: SysDeptQueryDto) =>
-    apiClient.get('/api/sysDept/export', { 
+    apiClient.get('/api/system/sysDept/export', { 
       params, 
       responseType: 'blob' 
     }),
 
-  // 下载导入模板
-  downloadTemplate: () =>
-    apiClient.get('/api/sysDept/template', { 
-      responseType: 'blob' 
-    }),
-
-  // 导入部门数据
+  /**
+   * 导入部门表数据
+   */
   import: (file: File) => {
     const formData = new FormData()
     formData.append('file', file)
     return apiClient.post<{ successCount: number; failCount: number; errors?: string[] }>(
-      '/api/sysDept/import', 
+      '/api/system/sysDept/import', 
       formData,
       {
         headers: {

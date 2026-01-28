@@ -1,20 +1,24 @@
 package com.ruanzh.sys.entity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Size;
-
 
 /**
- * SysDeptQueryDto 部门查询参数
+ * 部门表查询DTO
  *
  * @author ruanzh
  * @since 1.0
  */
+@Schema(description = "部门表查询DTO")
 public record SysDeptQueryDto(
-        /* 部门名称 */
-        @Size(max = 50)
-        @Schema(description = "部门名称")
-        String deptName,
+    
+    @Schema(description = "部门名称")
+    String deptName,
+    
+    @Schema(description = "部门编码")
+    String deptCode,
+    
+    @Schema(description = "状态")
+    Integer status,
     
     /* 分页参数 */
     @Schema(description = "页码")

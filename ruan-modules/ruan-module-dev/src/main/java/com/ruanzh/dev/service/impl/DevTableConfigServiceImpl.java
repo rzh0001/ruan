@@ -164,7 +164,7 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
         
         // 显示信息
         String fieldLabel = columnInfo.columnComment() != null && !columnInfo.columnComment().trim().isEmpty()
-            ? columnInfo.columnComment().trim()
+            ? extractFieldLabel(columnInfo.columnComment().trim())
             : javaFieldName;
         config.setFieldLabel(fieldLabel);
         config.setFieldDescription(columnInfo.columnComment());
@@ -428,5 +428,45 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
      */
     private boolean isTypeField(String columnName) {
         return columnName.toLowerCase().contains("type");
+    }
+
+    /**
+     * 从字段注释中提取显示名称，过滤掉冒号后的文本
+     * 
+     * @param comment 字段注释
+     * @return 提取的显示名称
+     */
+    private String extractFieldLabel(String comment) {
+        if (comment == null || comment.trim().isEmpty()) {
+            return comment;
+        }
+        
+        String trimmedComment = comment.trim();
+        
+        // 查找中文冒号的位置
+        int chineseColonIndex = trimmedComment.indexOf('：');
+        // 查找英文冒号的位置
+        int englishColonIndex = trimmedComment.indexOf(':');
+        
+        // 找到第一个出现的冒号位置
+        int colonIndex = -1;
+        if (chineseColonIndex > 0 && englishColonIndex > 0) {
+            // 两种冒号都存在，取较小的位置
+            colonIndex = Math.min(chineseColonIndex, englishColonIndex);
+        } else if (chineseColonIndex > 0) {
+            // 只有中文冒号
+            colonIndex = chineseColonIndex;
+        } else if (englishColonIndex > 0) {
+            // 只有英文冒号
+            colonIndex = englishColonIndex;
+        }
+        
+        if (colonIndex > 0) {
+            // 返回冒号前的文本，去除前后空格
+            return trimmedComment.substring(0, colonIndex).trim();
+        }
+        
+        // 如果没有冒号，返回原始注释
+        return trimmedComment;
     }
 }

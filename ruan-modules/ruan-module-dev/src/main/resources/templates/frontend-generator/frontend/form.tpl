@@ -3,9 +3,16 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+#if(isTreeStructure)
+import { useMemo } from 'react'
+#end
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, SelectClearField, TextareaField, PhoneField, DictSelectField } from '@/components/form'
+import { TextField, NumberField, SelectClearField, TextareaField, PhoneField, DictClearField, IconField, ImageUploadField, CheckboxField } from '@/components/form'
+#if(isTreeStructure)
+import { use#(className)Tree } from './#(entityName).hooks'
+import type { #(className)TreeVO } from './#(entityName).types'
+#end
 import type { #(className), #(className)CreateDto, #(className)UpdateDto } from './#(entityName).types'
 
 // 表单验证模式
@@ -25,6 +32,33 @@ interface #(className)FormProps {
 }
 
 export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #(className)FormProps) {
+#if(isTreeStructure)
+  // 获取树形数据
+  const { data: treeData = [], isLoading: treeLoading } = use#(className)Tree()
+
+  // 转换树形数据为选择选项
+  const parentOptions = useMemo(() => {
+    const options = [{ label: '顶级节点', value: 0 }]
+    
+    const flattenTree = (nodes: #(className)TreeVO[], level = 0): void => {
+      nodes.forEach(node => {
+        const prefix = '　'.repeat(level) // 使用全角空格缩进
+        options.push({
+          label: `${prefix}${node.#(treeNameField)}`,
+          value: node.id
+        })
+        
+        if (node.children && node.children.length > 0) {
+          flattenTree(node.children, level + 1)
+        }
+      })
+    }
+    
+    flattenTree(treeData)
+    return options
+  }, [treeData])
+
+#end
   const form = useForm<#(className)FormData>({
     resolver: zodResolver(#(entityName)Schema),
     defaultValues: {
@@ -54,33 +88,64 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 #for(field : formFields)
-#if(field.formType == "textarea")
+#if(field.javaFieldName == "parentId" && isTreeStructure)
+            <SelectClearField
+              control={form.control}
+              name="#(field.javaFieldName)"
+              label="#(field.fieldLabel)"
+              options={parentOptions}
+#if(field.isRequired == 1)
+              required
+#end
+              placeholder="请选择#(field.fieldLabel)"
+              disabled={loading || treeLoading}
+            />
+#elseif(field.formType == "tree-select" && isTreeStructure)
+            <SelectClearField
+              control={form.control}
+              name="#(field.javaFieldName)"
+              label="#(field.fieldLabel)"
+              options={parentOptions}
+#if(field.isRequired == 1)
+              required
+#end
+              placeholder="请选择#(field.fieldLabel)"
+              disabled={loading || treeLoading}
+            />
+#elseif(field.formType == "textarea")
             <div className="lg:col-span-2">
               <TextareaField
                 control={form.control}
                 name="#(field.javaFieldName)"
                 label="#(field.fieldLabel)"
-                required={#if(field.isRequired == 1)true#else false#end}
+#if(field.isRequired == 1)
+                required
+#end
                 placeholder="请输入#(field.fieldLabel)"
                 disabled={loading}
               />
             </div>
 #elseif(field.dictCode)
-            <DictSelectField
+            <DictClearField
               control={form.control}
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"
               dictCode="#(field.dictCode)"
-              required={#if(field.isRequired == 1)true#else false#end}
+#if(field.isRequired == 1)
+              required
+#end
               placeholder="请选择#(field.fieldLabel)"
               disabled={loading}
+              valueType="#if(field.javaType == "Integer" || field.javaType == "Long")number#else string#end"
             />
 #elseif(field.formType == "number" || field.javaType == "Integer" || field.javaType == "Long" || field.javaType == "Double" || field.javaType == "Float" || field.javaType == "BigDecimal")
             <NumberField
               control={form.control}
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"
-              required={#if(field.isRequired == 1)true#else false#end}
+#if(field.isRequired == 1)
+              required
+#end
               placeholder="请输入#(field.fieldLabel)"
               disabled={loading}
             />
@@ -89,7 +154,9 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
               control={form.control}
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"
-              required={#if(field.isRequired == 1)true#else false#end}
+#if(field.isRequired == 1)
+              required
+#end
               placeholder="请输入#(field.fieldLabel)"
               disabled={loading}
             />
@@ -99,7 +166,9 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"
               type="password"
-              required={#if(field.isRequired == 1)true#else false#end}
+#if(field.isRequired == 1)
+              required
+#end
               placeholder="请输入#(field.fieldLabel)"
               disabled={loading}
             />
@@ -109,7 +178,9 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"
               type="email"
-              required={#if(field.isRequired == 1)true#else false#end}
+#if(field.isRequired == 1)
+              required
+#end
               placeholder="请输入#(field.fieldLabel)"
               disabled={loading}
             />
@@ -119,7 +190,9 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"
               type="date"
-              required={#if(field.isRequired == 1)true#else false#end}
+#if(field.isRequired == 1)
+              required
+#end
               placeholder="请选择#(field.fieldLabel)"
               disabled={loading}
             />
@@ -129,8 +202,43 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"
               type="datetime-local"
-              required={#if(field.isRequired == 1)true#else false#end}
+#if(field.isRequired == 1)
+              required
+#end
               placeholder="请选择#(field.fieldLabel)"
+              disabled={loading}
+            />
+#elseif(field.formType == "icon")
+            <IconField
+              control={form.control}
+              name="#(field.javaFieldName)"
+              label="#(field.fieldLabel)"
+#if(field.isRequired == 1)
+              required
+#end
+              placeholder="请选择#(field.fieldLabel)"
+              disabled={loading}
+            />
+#elseif(field.formType == "image")
+            <div className="lg:col-span-2">
+              <ImageUploadField
+                control={form.control}
+                name="#(field.javaFieldName)"
+                label="#(field.fieldLabel)"
+#if(field.isRequired == 1)
+                required
+#end
+                disabled={loading}
+              />
+            </div>
+#elseif(field.formType == "checkbox" || field.formType == "switch")
+            <CheckboxField
+              control={form.control}
+              name="#(field.javaFieldName)"
+              label="#(field.fieldLabel)"
+#if(field.isRequired == 1)
+              required
+#end
               disabled={loading}
             />
 #else
@@ -138,7 +246,9 @@ export function #(className)Form({ initialData, onSubmit, onCancel, loading }: #
               control={form.control}
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"
-              required={#if(field.isRequired == 1)true#else false#end}
+#if(field.isRequired == 1)
+              required
+#end
               placeholder="请输入#(field.fieldLabel)"
               disabled={loading}
             />

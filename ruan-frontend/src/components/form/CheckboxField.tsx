@@ -35,7 +35,7 @@ export function CheckboxField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+        <FormItem className="flex flex-row items-center space-x-2 space-y-0">
           <FormControl>
             <Checkbox
               checked={field.value === 1 || field.value === true}

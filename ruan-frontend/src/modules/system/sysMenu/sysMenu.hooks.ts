@@ -20,14 +20,13 @@ export function useSysMenuTableData(queryParams: SysMenuQueryDto) {
 /**
  * 菜单表树形数据管理
  */
-export function useSysMenuTree(options?: { enabled?: boolean }) {
+export function useSysMenuTree() {
   return useQuery({
     queryKey: ['sysMenu', 'tree'],
     queryFn: async () => {
       const response = await sysMenuApi.getTree()
       return response.data
     },
-    enabled: options?.enabled !== false,
     ...defaultQueryConfig,
   })
 }

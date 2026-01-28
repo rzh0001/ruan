@@ -68,12 +68,19 @@ export function DictSelect({
 
   // 处理值变化
   const handleValueChange = (selectedValue: string) => {
-    // 直接传递字符串值，让上层组件处理类型转换
+    // 如果选择的是空值，传递空字符串
+    if (selectedValue === '' || selectedValue === '__empty__') {
+      onValueChange?.('')
+      return
+    }
+    // 传递选中的值
     onValueChange?.(selectedValue)
   }
 
   // 处理重置
   const handleReset = () => {
+    // 调用重置回调，传递空字符串
+    onValueChange?.('')
     if (onReset) {
       onReset()
     }

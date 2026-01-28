@@ -132,7 +132,8 @@ export function SysMenuPage() {
 
       {/* 主要内容区域 - 白色背景 */}
       <div className="flex-1 min-h-0 bg-white">
-        <div className="h-full flex gap-4 bg-white">
+        {/* 树形结构：左右布局 */}
+        <div className="h-full flex gap-6 bg-white">
           {/* 左侧树形面板 - 固定宽度，使用表格样式 */}
           <div className="w-64 shrink-0">
             <div className="h-full rounded-lg bg-white overflow-hidden">
@@ -161,7 +162,7 @@ export function SysMenuPage() {
 
       {/* 表单对话框 */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="min-w-[900px] max-w-4xl">
+        <DialogContent width="80%" className="max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>
               {editingItem ? '编辑菜单表' : '新增菜单表'}
@@ -185,7 +186,7 @@ export function SysMenuPage() {
         target={deleteDialog.target}
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
-        getRecordName={(item: SysMenu) => item?.menuName || `ID: ${item?.id}`}
+        getRecordName={(item: SysMenu) => `ID: ${item?.id}`}
       />
     </div>
   )

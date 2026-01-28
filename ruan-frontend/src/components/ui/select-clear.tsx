@@ -36,7 +36,7 @@ const SelectClearTrigger = React.forwardRef<
   const handleClear = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (onClear) {
+    if (onClear && hasValue) {
       onClear()
     }
   }

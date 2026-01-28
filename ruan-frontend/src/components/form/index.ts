@@ -11,6 +11,7 @@ export { PhoneField } from './PhoneField'
 
 // 业务相关表单字段组件
 export { DictSelectField } from './DictSelectField'
+export { DictClearField } from './DictClearField'
 export { DictCodeField } from './DictCodeField'
 export { IconField } from './IconField'
 export { ImageUploadField } from './ImageUploadField'

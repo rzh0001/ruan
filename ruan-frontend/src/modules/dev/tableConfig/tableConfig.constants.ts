@@ -11,6 +11,7 @@ export const FORM_TYPE_OPTIONS = [
   { label: '手机号输入框', value: 'phone' },
   { label: '邮箱输入框', value: 'email' },
   { label: '下拉选择', value: 'select' },
+  { label: '树形选择', value: 'tree-select' },
   { label: '多行文本', value: 'textarea' },
   { label: '日期选择', value: 'date' },
   { label: '日期时间选择', value: 'datetime' },

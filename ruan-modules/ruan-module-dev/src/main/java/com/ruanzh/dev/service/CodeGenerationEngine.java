@@ -168,30 +168,32 @@ public class CodeGenerationEngine {
 
             List<GeneratedFile> files = new ArrayList<>();
 
-            // 生成后端代码
-            if (options.isGenEntity()) {
-                files.add(codeGeneratorService.generateEntity(templateData));
+            // 生成后端代码（检查后端总开关）
+            if (options.shouldGenerateBackend()) {
+                if (options.isGenEntity()) {
+                    files.add(codeGeneratorService.generateEntity(templateData));
+                }
+
+                if (options.isGenDto()) {
+                    files.addAll(codeGeneratorService.generateDTOs(templateData));
+                }
+
+                if (options.isGenController()) {
+                    files.add(codeGeneratorService.generateController(templateData));
+                }
+
+                if (options.isGenService()) {
+                    files.addAll(codeGeneratorService.generateService(templateData));
+                }
+
+                if (options.isGenMapper()) {
+                    files.add(codeGeneratorService.generateMapper(templateData));
+                }
             }
 
-            if (options.isGenDto()) {
-                files.addAll(codeGeneratorService.generateDTOs(templateData));
-            }
-
-            if (options.isGenController()) {
-                files.add(codeGeneratorService.generateController(templateData));
-            }
-
-            if (options.isGenService()) {
-                files.addAll(codeGeneratorService.generateService(templateData));
-            }
-
-            if (options.isGenMapper()) {
-                files.add(codeGeneratorService.generateMapper(templateData));
-            }
-
-            // 生成前端代码
-            if (options.isGenFrontend()) {
-                files.addAll(codeGeneratorService.generateFrontendCode(templateData));
+            // 生成前端代码（检查前端总开关和各个分项）
+            if (options.shouldGenerateFrontend()) {
+                files.addAll(codeGeneratorService.generateFrontendCode(templateData, options));
             }
 
             result.setFiles(files);

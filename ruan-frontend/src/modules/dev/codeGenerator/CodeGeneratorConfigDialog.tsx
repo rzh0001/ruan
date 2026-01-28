@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -35,25 +35,42 @@ const configSchema = z.object({
   // 前端配置（字段名与数据库保持一致）
   frontendRootDir: z.string().min(1, '前端根目录不能为空'),
   
-  // 代码生成选项 - 使用数字类型以兼容CheckboxField（1表示true，0表示false）
+  // 后端代码生成选项 - 使用数字类型以兼容CheckboxField（1表示true，0表示false）
+  genBackend: z.number(),
   genEntity: z.number(),
   genController: z.number(),
   genService: z.number(),
   genMapper: z.number(),
   genDto: z.number(),
+  
+  // 前端代码生成选项
   genFrontend: z.number(),
+  genFrontendApi: z.number(),
+  genFrontendTypes: z.number(),
+  genFrontendForm: z.number(),
+  genFrontendPages: z.number(),
+  genFrontendHooks: z.number(),
 })
 
 type ConfigFormData = z.infer<typeof configSchema>
 
 // 用于代码生成的配置类型（布尔类型的生成选项）
-export type CodeGenerationConfig = Omit<ConfigFormData, 'genEntity' | 'genController' | 'genService' | 'genMapper' | 'genDto' | 'genFrontend'> & {
+export type CodeGenerationConfig = Omit<ConfigFormData, 
+  'genBackend' | 'genEntity' | 'genController' | 'genService' | 'genMapper' | 'genDto' | 
+  'genFrontend' | 'genFrontendApi' | 'genFrontendTypes' | 'genFrontendForm' | 'genFrontendPages' | 'genFrontendHooks'
+> & {
+  genBackend: boolean
   genEntity: boolean
   genController: boolean
   genService: boolean
   genMapper: boolean
   genDto: boolean
   genFrontend: boolean
+  genFrontendApi: boolean
+  genFrontendTypes: boolean
+  genFrontendForm: boolean
+  genFrontendPages: boolean
+  genFrontendHooks: boolean
 }
 
 interface CodeGeneratorConfigDialogProps {
@@ -74,6 +91,7 @@ export function CodeGeneratorConfigDialog({
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [saving, setSaving] = useState(false)
+  const isUserAction = useRef(false)
 
   const form = useForm<ConfigFormData>({
     resolver: zodResolver(configSchema),
@@ -93,15 +111,87 @@ export function CodeGeneratorConfigDialog({
       // 前端配置（字段名与数据库保持一致）
       frontendRootDir: '',
       
-      // 代码生成选项 - 默认全部启用
+      // 后端代码生成选项 - 默认全部启用
+      genBackend: 1,
       genEntity: 1,
       genController: 1,
       genService: 1,
       genMapper: 1,
       genDto: 1,
-      genFrontend: 1,
+      
+      // 前端代码生成选项 - 默认全部启用
+      genFrontend: 1, // 前端代码默认也生成
+      genFrontendApi: 1,
+      genFrontendTypes: 1,
+      genFrontendForm: 1,
+      genFrontendPages: 1,
+      genFrontendHooks: 1,
     },
   })
+
+  // 监听后端总开关变化
+  const watchGenBackend = form.watch('genBackend')
+  
+  useEffect(() => {
+    // 只有在用户操作时才触发联动
+    if (!isUserAction.current) {
+      return
+    }
+    
+    if (watchGenBackend === 1) {
+      // 后端总开关开启时，开启所有后端选项
+      form.setValue('genEntity', 1)
+      form.setValue('genController', 1)
+      form.setValue('genService', 1)
+      form.setValue('genMapper', 1)
+      form.setValue('genDto', 1)
+    } else if (watchGenBackend === 0) {
+      // 后端总开关关闭时，关闭所有后端选项
+      form.setValue('genEntity', 0)
+      form.setValue('genController', 0)
+      form.setValue('genService', 0)
+      form.setValue('genMapper', 0)
+      form.setValue('genDto', 0)
+    }
+  }, [watchGenBackend, form])
+
+  // 监听前端总开关变化
+  const watchGenFrontend = form.watch('genFrontend')
+  useEffect(() => {
+    // 只有在用户操作时才触发联动
+    if (!isUserAction.current) {
+      return
+    }
+    
+    if (watchGenFrontend === 1) {
+      // 前端总开关开启时，开启所有前端选项
+      form.setValue('genFrontendApi', 1)
+      form.setValue('genFrontendTypes', 1)
+      form.setValue('genFrontendForm', 1)
+      form.setValue('genFrontendPages', 1)
+      form.setValue('genFrontendHooks', 1)
+    } else if (watchGenFrontend === 0) {
+      // 前端总开关关闭时，关闭所有前端选项
+      form.setValue('genFrontendApi', 0)
+      form.setValue('genFrontendTypes', 0)
+      form.setValue('genFrontendForm', 0)
+      form.setValue('genFrontendPages', 0)
+      form.setValue('genFrontendHooks', 0)
+    }
+  }, [watchGenFrontend, form])
+
+  // 当对话框打开时，重置用户操作标志
+  useEffect(() => {
+    if (open) {
+      isUserAction.current = false
+      loadConfig().finally(() => {
+        // 配置加载完成后，开始监听用户操作
+        setTimeout(() => {
+          isUserAction.current = true
+        }, 100)
+      })
+    }
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 加载配置
   const loadConfig = async () => {
@@ -128,13 +218,21 @@ export function CodeGeneratorConfigDialog({
         // 前端配置 - 使用数据库字段名，不提供默认值
         frontendRootDir: response.data.frontendRootDir || '',
         
-        // 代码生成选项：默认全选，不从后端获取
+        // 后端代码生成选项：默认全选，不从后端获取
+        genBackend: 1,
         genEntity: 1,
         genController: 1,
         genService: 1,
         genMapper: 1,
         genDto: 1,
-        genFrontend: 1,
+        
+        // 前端代码生成选项：默认全选，不从后端获取
+        genFrontend: 1, // 前端代码默认也生成
+        genFrontendApi: 1,
+        genFrontendTypes: 1,
+        genFrontendForm: 1,
+        genFrontendPages: 1,
+        genFrontendHooks: 1,
       }
       
       console.log('处理后的配置数据:', configData)
@@ -162,13 +260,21 @@ export function CodeGeneratorConfigDialog({
         // 前端配置（字段名与数据库保持一致）
         frontendRootDir: '',
         
-        // 代码生成选项：默认全选
+        // 后端代码生成选项：默认全选
+        genBackend: 1,
         genEntity: 1,
         genController: 1,
         genService: 1,
         genMapper: 1,
         genDto: 1,
-        genFrontend: 1,
+        
+        // 前端代码生成选项：默认全选
+        genFrontend: 1, // 前端代码默认也生成
+        genFrontendApi: 1,
+        genFrontendTypes: 1,
+        genFrontendForm: 1,
+        genFrontendPages: 1,
+        genFrontendHooks: 1,
       })
     } finally {
       setLoading(false)
@@ -211,12 +317,18 @@ export function CodeGeneratorConfigDialog({
       // 将数字类型的代码生成选项转换为布尔类型
       const configForGeneration = {
         ...data,
+        genBackend: data.genBackend === 1,
         genEntity: data.genEntity === 1,
         genController: data.genController === 1,
         genService: data.genService === 1,
         genMapper: data.genMapper === 1,
         genDto: data.genDto === 1,
         genFrontend: data.genFrontend === 1,
+        genFrontendApi: data.genFrontendApi === 1,
+        genFrontendTypes: data.genFrontendTypes === 1,
+        genFrontendForm: data.genFrontendForm === 1,
+        genFrontendPages: data.genFrontendPages === 1,
+        genFrontendHooks: data.genFrontendHooks === 1,
       }
       
       if (onGenerate) {
@@ -267,13 +379,21 @@ export function CodeGeneratorConfigDialog({
         // 前端配置 - 使用数据库字段名
         frontendRootDir: response.data.frontendRootDir || '',
         
-        // 代码生成选项：默认全选
+        // 后端代码生成选项：默认全选
+        genBackend: 1,
         genEntity: 1,
         genController: 1,
         genService: 1,
         genMapper: 1,
         genDto: 1,
-        genFrontend: 1,
+        
+        // 前端代码生成选项：默认全选
+        genFrontend: 1, // 前端代码默认也生成
+        genFrontendApi: 1,
+        genFrontendTypes: 1,
+        genFrontendForm: 1,
+        genFrontendPages: 1,
+        genFrontendHooks: 1,
       }
       
       form.reset(configData)
@@ -286,11 +406,7 @@ export function CodeGeneratorConfigDialog({
     }
   }
 
-  useEffect(() => {
-    if (open) {
-      loadConfig()
-    }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -317,44 +433,93 @@ export function CodeGeneratorConfigDialog({
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleGenerate)} className="space-y-8">
               {/* 代码生成选项 */}
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <h3 className="text-lg font-medium text-gray-900">代码生成选项</h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  <CheckboxField
-                    control={form.control}
-                    name="genEntity"
-                    label="实体类"
-                  />
-                  
-                  <CheckboxField
-                    control={form.control}
-                    name="genController"
-                    label="控制器"
-                  />
-                  
-                  <CheckboxField
-                    control={form.control}
-                    name="genService"
-                    label="服务层"
-                  />
-                  
-                  <CheckboxField
-                    control={form.control}
-                    name="genMapper"
-                    label="Mapper"
-                  />
-                  
-                  <CheckboxField
-                    control={form.control}
-                    name="genDto"
-                    label="DTO"
-                  />
-                  
-                  <CheckboxField
-                    control={form.control}
-                    name="genFrontend"
-                    label="前端代码"
-                  />
+                
+                {/* 后端代码生成选项 */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-4 pb-2 border-b">
+                    <h4 className="text-md font-medium text-gray-700">后端代码</h4>
+                    <CheckboxField
+                      control={form.control}
+                      name="genBackend"
+                      label="总开关"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 pl-4">
+                    <CheckboxField
+                      control={form.control}
+                      name="genEntity"
+                      label="实体类"
+                    />
+                    
+                    <CheckboxField
+                      control={form.control}
+                      name="genController"
+                      label="控制器"
+                    />
+                    
+                    <CheckboxField
+                      control={form.control}
+                      name="genService"
+                      label="服务层"
+                    />
+                    
+                    <CheckboxField
+                      control={form.control}
+                      name="genMapper"
+                      label="Mapper"
+                    />
+                    
+                    <CheckboxField
+                      control={form.control}
+                      name="genDto"
+                      label="DTO"
+                    />
+                  </div>
+                </div>
+
+                {/* 前端代码生成选项 */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-4 pb-2 border-b">
+                    <h4 className="text-md font-medium text-gray-700">前端代码</h4>
+                    <CheckboxField
+                      control={form.control}
+                      name="genFrontend"
+                      label="总开关"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 pl-4">
+                    <CheckboxField
+                      control={form.control}
+                      name="genFrontendApi"
+                      label="API服务层"
+                    />
+                    
+                    <CheckboxField
+                      control={form.control}
+                      name="genFrontendTypes"
+                      label="类型定义"
+                    />
+                    
+                    <CheckboxField
+                      control={form.control}
+                      name="genFrontendForm"
+                      label="表单组件"
+                    />
+                    
+                    <CheckboxField
+                      control={form.control}
+                      name="genFrontendPages"
+                      label="页面组件"
+                    />
+                    
+                    <CheckboxField
+                      control={form.control}
+                      name="genFrontendHooks"
+                      label="Hooks"
+                    />
+                  </div>
                 </div>
               </div>
 

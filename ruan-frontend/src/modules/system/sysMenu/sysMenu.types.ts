@@ -20,20 +20,14 @@ export interface SysMenu extends BaseEntity {
   redirect?: string
   /** 图标 */
   icon?: string
-  /** 菜单标题 */
-  title?: string
   /** 是否隐藏：1隐藏，0显示 */
   isHidden?: number
   /** 是否缓存：1缓存，0不缓存 */
   isCache?: number
-  /** 是否固定：1固定，0不固定 */
-  isAffix?: number
   /** 权限标识 */
   permissionCode?: string
   /** 显示顺序 */
   sortOrder?: number
-  /** 状态：1正常，0停用 */
-  status?: number
 }
 
 /**
@@ -47,7 +41,7 @@ export interface SysMenuCreateDto {
   /** 父菜单ID:0表示顶级菜单 */
   parentId?: number
   /** 菜单类型：1目录，2菜单，3按钮 */
-  menuType?: number
+  menuType: number
   /** 路由路径 */
   path?: string
   /** 组件路径 */
@@ -55,29 +49,15 @@ export interface SysMenuCreateDto {
   /** 重定向路径 */
   redirect?: string
   /** 图标 */
-  icon?: string
-  /** 菜单标题 */
-  title?: string
+  icon: string
   /** 是否隐藏：1隐藏，0显示 */
   isHidden?: number
   /** 是否缓存：1缓存，0不缓存 */
   isCache?: number
-  /** 是否固定：1固定，0不固定 */
-  isAffix?: number
   /** 权限标识 */
   permissionCode?: string
   /** 显示顺序 */
   sortOrder?: number
-  /** 状态：1正常，0停用 */
-  status?: number
-}
-
-/**
- * 菜单表 树形VO
- */
-export interface SysMenuTreeVO extends SysMenu {
-  /** 子菜单 */
-  children?: SysMenuTreeVO[]
 }
 
 /**
@@ -102,10 +82,14 @@ export interface SysMenuQueryDto extends BaseQuery {
   parentId?: number
   /** 菜单类型：1目录，2菜单，3按钮 */
   menuType?: number
-  /** 菜单标题 */
-  title?: string
   /** 权限标识 */
   permissionCode?: string
-  /** 状态：1正常，0停用 */
-  status?: number
+}
+
+/**
+ * 菜单表 树形结构VO
+ */
+export interface SysMenuTreeVO extends SysMenu {
+  /** 子节点列表 */
+  children?: SysMenuTreeVO[]
 }

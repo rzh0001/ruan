@@ -4,18 +4,19 @@ import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
-import { useSysMenuTableData, useCreateSysMenu, useUpdateSysMenu, useDeleteSysMenu, useBatchDeleteSysMenus } from './sysMenu.hooks'
+import { useSysMenuTableData, useDeleteSysMenu, useBatchDeleteSysMenus } from './sysMenu.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
 import { DataTable, type TableColumn } from '@/components/DataTable'
 import { ActionMenu } from '@/components/ActionMenu'
-import { StatusBadge, commonStatusOptions } from '@/components/StatusBadge'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
+import { useDictData } from '@/hooks/useDictData'
+import { DictLabel } from '@/components/DictLabel'
 
-import type { SysMenu, SysMenuQueryDto } from './sysMenu.types'
+import type { SysMenu } from './sysMenu.types'
 
 interface SysMenuListPanelProps {
   selectedNodeId?: number | null
@@ -25,76 +26,6 @@ interface SysMenuListPanelProps {
   onClearSelection?: () => void
 }
 
-// 搜索字段配置
-const searchFields: SearchField[] = [
-  {
-    key: 'menuName',
-    label: '菜单名称',
-    type: 'text',
-    placeholder: '请输入菜单名称',
-  },
-  {
-    key: 'menuCode',
-    label: '菜单编码',
-    type: 'text',
-    placeholder: '请输入菜单编码',
-  },
-  {
-    key: 'parentId',
-    label: '上级菜单',
-    type: 'number',
-    placeholder: '请输入上级菜单',
-  },
-  {
-    key: 'menuType',
-    label: '菜单类型',
-    type: 'select',
-    placeholder: '请选择菜单类型',
-    options: [
-      { label: '目录', value: 1 },
-      { label: '菜单', value: 2 },
-      { label: '按钮', value: 3 },
-    ],
-  },
-  {
-    key: 'permissionCode',
-    label: '权限标识',
-    type: 'text',
-    placeholder: '请输入权限标识',
-  },
-  {
-    key: 'status',
-    label: '状态',
-    type: 'select',
-    placeholder: '请选择状态',
-    options: [
-      { label: '正常', value: 1 },
-      { label: '停用', value: 0 },
-    ],
-  },
-]
-
-// 表格列配置 - 恢复使用原来的 TableColumn 类型
-const defaultColumns: TableColumn[] = [
-  { key: 'id', label: 'ID', visible: true, width: '60px' },
-  { key: 'menuName', label: '菜单名称', visible: true, width: '100px' },
-  { key: 'menuCode', label: '菜单编码', visible: true, width: '100px' },
-  { key: 'parentId', label: '上级菜单', visible: false, width: '80px' },
-  { key: 'menuType', label: '类型', visible: true, width: '80px' },
-  { key: 'path', label: '路由路径', visible: true, width: '120px' },
-  { key: 'component', label: '组件路径', visible: false, width: '120px' },
-  { key: 'redirect', label: '重定向路径', visible: false, width: '120px' },
-  { key: 'icon', label: '图标', visible: true, width: '60px' },
-  { key: 'isHidden', label: '隐藏', visible: false, width: '60px' },
-  { key: 'isCache', label: '缓存', visible: false, width: '60px' },
-  { key: 'isAffix', label: '固定', visible: false, width: '60px' },
-  { key: 'permissionCode', label: '权限标识', visible: false, width: '100px' },
-  { key: 'sortOrder', label: '排序', visible: true, width: '80px' },
-  { key: 'status', label: '状态', visible: true, width: '60px' },
-  { key: 'created', label: '创建时间', visible: true, width: '120px' },
-  { key: 'updated', label: '更新时间', visible: false, width: '120px' },
-]
-
 export function SysMenuListPanel({ 
   selectedNodeId, 
   onEdit, 
@@ -102,6 +33,62 @@ export function SysMenuListPanel({
   onAdd,
   onClearSelection
 }: SysMenuListPanelProps) {
+  // 加载字典数据
+  const { data: menuTypeOptions } = useDictData('sys_menu_menu_type')
+
+  // 构建搜索字段配置（动态加载字典选项）
+  const searchFields: SearchField[] = React.useMemo(() => [
+    {
+      key: 'menuName',
+      label: '菜单名称',
+      type: 'text',
+      placeholder: '请输入菜单名称',
+    },
+    {
+      key: 'menuCode',
+      label: '菜单编码',
+      type: 'text',
+      placeholder: '请输入菜单编码',
+    },
+    {
+      key: 'parentId',
+      label: '上级菜单',
+      type: 'number',
+      placeholder: '请输入上级菜单',
+    },
+    {
+      key: 'menuType',
+      label: '菜单类型',
+      type: 'select',
+      placeholder: '请选择菜单类型',
+      options: menuTypeOptions?.map(item => ({
+        label: item.dictLabel,
+        value: item.dictValue
+      })) || [],
+    },
+    {
+      key: 'permissionCode',
+      label: '权限标识',
+      type: 'text',
+      placeholder: '请输入权限标识',
+    },
+  ], [menuTypeOptions])
+
+  // 表格列配置
+  const defaultColumns: TableColumn[] = [
+    { key: 'id', label: '菜单ID', visible: true, width: '80'},
+    { key: 'menuName', label: '菜单名称', visible: true, width: '150'},
+    { key: 'menuCode', label: '菜单编码', visible: true, width: '150'},
+    { key: 'parentId', label: '上级菜单', visible: true, width: '150'},
+    { key: 'menuType', label: '菜单类型', visible: true, width: '100'},
+    { key: 'path', label: '路由路径', visible: true, width: '151'},
+    { key: 'component', label: '组件路径', visible: true, width: '150'},
+    { key: 'redirect', label: '重定向路径', visible: true, width: '150'},
+    { key: 'icon', label: '图标', visible: true, width: '50'},
+    { key: 'permissionCode', label: '权限标识', visible: true, width: '150'},
+    { key: 'sortOrder', label: '显示顺序', visible: true, width: '150'},
+  ]
+
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
@@ -178,12 +165,6 @@ export function SysMenuListPanel({
   }
 
   // CRUD 操作处理
-  const openCreateDialog = () => {
-    if (onAdd) {
-      onAdd(selectedNodeId || 0)
-    }
-  }
-
   const openEditDialog = (record: SysMenu) => {
     if (onEdit) {
       onEdit(record)
@@ -235,17 +216,15 @@ export function SysMenuListPanel({
   // 渲染单元格内容
   const renderCell = (record: SysMenu, columnKey: string) => {
     switch (columnKey) {
-      case 'status':
+      case 'menuType':
         return (
-          <StatusBadge 
-            status={record.status || 0} 
-            options={commonStatusOptions.enableDisable}
+          <DictLabel 
+            dictCode="sys_menu_menu_type" 
+            value={record.menuType}
+            mode="badge"
+            useTagColor={true}
           />
         )
-      case 'created':
-        return record.created ? new Date(record.created).toLocaleString() : '-'
-      case 'updated':
-        return record.updated ? new Date(record.updated).toLocaleString() : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -265,7 +244,7 @@ export function SysMenuListPanel({
     if (!selectedNodeId || !data) return null
     
     const selectedNode = data.find((item: SysMenu) => item.id === selectedNodeId)
-    return selectedNode ? selectedNode.menuName : `ID: ${selectedNodeId}`
+    return selectedNode ? `ID: ${selectedNode.id}` : `ID: ${selectedNodeId}`
   }
 
   return (
@@ -383,7 +362,7 @@ export function SysMenuListPanel({
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
         getRecordName={(item: SysMenu) => {
-          return item?.menuName || `ID: ${item?.id}`
+          return `ID: ${item?.id}`
         }}
       />
 

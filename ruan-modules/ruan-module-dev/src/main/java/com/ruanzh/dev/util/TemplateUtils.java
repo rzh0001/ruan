@@ -47,29 +47,93 @@ public class TemplateUtils {
         String javaType = config.getJavaType();
         boolean isRequired = config.getIsRequired() == 1;
 
-        String validation = switch (javaType) {
+        StringBuilder validation = new StringBuilder();
+
+        // 基础类型验证
+        switch (javaType) {
             case "String" -> {
                 if (StrUtil.isNotBlank(config.getDictCode())) {
-                    yield "z.string()";
+                    validation.append("z.string()");
                 } else if ("email".equals(config.getFormType())) {
-                    yield "z.string().email()";
+                    validation.append("z.string().email('请输入有效的邮箱地址')");
+                } else if ("icon".equals(config.getFormType())) {
+                    validation.append("z.string()");
+                } else if ("image".equals(config.getFormType())) {
+                    validation.append("z.string().url('请输入有效的图片URL').optional().or(z.literal(''))");
                 } else {
-                    yield "z.string()";
+                    validation.append("z.string()");
+                }
+                
+                // 字符串长度验证
+                if (config.getMinLength() != null && config.getMaxLength() != null) {
+                    validation.append(".min(").append(config.getMinLength())
+                             .append(", '长度不能少于").append(config.getMinLength()).append("个字符')")
+                             .append(".max(").append(config.getMaxLength())
+                             .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
+                } else if (config.getMinLength() != null) {
+                    validation.append(".min(").append(config.getMinLength())
+                             .append(", '长度不能少于").append(config.getMinLength()).append("个字符')");
+                } else if (config.getMaxLength() != null) {
+                    validation.append(".max(").append(config.getMaxLength())
+                             .append(", '长度不能超过").append(config.getMaxLength()).append("个字符')");
+                }
+                
+                // 正则表达式验证
+                if (StrUtil.isNotBlank(config.getRegexPattern())) {
+                    String message = StrUtil.isNotBlank(config.getValidationMessage()) 
+                        ? config.getValidationMessage() 
+                        : "格式不正确";
+                    validation.append(".regex(/").append(config.getRegexPattern()).append("/, '").append(message).append("')");
                 }
             }
-            case "Integer", "Long" -> "z.number().int()";
-            case "Double", "Float", "BigDecimal" -> "z.number()";
-            case "Boolean" -> "z.boolean()";
-            case "LocalDate" -> "z.string().date()";
-            case "LocalDateTime" -> "z.string().datetime()";
-            default -> "z.any()";
-        };
-
-        if (!isRequired) {
-            validation += ".optional()";
+            case "Integer", "Long" -> {
+                // 特殊处理：checkbox/switch 类型使用 0/1 表示
+                if ("checkbox".equals(config.getFormType()) || "switch".equals(config.getFormType())) {
+                    validation.append("z.number().int().min(0).max(1)");
+                } else {
+                    validation.append("z.number().int('请输入整数')");
+                    
+                    // 数值范围验证
+                    if (config.getMinValue() != null) {
+                        validation.append(".min(").append(config.getMinValue())
+                                 .append(", '值不能小于").append(config.getMinValue()).append("')");
+                    }
+                    if (config.getMaxValue() != null) {
+                        validation.append(".max(").append(config.getMaxValue())
+                                 .append(", '值不能大于").append(config.getMaxValue()).append("')");
+                    }
+                }
+            }
+            case "Double", "Float", "BigDecimal" -> {
+                validation.append("z.number('请输入数字')");
+                
+                // 数值范围验证
+                if (config.getMinValue() != null) {
+                    validation.append(".min(").append(config.getMinValue())
+                             .append(", '值不能小于").append(config.getMinValue()).append("')");
+                }
+                if (config.getMaxValue() != null) {
+                    validation.append(".max(").append(config.getMaxValue())
+                             .append(", '值不能大于").append(config.getMaxValue()).append("')");
+                }
+            }
+            case "Boolean" -> validation.append("z.boolean()");
+            case "LocalDate" -> validation.append("z.string().date('请输入有效的日期')");
+            case "LocalDateTime" -> validation.append("z.string().datetime('请输入有效的日期时间')");
+            default -> validation.append("z.any()");
         }
 
-        return validation;
+        // 必填验证
+        if (!isRequired) {
+            validation.append(".optional()");
+        } else {
+            // 为必填字段添加非空验证消息
+            if ("String".equals(javaType)) {
+                validation.append(".min(1, '").append(config.getFieldLabel()).append("不能为空')");
+            }
+        }
+
+        return validation.toString();
     }
 
     /**
@@ -85,7 +149,43 @@ public class TemplateUtils {
 
         DevColumnConfig config = (DevColumnConfig) column;
         String javaType = config.getJavaType();
+        String columnDefault = config.getColumnDefault();
 
+        // 优先使用配置的默认值
+        if (columnDefault != null && !columnDefault.trim().isEmpty()) {
+            // 根据Java类型格式化默认值
+            return switch (javaType) {
+                case "String" -> "'" + columnDefault + "'";
+                case "Integer", "Long" -> {
+                    try {
+                        Long.parseLong(columnDefault);
+                        yield columnDefault;
+                    } catch (NumberFormatException e) {
+                        yield "0";
+                    }
+                }
+                case "Double", "Float", "BigDecimal" -> {
+                    try {
+                        Double.parseDouble(columnDefault);
+                        yield columnDefault;
+                    } catch (NumberFormatException e) {
+                        yield "0";
+                    }
+                }
+                case "Boolean" -> {
+                    if ("true".equalsIgnoreCase(columnDefault) || "1".equals(columnDefault)) {
+                        yield "true";
+                    } else if ("false".equalsIgnoreCase(columnDefault) || "0".equals(columnDefault)) {
+                        yield "false";
+                    } else {
+                        yield "false";
+                    }
+                }
+                default -> "'" + columnDefault + "'";
+            };
+        }
+
+        // 如果没有配置默认值，使用类型默认值
         return switch (javaType) {
             case "String" -> "''";
             case "Integer", "Long", "Double", "Float", "BigDecimal" -> "0";
@@ -182,7 +282,7 @@ public class TemplateUtils {
      */
     public static String getSearchFieldType(Object column) {
         if (!(column instanceof DevColumnConfig)) {
-            return "input";
+            return "text";
         }
 
         DevColumnConfig config = (DevColumnConfig) column;
@@ -199,7 +299,7 @@ public class TemplateUtils {
             case "LocalDate" -> "date";
             case "LocalDateTime" -> "datetime";
             case "Boolean" -> "select"; // 布尔值使用选择框
-            default -> "input"; // 默认使用输入框
+            default -> "text"; // 默认使用文本输入框
         };
     }
 

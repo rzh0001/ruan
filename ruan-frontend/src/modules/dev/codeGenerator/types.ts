@@ -22,18 +22,37 @@ export interface GeneratedFile {
 export interface CodeGenerationConfig {
   /** 作者 */
   author?: string
-  /** 是否生成实体类：0-否 1-是 */
+  
+  // 后端代码生成选项
+  /** 是否生成实体类 */
   genEntity?: boolean
-  /** 是否生成控制器：0-否 1-是 */
+  /** 是否生成控制器 */
   genController?: boolean
-  /** 是否生成服务层：0-否 1-是 */
+  /** 是否生成服务层 */
   genService?: boolean
-  /** 是否生成Mapper：0-否 1-是 */
+  /** 是否生成Mapper */
   genMapper?: boolean
-  /** 是否生成DTO：0-否 1-是 */
+  /** 是否生成DTO */
   genDto?: boolean
-  /** 是否生成前端代码：0-否 1-是 */
-  genFrontend?: boolean
+  
+  // 前端代码生成选项
+  /** 是否生成API服务层 */
+  genFrontendApi?: boolean
+  /** 是否生成类型定义 */
+  genFrontendTypes?: boolean
+  /** 是否生成表单组件 */
+  genFrontendForm?: boolean
+  /** 是否生成页面组件（包含列表、树形、页面） */
+  genFrontendPages?: boolean
+  /** 是否生成Hooks */
+  genFrontendHooks?: boolean
+  
+  // 通用选项
+  /** 是否覆盖已存在的文件 */
+  overwrite?: boolean
+  /** 输出目录 */
+  outputDir?: string
+  
   /** 后端代码路径 */
   backendPath?: string
   /** 前端代码路径 */
@@ -46,6 +65,8 @@ export interface CodeGenerationConfig {
 export interface GenerationOptions {
   /** 作者 */
   author?: string
+  
+  // 后端代码生成选项
   /** 是否生成实体类 */
   genEntity?: boolean
   /** 是否生成控制器 */
@@ -56,8 +77,25 @@ export interface GenerationOptions {
   genMapper?: boolean
   /** 是否生成DTO */
   genDto?: boolean
-  /** 是否生成前端代码 */
-  genFrontend?: boolean
+  
+  // 前端代码生成选项
+  /** 是否生成API服务层 */
+  genFrontendApi?: boolean
+  /** 是否生成类型定义 */
+  genFrontendTypes?: boolean
+  /** 是否生成表单组件 */
+  genFrontendForm?: boolean
+  /** 是否生成页面组件（包含列表、树形、页面） */
+  genFrontendPages?: boolean
+  /** 是否生成Hooks */
+  genFrontendHooks?: boolean
+  
+  // 通用选项
+  /** 是否覆盖已存在的文件 */
+  overwrite?: boolean
+  /** 输出目录 */
+  outputDir?: string
+  
   /** 后端代码路径 */
   backendPath?: string
   /** 前端代码路径 */

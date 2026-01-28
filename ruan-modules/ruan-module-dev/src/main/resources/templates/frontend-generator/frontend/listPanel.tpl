@@ -4,19 +4,28 @@ import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
-import { use#(className)TableData, useCreate#(className), useUpdate#(className), useDelete#(className), useBatchDelete#(className)s } from './#(entityName).hooks'
+import { use#(className)TableData, useDelete#(className), useBatchDelete#(className)s } from './#(entityName).hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
 import { DataTable, type TableColumn } from '@/components/DataTable'
 import { ActionMenu } from '@/components/ActionMenu'
-import { StatusBadge, commonStatusOptions } from '@/components/StatusBadge'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
+#set(hasDictFields = false)
+#for(field : queryFields)
+#if(field.dictCode && getSearchFieldType(field) == "select")
+#set(hasDictFields = true)
+#break
+#end
+#end
+#if(hasDictFields)
+import { useDictData } from '@/hooks/useDictData'
+#end
 import { DictLabel } from '@/components/DictLabel'
 
-import type { #(className), #(className)QueryDto } from './#(entityName).types'
+import type { #(className) } from './#(entityName).types'
 
 interface #(className)ListPanelProps {
 #if(isTreeStructure)
@@ -32,28 +41,6 @@ interface #(className)ListPanelProps {
 #end
 }
 
-// 搜索字段配置
-const searchFields: SearchField[] = [
-#for(field : queryFields)
-  {
-    key: '#(field.javaFieldName)',
-    label: '#(field.fieldLabel)',
-    type: '#(getSearchFieldType(field))',
-    placeholder: '请输入#(field.fieldLabel)',
-#if(field.dictCode)
-    dictCode: '#(field.dictCode)',
-#end
-  },
-#end
-]
-
-// 表格列配置
-const defaultColumns: TableColumn[] = [
-#for(field : listFields)
-  { key: '#(field.javaFieldName)', label: '#(field.fieldLabel)', visible: true, width: '#if(field.listWidth)#(field.listWidth)#else#end'},
-#end
-]
-
 export function #(className)ListPanel({ 
 #if(isTreeStructure)
   selectedNodeId, 
@@ -65,6 +52,40 @@ export function #(className)ListPanel({
   onClearSelection
 #end
 }: #(className)ListPanelProps) {
+#if(hasDictFields)
+  // 加载字典数据
+#for(field : queryFields)
+#if(field.dictCode && getSearchFieldType(field) == "select")
+  const { data: #(field.javaFieldName)Options } = useDictData('#(field.dictCode)')
+#end
+#end
+
+#end
+  // 构建搜索字段配置（动态加载字典选项）
+  const searchFields: SearchField[] = React.useMemo(() => [
+#for(field : queryFields)
+    {
+      key: '#(field.javaFieldName)',
+      label: '#(field.fieldLabel)',
+      type: '#(getSearchFieldType(field))',
+      placeholder: '请#if(getSearchFieldType(field) == "select")选择#else输入#end#(field.fieldLabel)',
+#if(field.dictCode && getSearchFieldType(field) == "select")
+      options: #(field.javaFieldName)Options?.map(item => ({
+        label: item.dictLabel,
+        value: item.dictValue
+      })) || [],
+#end
+    },
+#end
+  ], [#set(dictFieldCount = 0)#for(field : queryFields)#if(field.dictCode && getSearchFieldType(field) == "select")#set(dictFieldCount = dictFieldCount + 1)#end#end#set(currentIndex = 0)#for(field : queryFields)#if(field.dictCode && getSearchFieldType(field) == "select")#set(currentIndex = currentIndex + 1)#(field.javaFieldName)Options#if(currentIndex < dictFieldCount), #end#end#end])
+
+  // 表格列配置
+  const defaultColumns: TableColumn[] = [
+#for(field : listFields)
+    { key: '#(field.javaFieldName)', label: '#(field.fieldLabel)', visible: true, width: '#if(field.listWidth)#(field.listWidth)#else#end'},
+#end
+  ]
+
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
@@ -143,16 +164,6 @@ export function #(className)ListPanel({
   }
 
   // CRUD 操作处理
-  const openCreateDialog = () => {
-    if (onAdd) {
-#if(isTreeStructure)
-      onAdd(selectedNodeId || 0)
-#else
-      onAdd()
-#end
-    }
-  }
-
   const openEditDialog = (record: #(className)) => {
     if (onEdit) {
       onEdit(record)
@@ -240,7 +251,7 @@ export function #(className)ListPanel({
     if (!selectedNodeId || !data) return null
     
     const selectedNode = data.find((item: #(className)) => item.id === selectedNodeId)
-    return selectedNode ? selectedNode.#(getDisplayField()) : `ID: ${selectedNodeId}`
+    return selectedNode ? `ID: ${selectedNode.id}` : `ID: ${selectedNodeId}`
   }
 #end
 
@@ -363,7 +374,7 @@ export function #(className)ListPanel({
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
         getRecordName={(item: #(className)) => {
-          return item?.#(getDisplayField()) || `ID: ${item?.id}`
+          return `ID: ${item?.id}`
         }}
       />
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { Control, FieldPath, FieldValues, useFormContext } from 'react-hook-form'
+import { Control, FieldPath, FieldValues } from 'react-hook-form'
 import {
   FormControl,
   FormField,
@@ -38,8 +38,6 @@ export function DictSelectField<T extends FieldValues>({
   valueType = 'string',
   description
 }: DictSelectFieldProps<T>) {
-  const { resetField } = useFormContext<T>()
-  
   return (
     <FormField
       control={control}
@@ -53,37 +51,50 @@ export function DictSelectField<T extends FieldValues>({
             <span className="text-red-500 w-3 text-center shrink-0">
               {required ? '*' : ''}
             </span>
-            <FormControl className="flex-1">
-              <DictSelect
-                dictCode={dictCode}
-                value={field.value}
-                onValueChange={(value) => {
-                  // 根据valueType转换值类型
-                  if (valueType === 'number' && value !== '') {
-                    field.onChange(Number(value))
-                  } else {
-                    field.onChange(value === '' ? undefined : value)
-                  }
-                }}
-                onReset={allowClear && !required ? () => {
-                  // 直接调用 field.onChange 设置空值
-                  if (valueType === 'number') {
-                    field.onChange(undefined)
-                  } else {
-                    field.onChange('')
-                  }
-                } : undefined}
-                allowClear={allowClear && !required}
-                placeholder={placeholder || `请选择${label}`}
-                disabled={disabled}
-                valueType={valueType}
-                className="w-full"
-              />
-            </FormControl>
+            <div className="flex-1">
+              <FormControl>
+                <DictSelect
+                  dictCode={dictCode}
+                  value={field.value}
+                  onValueChange={(value) => {
+                    // 处理清空情况
+                    if (value === '' || value === undefined) {
+                      if (valueType === 'number') {
+                        field.onChange(undefined)
+                      } else {
+                        field.onChange('')
+                      }
+                      return
+                    }
+                    
+                    // 根据valueType转换值类型
+                    if (valueType === 'number') {
+                      const numValue = Number(value)
+                      field.onChange(isNaN(numValue) ? undefined : numValue)
+                    } else {
+                      field.onChange(value)
+                    }
+                  }}
+                  onReset={allowClear && !required ? () => {
+                    // 根据类型设置正确的空值
+                    if (valueType === 'number') {
+                      field.onChange(undefined)
+                    } else {
+                      field.onChange('')
+                    }
+                  } : undefined}
+                  allowClear={allowClear && !required}
+                  placeholder={placeholder || `请选择${label}`}
+                  disabled={disabled}
+                  valueType={valueType}
+                  className="w-full"
+                />
+              </FormControl>
+              {description && (
+                <p className="text-xs text-gray-500 mt-1">{description}</p>
+              )}
+            </div>
             <FormMessage />
-            {description && (
-              <p className="text-xs text-gray-500 mt-1">{description}</p>
-            )}
           </div>
         </FormItem>
       )}

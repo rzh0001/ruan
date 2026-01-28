@@ -203,13 +203,6 @@ export const ColumnConfigForm = forwardRef<
                 placeholder="请选择是否可为空"
                 disabled={true}
               />
-              <TextField
-                control={form.control}
-                name="columnDefault"
-                label="默认值"
-                placeholder="请输入默认值"
-                disabled={true}
-              />
                <SelectField
                 control={form.control}
                 name="isPrimaryKey"
@@ -268,7 +261,7 @@ export const ColumnConfigForm = forwardRef<
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否忽略"
                 disabled={loading}
-                allowClear={true}
+                
               />
               <TextField
                 control={form.control}
@@ -295,7 +288,32 @@ export const ColumnConfigForm = forwardRef<
                 options={FORM_TYPE_OPTIONS}
                 placeholder="请选择表单类型"
                 disabled={loading}
-                allowClear={true}
+                
+              />              
+              <SelectField
+                control={form.control}
+                name="isRequired"
+                label="必填"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否必填"
+                disabled={loading}
+                
+              />
+              <SelectField
+                control={form.control}
+                name="isReadonly"
+                label="只读"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否只读"
+                disabled={loading}
+                
+              />
+              <TextField
+                control={form.control}
+                name="columnDefault"
+                label="默认值"
+                placeholder="请输入默认值"
+                disabled={loading}
               />
               {/* 数据字典编码 - 只在表单类型为select时显示 */}
               {form.watch('formType') === 'select' && (
@@ -310,24 +328,6 @@ export const ColumnConfigForm = forwardRef<
                   fieldLabel={form.watch('fieldLabel')}
                 />
               )}
-              <SelectField
-                control={form.control}
-                name="isRequired"
-                label="必填"
-                options={YES_NO_OPTIONS}
-                placeholder="请选择是否必填"
-                disabled={loading}
-                allowClear={true}
-              />
-              <SelectField
-                control={form.control}
-                name="isReadonly"
-                label="只读"
-                options={YES_NO_OPTIONS}
-                placeholder="请选择是否只读"
-                disabled={loading}
-                allowClear={true}
-              />
             </div>
           </div>
 
@@ -345,7 +345,7 @@ export const ColumnConfigForm = forwardRef<
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否查询字段"
                 disabled={loading}
-                allowClear={true}
+                
               />
               <SelectField
                 control={form.control}
@@ -372,7 +372,7 @@ export const ColumnConfigForm = forwardRef<
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否在列表显示"
                 disabled={loading}
-                allowClear={true}
+                
               />
               <SelectField
                 control={form.control}
@@ -381,7 +381,7 @@ export const ColumnConfigForm = forwardRef<
                 options={YES_NO_OPTIONS}
                 placeholder="请选择默认显示配置"
                 disabled={loading}
-                allowClear={true}
+                
               />
               <NumberField
                 control={form.control}
@@ -404,7 +404,7 @@ export const ColumnConfigForm = forwardRef<
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否可排序"
                 disabled={loading}
-                allowClear={true}
+                
               />
             </div>
           </div>

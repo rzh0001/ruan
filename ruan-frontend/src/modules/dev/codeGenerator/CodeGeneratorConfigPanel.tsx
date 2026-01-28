@@ -30,25 +30,37 @@ const configSchema = z.object({
   // 前端配置（字段名与数据库保持一致）
   frontendRootDir: z.string().min(1, '前端根目录不能为空'),
   
-  // 代码生成选项 - 使用数字类型以兼容CheckboxField（1表示true，0表示false）
+  // 后端代码生成选项 - 使用数字类型以兼容CheckboxField（1表示true，0表示false）
+  genBackend: z.number(),
   genEntity: z.number(),
   genController: z.number(),
   genService: z.number(),
   genMapper: z.number(),
   genDto: z.number(),
+  
+  // 前端代码生成选项
   genFrontend: z.number(),
+  genFrontendApi: z.number(),
+  genFrontendTypes: z.number(),
+  genFrontendForm: z.number(),
+  genFrontendPages: z.number(),
+  genFrontendHooks: z.number(),
 })
 
 type ConfigFormData = z.infer<typeof configSchema>
 
-// 用于代码生成的配置类型（布尔类型的生成选项）
-export type CodeGenerationConfig = Omit<ConfigFormData, 'genEntity' | 'genController' | 'genService' | 'genMapper' | 'genDto' | 'genFrontend'> & {
+// 用于代码生成的配置类型（布尔类型的生成选项，不包含前端UI控制的总开关）
+export type CodeGenerationConfig = Omit<ConfigFormData, 'genBackend' | 'genFrontend' | 'genEntity' | 'genController' | 'genService' | 'genMapper' | 'genDto' | 'genFrontendApi' | 'genFrontendTypes' | 'genFrontendForm' | 'genFrontendPages' | 'genFrontendHooks'> & {
   genEntity: boolean
   genController: boolean
   genService: boolean
   genMapper: boolean
   genDto: boolean
-  genFrontend: boolean
+  genFrontendApi: boolean
+  genFrontendTypes: boolean
+  genFrontendForm: boolean
+  genFrontendPages: boolean
+  genFrontendHooks: boolean
 }
 
 interface CodeGeneratorConfigPanelProps {
@@ -94,12 +106,18 @@ export function CodeGeneratorConfigPanel({
       frontendRootDir: '',
       
       // 代码生成选项 - 默认全部启用
+      genBackend: 1,
       genEntity: 1,
       genController: 1,
       genService: 1,
       genMapper: 1,
       genDto: 1,
       genFrontend: 1,
+      genFrontendApi: 1,
+      genFrontendTypes: 1,
+      genFrontendForm: 1,
+      genFrontendPages: 1,
+      genFrontendHooks: 1,
     },
   })
 
@@ -123,17 +141,49 @@ export function CodeGeneratorConfigPanel({
         frontendRootDir: configData.frontendRootDir || '',
         
         // 代码生成选项：默认全选
+        genBackend: 1,
         genEntity: 1,
         genController: 1,
         genService: 1,
         genMapper: 1,
         genDto: 1,
         genFrontend: 1,
+        genFrontendApi: 1,
+        genFrontendTypes: 1,
+        genFrontendForm: 1,
+        genFrontendPages: 1,
+        genFrontendHooks: 1,
       }
       
       form.reset(formData)
     }
   }, [configData, form])
+
+  // 监听后端总开关变化
+  const watchGenBackend = form.watch('genBackend')
+  useEffect(() => {
+    if (watchGenBackend === 0) {
+      // 后端总开关关闭时，关闭所有后端选项
+      form.setValue('genEntity', 0)
+      form.setValue('genController', 0)
+      form.setValue('genService', 0)
+      form.setValue('genMapper', 0)
+      form.setValue('genDto', 0)
+    }
+  }, [watchGenBackend, form])
+
+  // 监听前端总开关变化
+  const watchGenFrontend = form.watch('genFrontend')
+  useEffect(() => {
+    if (watchGenFrontend === 0) {
+      // 前端总开关关闭时，关闭所有前端选项
+      form.setValue('genFrontendApi', 0)
+      form.setValue('genFrontendTypes', 0)
+      form.setValue('genFrontendForm', 0)
+      form.setValue('genFrontendPages', 0)
+      form.setValue('genFrontendHooks', 0)
+    }
+  }, [watchGenFrontend, form])
 
   // 保存配置
   const handleSaveConfig = async (data: ConfigFormData) => {
@@ -215,15 +265,20 @@ export function CodeGeneratorConfigPanel({
     try {
       setDownloading(true)
       
-      // 将数字类型的代码生成选项转换为布尔类型
+      // 将数字类型的代码生成选项转换为布尔类型，排除总开关字段
+      const { genBackend, genFrontend, ...restData } = data
       const configForGeneration = {
-        ...data,
+        ...restData,
         genEntity: data.genEntity === 1,
         genController: data.genController === 1,
         genService: data.genService === 1,
         genMapper: data.genMapper === 1,
         genDto: data.genDto === 1,
-        genFrontend: data.genFrontend === 1,
+        genFrontendApi: data.genFrontendApi === 1,
+        genFrontendTypes: data.genFrontendTypes === 1,
+        genFrontendForm: data.genFrontendForm === 1,
+        genFrontendPages: data.genFrontendPages === 1,
+        genFrontendHooks: data.genFrontendHooks === 1,
       }
       
       if (!tableConfigId) {
@@ -304,15 +359,20 @@ export function CodeGeneratorConfigPanel({
     try {
       setGenerating(true)
       
-      // 将数字类型的代码生成选项转换为布尔类型
+      // 将数字类型的代码生成选项转换为布尔类型，排除总开关字段
+      const { genBackend, genFrontend, ...restData } = data
       const configForGeneration = {
-        ...data,
+        ...restData,
         genEntity: data.genEntity === 1,
         genController: data.genController === 1,
         genService: data.genService === 1,
         genMapper: data.genMapper === 1,
         genDto: data.genDto === 1,
-        genFrontend: data.genFrontend === 1,
+        genFrontendApi: data.genFrontendApi === 1,
+        genFrontendTypes: data.genFrontendTypes === 1,
+        genFrontendForm: data.genFrontendForm === 1,
+        genFrontendPages: data.genFrontendPages === 1,
+        genFrontendHooks: data.genFrontendHooks === 1,
       }
       
       if (onGenerate) {
@@ -359,12 +419,18 @@ export function CodeGeneratorConfigPanel({
         frontendRootDir: response.data.frontendRootDir || '',
         
         // 代码生成选项：默认全选
+        genBackend: 1,
         genEntity: 1,
         genController: 1,
         genService: 1,
         genMapper: 1,
         genDto: 1,
         genFrontend: 1,
+        genFrontendApi: 1,
+        genFrontendTypes: 1,
+        genFrontendForm: 1,
+        genFrontendPages: 1,
+        genFrontendHooks: 1,
       }
       
       form.reset(configData)
@@ -395,44 +461,101 @@ export function CodeGeneratorConfigPanel({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleGenerate)} className="space-y-4">
           {/* 代码生成选项 */}
-          <div className="space-y-2">
-            <h3 className="text-base font-medium text-gray-900">代码生成选项</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              <CheckboxField
-                control={form.control}
-                name="genEntity"
-                label="实体类"
-              />
-              
-              <CheckboxField
-                control={form.control}
-                name="genController"
-                label="控制器"
-              />
-              
-              <CheckboxField
-                control={form.control}
-                name="genService"
-                label="服务层"
-              />
-              
-              <CheckboxField
-                control={form.control}
-                name="genMapper"
-                label="Mapper"
-              />
-              
-              <CheckboxField
-                control={form.control}
-                name="genDto"
-                label="DTO"
-              />
-              
-              <CheckboxField
-                control={form.control}
-                name="genFrontend"
-                label="前端代码"
-              />
+          <div className="space-y-4">
+            {/* 后端代码生成选项 */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 pb-2 border-b">
+                <h4 className="text-md font-medium text-gray-700">后端代码</h4>
+                <CheckboxField
+                  control={form.control}
+                  name="genBackend"
+                  label="总开关"
+                />
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 pl-4">
+                <CheckboxField
+                  control={form.control}
+                  name="genEntity"
+                  label="实体类"
+                  disabled={form.watch('genBackend') === 0}
+                />
+                
+                <CheckboxField
+                  control={form.control}
+                  name="genController"
+                  label="控制器"
+                  disabled={form.watch('genBackend') === 0}
+                />
+                
+                <CheckboxField
+                  control={form.control}
+                  name="genService"
+                  label="服务层"
+                  disabled={form.watch('genBackend') === 0}
+                />
+                
+                <CheckboxField
+                  control={form.control}
+                  name="genMapper"
+                  label="Mapper"
+                  disabled={form.watch('genBackend') === 0}
+                />
+                
+                <CheckboxField
+                  control={form.control}
+                  name="genDto"
+                  label="DTO"
+                  disabled={form.watch('genBackend') === 0}
+                />
+              </div>
+            </div>
+
+            {/* 前端代码生成选项 */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 pb-2 border-b">
+                <h4 className="text-md font-medium text-gray-700">前端代码</h4>
+                <CheckboxField
+                  control={form.control}
+                  name="genFrontend"
+                  label="总开关"
+                />
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 pl-4">
+                <CheckboxField
+                  control={form.control}
+                  name="genFrontendApi"
+                  label="API服务层"
+                  disabled={form.watch('genFrontend') === 0}
+                />
+                
+                <CheckboxField
+                  control={form.control}
+                  name="genFrontendTypes"
+                  label="类型定义"
+                  disabled={form.watch('genFrontend') === 0}
+                />
+                
+                <CheckboxField
+                  control={form.control}
+                  name="genFrontendForm"
+                  label="表单组件"
+                  disabled={form.watch('genFrontend') === 0}
+                />
+                
+                <CheckboxField
+                  control={form.control}
+                  name="genFrontendPages"
+                  label="页面组件"
+                  disabled={form.watch('genFrontend') === 0}
+                />
+                
+                <CheckboxField
+                  control={form.control}
+                  name="genFrontendHooks"
+                  label="Hooks"
+                  disabled={form.watch('genFrontend') === 0}
+                />
+              </div>
             </div>
           </div>
 

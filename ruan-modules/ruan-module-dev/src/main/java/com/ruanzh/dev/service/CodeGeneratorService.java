@@ -145,7 +145,7 @@ public class CodeGeneratorService {
     /**
      * 生成前端代码
      */
-    public List<GeneratedFile> generateFrontendCode(Map<String, Object> templateData) {
+    public List<GeneratedFile> generateFrontendCode(Map<String, Object> templateData, com.ruanzh.dev.entity.dto.GenerationOptions options) {
         List<GeneratedFile> files = new ArrayList<>();
 
         String entityName = StrUtil.lowerFirst((String) templateData.get("className"));
@@ -153,88 +153,119 @@ public class CodeGeneratorService {
         Boolean isTreeStructure = (Boolean) templateData.get("isTreeStructure");
 
         // 1. 类型定义文件
-        String typesContent = templateEngineManager.renderFrontendTemplate("types.tpl", templateData);
-        files.add(new GeneratedFile(
-                entityName + ".types.ts",
-                filePathBuilder.buildFrontendFilePath(entityName + ".types.ts", templateData),
-                typesContent,
-                "typescript"
-        ));
-
-        // 2. API服务文件
-        String apiContent = templateEngineManager.renderFrontendTemplate("api.tpl", templateData);
-        files.add(new GeneratedFile(
-                entityName + ".api.ts",
-                filePathBuilder.buildFrontendFilePath(entityName + ".api.ts", templateData),
-                apiContent,
-                "typescript"
-        ));
-
-        // 3. Hooks文件
-        String hooksContent = templateEngineManager.renderFrontendTemplate("hooks.tpl", templateData);
-        files.add(new GeneratedFile(
-                entityName + ".hooks.ts",
-                filePathBuilder.buildFrontendFilePath(entityName + ".hooks.ts", templateData),
-                hooksContent,
-                "typescript"
-        ));
-
-        // 4. 表单组件
-        String formContent = templateEngineManager.renderFrontendTemplate("form.tpl", templateData);
-        files.add(new GeneratedFile(
-                componentName + "Form.tsx",
-                filePathBuilder.buildFrontendFilePath(componentName + "Form.tsx", templateData),
-                formContent,
-                "typescript"
-        ));
-
-        // 5. ListPanel组件
-        String listPanelContent = templateEngineManager.renderFrontendTemplate("listPanel.tpl", templateData);
-        files.add(new GeneratedFile(
-                componentName + "ListPanel.tsx",
-                filePathBuilder.buildFrontendFilePath(componentName + "ListPanel.tsx", templateData),
-                listPanelContent,
-                "typescript"
-        ));
-
-        // 6. TreePanel组件（仅在树形结构时生成）
-        if (isTreeStructure != null && isTreeStructure) {
-            String treePanelContent = templateEngineManager.renderFrontendTemplate("treePanel.tpl", templateData);
+        if (options.isGenFrontendTypes()) {
+            String typesContent = templateEngineManager.renderFrontendTemplate("types.tpl", templateData);
             files.add(new GeneratedFile(
-                    componentName + "TreePanel.tsx",
-                    filePathBuilder.buildFrontendFilePath(componentName + "TreePanel.tsx", templateData),
-                    treePanelContent,
+                    entityName + ".types.ts",
+                    filePathBuilder.buildFrontendFilePath(entityName + ".types.ts", templateData),
+                    typesContent,
                     "typescript"
             ));
         }
 
-        // 7. 页面组件 - 使用page.tpl
-        String pageContent = templateEngineManager.renderFrontendTemplate("page.tpl", templateData);
-        files.add(new GeneratedFile(
-                componentName + "Page.tsx",
-                filePathBuilder.buildFrontendFilePath(componentName + "Page.tsx", templateData),
-                pageContent,
-                "typescript"
-        ));
+        // 2. API服务文件
+        if (options.isGenFrontendApi()) {
+            String apiContent = templateEngineManager.renderFrontendTemplate("api.tpl", templateData);
+            files.add(new GeneratedFile(
+                    entityName + ".api.ts",
+                    filePathBuilder.buildFrontendFilePath(entityName + ".api.ts", templateData),
+                    apiContent,
+                    "typescript"
+            ));
+        }
 
-        // 8. 模块导出索引文件
-        String indexContent = templateEngineManager.renderFrontendTemplate("index.tpl", templateData);
-        files.add(new GeneratedFile(
-                "index.ts",
-                filePathBuilder.buildFrontendFilePath("index.ts", templateData),
-                indexContent,
-                "typescript"
-        ));
+        // 3. 类型定义文件
+        if (options.isGenFrontendTypes()) {
+            String typesContent = templateEngineManager.renderFrontendTemplate("types.tpl", templateData);
+            files.add(new GeneratedFile(
+                    entityName + ".types.ts",
+                    filePathBuilder.buildFrontendFilePath(entityName + ".types.ts", templateData),
+                    typesContent,
+                    "typescript"
+            ));
+        }
 
-        // 9. Next.js路由页面文件
-        String routePageContent = templateEngineManager.renderFrontendTemplate("route-page.tpl", templateData);
-        files.add(new GeneratedFile(
-                "page.tsx",
-                filePathBuilder.buildRouteFilePath(templateData),
-                routePageContent,
-                "typescript"
-        ));
+        // 4. Hooks文件
+        if (options.isGenFrontendHooks()) {
+            String hooksContent = templateEngineManager.renderFrontendTemplate("hooks.tpl", templateData);
+            files.add(new GeneratedFile(
+                    entityName + ".hooks.ts",
+                    filePathBuilder.buildFrontendFilePath(entityName + ".hooks.ts", templateData),
+                    hooksContent,
+                    "typescript"
+            ));
+        }
+
+        // 5. 表单组件
+        if (options.isGenFrontendForm()) {
+            String formContent = templateEngineManager.renderFrontendTemplate("form.tpl", templateData);
+            files.add(new GeneratedFile(
+                    componentName + "Form.tsx",
+                    filePathBuilder.buildFrontendFilePath(componentName + "Form.tsx", templateData),
+                    formContent,
+                    "typescript"
+            ));
+        }
+
+        // 6. 页面组件（包含列表面板、页面组件、路由页面、树形面板、索引文件）
+        if (options.isGenFrontendPages()) {
+            // ListPanel组件
+            String listPanelContent = templateEngineManager.renderFrontendTemplate("listPanel.tpl", templateData);
+            files.add(new GeneratedFile(
+                    componentName + "ListPanel.tsx",
+                    filePathBuilder.buildFrontendFilePath(componentName + "ListPanel.tsx", templateData),
+                    listPanelContent,
+                    "typescript"
+            ));
+
+            // TreePanel组件（仅在树形结构时生成）
+            if (isTreeStructure != null && isTreeStructure) {
+                String treePanelContent = templateEngineManager.renderFrontendTemplate("treePanel.tpl", templateData);
+                files.add(new GeneratedFile(
+                        componentName + "TreePanel.tsx",
+                        filePathBuilder.buildFrontendFilePath(componentName + "TreePanel.tsx", templateData),
+                        treePanelContent,
+                        "typescript"
+                ));
+            }
+
+            // 页面组件
+            String pageContent = templateEngineManager.renderFrontendTemplate("page.tpl", templateData);
+            files.add(new GeneratedFile(
+                    componentName + "Page.tsx",
+                    filePathBuilder.buildFrontendFilePath(componentName + "Page.tsx", templateData),
+                    pageContent,
+                    "typescript"
+            ));
+
+            // Next.js路由页面文件
+            String routePageContent = templateEngineManager.renderFrontendTemplate("route-page.tpl", templateData);
+            files.add(new GeneratedFile(
+                    "page.tsx",
+                    filePathBuilder.buildRouteFilePath(templateData),
+                    routePageContent,
+                    "typescript"
+            ));
+
+            // 模块导出索引文件
+            String indexContent = templateEngineManager.renderFrontendTemplate("index.tpl", templateData);
+            files.add(new GeneratedFile(
+                    "index.ts",
+                    filePathBuilder.buildFrontendFilePath("index.ts", templateData),
+                    indexContent,
+                    "typescript"
+            ));
+        }
 
         return files;
+    }
+
+    /**
+     * 生成前端代码（兼容旧版本，默认生成所有文件）
+     */
+    public List<GeneratedFile> generateFrontendCode(Map<String, Object> templateData) {
+        // 创建默认选项，生成所有前端文件
+        com.ruanzh.dev.entity.dto.GenerationOptions defaultOptions = com.ruanzh.dev.entity.dto.GenerationOptions.createFrontendOnly();
+        return generateFrontendCode(templateData, defaultOptions);
     }
 }

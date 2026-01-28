@@ -267,7 +267,11 @@ public class CodeGenerationApiController {
             entityOptions.setGenService(false);
             entityOptions.setGenMapper(false);
             entityOptions.setGenDto(false);
-            entityOptions.setGenFrontend(false);
+            entityOptions.setGenFrontendApi(false);
+            entityOptions.setGenFrontendTypes(false);
+            entityOptions.setGenFrontendForm(false);
+            entityOptions.setGenFrontendPages(false);
+            entityOptions.setGenFrontendHooks(false);
             entityOptions.setOverwrite(false);
 
             Map<String, String> entityResult;
@@ -287,7 +291,11 @@ public class CodeGenerationApiController {
             controllerOptions.setGenService(false);
             controllerOptions.setGenMapper(false);
             controllerOptions.setGenDto(false);
-            controllerOptions.setGenFrontend(false);
+            controllerOptions.setGenFrontendApi(false);
+            controllerOptions.setGenFrontendTypes(false);
+            controllerOptions.setGenFrontendForm(false);
+            controllerOptions.setGenFrontendPages(false);
+            controllerOptions.setGenFrontendHooks(false);
             controllerOptions.setOverwrite(false);
 
             Map<String, String> controllerResult;
@@ -307,7 +315,11 @@ public class CodeGenerationApiController {
             frontendOptions.setGenService(false);
             frontendOptions.setGenMapper(false);
             frontendOptions.setGenDto(false);
-            frontendOptions.setGenFrontend(true);
+            frontendOptions.setGenFrontendApi(true);
+            frontendOptions.setGenFrontendTypes(true);
+            frontendOptions.setGenFrontendForm(true);
+            frontendOptions.setGenFrontendPages(true);
+            frontendOptions.setGenFrontendHooks(true);
             frontendOptions.setOverwrite(false);
 
             Map<String, String> frontendResult;
@@ -376,7 +388,11 @@ public class CodeGenerationApiController {
             entityOptions.setGenService(false);
             entityOptions.setGenMapper(false);
             entityOptions.setGenDto(false);
-            entityOptions.setGenFrontend(false);
+            entityOptions.setGenFrontendApi(false);
+            entityOptions.setGenFrontendTypes(false);
+            entityOptions.setGenFrontendForm(false);
+            entityOptions.setGenFrontendPages(false);
+            entityOptions.setGenFrontendHooks(false);
             entityOptions.setOverwrite(false);
 
             Map<String, String> entityResult = codeGenerationEngine.previewCode(configId, entityOptions);
@@ -388,7 +404,11 @@ public class CodeGenerationApiController {
             controllerOptions.setGenService(false);
             controllerOptions.setGenMapper(false);
             controllerOptions.setGenDto(false);
-            controllerOptions.setGenFrontend(false);
+            controllerOptions.setGenFrontendApi(false);
+            controllerOptions.setGenFrontendTypes(false);
+            controllerOptions.setGenFrontendForm(false);
+            controllerOptions.setGenFrontendPages(false);
+            controllerOptions.setGenFrontendHooks(false);
             controllerOptions.setOverwrite(false);
 
             Map<String, String> controllerResult = codeGenerationEngine.previewCode(configId, controllerOptions);
@@ -400,7 +420,11 @@ public class CodeGenerationApiController {
             frontendOptions.setGenService(false);
             frontendOptions.setGenMapper(false);
             frontendOptions.setGenDto(false);
-            frontendOptions.setGenFrontend(true);
+            frontendOptions.setGenFrontendApi(true);
+            frontendOptions.setGenFrontendTypes(true);
+            frontendOptions.setGenFrontendForm(true);
+            frontendOptions.setGenFrontendPages(true);
+            frontendOptions.setGenFrontendHooks(true);
             frontendOptions.setOverwrite(false);
 
             Map<String, String> frontendResult = codeGenerationEngine.previewCode(configId, frontendOptions);

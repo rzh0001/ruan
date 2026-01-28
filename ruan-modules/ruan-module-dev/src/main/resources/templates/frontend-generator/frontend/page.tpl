@@ -232,7 +232,7 @@ export function #(className)Page() {
         target={deleteDialog.target}
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
-        getRecordName={(item: #(className)) => item?.#(getDisplayField()) || `ID: ${item?.id}`}
+        getRecordName={(item: #(className)) => `ID: ${item?.id}`}
       />
     </div>
   )

@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { useState, useEffect, useMemo } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, SelectClearField, IconField, type SelectClearOption } from '@/components/form'
+import { TextField, NumberField, SelectClearField, IconField, DictClearField, type SelectClearOption } from '@/components/form'
 import { toast } from 'sonner'
 import { useSysMenuTree, useCreateSysMenu } from '@/modules/system/sysMenu/sysMenu.hooks'
 import type { SysMenuCreateDto, SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.types'
@@ -64,9 +64,7 @@ export function MenuConfigForm({
   const [currentMenuType, setCurrentMenuType] = useState<number>(MENU_TYPES.MENU)
   
   // 使用React Query hook获取菜单树数据，避免重复请求
-  const { data: menuTree = [], isLoading: menuTreeLoading } = useSysMenuTree({
-    enabled: isActive
-  })
+  const { data: menuTree = [], isLoading: menuTreeLoading } = useSysMenuTree()
   const createMenuMutation = useCreateSysMenu()
   
   const form = useForm<MenuFormData>({

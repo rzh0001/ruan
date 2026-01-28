@@ -223,9 +223,9 @@ export function DictCodePicker({
   const handleGoToDict = () => {
     if (!value) return
     
-    // 跳转到字典数据管理页面，并传递字典编码参数
+    // 在新页面中打开字典数据管理页面，并传递字典编码参数
     const url = `/system/dictData?dictCode=${encodeURIComponent(value)}`
-    router.push(url)
+    window.open(url, '_blank')
   }
 
   return (

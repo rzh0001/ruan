@@ -31,13 +31,6 @@ public class SysDictServiceImpl  implements SysDictService{
         return SysDict.class;
     }
 
-    /**
-     * 创建前检查
-     * 子类可以重写此方法实现创建前的业务检查和数据处理
-     * 
-     * @param entity 实体对象
-     * @return 处理后的实体
-     */
     @Override
     public SysDict createCheck(SysDict entity) {
         // TODO: 实现创建前的业务检查逻辑
@@ -47,13 +40,6 @@ public class SysDictServiceImpl  implements SysDictService{
         return entity;
     }
 
-    /**
-     * 更新前检查
-     * 子类可以重写此方法实现更新前的业务检查和数据处理
-     * 
-     * @param entity 实体对象
-     * @return 处理后的实体
-     */
     @Override
     public SysDict updateCheck(SysDict entity) {
         // TODO: 实现更新前的业务检查逻辑
@@ -63,14 +49,6 @@ public class SysDictServiceImpl  implements SysDictService{
         return entity;
     }
 
-    /**
-     * 删除前检查
-     * 子类可以重写此方法实现删除前的业务检查
-     * 
-     * @param id 实体ID
-     * @return 要删除的实体（用于删除后处理）
-     * @throws RuntimeException 当实体不存在或不允许删除时抛出异常
-     */
     @Override
     public SysDict deleteCheck(java.io.Serializable id) {
         // TODO: 实现删除前的业务检查逻辑

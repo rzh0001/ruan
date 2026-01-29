@@ -7,6 +7,7 @@ import com.ruanzh.sys.entity.SysDict;
 import com.ruanzh.sys.service.SysDictService;
 import com.ruanzh.web.domain.Result;
 
+import com.ruanzh.base.BaseController;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -25,9 +26,9 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "字典表管理接口")
-@RequestMapping("/api/sysDict")
+@RequestMapping("/api/system/sysDict")
 @RequiredArgsConstructor
-public class SysDictController {
+public class SysDictController extends BaseController {
 
     private final SysDictService sysDictService;
 

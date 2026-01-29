@@ -1,20 +1,21 @@
 package com.ruanzh.sys.entity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Size;
-
 
 /**
- * SysDictQueryDto 字典查询参数
+ * 字典表查询DTO
  *
  * @author ruanzh
  * @since 1.0
  */
+@Schema(description = "字典表查询DTO")
 public record SysDictQueryDto(
-        /* 字典名称 */
-        @Size(max = 100)
-        @Schema(description = "字典名称")
-        String dictName,
+    
+    @Schema(description = "字典名称")
+    String dictName,
+    
+    @Schema(description = "字典标识")
+    String dictCode,
     
     /* 分页参数 */
     @Schema(description = "页码")

@@ -288,7 +288,7 @@ export function #(className)ListPanel({
 #end
 
       {/* 搜索表单 */}
-      <div className="px-2 pb-4 shrink-0" style={{ paddingTop: selectedNodeId ? '0' : '8px' }}>
+      <div className="px-2 pb-4 shrink-0" style={{ paddingTop: #if(isTreeStructure)selectedNodeId ? '0' : #end'8px' }}>
         <SearchForm
           fields={searchFields}
           initialValues={queryParams}

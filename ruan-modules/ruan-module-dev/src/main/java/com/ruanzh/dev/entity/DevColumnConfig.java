@@ -127,11 +127,7 @@ public class DevColumnConfig extends BaseEntity {
     @Schema(description = "是否必填：0-否 1-是")
     private Integer isRequired;
 
-    /**
-     * 是否只读：0-否 1-是
-     */
-    @Schema(description = "是否只读：0-否 1-是")
-    private Integer isReadonly;
+
 
     /**
      * 最小长度
@@ -240,5 +236,11 @@ public class DevColumnConfig extends BaseEntity {
      */
     @Schema(description = "是否忽略：0-否 1-是（用于@JsonIgnore）")
     private Integer isIgnored = 0;
+
+    /**
+     * 是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑
+     */
+    @Schema(description = "是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑")
+    private Integer isEditable = 1;
 
 }

@@ -37,18 +37,62 @@ public class SysDeptServiceImpl  implements SysDeptService{
 
     @Override
     public SysDept createCheck(SysDept entity) {
-        // TODO: 实现创建前的业务检查逻辑
-        // 例如：数据验证、重复性检查、默认值设置等
-        log.debug("执行创建前检查: {}", entity);
+        log.debug("执行部门创建前检查和自动生成: {}", entity);
+        
+        // 1. 业务验证
+        validateDeptCreation(entity);
+        
+        // 2. 自动生成部门编码（如果未提供）
+        if (entity.getDeptCode() == null || entity.getDeptCode().trim().isEmpty()) {
+            entity.setDeptCode(generateDeptCode(entity.getParentId()));
+        }
+        
+        // 3. 自动生成部门层级和路径
+        generateDeptLevelAndPath(entity);
+        
+        // 4. 设置默认值
+        if (entity.getParentId() == null) {
+            entity.setParentId(0L);
+        }
+        if (entity.getStatus() == null) {
+            entity.setStatus(1);
+        }
+        if (entity.getSortOrder() == null) {
+            entity.setSortOrder(0);
+        }
+        
+        log.debug("部门创建检查完成: code={}, level={}, path={}", 
+                entity.getDeptCode(), entity.getDeptLevel(), entity.getDeptPath());
         
         return entity;
     }
 
     @Override
     public SysDept updateCheck(SysDept entity) {
-        // TODO: 实现更新前的业务检查逻辑
-        // 例如：数据验证、权限检查、版本控制等
-        log.debug("执行更新前检查: {}", entity);
+        log.debug("执行部门更新前检查: {}", entity);
+        
+        // 1. 获取原部门信息
+        SysDept existingDept = getById(entity.getId());
+        if (existingDept == null) {
+            throw new RuntimeException("部门不存在，无法更新，ID: " + entity.getId());
+        }
+        
+        // 2. 业务验证
+        validateDeptUpdate(entity, existingDept);
+        
+        // 3. 检查父部门是否变更
+        boolean parentChanged = !existingDept.getParentId().equals(entity.getParentId());
+        
+        if (parentChanged) {
+            // 4. 重新生成层级和路径
+            generateDeptLevelAndPath(entity);
+            
+            // 5. 标记需要更新子部门路径（在更新后处理）
+            entity.setDeptPath("NEED_UPDATE_CHILDREN:" + entity.getDeptPath());
+        }
+        
+        log.debug("部门更新检查完成: parentChanged={}, path={}", 
+                parentChanged, entity.getDeptPath());
         
         return entity;
     }
@@ -88,6 +132,144 @@ public class SysDeptServiceImpl  implements SysDeptService{
         return buildTree(treeVOs, null);
     }
 
+    @Override
+    public List<SysDept> listByParentId(Long parentId) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
+                .orderBy(SYS_DEPT.SORT_ORDER.asc(), SYS_DEPT.ID.asc());
+        
+        return sysDeptMapper.selectListByQuery(queryWrapper);
+    }
+
+    @Override
+    public boolean existsByNameAndParentId(String deptName, Long parentId) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_DEPT.DEPT_NAME.eq(deptName))
+                .and(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L));
+        
+        return sysDeptMapper.selectCountByQuery(queryWrapper) > 0;
+    }
+
+    @Override
+    public boolean existsByNameAndParentIdExcludeId(String deptName, Long parentId, Long excludeId) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_DEPT.DEPT_NAME.eq(deptName))
+                .and(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
+                .and(SYS_DEPT.ID.ne(excludeId));
+        
+        return sysDeptMapper.selectCountByQuery(queryWrapper) > 0;
+    }
+
+    @Override
+    public boolean existsByDeptCode(String deptCode) {
+        if (deptCode == null || deptCode.trim().isEmpty()) {
+            return false;
+        }
+        
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_DEPT.DEPT_CODE.eq(deptCode));
+        
+        return sysDeptMapper.selectCountByQuery(queryWrapper) > 0;
+    }
+
+    @Override
+    public int getMaxSequenceByParentId(Long parentId, String prefix) {
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
+                .and(SYS_DEPT.DEPT_CODE.like(prefix + "%"));
+        
+        List<SysDept> depts = sysDeptMapper.selectListByQuery(queryWrapper);
+        
+        int maxSequence = 0;
+        for (SysDept dept : depts) {
+            String code = dept.getDeptCode();
+            if (code != null && code.startsWith(prefix) && code.length() > prefix.length()) {
+                try {
+                    String sequenceStr = code.substring(prefix.length());
+                    int sequence = Integer.parseInt(sequenceStr);
+                    maxSequence = Math.max(maxSequence, sequence);
+                } catch (NumberFormatException e) {
+                    // 忽略非数字后缀的编码
+                }
+            }
+        }
+        
+        return maxSequence + 1;
+    }
+
+    /**
+     * 生成部门编码
+     * 规则：父部门编码 + 序号（如：DEPT001, IT001, IT001001）
+     */
+    private String generateDeptCode(Long parentId) {
+        String prefix;
+        
+        if (parentId == null || parentId == 0) {
+            // 顶级部门，使用 DEPT 前缀
+            prefix = "DEPT";
+        } else {
+            // 子部门，使用父部门编码作为前缀
+            SysDept parentDept = getById(parentId);
+            if (parentDept == null) {
+                throw new RuntimeException("父部门不存在，ID: " + parentId);
+            }
+            prefix = parentDept.getDeptCode();
+        }
+
+        // 查询同级部门的最大编码序号
+        int maxSequence = getMaxSequenceByParentId(parentId, prefix);
+        
+        // 生成新编码：前缀 + 三位序号
+        return String.format("%s%03d", prefix, maxSequence);
+    }
+
+    /**
+     * 保存后更新部门路径
+     */
+    private void updateDeptPathAfterSave(SysDept savedEntity) {
+        String currentPath = savedEntity.getDeptPath();
+        String finalPath;
+        
+        if (savedEntity.getParentId() == null || savedEntity.getParentId() == 0) {
+            // 顶级部门，路径就是自己的ID
+            finalPath = savedEntity.getId().toString();
+        } else {
+            // 子部门，补充自己的ID
+            if (currentPath.endsWith(",")) {
+                finalPath = currentPath + savedEntity.getId();
+            } else {
+                finalPath = currentPath;
+            }
+        }
+        
+        // 如果路径发生变化，更新数据库
+        if (!finalPath.equals(currentPath)) {
+            savedEntity.setDeptPath(finalPath);
+            // 直接更新数据库，避免触发updateCheck
+            sysDeptMapper.update(savedEntity);
+        }
+    }
+
+    /**
+     * 更新所有子部门的路径（递归）
+     */
+    private void updateChildrenPaths(SysDept parentDept) {
+        List<SysDept> children = listByParentId(parentDept.getId());
+        
+        for (SysDept child : children) {
+            // 重新生成子部门的路径
+            String newPath = parentDept.getDeptPath() + "," + child.getId();
+            child.setDeptPath(newPath);
+            child.setDeptLevel(parentDept.getDeptLevel() + 1);
+            
+            // 直接更新数据库
+            sysDeptMapper.update(child);
+            
+            // 递归更新孙部门
+            updateChildrenPaths(child);
+        }
+    }
+
     /**
      * 将实体转换为TreeVO
      */
@@ -124,6 +306,88 @@ public class SysDeptServiceImpl  implements SysDeptService{
         
         // 否则返回顶级节点（parentId为0或null的节点）
         return recordMap.getOrDefault(0L, new java.util.ArrayList<>());
+    }
+
+    /**
+     * 生成部门层级和路径
+     */
+    private void generateDeptLevelAndPath(SysDept dept) {
+        Long parentId = dept.getParentId();
+        
+        if (parentId == null || parentId == 0) {
+            // 顶级部门
+            dept.setDeptLevel(1);
+            // 路径在保存后设置为ID本身
+            dept.setDeptPath(""); // 临时设置为空，保存后更新
+        } else {
+            // 子部门
+            SysDept parentDept = getById(parentId);
+            if (parentDept == null) {
+                throw new RuntimeException("父部门不存在，ID: " + parentId);
+            }
+            
+            dept.setDeptLevel(parentDept.getDeptLevel() + 1);
+            
+            // 构建路径：父路径 + 当前ID（保存后更新）
+            String parentPath = parentDept.getDeptPath();
+            if (parentPath == null || parentPath.trim().isEmpty()) {
+                parentPath = parentDept.getId().toString();
+            }
+            dept.setDeptPath(parentPath + ","); // 临时设置，保存后补充ID
+        }
+    }
+
+    /**
+     * 验证部门创建
+     */
+    private void validateDeptCreation(SysDept entity) {
+        // 1. 验证部门名称唯一性（同级）
+        if (existsByNameAndParentId(entity.getDeptName(), entity.getParentId())) {
+            throw new RuntimeException("同级部门名称不能重复: " + entity.getDeptName());
+        }
+
+        // 2. 验证部门编码唯一性（如果提供了编码）
+        if (entity.getDeptCode() != null && !entity.getDeptCode().trim().isEmpty() && 
+            existsByDeptCode(entity.getDeptCode())) {
+            throw new RuntimeException("部门编码已存在: " + entity.getDeptCode());
+        }
+
+        // 3. 验证父部门存在性
+        if (entity.getParentId() != null && entity.getParentId() > 0) {
+            SysDept parentDept = getById(entity.getParentId());
+            if (parentDept == null) {
+                throw new RuntimeException("父部门不存在，ID: " + entity.getParentId());
+            }
+            if (parentDept.getStatus() != 1) {
+                throw new RuntimeException("父部门已停用，无法添加子部门");
+            }
+        }
+    }
+
+    /**
+     * 验证部门更新
+     */
+    private void validateDeptUpdate(SysDept entity, SysDept existingDept) {
+        // 1. 验证部门名称唯一性（同级，排除自己）
+        if (!existingDept.getDeptName().equals(entity.getDeptName()) &&
+            existsByNameAndParentIdExcludeId(entity.getDeptName(), entity.getParentId(), entity.getId())) {
+            throw new RuntimeException("同级部门名称不能重复: " + entity.getDeptName());
+        }
+
+        // 2. 验证不能将部门设置为自己的子部门
+        if (entity.getParentId() != null && entity.getParentId().equals(entity.getId())) {
+            throw new RuntimeException("不能将部门设置为自己的父部门");
+        }
+
+        // 3. 验证不能将部门移动到自己的子部门下
+        if (entity.getParentId() != null && entity.getParentId() > 0) {
+            String currentPath = existingDept.getDeptPath();
+            SysDept targetParent = getById(entity.getParentId());
+            if (targetParent != null && targetParent.getDeptPath() != null &&
+                targetParent.getDeptPath().contains(entity.getId().toString())) {
+                throw new RuntimeException("不能将部门移动到自己的子部门下");
+            }
+        }
     }
 
 }

@@ -76,9 +76,9 @@ public record DevColumnConfigVO(
     @Schema(description = "是否必填：0-否 1-是")
     Integer isRequired,
     
-    /** 是否只读：0-否 1-是 */
-    @Schema(description = "是否只读：0-否 1-是")
-    Integer isReadonly,
+    /** 是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑 */
+    @Schema(description = "是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑")
+    Integer isEditable,
     
     /** 占位符 */
     @Schema(description = "占位符")

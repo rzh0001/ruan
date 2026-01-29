@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { useMemo } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, SelectClearField, TextareaField, PhoneField, DictClearField, IconField, ImageUploadField, CheckboxField } from '@/components/form'
+import { TextField, NumberField, SelectClearField, PhoneField, DictClearField } from '@/components/form'
 import { useSysDeptTree } from './sysDept.hooks'
 import type { SysDeptTreeVO } from './sysDept.types'
 import type { SysDept, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
@@ -15,9 +15,9 @@ import type { SysDept, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.type
 const sysDeptSchema = z.object({
   deptName: z.string().max(50, '长度不能超过50个字符').min(1, '部门名称不能为空'),
   parentId: z.number().int('请输入整数').optional(),
-  deptCode: z.string().max(50, '长度不能超过50个字符').optional(),
-  deptLevel: z.number().int('请输入整数').optional(),
-  deptPath: z.string().max(500, '长度不能超过500个字符').optional(),
+  // deptCode: 由后端自动生成，不需要用户输入
+  // deptLevel: 由后端自动生成，不需要用户输入  
+  // deptPath: 由后端自动生成，不需要用户输入
   leaderAccountId: z.number().int('请输入整数').optional(),
   phone: z.string().max(20, '长度不能超过20个字符').optional(),
   email: z.union([z.string().email('请输入有效的邮箱地址').max(50, '长度不能超过50个字符'), z.literal('')]).optional(),
@@ -66,9 +66,7 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
     defaultValues: {
       deptName: initialData?.deptName ?? '',
       parentId: initialData?.parentId ?? parentId ?? 0,
-      deptCode: initialData?.deptCode ?? '',
-      deptLevel: initialData?.deptLevel ?? 1,
-      deptPath: initialData?.deptPath ?? '',
+      // 自动生成字段不需要默认值
       leaderAccountId: initialData?.leaderAccountId ?? 0,
       phone: initialData?.phone ?? '',
       email: initialData?.email ?? '',
@@ -112,27 +110,37 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
               placeholder="请选择上级部门"
               disabled={loading || treeLoading}
             />
-            <TextField
-              control={form.control}
-              name="deptCode"
-              label="部门编码"
-              placeholder="请输入部门编码"
-              disabled={loading}
-            />
-            <NumberField
-              control={form.control}
-              name="deptLevel"
-              label="部门层级"
-              placeholder="请输入部门层级"
-              disabled={loading}
-            />
-            <TextField
-              control={form.control}
-              name="deptPath"
-              label="部门路径"
-              placeholder="请输入部门路径"
-              disabled={loading}
-            />
+            
+            {/* 显示自动生成的字段（只读） */}
+            {initialData && (
+              <>
+                <TextField
+                  control={form.control}
+                  name="deptCode"
+                  label="部门编码"
+                  placeholder="系统自动生成"
+                  disabled={true}
+                  value={initialData.deptCode || '系统自动生成'}
+                />
+                <NumberField
+                  control={form.control}
+                  name="deptLevel"
+                  label="部门层级"
+                  placeholder="系统自动生成"
+                  disabled={true}
+                  value={initialData.deptLevel || 0}
+                />
+                <TextField
+                  control={form.control}
+                  name="deptPath"
+                  label="部门路径"
+                  placeholder="系统自动生成"
+                  disabled={true}
+                  value={initialData.deptPath || '系统自动生成'}
+                />
+              </>
+            )}
+            
             <NumberField
               control={form.control}
               name="leaderAccountId"

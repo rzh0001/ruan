@@ -64,8 +64,8 @@ export interface DevColumnConfig extends BaseEntity {
   formType?: string
   /** 是否必填：0-否 1-是 */
   isRequired?: number
-  /** 是否只读：0-否 1-是 */
-  isReadonly?: number
+  /** 是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑 */
+  isEditable?: number
   /** 最小长度 */
   minLength?: number
   /** 最大长度 */
@@ -138,8 +138,8 @@ export interface ColumnConfigCreateDto {
   formType?: string
   /** 是否必填：0-否 1-是 */
   isRequired?: number
-  /** 是否只读：0-否 1-是 */
-  isReadonly?: number
+  /** 是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑 */
+  isEditable?: number
   /** 最小长度 */
   minLength?: number
   /** 最大长度 */
@@ -223,8 +223,8 @@ export interface ColumnConfigQueryDto extends BaseQuery {
   formType?: string
   /** 是否必填：0-否 1-是 */
   isRequired?: number
-  /** 是否只读：0-否 1-是 */
-  isReadonly?: number
+  /** 是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑 */
+  isEditable?: number
   /** 最小长度 */
   minLength?: number
   /** 最大长度 */

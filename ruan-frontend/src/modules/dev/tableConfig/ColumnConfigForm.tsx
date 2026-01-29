@@ -34,7 +34,7 @@ const columnConfigSchema = z.object({
   sortOrder: z.number().optional(),
   formType: z.string().max(50, '表单类型长度不能超过50个字符').optional(),
   isRequired: z.number().optional(),
-  isReadonly: z.number().optional(),
+  isEditable: z.number().optional(),
   isQueryField: z.number().optional(),
   queryType: z.string().max(50, '查询类型长度不能超过50个字符').optional(),
   isListShow: z.number().optional(),
@@ -43,6 +43,7 @@ const columnConfigSchema = z.object({
   isSortable: z.number().optional(),
   dictCode: z.string().max(100, '数据字典编码长度不能超过100个字符').optional(),
   isIgnored: z.number().optional(),
+  isEditable: z.number().optional(),
 })
 
 type ColumnConfigFormData = z.infer<typeof columnConfigSchema>
@@ -89,7 +90,7 @@ export const ColumnConfigForm = forwardRef<
       sortOrder: initialData?.sortOrder,
       formType: initialData?.formType || '',
       isRequired: initialData?.isRequired ?? 0,
-      isReadonly: initialData?.isReadonly ?? 0,
+      isEditable: initialData?.isEditable ?? 1,
       isQueryField: initialData?.isQueryField ?? 0,
       queryType: initialData?.queryType || '',
       isListShow: initialData?.isListShow ?? 1,
@@ -98,6 +99,7 @@ export const ColumnConfigForm = forwardRef<
       isSortable: initialData?.isSortable ?? 0,
       dictCode: initialData?.dictCode || '',
       isIgnored: initialData?.isIgnored ?? 0,
+      isEditable: initialData?.isEditable ?? 1,
     },
   })
 
@@ -120,7 +122,7 @@ export const ColumnConfigForm = forwardRef<
         sortOrder: initialData.sortOrder,
         formType: initialData.formType || '',
         isRequired: initialData.isRequired ?? 0,
-        isReadonly: initialData.isReadonly ?? 0,
+        isEditable: initialData.isEditable ?? 1,
         isQueryField: initialData.isQueryField ?? 0,
         queryType: initialData.queryType || '',
         isListShow: initialData.isListShow ?? 1,
@@ -129,6 +131,7 @@ export const ColumnConfigForm = forwardRef<
         isSortable: initialData.isSortable ?? 0,
         dictCode: initialData.dictCode || '',
         isIgnored: initialData.isIgnored ?? 0,
+        isEditable: initialData.isEditable ?? 1,
       })
     }
   }, [initialData, defaultConfigId, form])
@@ -257,11 +260,10 @@ export const ColumnConfigForm = forwardRef<
               <SelectField
                 control={form.control}
                 name="isIgnored"
-                label="忽略"
+                label="@Ignore"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否忽略"
-                disabled={loading}
-                
+                disabled={loading}                
               />
               <TextField
                 control={form.control}
@@ -283,30 +285,19 @@ export const ColumnConfigForm = forwardRef<
             <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <SelectField
                 control={form.control}
-                name="formType"
-                label="表单类型"
-                options={FORM_TYPE_OPTIONS}
-                placeholder="请选择表单类型"
-                disabled={loading}
-                
-              />              
+                name="isEditable"
+                label="可编辑"
+                options={YES_NO_OPTIONS}
+                placeholder="请选择是否可编辑"
+                disabled={loading}                
+              />
               <SelectField
                 control={form.control}
                 name="isRequired"
                 label="必填"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否必填"
-                disabled={loading}
-                
-              />
-              <SelectField
-                control={form.control}
-                name="isReadonly"
-                label="只读"
-                options={YES_NO_OPTIONS}
-                placeholder="请选择是否只读"
-                disabled={loading}
-                
+                disabled={loading}                
               />
               <TextField
                 control={form.control}
@@ -314,6 +305,14 @@ export const ColumnConfigForm = forwardRef<
                 label="默认值"
                 placeholder="请输入默认值"
                 disabled={loading}
+              />
+              <SelectField
+                control={form.control}
+                name="formType"
+                label="表单类型"
+                options={FORM_TYPE_OPTIONS}
+                placeholder="请选择表单类型"
+                disabled={loading}                
               />
               {/* 数据字典编码 - 只在表单类型为select时显示 */}
               {form.watch('formType') === 'select' && (
@@ -403,8 +402,7 @@ export const ColumnConfigForm = forwardRef<
                 label="可排序"
                 options={YES_NO_OPTIONS}
                 placeholder="请选择是否可排序"
-                disabled={loading}
-                
+                disabled={loading}                
               />
             </div>
           </div>

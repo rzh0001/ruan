@@ -20,4 +20,48 @@ public interface SysDeptService extends BaseService<SysDept> {
      */
     List<SysDeptTreeVO> getTree();
 
+    /**
+     * 根据父部门ID查询子部门列表
+     *
+     * @param parentId 父部门ID
+     * @return 子部门列表
+     */
+    List<SysDept> listByParentId(Long parentId);
+
+    /**
+     * 检查部门名称在同级是否存在
+     *
+     * @param deptName 部门名称
+     * @param parentId 父部门ID
+     * @return 是否存在
+     */
+    boolean existsByNameAndParentId(String deptName, Long parentId);
+
+    /**
+     * 检查部门名称在同级是否存在（排除指定ID）
+     *
+     * @param deptName 部门名称
+     * @param parentId 父部门ID
+     * @param excludeId 排除的部门ID
+     * @return 是否存在
+     */
+    boolean existsByNameAndParentIdExcludeId(String deptName, Long parentId, Long excludeId);
+
+    /**
+     * 检查部门编码是否存在
+     *
+     * @param deptCode 部门编码
+     * @return 是否存在
+     */
+    boolean existsByDeptCode(String deptCode);
+
+    /**
+     * 获取同级部门的最大编码序号
+     *
+     * @param parentId 父部门ID
+     * @param prefix 编码前缀
+     * @return 最大序号
+     */
+    int getMaxSequenceByParentId(Long parentId, String prefix);
+
 }

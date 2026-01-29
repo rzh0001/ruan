@@ -80,9 +80,9 @@ public record DevColumnConfigUpdateDto(
         /* 是否必填：0-否 1-是 */
         @Schema(description = "是否必填：0-否 1-是")
         Integer isRequired,
-        /* 是否只读：0-否 1-是 */
-        @Schema(description = "是否只读：0-否 1-是")
-        Integer isReadonly,
+        /* 是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑 */
+        @Schema(description = "是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑")
+        Integer isEditable,
         /* 最小长度 */
         @Schema(description = "最小长度")
         Integer minLength,
@@ -170,7 +170,7 @@ public record DevColumnConfigUpdateDto(
         existingEntity.setSortOrder(this.sortOrder());
         existingEntity.setFormType(this.formType());
         existingEntity.setIsRequired(this.isRequired());
-        existingEntity.setIsReadonly(this.isReadonly());
+        existingEntity.setIsEditable(this.isEditable());
         existingEntity.setMinLength(this.minLength());
         existingEntity.setMaxLength(this.maxLength());
         existingEntity.setMinValue(this.minValue());

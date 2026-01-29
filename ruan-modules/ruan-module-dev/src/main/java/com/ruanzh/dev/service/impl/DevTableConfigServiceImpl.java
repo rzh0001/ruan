@@ -173,7 +173,7 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
         // 表单配置
         config.setFormType(generateFormType(columnInfo));
         config.setIsRequired(columnInfo.nullable() ? 0 : 1);
-        config.setIsReadonly(columnInfo.primaryKey() ? 1 : 0);
+        config.setIsEditable(columnInfo.primaryKey() ? 0 : 1);
         
         // 验证配置
         if ("String".equals(config.getJavaType()) && columnInfo.columnLength() != null) {
@@ -196,6 +196,9 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
         } else if (isTypeField(columnInfo.columnName())) {
             config.setFormType("select");
         }
+        
+        // 设置是否可编辑：系统字段设置为不可编辑
+        config.setIsEditable(isSystemField(javaFieldName) ? 0 : 1);
         
         return config;
     }
@@ -428,6 +431,18 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
      */
     private boolean isTypeField(String columnName) {
         return columnName.toLowerCase().contains("type");
+    }
+
+    /**
+     * 是否为系统字段（不可编辑）
+     */
+    private boolean isSystemField(String javaFieldName) {
+        return "id".equals(javaFieldName) 
+            || "created".equals(javaFieldName) 
+            || "createdBy".equals(javaFieldName) 
+            || "updated".equals(javaFieldName) 
+            || "updatedBy".equals(javaFieldName) 
+            || "version".equals(javaFieldName);
     }
 
     /**

@@ -81,9 +81,9 @@ public record DevColumnConfigCreateDto(
     @Schema(description = "是否必填")
     Integer isRequired,
     
-    /** 是否只读 */
-    @Schema(description = "是否只读")
-    Integer isReadonly,
+    /** 是否可编辑 */
+    @Schema(description = "是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑")
+    Integer isEditable,
     
     /** 最小长度 */
     @Schema(description = "最小长度")
@@ -180,7 +180,7 @@ public record DevColumnConfigCreateDto(
         entity.setSortOrder(this.sortOrder);
         entity.setFormType(this.formType);
         entity.setIsRequired(this.isRequired);
-        entity.setIsReadonly(this.isReadonly);
+        entity.setIsEditable(this.isEditable);
         entity.setMinLength(this.minLength);
         entity.setMaxLength(this.maxLength);
         entity.setMinValue(this.minValue);

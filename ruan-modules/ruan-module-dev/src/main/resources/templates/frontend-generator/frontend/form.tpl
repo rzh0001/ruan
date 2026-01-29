@@ -95,7 +95,47 @@ export function #(className)Form({ initialData#if(isTreeStructure), #(parentIdFi
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 #for(field : formFields)
-#if(field.javaFieldName == parentIdField && isTreeStructure)
+#if(field.isEditable == 0)
+            {/* 不可编辑字段：创建时不显示，编辑时显示但只读 */}
+            {initialData && (
+#if(field.formType == "textarea")
+              <div className="lg:col-span-2">
+                <TextareaField
+                  control={form.control}
+                  name="#(field.javaFieldName)"
+                  label="#(field.fieldLabel)"
+#if(field.isRequired == 1)
+                  required
+#end
+                  placeholder="请输入#(field.fieldLabel)"
+                  disabled={true}
+                />
+              </div>
+#elseif(field.formType == "number" || field.javaType == "Integer" || field.javaType == "Long" || field.javaType == "Double" || field.javaType == "Float" || field.javaType == "BigDecimal")
+              <NumberField
+                control={form.control}
+                name="#(field.javaFieldName)"
+                label="#(field.fieldLabel)"
+#if(field.isRequired == 1)
+                required
+#end
+                placeholder="请输入#(field.fieldLabel)"
+                disabled={true}
+              />
+#else
+              <TextField
+                control={form.control}
+                name="#(field.javaFieldName)"
+                label="#(field.fieldLabel)"
+#if(field.isRequired == 1)
+                required
+#end
+                placeholder="请输入#(field.fieldLabel)"
+                disabled={true}
+              />
+#end
+            )}
+#elseif(field.javaFieldName == parentIdField && isTreeStructure)
             <SelectClearField
               control={form.control}
               name="#(field.javaFieldName)"

@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { toast } from 'sonner'
 
 import { useSysDeptTableData, useDeleteSysDept, useBatchDeleteSysDepts } from './sysDept.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
@@ -13,6 +12,11 @@ import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog }
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
+import { useForceRefresh } from '@/hooks/useForceRefresh'
+import { useParamsUpdate } from '@/hooks/useParamsUpdate'
+import { useTreeNodeSelection } from '@/hooks/useTreeNodeSelection'
+import { useSelection } from '@/hooks/useSelection'
+import { useTableActions } from '@/hooks/useTableActions'
 import { useDictData } from '@/hooks/useDictData'
 import { DictLabel } from '@/components/DictLabel'
 
@@ -79,60 +83,45 @@ export function SysDeptListPanel({
     { key: 'updated', label: '更新时间', visible: true, width: '160'},
   ]
 
+  // 强制刷新机制
+  const { trigger: forceRefreshTrigger, forceRefresh } = useForceRefresh()
+
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
-
-  // 添加额外的参数（不在搜索表单中的）
-  // 使用 ref 来跟踪上一次的 selectedNodeId，避免不必要的更新
-  const prevSelectedNodeIdRef = React.useRef<number | null | undefined>(undefined)
   
-  React.useEffect(() => {
-    // 只在 selectedNodeId 真正变化时才更新
-    if (prevSelectedNodeIdRef.current !== selectedNodeId) {
-      prevSelectedNodeIdRef.current = selectedNodeId
-      
-      if (selectedNodeId !== undefined) {
-        ;(updateParams as any)({
-          pageNum: 1, // 重置到第一页
-          parentId: selectedNodeId || undefined,
-        })
-      }
-    }
-  }, [selectedNodeId, updateParams])
+  // 参数更新处理
+  const { handleParamsUpdate, handleSystemParamsUpdate } = useParamsUpdate(updateParams, forceRefresh)
+
+  // 树节点选择处理
+  useTreeNodeSelection(selectedNodeId, handleSystemParamsUpdate, 'parentId')
 
   // 表格数据管理 - 使用React Query
   const {
     data: queryResult,
     isLoading: loading,
     error,
-  } = useSysDeptTableData(queryParams as any)
+  } = useSysDeptTableData(queryParams as any, forceRefreshTrigger)
 
   // 从React Query结果中提取数据
   const data = queryResult?.data?.records || []
   const total = queryResult?.data?.totalRow || 0
 
   // 选择状态管理
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const {
+    selectedIds,
+    selectAll,
+    selectOne,
+    clearSelection,
+    selectedCount
+  } = useSelection(data)
 
-  // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
-  }
-
-  // 选择操作
-  const selectAll = (checked: boolean) => {
-    setSelectedIds(checked ? data.map(item => item.id) : [])
-  }
-
-  const selectOne = (id: number, checked: boolean) => {
-    setSelectedIds(prev => 
-      checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
-    )
-  }
-
-  const clearSelection = () => {
-    setSelectedIds([])
-  }
+  // 表格操作
+  const {
+    batchDeleteDialogOpen,
+    setBatchDeleteDialogOpen,
+    handleBatchDelete,
+    confirmBatchDelete
+  } = useTableActions<SysDept>()
 
   // CRUD 操作
   const deleteMutation = useDeleteSysDept()
@@ -140,7 +129,6 @@ export function SysDeptListPanel({
 
   // 删除确认对话框
   const deleteDialog = useDeleteConfirmDialog<SysDept>()
-  const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
 
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
@@ -182,25 +170,13 @@ export function SysDeptListPanel({
     }
   }
 
-  const handleBatchDelete = async () => {
-    if (selectedIds.length === 0) {
-      toast.warning('请选择要删除的数据')
-      return
-    }
-    
-    // 弹出批量删除确认对话框
-    setBatchDeleteDialogOpen(true)
+  const handleBatchDeleteAction = async () => {
+    handleBatchDelete(selectedIds)
   }
 
   // 确认批量删除
-  const confirmBatchDelete = async () => {
-    try {
-      await batchDeleteMutation.mutateAsync(selectedIds)
-      clearSelection()
-      setBatchDeleteDialogOpen(false)
-    } catch (error) {
-      // 错误已在 mutation 中处理
-    }
+  const confirmBatchDeleteAction = async () => {
+    await confirmBatchDelete(selectedIds, batchDeleteMutation.mutateAsync, clearSelection)
   }
 
   // 渲染单元格内容
@@ -257,8 +233,8 @@ export function SysDeptListPanel({
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  // 清除过滤，显示所有数据
-                  handleParamsUpdate({ pageNum: 1, parentId: undefined })
+                  // 清除过滤，显示所有数据（不强制刷新，让缓存处理）
+                  handleSystemParamsUpdate({ pageNum: 1, parentId: undefined })
                   // 通知父组件清除选择状态
                   onClearSelection?.()
                 }}
@@ -284,7 +260,7 @@ export function SysDeptListPanel({
               pageSize: (queryParams as any).pageSize,
               ...(selectedNodeId && { parentId: selectedNodeId })
             }
-            handleParamsUpdate(resetParams)
+            handleParamsUpdate(resetParams) // 使用 handleParamsUpdate 确保触发刷新
           }}
           loading={false}
           defaultVisibleCount={4}
@@ -343,8 +319,8 @@ export function SysDeptListPanel({
 
       {/* 批量操作 */}
       <BatchActions
-        selectedCount={selectedIds.length}
-        onBatchDelete={handleBatchDelete}
+        selectedCount={selectedCount}
+        onBatchDelete={handleBatchDeleteAction}
         onClearSelection={clearSelection}
       />
 
@@ -364,8 +340,8 @@ export function SysDeptListPanel({
       <BatchDeleteConfirmDialog
         open={batchDeleteDialogOpen}
         onOpenChange={setBatchDeleteDialogOpen}
-        selectedCount={selectedIds.length}
-        onConfirm={confirmBatchDelete}
+        selectedCount={selectedCount}
+        onConfirm={confirmBatchDeleteAction}
         loading={batchDeleteMutation.isPending}
       />
     </div>

@@ -32,14 +32,17 @@ type SysMenuFormData = z.infer<typeof sysMenuSchema>
 interface SysMenuFormProps {
   initialData?: SysMenu
   parentId?: number // 预设的父节点ID，用于添加子项时自动带入上级菜单
+  treeData?: SysMenuTreeVO[] // 新增：从父组件传递树形数据，避免重复请求
   onSubmit: (data: SysMenuCreateDto | SysMenuUpdateDto) => void
   onCancel?: () => void
   loading?: boolean
 }
 
-export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading }: SysMenuFormProps) {
-  // 获取树形数据
-  const { data: treeData = [], isLoading: treeLoading } = useSysMenuTree()
+export function SysMenuForm({ initialData, parentId, treeData, onSubmit, onCancel, loading }: SysMenuFormProps) {
+  // 如果没有传递 treeData，则从 hook 获取（向后兼容）
+  const { data: hookTreeData = [], isLoading: treeLoading } = useSysMenuTree()
+  const finalTreeData = treeData || hookTreeData
+  const isTreeLoading = treeData ? false : treeLoading
 
   // 转换树形数据为选择选项
   const parentOptions = useMemo(() => {
@@ -59,9 +62,9 @@ export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading
       })
     }
     
-    flattenTree(treeData)
+    flattenTree(finalTreeData)
     return options
-  }, [treeData])
+  }, [finalTreeData])
 
   const form = useForm<SysMenuFormData>({
     resolver: zodResolver(sysMenuSchema),
@@ -121,7 +124,7 @@ export function SysMenuForm({ initialData, parentId, onSubmit, onCancel, loading
               label="上级菜单"
               options={parentOptions}
               placeholder="请选择上级菜单"
-              disabled={loading || treeLoading}
+              disabled={loading || isTreeLoading}
             />
             <DictClearField
               control={form.control}

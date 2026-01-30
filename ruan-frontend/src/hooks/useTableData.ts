@@ -1,98 +1,49 @@
-'use client'
-
-import { useState, useCallback, useEffect, useMemo } from 'react'
-import { toast } from 'sonner'
+import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState, useEffect } from 'react'
+import { defaultQueryConfig } from '@/utils/query-utils'
 
 /**
- * 通用表格数据管理 Hook
- * 
- * 简化逻辑：
- * - 数据查询状态
- * - 分页管理
- * - 选中状态
- * - 加载状态
+ * 通用的表格数据管理 Hook
+ * 支持防抖、强制刷新触发器、稳定查询键等功能
  */
-export function useTableData<T extends { id: number }>(
-  fetchData: (params: any) => Promise<{ data: { records: T[], totalRow: number } }>,
-  defaultParams: any = {}
-) {
-  const [data, setData] = useState<T[]>([])
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<Error | null>(null)
-  const [params, setParams] = useState(defaultParams)
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
-
-  // 稳定的数据加载函数
-  const loadData = useCallback(async (queryParams: any) => {
-    setLoading(true)
-    setError(null)
-    
-    try {
-      const result = await fetchData(queryParams)
-      setData(result.data.records || [])
-      setTotal(result.data.totalRow || 0)
-    } catch (err) {
-      const error = err as Error
-      setError(error)
-      toast.error(`数据加载失败: ${error.message}`)
-      // 发生错误时不清空现有数据，保持用户体验
-    } finally {
-      setLoading(false)
-    }
-  }, [fetchData])
-
-  // 当参数变化时加载数据
-  useEffect(() => {
-    loadData(params)
-  }, [params, loadData])
-
-  const updateParams = useCallback((newParams: Partial<any>) => {
-    setParams((prev: any) => ({ ...prev, ...newParams }))
-    setSelectedIds([]) // 参数变化时清空选择
-  }, [])
-
-  const selectAll = useCallback((checked: boolean) => {
-    setSelectedIds(checked ? data.map(item => item.id) : [])
-  }, [data])
-
-  const selectOne = useCallback((id: number, checked: boolean) => {
-    setSelectedIds(prev => 
-      checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
-    )
-  }, [])
-
-  const clearSelection = useCallback(() => {
-    setSelectedIds([])
-  }, [])
-
-  const isAllSelected = useMemo(() => {
-    return data.length > 0 && selectedIds.length === data.length
-  }, [data.length, selectedIds.length])
-
-  // 手动刷新数据
-  const refresh = useCallback(() => {
-    loadData(params)
-  }, [loadData, params])
-
-  return {
-    // 数据状态
-    data,
-    total,
-    loading,
-    error,
-    params,
-    
-    // 选中状态
-    selectedIds,
-    isAllSelected,
-    
-    // 操作方法
-    loadData: refresh,
-    updateParams,
-    selectAll,
-    selectOne,
-    clearSelection,
-    setSelectedIds, // 添加这个方法
+export function useTableData<TQueryParams, TResponse>(
+  queryKey: string,
+  queryFn: (params: TQueryParams) => Promise<TResponse>,
+  queryParams: TQueryParams,
+  forceRefreshTrigger?: number,
+  options?: {
+    debounceMs?: number
+    staleTime?: number
+    gcTime?: number
   }
+) {
+  const { debounceMs = 300, ...queryOptions } = options || {}
+  
+  // 使用防抖来避免频繁的查询参数变化
+  const [debouncedParams, setDebouncedParams] = useState(queryParams)
+  
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedParams(queryParams)
+    }, debounceMs)
+    
+    return () => clearTimeout(timer)
+  }, [queryParams, debounceMs])
+  
+  // 创建稳定的查询键，包含强制刷新触发器
+  const stableQueryKey = useMemo(() => {
+    const filteredParams = Object.entries(debouncedParams as any)
+      .filter(([_, value]) => value !== undefined && value !== null && value !== '')
+      .reduce((acc, [key, value]) => ({ ...acc, [key]: value }), {})
+    
+    // 包含 forceRefreshTrigger 确保即使参数相同也会重新请求
+    return [queryKey, 'list', filteredParams, forceRefreshTrigger]
+  }, [queryKey, debouncedParams, forceRefreshTrigger])
+
+  return useQuery({
+    queryKey: stableQueryKey,
+    queryFn: () => queryFn(debouncedParams),
+    ...defaultQueryConfig,
+    ...queryOptions,
+  })
 }

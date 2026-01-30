@@ -1,19 +1,22 @@
 'use client'
 
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
 import { SysMenuTreePanel } from './SysMenuTreePanel'
 import { SysMenuListPanel } from './SysMenuListPanel'
 import { SysMenuForm } from './SysMenuForm'
-import { useCreateSysMenu, useUpdateSysMenu, useDeleteSysMenu, useSysMenuTree} from './sysMenu.hooks'
+import { useCreateSysMenu, useUpdateSysMenu, useDeleteSysMenu, useSysMenuTree } from './sysMenu.hooks'
 import { sysMenuApi } from './sysMenu.api'
 import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
 import { toast } from 'sonner'
 import type { SysMenu, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
 
 export function SysMenuPage() {
+  const queryClient = useQueryClient()
+  
   // 选中的节点（用于右侧列表过滤）
   const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null)
   
@@ -26,7 +29,9 @@ export function SysMenuPage() {
   const createMutation = useCreateSysMenu()
   const updateMutation = useUpdateSysMenu()
   const deleteMutation = useDeleteSysMenu()
-  const { refetch: refetchTree } = useSysMenuTree()
+  
+  // 获取树形数据（用于传递给表单组件，避免重复请求）
+  const { data: treeData } = useSysMenuTree()
 
   // 处理树形节点选择
   const handleTreeNodeSelect = (nodeId: number | null) => {
@@ -90,7 +95,9 @@ export function SysMenuPage() {
 
   // 刷新数据
   const handleRefresh = () => {
-    refetchTree()
+    // 使用 queryClient 来刷新相关的查询
+    // invalidateQueries 会标记查询为过期，触发重新获取
+    queryClient.invalidateQueries({ queryKey: ['sysMenu'] })
   }
 
   // 导出功能
@@ -172,6 +179,7 @@ export function SysMenuPage() {
           <SysMenuForm
             initialData={editingItem || undefined}
             parentId={parentId} // 传递预设的父节点ID
+            treeData={treeData} // 传递树形数据，避免重复请求
             onSubmit={handleFormSubmit}
             onCancel={() => setIsFormOpen(false)}
             loading={createMutation.isPending || updateMutation.isPending}

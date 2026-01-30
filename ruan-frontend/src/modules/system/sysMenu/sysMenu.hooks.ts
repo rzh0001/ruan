@@ -2,19 +2,22 @@
 
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { sysMenuApi } from './sysMenu.api'
-import type { SysMenu, SysMenuQueryDto, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
+import type { SysMenuQueryDto, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
 import { toast } from 'sonner'
 import { defaultQueryConfig } from '@/utils/query-utils'
+import { useTableData } from '@/hooks/useTableData'
 
 /**
  * 菜单表列表数据管理 - 使用React Query
+ * 支持手动触发刷新，即使参数相同也会重新请求
  */
-export function useSysMenuTableData(queryParams: SysMenuQueryDto) {
-  return useQuery({
-    queryKey: ['sysMenu', queryParams],
-    queryFn: () => sysMenuApi.getList(queryParams),
-    ...defaultQueryConfig,
-  })
+export function useSysMenuTableData(queryParams: SysMenuQueryDto, forceRefreshTrigger?: number) {
+  return useTableData(
+    'sysMenu',
+    sysMenuApi.getList,
+    queryParams,
+    forceRefreshTrigger
+  )
 }
 
 /**

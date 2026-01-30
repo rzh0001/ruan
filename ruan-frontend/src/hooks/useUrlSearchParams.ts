@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { SearchField } from '../components/SearchForm'
 
@@ -63,8 +63,11 @@ export function useUrlSearchParams(
     return result
   })
 
+  // 使用 ref 来避免 syncUrl 函数的重复创建
+  const syncUrlRef = useRef<((newParams: any) => void) | undefined>(undefined)
+  
   // 同步URL的函数，使用防抖来避免频繁更新
-  const syncUrl = useCallback((newParams: any) => {
+  syncUrlRef.current = useCallback((newParams: any) => {
     // 构建URL参数
     const urlParams = new URLSearchParams()
     Object.entries(newParams).forEach(([key, value]) => {
@@ -78,38 +81,51 @@ export function useUrlSearchParams(
     router.replace(newUrl)
   }, [router])
 
-  // 更新参数
-  const updateParams = useCallback((newParams: any) => {
-    setParams((currentParams: any) => {
-      // 如果是重置操作（只包含分页参数），则完全替换而不是合并
-      const isReset = Object.keys(newParams).length <= 2 && 
-                     newParams.pageNum !== undefined && 
-                     newParams.pageSize !== undefined
-      
-      const updatedParams = isReset ? newParams : { ...currentParams, ...newParams }
-      
-      // 异步更新URL，避免在渲染过程中调用
-      setTimeout(() => syncUrl(updatedParams), 0)
-      
-      return updatedParams
-    })
-  }, [syncUrl])
+  // 稳定的 updateParams 函数引用
+  const updateParams = useMemo(() => {
+    return (newParams: any) => {
+      setParams((currentParams: any) => {
+        // 检查参数是否真的发生了变化
+        const hasChanges = Object.keys(newParams).some(key => 
+          currentParams[key] !== newParams[key]
+        )
+        
+        if (!hasChanges) {
+          return currentParams // 没有变化，返回原对象避免重新渲染
+        }
+        
+        // 如果是重置操作（只包含分页参数），则完全替换而不是合并
+        const isReset = Object.keys(newParams).length <= 2 && 
+                       newParams.pageNum !== undefined && 
+                       newParams.pageSize !== undefined
+        
+        const updatedParams = isReset ? newParams : { ...currentParams, ...newParams }
+        
+        // 异步更新URL，避免在渲染过程中调用
+        setTimeout(() => syncUrlRef.current?.(updatedParams), 0)
+        
+        return updatedParams
+      })
+    }
+  }, []) // 空依赖数组，确保函数引用稳定
 
-  // 重置参数
-  const resetParams = useCallback(() => {
-    setParams((currentParams: any) => {
-      // 重置时只保留分页参数
-      const resetValues = {
-        pageNum: 1,
-        pageSize: currentParams.pageSize || 10,
-      }
-      
-      // 异步更新URL
-      setTimeout(() => syncUrl(resetValues), 0)
-      
-      return resetValues
-    })
-  }, [syncUrl])
+  // 稳定的 resetParams 函数引用
+  const resetParams = useMemo(() => {
+    return () => {
+      setParams((currentParams: any) => {
+        // 重置时只保留分页参数
+        const resetValues = {
+          pageNum: 1,
+          pageSize: currentParams.pageSize || 10,
+        }
+        
+        // 异步更新URL
+        setTimeout(() => syncUrlRef.current?.(resetValues), 0)
+        
+        return resetValues
+      })
+    }
+  }, []) // 空依赖数组，确保函数引用稳定
 
   return {
     params,

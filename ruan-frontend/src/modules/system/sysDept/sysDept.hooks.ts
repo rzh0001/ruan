@@ -5,16 +5,19 @@ import { sysDeptApi } from './sysDept.api'
 import type { SysDept, SysDeptQueryDto, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
 import { toast } from 'sonner'
 import { defaultQueryConfig } from '@/utils/query-utils'
+import { useTableData } from '@/hooks/useTableData'
 
 /**
  * 部门表列表数据管理 - 使用React Query
+ * 支持手动触发刷新，即使参数相同也会重新请求
  */
-export function useSysDeptTableData(queryParams: SysDeptQueryDto) {
-  return useQuery({
-    queryKey: ['sysDept', queryParams],
-    queryFn: () => sysDeptApi.getList(queryParams),
-    ...defaultQueryConfig,
-  })
+export function useSysDeptTableData(queryParams: SysDeptQueryDto, forceRefreshTrigger?: number) {
+  return useTableData(
+    'sysDept',
+    sysDeptApi.getList,
+    queryParams,
+    forceRefreshTrigger
+  )
 }
 
 /**

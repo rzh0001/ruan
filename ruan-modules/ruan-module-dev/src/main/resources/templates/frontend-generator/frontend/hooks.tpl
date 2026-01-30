@@ -5,16 +5,19 @@ import { #(entityName)Api } from './#(entityName).api'
 import type { #(className), #(className)QueryDto, #(className)CreateDto, #(className)UpdateDto } from './#(entityName).types'
 import { toast } from 'sonner'
 import { defaultQueryConfig } from '@/utils/query-utils'
+import { useTableData } from '@/hooks/useTableData'
 
 /**
  * #(tableComment)列表数据管理 - 使用React Query
+ * 支持手动触发刷新，即使参数相同也会重新请求
  */
-export function use#(className)TableData(queryParams: #(className)QueryDto) {
-  return useQuery({
-    queryKey: ['#(entityName)', queryParams],
-    queryFn: () => #(entityName)Api.getList(queryParams),
-    ...defaultQueryConfig,
-  })
+export function use#(className)TableData(queryParams: #(className)QueryDto, forceRefreshTrigger?: number) {
+  return useTableData(
+    '#(entityName)',
+    #(entityName)Api.getList,
+    queryParams,
+    forceRefreshTrigger
+  )
 }
 
 #if(isTreeStructure)

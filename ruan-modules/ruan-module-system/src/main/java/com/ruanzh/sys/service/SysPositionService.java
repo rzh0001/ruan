@@ -1,6 +1,6 @@
 package com.ruanzh.sys.service;
 
-import com.mybatisflex.core.service.IService;
+import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysPosition;
 
 /**
@@ -9,6 +9,7 @@ import com.ruanzh.sys.entity.SysPosition;
  * @author ruanzh
  * @since 1.0
  */
-public interface SysPositionService extends IService<SysPosition> {
+public interface SysPositionService extends BaseService<SysPosition> {
+
 
 }

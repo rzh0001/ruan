@@ -9,9 +9,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import lombok.NoArgsConstructor;
-import lombok.EqualsAndHashCode;
 
 /**
  * 职位表 实体
@@ -65,11 +65,5 @@ public class SysPosition extends BaseEntity {
      */
     @Schema(description = "状态：1正常，0停用")
     private Integer status;
-
-    /**
-     * 显示顺序
-     */
-    @Schema(description = "显示顺序")
-    private Integer sortOrder;
 
 }

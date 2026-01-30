@@ -1016,158 +1016,1121 @@ create index permission_id
 
 
 
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (23, 'rzh0001', '78dd9df3e24e7f33a83cd1eb7315e5401efe173790f84567f464ac9ead44cffb', 1, 'aruan', null, 'rzh0001@qq.com', null, null, 1, null, null, null, '2025-11-19 11:51:46', '2025-11-19 11:51:16', 1, '2025-11-20 17:54:01', 1, 7, null, null, null, 0);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (24, 'rzh00011', null, 1, 'aruan', null, 'rzh00011@qq.com', null, null, 0, null, 'owOysDj6R4gX0yARQX5kqqx4380zuXaWYKVxMt85DUpXOSLLTXDtFf1PwxkDHMJS', '2025-11-27 15:41:57', null, '2025-11-26 15:41:56', 0, null, null, 0, null, null, null, 0);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (25, 'admin', '123456', 1, '?????', null, 'admin@ruanzh.com', null, null, 0, null, 'zUyD4ROWI3QhGyEKRdCpX6d5hgi03bZzffl69SeqZKVxGBPh4TxOtqzH4qHLpSj9', '2025-12-18 07:59:05', null, '2025-12-17 07:59:05', -1, null, null, 0, null, null, null, null);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (26, 'admin2', '123456', 1, '?????2', null, 'admin2@ruanzh.com', null, null, 0, null, 'AzXrJ0VhdXPKr0QDLPxtScjnYTfU4Hy7607lFVyWYKW0JNTqmZrtmG7yiiyzlvLK', '2025-12-18 08:00:20', null, '2025-12-17 08:00:20', -1, null, null, 0, null, null, null, null);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (28, 'newuser', '123456', 1, '???', null, 'newuser@ruanzh.com', null, null, 0, null, 'bEZCuRxbtbidvvcvX7uGUIA93vwnMU7I8XCnUrPUDHvjDOMYpIBH5qycCmz9zXLk', '2025-12-18 08:09:48', null, '2025-12-17 08:09:48', -1, null, null, 0, null, null, null, null);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (30, 'ruanzh11', '123456', 2, '', '', '', '', 1, 1, '', null, null, null, '2025-12-18 17:29:21', 23, null, null, 0, null, null, null, 0);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (31, 'ruanzh', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 1, '', '', '', '', 1, 1, '', null, null, null, '2025-12-18 17:30:52', 23, '2025-12-21 20:46:06', 31, 1, null, null, null, 0);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (33, '234234', '2342341', 2, '', '', '', '', 1, 1, '', null, null, null, '2025-12-18 17:35:01', 23, null, null, 0, null, null, null, 0);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (37, '123124', '12314444', 2, '', '', '', '', 1, 1, '', null, null, null, '2025-12-18 17:42:03', 23, null, null, 0, null, null, null, 0);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (38, 'ruanzhqweqwe', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 2, '', '', '', '', 1, 1, '', null, null, null, '2025-12-19 03:24:28', 31, null, null, 0, null, null, null, 0);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (39, 'ruanzhqweqwewqss', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 2, '', '', '', '', 1, 1, '', null, null, null, '2025-12-19 03:24:38', 31, null, null, 0, null, null, null, 0);
-INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, activation_token, activation_expired, activation_date, created, created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader) VALUES (40, 'ruanzhxxxx', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 2, '', '', '', '', 1, 1, '', null, null, null, '2025-12-19 03:24:45', 31, null, null, 0, null, null, null, 0);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (23, 'rzh0001', '78dd9df3e24e7f33a83cd1eb7315e5401efe173790f84567f464ac9ead44cffb', 1, 'aruan', null,
+        'rzh0001@qq.com', null, null, 1, null, null, null, '2025-11-19 11:51:46', '2025-11-19 11:51:16', 1,
+        '2025-11-20 17:54:01', 1, 7, null, null, null, 0);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (24, 'rzh00011', null, 1, 'aruan', null, 'rzh00011@qq.com', null, null, 0, null,
+        'owOysDj6R4gX0yARQX5kqqx4380zuXaWYKVxMt85DUpXOSLLTXDtFf1PwxkDHMJS', '2025-11-27 15:41:57', null,
+        '2025-11-26 15:41:56', 0, null, null, 0, null, null, null, 0);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (25, 'admin', '123456', 1, '?????', null, 'admin@ruanzh.com', null, null, 0, null,
+        'zUyD4ROWI3QhGyEKRdCpX6d5hgi03bZzffl69SeqZKVxGBPh4TxOtqzH4qHLpSj9', '2025-12-18 07:59:05', null,
+        '2025-12-17 07:59:05', -1, null, null, 0, null, null, null, null);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (26, 'admin2', '123456', 1, '?????2', null, 'admin2@ruanzh.com', null, null, 0, null,
+        'AzXrJ0VhdXPKr0QDLPxtScjnYTfU4Hy7607lFVyWYKW0JNTqmZrtmG7yiiyzlvLK', '2025-12-18 08:00:20', null,
+        '2025-12-17 08:00:20', -1, null, null, 0, null, null, null, null);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (28, 'newuser', '123456', 1, '???', null, 'newuser@ruanzh.com', null, null, 0, null,
+        'bEZCuRxbtbidvvcvX7uGUIA93vwnMU7I8XCnUrPUDHvjDOMYpIBH5qycCmz9zXLk', '2025-12-18 08:09:48', null,
+        '2025-12-17 08:09:48', -1, null, null, 0, null, null, null, null);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (30, 'ruanzh11', '123456', 2, '', '', '', '', 1, 1, '', null, null, null, '2025-12-18 17:29:21', 23, null, null,
+        0, null, null, null, 0);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (31, 'ruanzh', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 1, '', '', '', '', 1, 1, '',
+        null, null, null, '2025-12-18 17:30:52', 23, '2025-12-21 20:46:06', 31, 1, null, null, null, 0);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (33, '234234', '2342341', 2, '', '', '', '', 1, 1, '', null, null, null, '2025-12-18 17:35:01', 23, null, null,
+        0, null, null, null, 0);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (37, '123124', '12314444', 2, '', '', '', '', 1, 1, '', null, null, null, '2025-12-18 17:42:03', 23, null, null,
+        0, null, null, null, 0);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (38, 'ruanzhqweqwe', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 2, '', '', '', '', 1, 1,
+        '', null, null, null, '2025-12-19 03:24:28', 31, null, null, 0, null, null, null, 0);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (39, 'ruanzhqweqwewqss', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 2, '', '', '', '',
+        1, 1, '', null, null, null, '2025-12-19 03:24:38', 31, null, null, 0, null, null, null, 0);
+INSERT INTO ruan.sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope,
+                              status, remark, activation_token, activation_expired, activation_date, created,
+                              created_by, updated, updated_by, version, dept_id, position_id, real_name, is_dept_leader)
+VALUES (40, 'ruanzhxxxx', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 2, '', '', '', '', 1, 1,
+        '', null, null, null, '2025-12-19 03:24:45', 31, null, null, 0, null, null, null, 0);
 
-INSERT INTO ruan.dev_table_config (id, table_name, table_comment, module_name, package_name, class_name, function_name, is_tree, tree_node_field, tree_name_field, tree_code_field, created, created_by, updated, updated_by, version) VALUES (2, 'binance_account', 'Binance账户表', 'business', 'com.ruanzh.business', 'BinanceAccount', 'Binance账户表', 0, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 18:46:09', null, 0);
-INSERT INTO ruan.dev_table_config (id, table_name, table_comment, module_name, package_name, class_name, function_name, is_tree, tree_node_field, tree_name_field, tree_code_field, created, created_by, updated, updated_by, version) VALUES (3, 'sys_menu', '菜单表', 'system', 'com.ruanzh.sys', 'SysMenu', '菜单管理', 1, 'parent_id', 'menu_name', 'id', '2026-01-19 10:56:48', 31, '2026-01-19 13:42:51', 31, 2);
-INSERT INTO ruan.dev_table_config (id, table_name, table_comment, module_name, package_name, class_name, function_name, is_tree, tree_node_field, tree_name_field, tree_code_field, created, created_by, updated, updated_by, version) VALUES (4, 'sys_dept', '部门表', 'system', 'com.ruanzh.sys', 'SysDept', '部门管理', 1, 'parent_id', 'dept_name', 'id', '2026-01-28 13:38:59', 31, '2026-01-28 13:42:16', 31, 2);
-INSERT INTO ruan.dev_table_config (id, table_name, table_comment, module_name, package_name, class_name, function_name, is_tree, tree_node_field, tree_name_field, tree_code_field, created, created_by, updated, updated_by, version) VALUES (5, 'sys_account', '账户', 'system', 'com.ruanzh.sys', 'SysAccount', '账户', 0, '', '', '', '2026-01-28 22:38:58', 31, '2026-01-28 22:39:08', 31, 1);
+INSERT INTO ruan.dev_table_config (id, table_name, table_comment, module_name, package_name, class_name, function_name,
+                                   is_tree, tree_node_field, tree_name_field, tree_code_field, created, created_by,
+                                   updated, updated_by, version)
+VALUES (2, 'binance_account', 'Binance账户表', 'business', 'com.ruanzh.business', 'BinanceAccount', 'Binance账户表', 0,
+        null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 18:46:09', null, 0);
+INSERT INTO ruan.dev_table_config (id, table_name, table_comment, module_name, package_name, class_name, function_name,
+                                   is_tree, tree_node_field, tree_name_field, tree_code_field, created, created_by,
+                                   updated, updated_by, version)
+VALUES (3, 'sys_menu', '菜单表', 'system', 'com.ruanzh.sys', 'SysMenu', '菜单管理', 1, 'parent_id', 'menu_name', 'id',
+        '2026-01-19 10:56:48', 31, '2026-01-19 13:42:51', 31, 2);
+INSERT INTO ruan.dev_table_config (id, table_name, table_comment, module_name, package_name, class_name, function_name,
+                                   is_tree, tree_node_field, tree_name_field, tree_code_field, created, created_by,
+                                   updated, updated_by, version)
+VALUES (4, 'sys_dept', '部门表', 'system', 'com.ruanzh.sys', 'SysDept', '部门管理', 1, 'parent_id', 'dept_name', 'id',
+        '2026-01-28 13:38:59', 31, '2026-01-28 13:42:16', 31, 2);
+INSERT INTO ruan.dev_table_config (id, table_name, table_comment, module_name, package_name, class_name, function_name,
+                                   is_tree, tree_node_field, tree_name_field, tree_code_field, created, created_by,
+                                   updated, updated_by, version)
+VALUES (5, 'sys_account', '账户', 'system', 'com.ruanzh.sys', 'SysAccount', '账户', 0, '', '', '',
+        '2026-01-28 22:38:58', 31, '2026-01-28 22:39:08', 31, 1);
 
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (14, 2, 'id', 'BIGINT', 19, 0, null, '主键', 1, 'id', 'Long', '主键', '主键', 1, 'number', 1, 0, 1, 1, 0, null, null, null, null, null, null, 0, 'eq', 1, 80, 1, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (15, 2, 'account_name', 'VARCHAR', 50, 0, null, '账户名称', 0, 'accountName', 'String', '账户名称', '账户名称', 2, 'input', 1, 1, 1, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 18:46:09', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (16, 2, 'mobile', 'VARCHAR', 20, 1, null, '绑定手机号', 0, 'mobile', 'String', '绑定手机号', '绑定手机号', 3, 'mobile', 1, 1, 0, 0, 0, null, 20, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 21:23:21', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (17, 2, 'email', 'VARCHAR', 100, 1, null, '绑定邮箱', 0, 'email', 'String', '绑定邮箱', '绑定邮箱', 4, 'email', 1, 1, 0, 0, 0, null, 100, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 18:46:09', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (18, 2, 'api_key', 'VARCHAR', 200, 0, null, 'Binance API Key', 0, 'apiKey', 'String', 'Binance API Key', 'Binance API Key', 5, 'input', 1, 1, 1, 0, 1, null, 200, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 21:24:53', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (19, 2, 'secret_key', 'VARCHAR', 200, 0, null, 'Binance Secret Key(加密存储)', 0, 'secretKey', 'String', 'Binance Secret Key(加密存储)', 'Binance Secret Key(加密存储)', 6, 'input', 1, 1, 1, 0, 1, null, 200, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 21:24:55', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (20, 2, 'is_active', 'TINYINT', 3, 0, '1', '是否启用', 0, 'isActive', 'Integer', '是否启用', '是否启用', 7, 'number', 1, 1, 1, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 18:46:09', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (21, 2, 'remark', 'VARCHAR', 500, 1, null, '备注', 0, 'remark', 'String', '备注', '备注', 8, 'input', 1, 1, 0, 0, 0, null, 500, null, null, null, null, 0, 'like', 0, 200, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 18:46:09', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (22, 2, 'created', 'DATETIME', 19, 0, 'CURRENT_TIMESTAMP', '创建时间', 0, 'created', 'LocalDateTime', '创建时间', '创建时间', 9, 'datetime', 1, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (23, 2, 'created_by', 'BIGINT', 19, 1, null, '创建人ID', 0, 'createdBy', 'Long', '创建人ID', '创建人ID', 10, 'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (24, 2, 'updated', 'DATETIME', 19, 0, 'CURRENT_TIMESTAMP', '更新时间', 0, 'updated', 'LocalDateTime', '更新时间', '更新时间', 11, 'datetime', 1, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (25, 2, 'updated_by', 'BIGINT', 19, 1, null, '更新人ID', 0, 'updatedBy', 'Long', '更新人ID', '更新人ID', 12, 'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (26, 2, 'version', 'BIGINT', 19, 0, '0', '乐观锁版本号', 0, 'version', 'Long', '版本号', '乐观锁版本号', 13, 'number', 1, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (27, 3, 'id', 'BIGINT', 19, 0, '', '菜单ID', 1, 'id', 'Long', '菜单ID', '菜单ID', 1, 'number', 1, 0, 1, 1, 0, null, null, null, null, null, null, 0, 'eq', 1, 80, 1, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', 31, 2);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (28, 3, 'menu_name', 'VARCHAR', 50, 0, null, '菜单名称', 0, 'menuName', 'String', '菜单名称', '菜单名称', 2, 'input', 1, 1, 1, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-19 10:56:48', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (29, 3, 'menu_code', 'VARCHAR', 100, 1, null, '菜单编码', 0, 'menuCode', 'String', '菜单编码', '菜单编码', 3, 'input', 1, 1, 0, 0, 0, null, 100, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-19 10:56:48', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (30, 3, 'parent_id', 'BIGINT', 19, 1, '0', '父菜单ID:0表示顶级菜单', 0, 'parentId', 'Long', '上级菜单', '父菜单ID:0表示顶级菜单', 4, 'tree-select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 150, 0, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 13:24:26', 31, 3);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (31, 3, 'menu_type', 'TINYINT', 3, 1, '2', '菜单类型：1目录，2菜单，3按钮', 0, 'menuType', 'Integer', '菜单类型', '菜单类型：1目录，2菜单，3按钮', 5, 'select', 1, 1, 1, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 100, 0, 'sys_menu_menu_type', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 12:15:50', 31, 4);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (32, 3, 'path', 'VARCHAR', 200, 1, '', '路由路径', 0, 'path', 'String', '路由路径', '路由路径', 6, 'input', 0, 1, 0, 0, 0, null, 200, null, null, null, null, 0, 'like', 1, 151, 0, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-24 10:44:43', 31, 5);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (33, 3, 'component', 'VARCHAR', 200, 1, '', '组件路径', 0, 'component', 'String', '组件路径', '组件路径', 7, 'input', 0, 1, 0, 0, 0, null, 200, null, null, null, null, 0, 'like', 1, 150, 0, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-24 10:50:21', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (34, 3, 'redirect', 'VARCHAR', 200, 1, '', '重定向路径', 0, 'redirect', 'String', '重定向路径', '重定向路径', 8, 'input', 0, 1, 0, 0, 0, null, 200, null, null, null, null, 0, 'like', 1, 150, 0, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-24 10:50:28', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (35, 3, 'icon', 'VARCHAR', 50, 1, '', '图标', 0, 'icon', 'String', '图标', '图标', 9, 'icon', 1, 1, 1, 0, 0, null, 50, null, null, null, null, 0, 'like', 1, 50, 0, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-27 14:23:54', 31, 3);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (37, 3, 'is_hidden', 'TINYINT', 3, 1, '0', '是否隐藏：1隐藏，0显示', 0, 'isHidden', 'Integer', '是否隐藏', '是否隐藏：1隐藏，0显示', 11, 'select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, 'YES_NO', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-27 14:24:21', 31, 3);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (38, 3, 'is_cache', 'TINYINT', 3, 1, '0', '是否缓存：1缓存，0不缓存', 0, 'isCache', 'Integer', '是否缓存', '是否缓存：1缓存，0不缓存', 12, 'select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, 'YES_NO', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 12:16:30', 31, 4);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (40, 3, 'permission_code', 'VARCHAR', 100, 1, '', '权限标识', 0, 'permissionCode', 'String', '权限标识', '权限标识', 14, 'input', 0, 1, 0, 0, 0, null, 100, null, null, null, null, 1, 'like', 1, 150, 0, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-24 11:55:25', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (41, 3, 'sort_order', 'INT', 10, 1, '0', '显示顺序', 0, 'sortOrder', 'Integer', '显示顺序', '显示顺序', 15, 'number', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 1, null, null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-19 10:56:48', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (43, 3, 'created', 'DATETIME', 19, 1, '', '创建时间', 0, 'created', 'LocalDateTime', '创建时间', '创建时间', 17, 'datetime', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 0, 160, 1, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (44, 3, 'created_by', 'BIGINT', 19, 1, null, '创建人', 0, 'createdBy', 'Long', '创建人', '创建人', 18, 'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (45, 3, 'updated', 'DATETIME', 19, 1, '', '更新时间', 0, 'updated', 'LocalDateTime', '更新时间', '更新时间', 19, 'datetime', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 0, 160, 1, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (46, 3, 'updated_by', 'BIGINT', 19, 1, null, '更新人', 0, 'updatedBy', 'Long', '更新人', '更新人', 20, 'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (47, 3, 'version', 'INT', 10, 1, '0', '版本号', 0, 'version', 'Integer', '版本号', '版本号', 21, 'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (48, 4, 'id', 'BIGINT', 19, 0, null, '部门ID', 1, 'id', 'Long', '部门ID', '部门ID', 1, 'number', null, 0, 1, 1, 0, null, null, null, null, null, null, 0, 'eq', 1, 80, 1, null, null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 17:49:31', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (49, 4, 'dept_name', 'VARCHAR', 50, 0, null, '部门名称', 0, 'deptName', 'String', '部门名称', '部门名称', 2, 'input', null, 1, 1, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (50, 4, 'parent_id', 'BIGINT', 19, 1, '0', '父部门ID：0表示顶级部门', 0, 'parentId', 'Long', '上级部门', '父部门ID：0表示顶级部门', 3, 'tree-select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:40:07', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (51, 4, 'dept_code', 'VARCHAR', 50, 1, '', '部门编码', 0, 'deptCode', 'String', '部门编码', '部门编码', 4, 'select', 1, 1, 0, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 18:00:43', 31, 2);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (52, 4, 'dept_level', 'INT', 10, 1, '1', '部门层级：1为顶级', 0, 'deptLevel', 'Integer', '部门层级', '部门层级：1为顶级', 5, 'number', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 18:00:37', 31, 2);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (53, 4, 'dept_path', 'VARCHAR', 500, 1, '', '部门路径：如：1,2,3', 0, 'deptPath', 'String', '部门路径', '部门路径：如：1,2,3', 6, 'input', 1, 1, 0, 0, 0, null, 500, null, null, null, null, 0, 'like', 1, 200, 0, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:40:30', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (54, 4, 'leader_account_id', 'BIGINT', 19, 1, '', '部门主管账户ID', 0, 'leaderAccountId', 'Long', '部门主管', '部门主管', 7, 'number', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:40:42', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (55, 4, 'phone', 'VARCHAR', 20, 1, null, '联系电话', 0, 'phone', 'String', '联系电话', '联系电话', 8, 'phone', null, 1, 0, 0, 0, null, 20, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (56, 4, 'email', 'VARCHAR', 50, 1, null, '邮箱', 0, 'email', 'String', '邮箱', '邮箱', 9, 'email', null, 1, 0, 0, 0, null, 50, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (57, 4, 'status', 'TINYINT', 3, 1, '1', '状态：1正常，0停用', 0, 'status', 'Integer', '状态', '状态：1正常，0停用', 10, 'select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 100, 0, 'YES_NO', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:55:45', 31, 3);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (58, 4, 'sort_order', 'INT', 10, 1, '0', '显示顺序', 0, 'sortOrder', 'Integer', '显示顺序', '显示顺序', 11, 'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 1, null, null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (59, 4, 'created', 'DATETIME', 19, 1, '', '创建时间', 0, 'created', 'LocalDateTime', '创建时间', '创建时间', 12, 'datetime', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 17:59:49', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (60, 4, 'created_by', 'BIGINT', 19, 1, '', '创建人', 0, 'createdBy', 'Long', '创建人', '创建人', 13, 'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 17:59:56', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (61, 4, 'updated', 'DATETIME', 19, 1, '', '更新时间', 0, 'updated', 'LocalDateTime', '更新时间', '更新时间', 14, 'datetime', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 18:00:00', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (62, 4, 'updated_by', 'BIGINT', 19, 1, '', '更新人', 0, 'updatedBy', 'Long', '更新人', '更新人', 15, 'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 18:00:04', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (63, 4, 'version', 'INT', 10, 1, '0', '版本号', 0, 'version', 'Integer', '版本号', '版本号', 16, 'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 18:00:08', 31, 1);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (64, 5, 'id', 'BIGINT', 19, 0, null, '主键', 1, 'id', 'Long', '主键', '主键', 1, 'number', null, 0, 1, 1, 0, null, null, null, null, null, null, 0, 'eq', 1, 80, 1, null, null, null, null, null, '2026-01-28 22:38:58', 31, '2026-01-28 22:38:58', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (65, 5, 'login_name', 'VARCHAR', 64, 0, null, '登录账号', 0, 'loginName', 'String', '登录账号', '登录账号', 2, 'input', null, 1, 1, 0, 0, null, 64, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:58', 31, '2026-01-28 22:38:58', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (66, 5, 'password', 'VARCHAR', 128, 1, null, '密码', 0, 'password', 'String', '密码', '密码', 3, 'password', null, 1, 0, 0, 0, null, 128, null, null, null, null, 0, 'like', 0, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (67, 5, 'account_type', 'TINYINT', 3, 0, '0', '账户类型', 0, 'accountType', 'Integer', '账户类型', '账户类型', 4, 'select', null, 1, 1, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 100, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (68, 5, 'nickname', 'VARCHAR', 128, 1, '', '昵称', 0, 'nickname', 'String', '昵称', '昵称', 5, 'input', null, 1, 0, 0, 0, null, 128, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (69, 5, 'mobile', 'VARCHAR', 32, 1, '', '手机电话', 0, 'mobile', 'String', '手机电话', '手机电话', 6, 'phone', null, 1, 0, 0, 0, null, 32, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (70, 5, 'email', 'VARCHAR', 64, 1, '', '邮件', 0, 'email', 'String', '邮件', '邮件', 7, 'email', null, 1, 0, 0, 0, null, 64, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (71, 5, 'avatar', 'VARCHAR', 256, 1, '', '账户头像', 0, 'avatar', 'String', '账户头像', '账户头像', 8, 'input', null, 1, 0, 0, 0, null, 256, null, null, null, null, 0, 'like', 1, 200, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (72, 5, 'data_scope', 'INT', 10, 1, '1', '数据权限类型', 0, 'dataScope', 'Integer', '数据权限类型', '数据权限类型', 9, 'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (73, 5, 'status', 'TINYINT', 3, 0, '0', '数据状态', 0, 'status', 'Integer', '数据状态', '数据状态', 10, 'select', null, 1, 1, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 100, 0, 'ENABLE_STATUS', null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (74, 5, 'remark', 'VARCHAR', 255, 1, '', '备注', 0, 'remark', 'String', '备注', '备注', 11, 'input', null, 1, 0, 0, 0, null, 255, null, null, null, null, 0, 'like', 0, 200, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (75, 5, 'activation_token', 'VARCHAR', 64, 1, null, '激活链接', 0, 'activationToken', 'String', '激活链接', '激活链接', 12, 'input', null, 1, 0, 0, 0, null, 64, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (76, 5, 'activation_expired', 'DATETIME', 19, 1, null, '过期时间', 0, 'activationExpired', 'LocalDateTime', '过期时间', '过期时间', 13, 'datetime', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (77, 5, 'activation_date', 'DATETIME', 19, 1, null, '激活时间', 0, 'activationDate', 'LocalDateTime', '激活时间', '激活时间', 14, 'datetime', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (78, 5, 'created', 'DATETIME', 19, 0, null, '创建时间', 0, 'created', 'LocalDateTime', '创建时间', '创建时间', 15, 'datetime', null, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (79, 5, 'created_by', 'BIGINT', 19, 0, null, '创建者', 0, 'createdBy', 'Long', '创建者', '创建者', 16, 'number', null, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (80, 5, 'updated', 'DATETIME', 19, 1, null, '修改时间', 0, 'updated', 'LocalDateTime', '修改时间', '修改时间', 17, 'datetime', null, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (81, 5, 'updated_by', 'BIGINT', 19, 1, null, '修改者', 0, 'updatedBy', 'Long', '修改者', '修改者', 18, 'number', null, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (82, 5, 'version', 'BIGINT', 19, 0, null, '乐观锁', 0, 'version', 'Long', '乐观锁', '乐观锁', 19, 'number', null, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (83, 5, 'dept_id', 'BIGINT', 19, 1, null, '所属部门ID', 0, 'deptId', 'Long', '所属部门ID', '所属部门ID', 20, 'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (84, 5, 'position_id', 'BIGINT', 19, 1, null, '职位ID', 0, 'positionId', 'Long', '职位ID', '职位ID', 21, 'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (85, 5, 'real_name', 'VARCHAR', 50, 1, null, '真实姓名', 0, 'realName', 'String', '真实姓名', '真实姓名', 22, 'input', null, 1, 0, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
-INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default, column_comment, is_primary_key, java_field_name, java_type, field_label, field_description, sort_order, form_type, is_default_show, is_editable, is_required, is_readonly, is_ignored, min_length, max_length, min_value, max_value, regex_pattern, validation_message, is_query_field, query_type, is_list_show, list_width, is_sortable, dict_code, custom_options, options_api_url, option_label_field, option_value_field, created, created_by, updated, updated_by, version) VALUES (86, 5, 'is_dept_leader', 'TINYINT', 3, 1, '0', '是否部门主管：1是，0否', 0, 'isDeptLeader', 'Integer', '是否部门主管', '是否部门主管：1是，0否', 23, 'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (14, 2, 'id', 'BIGINT', 19, 0, null, '主键', 1, 'id', 'Long', '主键', '主键', 1, 'number', 1, 0, 1, 1, 0, null,
+        null, null, null, null, null, 0, 'eq', 1, 80, 1, null, null, null, null, null, '2026-01-04 18:46:09', 31,
+        '2026-01-28 17:49:31', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (15, 2, 'account_name', 'VARCHAR', 50, 0, null, '账户名称', 0, 'accountName', 'String', '账户名称', '账户名称',
+        2, 'input', 1, 1, 1, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-04 18:46:09', 31, '2026-01-04 18:46:09', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (16, 2, 'mobile', 'VARCHAR', 20, 1, null, '绑定手机号', 0, 'mobile', 'String', '绑定手机号', '绑定手机号', 3,
+        'mobile', 1, 1, 0, 0, 0, null, 20, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-04 18:46:09', 31, '2026-01-04 21:23:21', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (17, 2, 'email', 'VARCHAR', 100, 1, null, '绑定邮箱', 0, 'email', 'String', '绑定邮箱', '绑定邮箱', 4, 'email',
+        1, 1, 0, 0, 0, null, 100, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-04 18:46:09', 31, '2026-01-04 18:46:09', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (18, 2, 'api_key', 'VARCHAR', 200, 0, null, 'Binance API Key', 0, 'apiKey', 'String', 'Binance API Key',
+        'Binance API Key', 5, 'input', 1, 1, 1, 0, 1, null, 200, null, null, null, null, 0, 'like', 1, 150, 0, null,
+        null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-04 21:24:53', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (19, 2, 'secret_key', 'VARCHAR', 200, 0, null, 'Binance Secret Key(加密存储)', 0, 'secretKey', 'String',
+        'Binance Secret Key(加密存储)', 'Binance Secret Key(加密存储)', 6, 'input', 1, 1, 1, 0, 1, null, 200, null,
+        null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-04 18:46:09', 31,
+        '2026-01-04 21:24:55', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (20, 2, 'is_active', 'TINYINT', 3, 0, '1', '是否启用', 0, 'isActive', 'Integer', '是否启用', '是否启用', 7,
+        'number', 1, 1, 1, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, null, null, null, null, null,
+        '2026-01-04 18:46:09', 31, '2026-01-04 18:46:09', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (21, 2, 'remark', 'VARCHAR', 500, 1, null, '备注', 0, 'remark', 'String', '备注', '备注', 8, 'input', 1, 1, 0, 0,
+        0, null, 500, null, null, null, null, 0, 'like', 0, 200, 0, null, null, null, null, null, '2026-01-04 18:46:09',
+        31, '2026-01-04 18:46:09', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (22, 2, 'created', 'DATETIME', 19, 0, 'CURRENT_TIMESTAMP', '创建时间', 0, 'created', 'LocalDateTime', '创建时间',
+        '创建时间', 9, 'datetime', 1, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, null,
+        null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (23, 2, 'created_by', 'BIGINT', 19, 1, null, '创建人ID', 0, 'createdBy', 'Long', '创建人ID', '创建人ID', 10,
+        'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null,
+        '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (24, 2, 'updated', 'DATETIME', 19, 0, 'CURRENT_TIMESTAMP', '更新时间', 0, 'updated', 'LocalDateTime', '更新时间',
+        '更新时间', 11, 'datetime', 1, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, null,
+        null, null, null, null, '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (25, 2, 'updated_by', 'BIGINT', 19, 1, null, '更新人ID', 0, 'updatedBy', 'Long', '更新人ID', '更新人ID', 12,
+        'number', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null,
+        '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (26, 2, 'version', 'BIGINT', 19, 0, '0', '乐观锁版本号', 0, 'version', 'Long', '版本号', '乐观锁版本号', 13,
+        'number', 1, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null,
+        '2026-01-04 18:46:09', 31, '2026-01-28 17:49:31', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (27, 3, 'id', 'BIGINT', 19, 0, '', '菜单ID', 1, 'id', 'Long', '菜单ID', '菜单ID', 1, 'number', 1, 0, 1, 1, 0,
+        null, null, null, null, null, null, 0, 'eq', 1, 80, 1, '', null, null, null, null, '2026-01-19 10:56:48', 31,
+        '2026-01-28 17:49:31', 31, 2);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (28, 3, 'menu_name', 'VARCHAR', 50, 0, null, '菜单名称', 0, 'menuName', 'String', '菜单名称', '菜单名称', 2,
+        'input', 1, 1, 1, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-19 10:56:48', 31, '2026-01-19 10:56:48', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (29, 3, 'menu_code', 'VARCHAR', 100, 1, null, '菜单编码', 0, 'menuCode', 'String', '菜单编码', '菜单编码', 3,
+        'input', 1, 1, 0, 0, 0, null, 100, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-19 10:56:48', 31, '2026-01-19 10:56:48', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (30, 3, 'parent_id', 'BIGINT', 19, 1, '0', '父菜单ID:0表示顶级菜单', 0, 'parentId', 'Long', '上级菜单',
+        '父菜单ID:0表示顶级菜单', 4, 'tree-select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 150,
+        0, '', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 13:24:26', 31, 3);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (31, 3, 'menu_type', 'TINYINT', 3, 1, '2', '菜单类型：1目录，2菜单，3按钮', 0, 'menuType', 'Integer', '菜单类型',
+        '菜单类型：1目录，2菜单，3按钮', 5, 'select', 1, 1, 1, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 100,
+        0, 'sys_menu_menu_type', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 12:15:50', 31, 4);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (32, 3, 'path', 'VARCHAR', 200, 1, '', '路由路径', 0, 'path', 'String', '路由路径', '路由路径', 6, 'input', 0, 1,
+        0, 0, 0, null, 200, null, null, null, null, 0, 'like', 1, 151, 0, '', null, null, null, null,
+        '2026-01-19 10:56:48', 31, '2026-01-24 10:44:43', 31, 5);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (33, 3, 'component', 'VARCHAR', 200, 1, '', '组件路径', 0, 'component', 'String', '组件路径', '组件路径', 7,
+        'input', 0, 1, 0, 0, 0, null, 200, null, null, null, null, 0, 'like', 1, 150, 0, '', null, null, null, null,
+        '2026-01-19 10:56:48', 31, '2026-01-24 10:50:21', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (34, 3, 'redirect', 'VARCHAR', 200, 1, '', '重定向路径', 0, 'redirect', 'String', '重定向路径', '重定向路径', 8,
+        'input', 0, 1, 0, 0, 0, null, 200, null, null, null, null, 0, 'like', 1, 150, 0, '', null, null, null, null,
+        '2026-01-19 10:56:48', 31, '2026-01-24 10:50:28', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (35, 3, 'icon', 'VARCHAR', 50, 1, '', '图标', 0, 'icon', 'String', '图标', '图标', 9, 'icon', 1, 1, 1, 0, 0,
+        null, 50, null, null, null, null, 0, 'like', 1, 50, 0, '', null, null, null, null, '2026-01-19 10:56:48', 31,
+        '2026-01-27 14:23:54', 31, 3);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (37, 3, 'is_hidden', 'TINYINT', 3, 1, '0', '是否隐藏：1隐藏，0显示', 0, 'isHidden', 'Integer', '是否隐藏',
+        '是否隐藏：1隐藏，0显示', 11, 'select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0,
+        'YES_NO', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-27 14:24:21', 31, 3);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (38, 3, 'is_cache', 'TINYINT', 3, 1, '0', '是否缓存：1缓存，0不缓存', 0, 'isCache', 'Integer', '是否缓存',
+        '是否缓存：1缓存，0不缓存', 12, 'select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0,
+        'YES_NO', null, null, null, null, '2026-01-19 10:56:48', 31, '2026-01-28 12:16:30', 31, 4);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (40, 3, 'permission_code', 'VARCHAR', 100, 1, '', '权限标识', 0, 'permissionCode', 'String', '权限标识',
+        '权限标识', 14, 'input', 0, 1, 0, 0, 0, null, 100, null, null, null, null, 1, 'like', 1, 150, 0, '', null, null,
+        null, null, '2026-01-19 10:56:48', 31, '2026-01-24 11:55:25', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (41, 3, 'sort_order', 'INT', 10, 1, '0', '显示顺序', 0, 'sortOrder', 'Integer', '显示顺序', '显示顺序', 15,
+        'number', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 1, null, null, null, null, null,
+        '2026-01-19 10:56:48', 31, '2026-01-19 10:56:48', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (43, 3, 'created', 'DATETIME', 19, 1, '', '创建时间', 0, 'created', 'LocalDateTime', '创建时间', '创建时间', 17,
+        'datetime', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 0, 160, 1, '', null, null, null,
+        null, '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (44, 3, 'created_by', 'BIGINT', 19, 1, null, '创建人', 0, 'createdBy', 'Long', '创建人', '创建人', 18, 'number',
+        1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null,
+        '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (45, 3, 'updated', 'DATETIME', 19, 1, '', '更新时间', 0, 'updated', 'LocalDateTime', '更新时间', '更新时间', 19,
+        'datetime', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 0, 160, 1, '', null, null, null,
+        null, '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (46, 3, 'updated_by', 'BIGINT', 19, 1, null, '更新人', 0, 'updatedBy', 'Long', '更新人', '更新人', 20, 'number',
+        1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null,
+        '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (47, 3, 'version', 'INT', 10, 1, '0', '版本号', 0, 'version', 'Integer', '版本号', '版本号', 21, 'number', 1, 0,
+        0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null,
+        '2026-01-19 10:56:48', 31, '2026-01-28 17:49:31', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (48, 4, 'id', 'BIGINT', 19, 0, null, '部门ID', 1, 'id', 'Long', '部门ID', '部门ID', 1, 'number', null, 0, 1, 1,
+        0, null, null, null, null, null, null, 0, 'eq', 1, 80, 1, null, null, null, null, null, '2026-01-28 13:38:59',
+        31, '2026-01-28 17:49:31', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (49, 4, 'dept_name', 'VARCHAR', 50, 0, null, '部门名称', 0, 'deptName', 'String', '部门名称', '部门名称', 2,
+        'input', null, 1, 1, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-28 13:38:59', 31, '2026-01-28 13:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (50, 4, 'parent_id', 'BIGINT', 19, 1, '0', '父部门ID：0表示顶级部门', 0, 'parentId', 'Long', '上级部门',
+        '父部门ID：0表示顶级部门', 3, 'tree-select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150,
+        0, '', null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:40:07', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (51, 4, 'dept_code', 'VARCHAR', 50, 1, '', '部门编码', 0, 'deptCode', 'String', '部门编码', '部门编码', 4,
+        'select', 1, 1, 0, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, '', null, null, null, null,
+        '2026-01-28 13:38:59', 31, '2026-01-28 18:00:43', 31, 2);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (52, 4, 'dept_level', 'INT', 10, 1, '1', '部门层级：1为顶级', 0, 'deptLevel', 'Integer', '部门层级',
+        '部门层级：1为顶级', 5, 'number', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, '',
+        null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 18:00:37', 31, 2);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (53, 4, 'dept_path', 'VARCHAR', 500, 1, '', '部门路径：如：1,2,3', 0, 'deptPath', 'String', '部门路径',
+        '部门路径：如：1,2,3', 6, 'input', 1, 1, 0, 0, 0, null, 500, null, null, null, null, 0, 'like', 1, 200, 0, '',
+        null, null, null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:40:30', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (54, 4, 'leader_account_id', 'BIGINT', 19, 1, '', '部门主管账户ID', 0, 'leaderAccountId', 'Long', '部门主管',
+        '部门主管', 7, 'number', 1, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, '', null, null,
+        null, null, '2026-01-28 13:38:59', 31, '2026-01-28 13:40:42', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (55, 4, 'phone', 'VARCHAR', 20, 1, null, '联系电话', 0, 'phone', 'String', '联系电话', '联系电话', 8, 'phone',
+        null, 1, 0, 0, 0, null, 20, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-28 13:38:59', 31, '2026-01-28 13:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (56, 4, 'email', 'VARCHAR', 50, 1, null, '邮箱', 0, 'email', 'String', '邮箱', '邮箱', 9, 'email', null, 1, 0, 0,
+        0, null, 50, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 13:38:59',
+        31, '2026-01-28 13:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (57, 4, 'status', 'TINYINT', 3, 1, '1', '状态：1正常，0停用', 0, 'status', 'Integer', '状态', '状态：1正常，0停用',
+        10, 'select', 1, 1, 0, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 100, 0, 'YES_NO', null, null, null,
+        null, '2026-01-28 13:38:59', 31, '2026-01-28 13:55:45', 31, 3);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (58, 4, 'sort_order', 'INT', 10, 1, '0', '显示顺序', 0, 'sortOrder', 'Integer', '显示顺序', '显示顺序', 11,
+        'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 1, null, null, null, null,
+        null, '2026-01-28 13:38:59', 31, '2026-01-28 13:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (59, 4, 'created', 'DATETIME', 19, 1, '', '创建时间', 0, 'created', 'LocalDateTime', '创建时间', '创建时间', 12,
+        'datetime', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, '', null, null, null,
+        null, '2026-01-28 13:38:59', 31, '2026-01-28 17:59:49', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (60, 4, 'created_by', 'BIGINT', 19, 1, '', '创建人', 0, 'createdBy', 'Long', '创建人', '创建人', 13, 'number', 1,
+        0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, '', null, null, null, null,
+        '2026-01-28 13:38:59', 31, '2026-01-28 17:59:56', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (61, 4, 'updated', 'DATETIME', 19, 1, '', '更新时间', 0, 'updated', 'LocalDateTime', '更新时间', '更新时间', 14,
+        'datetime', 1, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, '', null, null, null,
+        null, '2026-01-28 13:38:59', 31, '2026-01-28 18:00:00', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (62, 4, 'updated_by', 'BIGINT', 19, 1, '', '更新人', 0, 'updatedBy', 'Long', '更新人', '更新人', 15, 'number', 1,
+        0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, '', null, null, null, null,
+        '2026-01-28 13:38:59', 31, '2026-01-28 18:00:04', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (63, 4, 'version', 'INT', 10, 1, '0', '版本号', 0, 'version', 'Integer', '版本号', '版本号', 16, 'number', 1, 0,
+        0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, '', null, null, null, null,
+        '2026-01-28 13:38:59', 31, '2026-01-28 18:00:08', 31, 1);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (64, 5, 'id', 'BIGINT', 19, 0, null, '主键', 1, 'id', 'Long', '主键', '主键', 1, 'number', null, 0, 1, 1, 0,
+        null, null, null, null, null, null, 0, 'eq', 1, 80, 1, null, null, null, null, null, '2026-01-28 22:38:58', 31,
+        '2026-01-28 22:38:58', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (65, 5, 'login_name', 'VARCHAR', 64, 0, null, '登录账号', 0, 'loginName', 'String', '登录账号', '登录账号', 2,
+        'input', null, 1, 1, 0, 0, null, 64, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-28 22:38:58', 31, '2026-01-28 22:38:58', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (66, 5, 'password', 'VARCHAR', 128, 1, null, '密码', 0, 'password', 'String', '密码', '密码', 3, 'password',
+        null, 1, 0, 0, 0, null, 128, null, null, null, null, 0, 'like', 0, 150, 0, null, null, null, null, null,
+        '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (67, 5, 'account_type', 'TINYINT', 3, 0, '0', '账户类型', 0, 'accountType', 'Integer', '账户类型', '账户类型', 4,
+        'select', null, 1, 1, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 100, 0, null, null, null, null,
+        null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (68, 5, 'nickname', 'VARCHAR', 128, 1, '', '昵称', 0, 'nickname', 'String', '昵称', '昵称', 5, 'input', null, 1,
+        0, 0, 0, null, 128, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (69, 5, 'mobile', 'VARCHAR', 32, 1, '', '手机电话', 0, 'mobile', 'String', '手机电话', '手机电话', 6, 'phone',
+        null, 1, 0, 0, 0, null, 32, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (70, 5, 'email', 'VARCHAR', 64, 1, '', '邮件', 0, 'email', 'String', '邮件', '邮件', 7, 'email', null, 1, 0, 0,
+        0, null, 64, null, null, null, null, 0, 'like', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59',
+        31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (71, 5, 'avatar', 'VARCHAR', 256, 1, '', '账户头像', 0, 'avatar', 'String', '账户头像', '账户头像', 8, 'input',
+        null, 1, 0, 0, 0, null, 256, null, null, null, null, 0, 'like', 1, 200, 0, null, null, null, null, null,
+        '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (72, 5, 'data_scope', 'INT', 10, 1, '1', '数据权限类型', 0, 'dataScope', 'Integer', '数据权限类型',
+        '数据权限类型', 9, 'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, null,
+        null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (73, 5, 'status', 'TINYINT', 3, 0, '0', '数据状态', 0, 'status', 'Integer', '数据状态', '数据状态', 10, 'select',
+        null, 1, 1, 0, 0, null, null, null, null, null, null, 1, 'eq', 1, 100, 0, 'ENABLE_STATUS', null, null, null,
+        null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (74, 5, 'remark', 'VARCHAR', 255, 1, '', '备注', 0, 'remark', 'String', '备注', '备注', 11, 'input', null, 1, 0,
+        0, 0, null, 255, null, null, null, null, 0, 'like', 0, 200, 0, null, null, null, null, null,
+        '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (75, 5, 'activation_token', 'VARCHAR', 64, 1, null, '激活链接', 0, 'activationToken', 'String', '激活链接',
+        '激活链接', 12, 'input', null, 1, 0, 0, 0, null, 64, null, null, null, null, 0, 'like', 1, 150, 0, null, null,
+        null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (76, 5, 'activation_expired', 'DATETIME', 19, 1, null, '过期时间', 0, 'activationExpired', 'LocalDateTime',
+        '过期时间', '过期时间', 13, 'datetime', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1,
+        160, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (77, 5, 'activation_date', 'DATETIME', 19, 1, null, '激活时间', 0, 'activationDate', 'LocalDateTime', '激活时间',
+        '激活时间', 14, 'datetime', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 0, null,
+        null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (78, 5, 'created', 'DATETIME', 19, 0, null, '创建时间', 0, 'created', 'LocalDateTime', '创建时间', '创建时间',
+        15, 'datetime', null, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, null, null, null,
+        null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (79, 5, 'created_by', 'BIGINT', 19, 0, null, '创建者', 0, 'createdBy', 'Long', '创建者', '创建者', 16, 'number',
+        null, 0, 1, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null,
+        '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (80, 5, 'updated', 'DATETIME', 19, 1, null, '修改时间', 0, 'updated', 'LocalDateTime', '修改时间', '修改时间',
+        17, 'datetime', null, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'between', 1, 160, 1, null, null, null,
+        null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (81, 5, 'updated_by', 'BIGINT', 19, 1, null, '修改者', 0, 'updatedBy', 'Long', '修改者', '修改者', 18, 'number',
+        null, 0, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null,
+        '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (82, 5, 'version', 'BIGINT', 19, 0, null, '乐观锁', 0, 'version', 'Long', '乐观锁', '乐观锁', 19, 'number', null,
+        0, 1, 0, 0, null, null, null, null, null, null, 0, 'eq', 0, 150, 0, null, null, null, null, null,
+        '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (83, 5, 'dept_id', 'BIGINT', 19, 1, null, '所属部门ID', 0, 'deptId', 'Long', '所属部门ID', '所属部门ID', 20,
+        'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, null, null, null, null,
+        null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (84, 5, 'position_id', 'BIGINT', 19, 1, null, '职位ID', 0, 'positionId', 'Long', '职位ID', '职位ID', 21,
+        'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0, 'eq', 1, 150, 0, null, null, null, null,
+        null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (85, 5, 'real_name', 'VARCHAR', 50, 1, null, '真实姓名', 0, 'realName', 'String', '真实姓名', '真实姓名', 22,
+        'input', null, 1, 0, 0, 0, null, 50, null, null, null, null, 1, 'like', 1, 150, 0, null, null, null, null, null,
+        '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
+INSERT INTO ruan.dev_column_config (id, config_id, column_name, column_type, column_length, is_nullable, column_default,
+                                    column_comment, is_primary_key, java_field_name, java_type, field_label,
+                                    field_description, sort_order, form_type, is_default_show, is_editable, is_required,
+                                    is_readonly, is_ignored, min_length, max_length, min_value, max_value,
+                                    regex_pattern, validation_message, is_query_field, query_type, is_list_show,
+                                    list_width, is_sortable, dict_code, custom_options, options_api_url,
+                                    option_label_field, option_value_field, created, created_by, updated, updated_by,
+                                    version)
+VALUES (86, 5, 'is_dept_leader', 'TINYINT', 3, 1, '0', '是否部门主管：1是，0否', 0, 'isDeptLeader', 'Integer',
+        '是否部门主管', '是否部门主管：1是，0否', 23, 'number', null, 1, 0, 0, 0, null, null, null, null, null, null, 0,
+        'eq', 1, 150, 0, null, null, null, null, null, '2026-01-28 22:38:59', 31, '2026-01-28 22:38:59', null, 0);
 
-INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by, version) VALUES (62, 'dev', 'code-generator', 'author', 'ruanzh', '代码生成器作者', '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
-INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by, version) VALUES (63, 'dev', 'code-generator', 'packageName', 'com.ruanzh', '包名', '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
-INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by, version) VALUES (64, 'dev', 'code-generator', 'entityBase', 'com.ruanzh.commons.entity.BaseEntity', '实体基类', '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
-INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by, version) VALUES (65, 'dev', 'code-generator', 'backendRootDir', 'ruan-modules', '后端根目录', '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
-INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by, version) VALUES (66, 'dev', 'code-generator', 'entityPath', 'entity', '实体类路径', '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
-INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by, version) VALUES (67, 'dev', 'code-generator', 'mapperPath', 'dao', 'Mapper路径', '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
-INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by, version) VALUES (68, 'dev', 'code-generator', 'servicePath', 'service', 'Service路径', '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
-INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by, version) VALUES (69, 'dev', 'code-generator', 'controllerPath', 'controller', 'Controller路径', '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
-INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by, version) VALUES (70, 'dev', 'code-generator', 'frontendRootDir', 'ruan-frontend/src/modules', '前端根目录', '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
+INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by,
+                             version)
+VALUES (62, 'dev', 'code-generator', 'author', 'ruanzh', '代码生成器作者', '2026-01-08 02:48:14', 31,
+        '2026-01-08 02:48:14', null, 0);
+INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by,
+                             version)
+VALUES (63, 'dev', 'code-generator', 'packageName', 'com.ruanzh', '包名', '2026-01-08 02:48:14', 31,
+        '2026-01-08 02:48:14', null, 0);
+INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by,
+                             version)
+VALUES (64, 'dev', 'code-generator', 'entityBase', 'com.ruanzh.commons.entity.BaseEntity', '实体基类',
+        '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
+INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by,
+                             version)
+VALUES (65, 'dev', 'code-generator', 'backendRootDir', 'ruan-modules', '后端根目录', '2026-01-08 02:48:14', 31,
+        '2026-01-08 02:48:14', null, 0);
+INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by,
+                             version)
+VALUES (66, 'dev', 'code-generator', 'entityPath', 'entity', '实体类路径', '2026-01-08 02:48:14', 31,
+        '2026-01-08 02:48:14', null, 0);
+INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by,
+                             version)
+VALUES (67, 'dev', 'code-generator', 'mapperPath', 'dao', 'Mapper路径', '2026-01-08 02:48:14', 31,
+        '2026-01-08 02:48:14', null, 0);
+INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by,
+                             version)
+VALUES (68, 'dev', 'code-generator', 'servicePath', 'service', 'Service路径', '2026-01-08 02:48:14', 31,
+        '2026-01-08 02:48:14', null, 0);
+INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by,
+                             version)
+VALUES (69, 'dev', 'code-generator', 'controllerPath', 'controller', 'Controller路径', '2026-01-08 02:48:14', 31,
+        '2026-01-08 02:48:14', null, 0);
+INSERT INTO ruan.sys_config (id, module, `group`, code, value, remark, created, created_by, updated, updated_by,
+                             version)
+VALUES (70, 'dev', 'code-generator', 'frontendRootDir', 'ruan-frontend/src/modules', '前端根目录',
+        '2026-01-08 02:48:14', 31, '2026-01-08 02:48:14', null, 0);
 
-INSERT INTO ruan.sys_dept (id, dept_name, parent_id, dept_code, dept_level, dept_path, leader_account_id, phone, email, status, sort_order, created, created_by, updated, updated_by, version) VALUES (19, '本部', 0, 'DEPT001', 1, '', 0, '', '', 1, 0, '2026-01-28 22:37:14', 31, '2026-01-28 22:37:14', null, 0);
-INSERT INTO ruan.sys_dept (id, dept_name, parent_id, dept_code, dept_level, dept_path, leader_account_id, phone, email, status, sort_order, created, created_by, updated, updated_by, version) VALUES (20, '技术部', 19, 'DEPT001001', 2, '19,', 0, '', '', 1, 0, '2026-01-28 22:37:22', 31, '2026-01-28 22:37:22', null, 0);
-INSERT INTO ruan.sys_dept (id, dept_name, parent_id, dept_code, dept_level, dept_path, leader_account_id, phone, email, status, sort_order, created, created_by, updated, updated_by, version) VALUES (21, '人事部', 19, 'DEPT001002', 2, '19,', 0, '', '', 1, 0, '2026-01-28 22:37:31', 31, '2026-01-28 22:37:31', null, 0);
-INSERT INTO ruan.sys_dept (id, dept_name, parent_id, dept_code, dept_level, dept_path, leader_account_id, phone, email, status, sort_order, created, created_by, updated, updated_by, version) VALUES (22, '海沧', 0, 'DEPT002', 1, '', 0, '', '', 1, 0, '2026-01-28 22:37:46', 31, '2026-01-28 22:37:46', null, 0);
+INSERT INTO ruan.sys_dept (id, dept_name, parent_id, dept_code, dept_level, dept_path, leader_account_id, phone, email,
+                           status, sort_order, created, created_by, updated, updated_by, version)
+VALUES (19, '本部', 0, 'DEPT001', 1, '', 0, '', '', 1, 0, '2026-01-28 22:37:14', 31, '2026-01-28 22:37:14', null, 0);
+INSERT INTO ruan.sys_dept (id, dept_name, parent_id, dept_code, dept_level, dept_path, leader_account_id, phone, email,
+                           status, sort_order, created, created_by, updated, updated_by, version)
+VALUES (20, '技术部', 19, 'DEPT001001', 2, '19,', 0, '', '', 1, 0, '2026-01-28 22:37:22', 31, '2026-01-28 22:37:22',
+        null, 0);
+INSERT INTO ruan.sys_dept (id, dept_name, parent_id, dept_code, dept_level, dept_path, leader_account_id, phone, email,
+                           status, sort_order, created, created_by, updated, updated_by, version)
+VALUES (21, '人事部', 19, 'DEPT001002', 2, '19,', 0, '', '', 1, 0, '2026-01-28 22:37:31', 31, '2026-01-28 22:37:31',
+        null, 0);
+INSERT INTO ruan.sys_dept (id, dept_name, parent_id, dept_code, dept_level, dept_path, leader_account_id, phone, email,
+                           status, sort_order, created, created_by, updated, updated_by, version)
+VALUES (22, '海沧', 0, 'DEPT002', 1, '', 0, '', '', 1, 0, '2026-01-28 22:37:46', 31, '2026-01-28 22:37:46', null, 0);
 
-INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version) VALUES (12, '账户类型', 'sys_account_type', '', '2025-12-27 01:05:23', 31, '2025-12-27 01:05:23', null, 0);
-INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version) VALUES (13, '账户状态', 'sys_account_status', '', '2025-12-27 01:08:18', 31, '2025-12-27 01:08:18', null, 0);
-INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version) VALUES (14, '账户数据权限', 'sys_account_data_scope', '', '2025-12-27 01:08:47', 31, '2025-12-27 01:08:47', null, 0);
-INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version) VALUES (15, '系统模块', 'system_module', '', '2025-12-29 15:58:54', 31, '2025-12-29 15:59:20', 31, 1);
-INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version) VALUES (16, '是否', 'YES_NO', '', '2026-01-02 23:34:31', 31, '2026-01-02 23:34:31', null, 0);
-INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version) VALUES (17, '菜单类型', 'sys_menu_menu_type', 'sys_menu表menu_type字段的数据字典', '2026-01-23 02:02:36', 31, '2026-01-23 02:02:36', null, 0);
-INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version) VALUES (18, '账户类型', 'sys_account_account_type', 'sys_account表account_type字段的数据字典', '2026-01-29 08:57:49', 31, '2026-01-29 08:57:49', null, 0);
+INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version)
+VALUES (12, '账户类型', 'sys_account_type', '', '2025-12-27 01:05:23', 31, '2025-12-27 01:05:23', null, 0);
+INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version)
+VALUES (13, '账户状态', 'sys_account_status', '', '2025-12-27 01:08:18', 31, '2025-12-27 01:08:18', null, 0);
+INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version)
+VALUES (14, '账户数据权限', 'sys_account_data_scope', '', '2025-12-27 01:08:47', 31, '2025-12-27 01:08:47', null, 0);
+INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version)
+VALUES (15, '系统模块', 'system_module', '', '2025-12-29 15:58:54', 31, '2025-12-29 15:59:20', 31, 1);
+INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version)
+VALUES (16, '是否', 'YES_NO', '', '2026-01-02 23:34:31', 31, '2026-01-02 23:34:31', null, 0);
+INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version)
+VALUES (17, '菜单类型', 'sys_menu_menu_type', 'sys_menu表menu_type字段的数据字典', '2026-01-23 02:02:36', 31,
+        '2026-01-23 02:02:36', null, 0);
+INSERT INTO ruan.sys_dict (id, dict_name, dict_code, description, created, created_by, updated, updated_by, version)
+VALUES (18, '账户类型', 'sys_account_account_type', 'sys_account表account_type字段的数据字典', '2026-01-29 08:57:49',
+        31, '2026-01-29 08:57:49', null, 0);
 
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (66, 'sys_account_type', '管理员', '1', 0, 1, '', '', '2025-12-27 01:06:22', 31, '2025-12-27 01:14:51', 31, 1);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (67, 'sys_account_type', '普通账户', '2', 0, 2, '', '', '2025-12-27 01:06:57', 31, '2025-12-27 01:14:58', 31, 1);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (68, 'sys_account_status', '正常', '1', 0, 1, '', '', '2025-12-27 01:09:27', 31, '2025-12-27 01:09:27', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (69, 'sys_account_status', '冻结', '-1', 0, 2, '', '', '2025-12-27 01:09:45', 31, '2025-12-27 01:09:45', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (70, 'sys_account_data_scope', '全部数据', '1', 0, 1, '', '', '2025-12-27 01:12:16', 31, '2025-12-27 01:12:16', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (71, 'sys_account_data_scope', '部门数据', '2', 0, 2, '', '', '2025-12-27 01:12:32', 31, '2025-12-27 01:12:32', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (72, 'sys_account_data_scope', '个人数据', '3', 0, 3, '', '', '2025-12-27 01:12:47', 31, '2025-12-27 01:12:47', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (73, 'sys_account_data_scope', '自定义数据', '4', 0, 4, '', '', '2025-12-27 01:13:05', 31, '2025-12-27 01:13:05', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (74, 'system_module', '系统模块', 'system', 0, 1, '', '', '2025-12-29 16:01:30', 31, '2025-12-29 16:01:30', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (75, 'system_module', '任务模块', 'job', 0, 2, '', '', '2025-12-29 16:03:26', 31, '2025-12-29 16:03:26', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (76, 'system_module', '开发模块', 'dev', 0, 3, '', '', '2025-12-29 16:04:04', 31, '2025-12-29 16:04:04', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (77, 'system_module', '消息模块', 'message', 0, 4, '', '', '2025-12-29 16:06:33', 31, '2025-12-29 16:06:33', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (78, 'YES_NO', '否', '0', 0, 1, '', '', '2026-01-02 23:34:57', 31, '2026-01-02 23:34:57', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (79, 'YES_NO', '是', '1', 0, 1, '', '', '2026-01-02 23:35:09', 31, '2026-01-02 23:35:09', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (80, 'sys_menu_menu_type', '目录', '1', 0, 1, '', '', '2026-01-24 10:39:33', 31, '2026-01-24 10:39:33', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (81, 'sys_menu_menu_type', '菜单', '2', 0, 2, '', '', '2026-01-24 10:39:52', 31, '2026-01-24 10:39:52', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (82, 'sys_menu_menu_type', '按钮', '3', 0, 3, '', '', '2026-01-24 10:40:05', 31, '2026-01-24 10:40:05', null, 0);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (83, 'sys_account_account_type', '管理员', '1', 0, 1, '', '', '2026-01-29 08:59:10', 31, '2026-01-29 08:59:37', 31, 1);
-INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark, created, created_by, updated, updated_by, version) VALUES (84, 'sys_account_account_type', '普通账户', '2', 0, 2, '', '', '2026-01-29 08:59:29', 31, '2026-01-29 08:59:29', null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (66, 'sys_account_type', '管理员', '1', 0, 1, '', '', '2025-12-27 01:06:22', 31, '2025-12-27 01:14:51', 31, 1);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (67, 'sys_account_type', '普通账户', '2', 0, 2, '', '', '2025-12-27 01:06:57', 31, '2025-12-27 01:14:58', 31, 1);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (68, 'sys_account_status', '正常', '1', 0, 1, '', '', '2025-12-27 01:09:27', 31, '2025-12-27 01:09:27', null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (69, 'sys_account_status', '冻结', '-1', 0, 2, '', '', '2025-12-27 01:09:45', 31, '2025-12-27 01:09:45', null,
+        0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (70, 'sys_account_data_scope', '全部数据', '1', 0, 1, '', '', '2025-12-27 01:12:16', 31, '2025-12-27 01:12:16',
+        null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (71, 'sys_account_data_scope', '部门数据', '2', 0, 2, '', '', '2025-12-27 01:12:32', 31, '2025-12-27 01:12:32',
+        null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (72, 'sys_account_data_scope', '个人数据', '3', 0, 3, '', '', '2025-12-27 01:12:47', 31, '2025-12-27 01:12:47',
+        null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (73, 'sys_account_data_scope', '自定义数据', '4', 0, 4, '', '', '2025-12-27 01:13:05', 31, '2025-12-27 01:13:05',
+        null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (74, 'system_module', '系统模块', 'system', 0, 1, '', '', '2025-12-29 16:01:30', 31, '2025-12-29 16:01:30', null,
+        0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (75, 'system_module', '任务模块', 'job', 0, 2, '', '', '2025-12-29 16:03:26', 31, '2025-12-29 16:03:26', null,
+        0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (76, 'system_module', '开发模块', 'dev', 0, 3, '', '', '2025-12-29 16:04:04', 31, '2025-12-29 16:04:04', null,
+        0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (77, 'system_module', '消息模块', 'message', 0, 4, '', '', '2025-12-29 16:06:33', 31, '2025-12-29 16:06:33',
+        null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (78, 'YES_NO', '否', '0', 0, 1, '', '', '2026-01-02 23:34:57', 31, '2026-01-02 23:34:57', null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (79, 'YES_NO', '是', '1', 0, 1, '', '', '2026-01-02 23:35:09', 31, '2026-01-02 23:35:09', null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (80, 'sys_menu_menu_type', '目录', '1', 0, 1, '', '', '2026-01-24 10:39:33', 31, '2026-01-24 10:39:33', null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (81, 'sys_menu_menu_type', '菜单', '2', 0, 2, '', '', '2026-01-24 10:39:52', 31, '2026-01-24 10:39:52', null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (82, 'sys_menu_menu_type', '按钮', '3', 0, 3, '', '', '2026-01-24 10:40:05', 31, '2026-01-24 10:40:05', null, 0);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (83, 'sys_account_account_type', '管理员', '1', 0, 1, '', '', '2026-01-29 08:59:10', 31, '2026-01-29 08:59:37',
+        31, 1);
+INSERT INTO ruan.sys_dict_data (id, dict_code, dict_label, dict_value, parent_id, sort_order, tag_color, remark,
+                                created, created_by, updated, updated_by, version)
+VALUES (84, 'sys_account_account_type', '普通账户', '2', 0, 2, '', '', '2026-01-29 08:59:29', 31, '2026-01-29 08:59:29',
+        null, 0);
 
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (1, '首页', 'dashboard', 0, 2, '/dashboard', '/dashboard/page', null, 'Home', '首页', 0, 1, 1, 'dashboard:view', 1, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (2, '系统管理', 'system', 0, 1, '/system', null, '/system/account', 'Shield', '系统管理', 0, 1, 0, 'system:view', 2, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (3, '开发工具', 'dev', 0, 1, '/dev', null, '/dev/tableConfig', 'Code', '开发工具', 0, 1, 0, 'dev:view', 3, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (11, '账户管理', 'system:account', 2, 2, '/system/account', '/system/account/page', null, 'Users', '账户管理', 0, 1, 0, 'system:account:view', 1, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (12, '角色管理', 'system:role', 2, 2, '/system/role', '/system/role/page', null, 'Shield', '角色管理', 0, 1, 0, 'system:role:view', 2, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (13, '部门管理', 'system:dept', 2, 2, '/system/departments', '/system/departments/page', null, 'Building', '部门管理', 0, 1, 0, 'system:dept:view', 3, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (16, '字典管理', 'system:dict', 2, 2, '/system/dict', '/system/dict/page', null, 'Database', '字典管理', 0, 1, 0, 'system:dict:view', 6, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (17, '字典数据', 'system:dictData', 2, 2, '/system/dictData', '/system/dictData/page', null, 'Database', '字典数据', 0, 1, 0, 'system:dictData:view', 7, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (18, '系统配置', 'system:config', 2, 2, '/system/config', '/system/config/page', null, 'Cog', '系统配置', 0, 1, 0, 'system:config:view', 8, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (21, '生成配置', 'dev:tableConfig', 3, 2, '/dev/tableConfig', '/dev/tableConfig/page', '', 'Settings', '表格配置', 0, 1, 0, 'dev:tableConfig:view', 1, 1, '2026-01-19 10:34:37', 1, '2026-01-28 13:38:34', 31, 1);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (102, '组件展示', 'dev:components', 100, 2, '/dev/components', 'dev/components/index', null, 'component', '组件展示', 0, 1, 0, 'dev:components:view', 2, 1, '2026-01-27 11:44:35', 1, null, null, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (111, '新增账户', 'system:account:create', 11, 3, null, null, null, null, null, 1, 0, 0, 'system:account:create', 1, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (112, '编辑账户', 'system:account:update', 11, 3, null, null, null, null, null, 1, 0, 0, 'system:account:update', 2, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (113, '删除账户', 'system:account:delete', 11, 3, null, null, null, null, null, 1, 0, 0, 'system:account:delete', 3, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (121, '新增角色', 'system:role:create', 12, 3, null, null, null, null, null, 1, 0, 0, 'system:role:create', 1, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (122, '编辑角色', 'system:role:update', 12, 3, null, null, null, null, null, 1, 0, 0, 'system:role:update', 2, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (123, '删除角色', 'system:role:delete', 12, 3, null, null, null, null, null, 1, 0, 0, 'system:role:delete', 3, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (141, '新增菜单', 'system:menu:create', 14, 3, null, null, null, null, null, 1, 0, 0, 'system:menu:create', 1, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (142, '编辑菜单', 'system:menu:update', 14, 3, null, null, null, null, null, 1, 0, 0, 'system:menu:update', 2, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (143, '删除菜单', 'system:menu:delete', 14, 3, null, null, null, null, null, 1, 0, 0, 'system:menu:delete', 3, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (147, '菜单管理', 'system:sys_menu', 2, 2, '/system/sysMenu', '/system/sysMenu/page', null, 'Table', '菜单管理', 0, null, null, 'system:sys_menu:view', 100, 1, '2026-01-19 13:44:34', 31, '2026-01-19 13:44:34', null, 0);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (148, '框架组件', '', 3, 2, '/dev/components', '/dev/components/page', '', 'Package', null, 0, 0, 0, '', 1, 1, '2026-01-27 11:46:37', 31, '2026-01-27 12:07:05', 31, 2);
-INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title, is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by, updated, updated_by, version) VALUES (149, '部门管理', 'system:sys_dept', 2, 2, '/system/sysDept', '/system/sysDept/page', null, 'Folder', null, 0, null, null, 'system:sys_dept:view', 100, 1, '2026-01-28 13:41:34', 31, '2026-01-28 13:41:34', null, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (1, '首页', 'dashboard', 0, 2, '/dashboard', '/dashboard/page', null, 'Home', '首页', 0, 1, 1, 'dashboard:view',
+        1, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (2, '系统管理', 'system', 0, 1, '/system', null, '/system/account', 'Shield', '系统管理', 0, 1, 0, 'system:view',
+        2, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (3, '开发工具', 'dev', 0, 1, '/dev', null, '/dev/tableConfig', 'Code', '开发工具', 0, 1, 0, 'dev:view', 3, 1,
+        '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (11, '账户管理', 'system:account', 2, 2, '/system/account', '/system/account/page', null, 'Users', '账户管理', 0,
+        1, 0, 'system:account:view', 1, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (12, '角色管理', 'system:role', 2, 2, '/system/role', '/system/role/page', null, 'Shield', '角色管理', 0, 1, 0,
+        'system:role:view', 2, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (13, '部门管理', 'system:dept', 2, 2, '/system/departments', '/system/departments/page', null, 'Building',
+        '部门管理', 0, 1, 0, 'system:dept:view', 3, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (16, '字典管理', 'system:dict', 2, 2, '/system/dict', '/system/dict/page', null, 'Database', '字典管理', 0, 1, 0,
+        'system:dict:view', 6, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (17, '字典数据', 'system:dictData', 2, 2, '/system/dictData', '/system/dictData/page', null, 'Database',
+        '字典数据', 0, 1, 0, 'system:dictData:view', 7, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (18, '系统配置', 'system:config', 2, 2, '/system/config', '/system/config/page', null, 'Cog', '系统配置', 0, 1,
+        0, 'system:config:view', 8, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (21, '生成配置', 'dev:tableConfig', 3, 2, '/dev/tableConfig', '/dev/tableConfig/page', '', 'Settings',
+        '表格配置', 0, 1, 0, 'dev:tableConfig:view', 1, 1, '2026-01-19 10:34:37', 1, '2026-01-28 13:38:34', 31, 1);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (102, '组件展示', 'dev:components', 100, 2, '/dev/components', 'dev/components/index', null, 'component',
+        '组件展示', 0, 1, 0, 'dev:components:view', 2, 1, '2026-01-27 11:44:35', 1, null, null, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (111, '新增账户', 'system:account:create', 11, 3, null, null, null, null, null, 1, 0, 0, 'system:account:create',
+        1, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (112, '编辑账户', 'system:account:update', 11, 3, null, null, null, null, null, 1, 0, 0, 'system:account:update',
+        2, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (113, '删除账户', 'system:account:delete', 11, 3, null, null, null, null, null, 1, 0, 0, 'system:account:delete',
+        3, 1, '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (121, '新增角色', 'system:role:create', 12, 3, null, null, null, null, null, 1, 0, 0, 'system:role:create', 1, 1,
+        '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (122, '编辑角色', 'system:role:update', 12, 3, null, null, null, null, null, 1, 0, 0, 'system:role:update', 2, 1,
+        '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (123, '删除角色', 'system:role:delete', 12, 3, null, null, null, null, null, 1, 0, 0, 'system:role:delete', 3, 1,
+        '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (141, '新增菜单', 'system:menu:create', 14, 3, null, null, null, null, null, 1, 0, 0, 'system:menu:create', 1, 1,
+        '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (142, '编辑菜单', 'system:menu:update', 14, 3, null, null, null, null, null, 1, 0, 0, 'system:menu:update', 2, 1,
+        '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (143, '删除菜单', 'system:menu:delete', 14, 3, null, null, null, null, null, 1, 0, 0, 'system:menu:delete', 3, 1,
+        '2026-01-19 10:34:37', 1, '2026-01-19 10:34:37', 1, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (147, '菜单管理', 'system:sys_menu', 2, 2, '/system/sysMenu', '/system/sysMenu/page', null, 'Table', '菜单管理',
+        0, null, null, 'system:sys_menu:view', 100, 1, '2026-01-19 13:44:34', 31, '2026-01-19 13:44:34', null, 0);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (148, '框架组件', '', 3, 2, '/dev/components', '/dev/components/page', '', 'Package', null, 0, 0, 0, '', 1, 1,
+        '2026-01-27 11:46:37', 31, '2026-01-27 12:07:05', 31, 2);
+INSERT INTO ruan.sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, redirect, icon, title,
+                           is_hidden, is_cache, is_affix, permission_code, sort_order, status, created, created_by,
+                           updated, updated_by, version)
+VALUES (149, '部门管理', 'system:sys_dept', 2, 2, '/system/sysDept', '/system/sysDept/page', null, 'Folder', null, 0,
+        null, null, 'system:sys_dept:view', 100, 1, '2026-01-28 13:41:34', 31, '2026-01-28 13:41:34', null, 0);
+
+INSERT INTO ruan.binance_account (id, account_name, mobile, email, api_key, secret_key, is_active, remark, created,
+                                  created_by, updated, updated_by, version)
+VALUES (1, '微风', '18850300188', '', 'hzEkvrxL1GFnQGde5TErFEl56ofVvz1THfc5MDJsU3FQV1HBsXLVweGJaTH0Fc7f',
+        '2fyAzSzwxsfwGWXAC8W8e2r2w6jNO73XQASN1L0goguuGahFl97EpyWUDmx2gKkh', 1, '', '2025-12-10 14:35:38', -1,
+        '2025-12-10 16:38:21', null, 0);

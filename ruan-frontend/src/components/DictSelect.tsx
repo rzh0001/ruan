@@ -37,7 +37,8 @@ interface DictSelectProps {
   allowClear?: boolean
 }
 
-export function DictSelect({
+// 使用React.memo优化性能，避免不必要的重渲染
+export const DictSelect = React.memo(function DictSelect({
   dictCode,
   value,
   onValueChange,
@@ -52,22 +53,22 @@ export function DictSelect({
   const { data: dictItems, isLoading: loading, error } = useDictData(dictCode)
 
   // 格式化显示值 - 确保值的类型正确
-  const formatValue = (val: string | number | undefined) => {
+  const formatValue = React.useCallback((val: string | number | undefined) => {
     if (val === undefined || val === null || val === '') {
       return ''
     }
     // 确保返回字符串，支持数字类型的初始值
     return String(val)
-  }
+  }, [])
 
   // 当前是否有值
   const hasValue = React.useMemo(() => {
     const formattedValue = formatValue(value)
     return formattedValue !== '' && formattedValue !== 'undefined'
-  }, [value])
+  }, [value, formatValue])
 
   // 处理值变化
-  const handleValueChange = (selectedValue: string) => {
+  const handleValueChange = React.useCallback((selectedValue: string) => {
     // 如果选择的是空值，传递空字符串
     if (selectedValue === '' || selectedValue === '__empty__') {
       onValueChange?.('')
@@ -75,16 +76,16 @@ export function DictSelect({
     }
     // 传递选中的值
     onValueChange?.(selectedValue)
-  }
+  }, [onValueChange])
 
   // 处理重置
-  const handleReset = () => {
+  const handleReset = React.useCallback(() => {
     // 调用重置回调，传递空字符串
     onValueChange?.('')
     if (onReset) {
       onReset()
     }
-  }
+  }, [onValueChange, onReset])
 
   // 如果加载中，显示加载状态
   if (loading) {
@@ -125,7 +126,7 @@ export function DictSelect({
       <SelectClearContent>
         {/* 字典选项 */}
         {dictItems?.map((item) => (
-          <SelectClearItem key={item.id} value={item.dictValue}>
+          <SelectClearItem key={item.dictValue} value={item.dictValue}>
             {item.dictLabel}
           </SelectClearItem>
         ))}
@@ -139,7 +140,7 @@ export function DictSelect({
       </SelectClearContent>
     </SelectClear>
   )
-}
+})
 
 /**
  * 字典多选组件
@@ -151,7 +152,7 @@ interface DictMultiSelectProps extends Omit<DictSelectProps, 'value' | 'onValueC
   onValueChange?: (values: (string | number)[]) => void
 }
 
-export function DictMultiSelect({
+export const DictMultiSelect = React.memo(function DictMultiSelect({
   dictCode,
   value = [],
   onValueChange,
@@ -164,7 +165,7 @@ export function DictMultiSelect({
   const { data: dictItems, isLoading: loading, error } = useDictData(dictCode)
 
   // 处理值变化
-  const handleValueChange = (selectedValue: string) => {
+  const handleValueChange = React.useCallback((selectedValue: string) => {
     const currentValues = value || []
     const convertedValue = valueType === 'number' ? Number(selectedValue) : selectedValue
     
@@ -175,10 +176,10 @@ export function DictMultiSelect({
       // 如果未选中，则添加选择
       onValueChange?.([...currentValues, convertedValue])
     }
-  }
+  }, [value, valueType, onValueChange])
 
   // 获取显示文本
-  const getDisplayText = () => {
+  const getDisplayText = React.useCallback(() => {
     if (!value || value.length === 0) {
       return placeholder
     }
@@ -203,7 +204,7 @@ export function DictMultiSelect({
     }
     
     return `${selectedLabels.slice(0, 2).join(', ')} 等 ${selectedLabels.length} 项`
-  }
+  }, [value, dictItems, valueType, placeholder])
 
   if (loading) {
     return (
@@ -237,7 +238,7 @@ export function DictMultiSelect({
           
           return (
             <SelectClearItem 
-              key={item.id} 
+              key={item.dictValue} 
               value={item.dictValue}
               onSelect={() => handleValueChange(item.dictValue)}
               className={isSelected ? 'bg-blue-50' : ''}
@@ -263,4 +264,4 @@ export function DictMultiSelect({
       </SelectClearContent>
     </SelectClear>
   )
-}
+})

@@ -1,10 +1,53 @@
 import { useQuery } from '@tanstack/react-query'
 import { dictDataApi } from '@/modules/system/dictData/dictData.api'
-import type { SysDictData } from '@/modules/system/dictData/dictData.types'
+import type { SysDictDataSimple } from '@/modules/system/dictData/dictData.types'
+
+// 全局字典数据存储
+let globalDictStore: Record<string, SysDictDataSimple[]> = {}
+let isGlobalDictLoaded = false
+let globalDictPromise: Promise<void> | null = null
+
+/**
+ * 初始化全局字典数据
+ * 页面加载时一次性获取所有字典数据
+ */
+async function initGlobalDictData(): Promise<void> {
+  if (isGlobalDictLoaded || globalDictPromise) {
+    return globalDictPromise || Promise.resolve()
+  }
+
+  globalDictPromise = (async () => {
+    try {
+      console.log('🚀 开始加载全局字典数据...')
+      
+      // 获取所有字典数据（后端已按字典编码归类）
+      const response = await dictDataApi.getAllDictData()
+      globalDictStore = response.data
+      
+      // 对每个字典的数据进行排序
+      Object.keys(globalDictStore).forEach(dictCode => {
+        globalDictStore[dictCode] = globalDictStore[dictCode].sort(
+          (a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)
+        )
+      })
+      
+      console.log(`✅ 全局字典数据加载成功: ${Object.keys(globalDictStore).length} 个字典`)
+      console.log(`📋 字典列表:`, Object.keys(globalDictStore))
+      
+      isGlobalDictLoaded = true
+      console.log('🎉 全局字典数据加载完成')
+    } catch (error) {
+      console.error('❌ 全局字典数据加载失败:', error)
+      isGlobalDictLoaded = true // 即使失败也标记为已加载，避免重复尝试
+    }
+  })()
+
+  return globalDictPromise
+}
 
 /**
  * 字典数据Hook
- * 根据字典标识获取字典数据列表
+ * 从全局存储中获取字典数据，如果未加载则先初始化
  */
 export function useDictData(dictCode: string) {
   return useQuery({
@@ -14,21 +57,21 @@ export function useDictData(dictCode: string) {
         return []
       }
       
-      // 使用专门的API获取指定字典标识的数据
-      const response = await dictDataApi.getListByDictCode(dictCode)
+      // 确保全局字典数据已加载
+      await initGlobalDictData()
       
-      // 按sortOrder排序
-      const sortedData = response.data.sort((a, b) => {
-        const aOrder = a.sortOrder || 0
-        const bOrder = b.sortOrder || 0
-        return aOrder - bOrder
-      })
+      // 从全局存储中获取数据
+      const data = globalDictStore[dictCode] || []
       
-      return sortedData
+      if (data.length === 0 && isGlobalDictLoaded) {
+        console.warn(`⚠️ 字典 ${dictCode} 未找到数据`)
+      }
+      
+      return data
     },
-    enabled: !!dictCode, // 只有当dictCode存在时才执行查询
-    staleTime: 5 * 60 * 1000, // 5分钟内认为数据是新鲜的
-    gcTime: 10 * 60 * 1000, // 10分钟后清理缓存
+    enabled: !!dictCode,
+    staleTime: Infinity, // 数据永不过期
+    gcTime: Infinity, // 缓存永不清理
   })
 }
 
@@ -85,20 +128,6 @@ export function useDictDataMap(dictCode: string) {
 }
 
 /**
- * 多个字典数据Hook
- * 同时获取多个字典的数据
- */
-export function useMultipleDictData(dictCodes: string[]) {
-  const results = dictCodes.reduce((acc, dictCode) => {
-    const { data, isLoading, error } = useDictData(dictCode)
-    acc[dictCode] = { data, loading: isLoading, error }
-    return acc
-  }, {} as Record<string, { data?: SysDictData[], loading: boolean, error: any }>)
-  
-  return results
-}
-
-/**
  * 字典标签显示Hook
  * 用于在表格或列表中显示字典标签
  */
@@ -110,4 +139,26 @@ export function useDictLabel(dictCode: string, value: string | number | undefine
   }
   
   return getLabel(value)
+}
+
+/**
+ * 获取全局字典存储状态
+ */
+export function getGlobalDictStatus() {
+  return {
+    isLoaded: isGlobalDictLoaded,
+    dictCount: Object.keys(globalDictStore).length,
+    dictCodes: Object.keys(globalDictStore),
+  }
+}
+
+/**
+ * 手动刷新全局字典数据
+ * 用于管理员更新字典后刷新前端缓存
+ */
+export function refreshGlobalDictData() {
+  globalDictStore = {}
+  isGlobalDictLoaded = false
+  globalDictPromise = null
+  return initGlobalDictData()
 }

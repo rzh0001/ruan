@@ -15,9 +15,9 @@ import type { SysDept, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.type
 const sysDeptSchema = z.object({
   deptName: z.string().max(50, '长度不能超过50个字符').min(1, '部门名称不能为空'),
   parentId: z.number().int('请输入整数').optional(),
-  // deptCode: 由后端自动生成，不需要用户输入
-  // deptLevel: 由后端自动生成，不需要用户输入  
-  // deptPath: 由后端自动生成，不需要用户输入
+  deptCode: z.string().optional(), // 添加deptCode字段
+  deptLevel: z.number().optional(), // 添加deptLevel字段
+  deptPath: z.string().optional(), // 添加deptPath字段
   leaderAccountId: z.number().int('请输入整数').optional(),
   phone: z.string().max(20, '长度不能超过20个字符').optional(),
   email: z.union([z.string().email('请输入有效的邮箱地址').max(50, '长度不能超过50个字符'), z.literal('')]).optional(),
@@ -66,7 +66,9 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
     defaultValues: {
       deptName: initialData?.deptName ?? '',
       parentId: initialData?.parentId ?? parentId ?? 0,
-      // 自动生成字段不需要默认值
+      deptCode: initialData?.deptCode ?? '',
+      deptLevel: initialData?.deptLevel ?? 0,
+      deptPath: initialData?.deptPath ?? '',
       leaderAccountId: initialData?.leaderAccountId ?? 0,
       phone: initialData?.phone ?? '',
       email: initialData?.email ?? '',
@@ -120,7 +122,6 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
                   label="部门编码"
                   placeholder="系统自动生成"
                   disabled={true}
-                  value={initialData.deptCode || '系统自动生成'}
                 />
                 <NumberField
                   control={form.control}
@@ -128,7 +129,6 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
                   label="部门层级"
                   placeholder="系统自动生成"
                   disabled={true}
-                  value={initialData.deptLevel || 0}
                 />
                 <TextField
                   control={form.control}
@@ -136,7 +136,6 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
                   label="部门路径"
                   placeholder="系统自动生成"
                   disabled={true}
-                  value={initialData.deptPath || '系统自动生成'}
                 />
               </>
             )}

@@ -3,6 +3,7 @@ package com.ruanzh.sys.service;
 import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysDictData;
 import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
+import com.ruanzh.sys.entity.vo.SysDictDataSimpleVO;
 import java.util.List;
 
 /**
@@ -35,5 +36,19 @@ public interface SysDictDataService extends BaseService<SysDictData> {
      * @return 字典数据列表
      */
     List<SysDictData> getListByDictCode(String dictCode);
+
+    /**
+     * 获取所有字典数据（按字典编码归类）
+     *
+     * @return 按字典编码归类的字典数据
+     */
+    java.util.Map<String, List<SysDictData>> getAllGroupedByDictCode();
+
+    /**
+     * 获取所有字典数据（按字典编码归类，精简版）
+     *
+     * @return 按字典编码归类的字典数据（精简版）
+     */
+    java.util.Map<String, List<SysDictDataSimpleVO>> getAllGroupedSimple();
 
 }

@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { DictLabel } from '@/components/DictLabel'
 import { TextField, NumberField, TextareaField, DictSelectField } from '@/components/form'
-import { ACCOUNT_DICT_CODES, COMMON_DICT_CODES } from '@/constants/dictCodes'
 import type { SysAccount, AccountCreateDto, AccountUpdateDto } from './account.types'
 
 // 表单验证Schema
@@ -171,7 +170,7 @@ export function AccountForm({
           <Label className="text-center font-medium">账户类型</Label>
           <div className="col-span-3">
             <DictLabel 
-              dictCode={ACCOUNT_DICT_CODES.ACCOUNT_TYPE} 
+              dictCode="sys_account_account_type" 
               value={initialData.accountType}
               mode="badge"
               useTagColor={true}
@@ -182,7 +181,7 @@ export function AccountForm({
           <Label className="text-center font-medium">状态</Label>
           <div className="col-span-3">
             <DictLabel 
-              dictCode={COMMON_DICT_CODES.ENABLE_DISABLE} 
+              dictCode="sys_account_status" 
               value={initialData.status}
               mode="badge"
               useTagColor={true}
@@ -231,7 +230,7 @@ export function AccountForm({
           name="accountType"
           label="账户类型"
           required
-          dictCode={ACCOUNT_DICT_CODES.ACCOUNT_TYPE}
+          dictCode="sys_account_account_type"
           valueType="number"
           placeholder="请选择账户类型"
           disabled={loading}
@@ -274,7 +273,7 @@ export function AccountForm({
           control={form.control}
           name="dataScope"
           label="数据权限范围"
-          dictCode={ACCOUNT_DICT_CODES.DATA_SCOPE}
+          dictCode="sys_account_data_scope"
           valueType="number"
           placeholder="请选择数据权限范围"
           disabled={loading}
@@ -285,7 +284,7 @@ export function AccountForm({
           name="status"
           label="状态"
           required
-          dictCode={COMMON_DICT_CODES.ENABLE_DISABLE}
+          dictCode="sys_account_status"
           valueType="number"
           placeholder="请选择状态"
           disabled={loading}
@@ -354,7 +353,7 @@ export function AccountForm({
           control={form.control}
           name="isDeptLeader"
           label="是否部门主管"
-          dictCode={COMMON_DICT_CODES.YES_NO}
+          dictCode="YES_NO"
           valueType="number"
           placeholder="请选择是否部门主管"
           disabled={loading}

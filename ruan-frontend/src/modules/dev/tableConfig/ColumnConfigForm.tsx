@@ -43,7 +43,6 @@ const columnConfigSchema = z.object({
   isSortable: z.number().optional(),
   dictCode: z.string().max(100, '数据字典编码长度不能超过100个字符').optional(),
   isIgnored: z.number().optional(),
-  isEditable: z.number().optional(),
 })
 
 type ColumnConfigFormData = z.infer<typeof columnConfigSchema>
@@ -99,7 +98,6 @@ export const ColumnConfigForm = forwardRef<
       isSortable: initialData?.isSortable ?? 0,
       dictCode: initialData?.dictCode || '',
       isIgnored: initialData?.isIgnored ?? 0,
-      isEditable: initialData?.isEditable ?? 1,
     },
   })
 
@@ -131,7 +129,6 @@ export const ColumnConfigForm = forwardRef<
         isSortable: initialData.isSortable ?? 0,
         dictCode: initialData.dictCode || '',
         isIgnored: initialData.isIgnored ?? 0,
-        isEditable: initialData.isEditable ?? 1,
       })
     }
   }, [initialData, defaultConfigId, form])

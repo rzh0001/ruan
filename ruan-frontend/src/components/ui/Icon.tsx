@@ -42,7 +42,6 @@ export const Icon = memo<IconProps>(({
         size={size} 
         strokeWidth={strokeWidth}
         className={cn("text-muted-foreground", className)} 
-        title={`图标 "${name}" 不存在`}
       />
     )
   }

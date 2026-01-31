@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/client'
-import type { SysDictData, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto, SysDictDataTreeVO } from './dictData.types'
+import type { SysDictData, SysDictDataSimple, DictDataQueryDto, DictDataCreateDto, DictDataUpdateDto, SysDictDataTreeVO } from './dictData.types'
 import type { Page } from '@/types/api'
 
 export const dictDataApi = {
@@ -38,6 +38,10 @@ export const dictDataApi = {
   // 根据字典类型获取字典数据列表
   getListByDictCode: (dictCode: string) => 
     apiClient.get<SysDictData[]>(`/api/sysDictData/listByType/${encodeURIComponent(dictCode)}`),
+
+  // 获取所有字典数据（按字典编码归类）
+  getAllDictData: () => 
+    apiClient.get<Record<string, SysDictDataSimple[]>>('/api/sysDictData/getAllGrouped'),
 
   // 导出字典数据数据
   export: (params: DictDataQueryDto) =>

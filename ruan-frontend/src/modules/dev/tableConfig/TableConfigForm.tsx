@@ -7,7 +7,6 @@ import { useEffect, useState, useMemo } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, DictSelectField, SelectField, type SelectOption } from '@/components/form'
-import { COMMON_DICT_CODES } from '@/constants/dictCodes'
 import { useCreateTableConfig, useUpdateTableConfig, useColumnConfigTableData } from './tableConfig.hooks'
 import type { DevTableConfig, TableConfigCreateDto, TableConfigUpdateDto } from './tableConfig.types'
 import type { DevColumnConfig } from './tableConfig.types'
@@ -176,7 +175,7 @@ export function TableConfigForm({
               control={form.control}
               name="isTree"
               label="树形结构"
-              dictCode={COMMON_DICT_CODES.YES_NO}
+              dictCode="YES_NO"
               valueType="number"
               placeholder="请选择是否树形结构"
               disabled={loading}

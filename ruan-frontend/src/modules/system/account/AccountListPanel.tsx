@@ -21,7 +21,6 @@ import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import { DictLabel } from '@/components/DictLabel'
-import { ACCOUNT_DICT_CODES, COMMON_DICT_CODES } from '@/constants/dictCodes'
 
 import { AccountForm } from './AccountForm'
 import type { SysAccount, AccountQueryDto, AccountCreateDto, AccountUpdateDto } from './account.types'
@@ -344,7 +343,7 @@ export function AccountListPanel({
       case 'accountType':
         return (
           <DictLabel 
-            dictCode={ACCOUNT_DICT_CODES.ACCOUNT_TYPE} 
+            dictCode="sys_account_account_type" 
             value={record.accountType}
             mode="badge"
             useTagColor={true}
@@ -353,7 +352,7 @@ export function AccountListPanel({
       case 'dataScope':
         return (
           <DictLabel 
-            dictCode={ACCOUNT_DICT_CODES.DATA_SCOPE} 
+            dictCode="sys_account_data_scope" 
             value={record.dataScope}
             mode="text"
           />
@@ -361,7 +360,7 @@ export function AccountListPanel({
       case 'status':
         return (
           <DictLabel 
-            dictCode={COMMON_DICT_CODES.ENABLE_DISABLE} 
+            dictCode="sys_account_status" 
             value={record.status}
             mode="badge"
             useTagColor={true}
@@ -370,7 +369,7 @@ export function AccountListPanel({
       case 'isDeptLeader':
         return (
           <DictLabel 
-            dictCode={COMMON_DICT_CODES.YES_NO} 
+            dictCode="YES_NO" 
             value={record.isDeptLeader}
             mode="text"
           />
@@ -661,7 +660,7 @@ export function AccountListPanel({
                   <label className="text-sm font-medium text-gray-500">是否部门主管</label>
                   <div className="mt-1">
                     <DictLabel 
-                      dictCode={COMMON_DICT_CODES.YES_NO} 
+                      dictCode="YES_NO" 
                       value={detailItem.isDeptLeader}
                       mode="text"
                     />

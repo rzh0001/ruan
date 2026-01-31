@@ -199,7 +199,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
         genService: true,
         genMapper: true,
         genDto: true,
-        genFrontend: true,
+        genFrontendApi: true,
       })
       
       setPreviewData(response.data)

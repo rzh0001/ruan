@@ -1,6 +1,23 @@
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
+ * 字典数据精简类型
+ * 只包含前端必要的字段
+ */
+export interface SysDictDataSimple {
+  /** 字典标识 */
+  dictCode: string
+  /** 字典标签 */
+  dictLabel: string
+  /** 字典键值 */
+  dictValue: string
+  /** 显示顺序 */
+  sortOrder?: number
+  /** 标签颜色 */
+  tagColor?: string
+}
+
+/**
  * 字典数据实体类型 - 与后端SysDictData完全对应
  */
 export interface SysDictData extends BaseEntity {

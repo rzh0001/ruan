@@ -16,6 +16,7 @@ import com.ruanzh.sys.entity.dto.SysDictDataCreateDto;
 import com.ruanzh.sys.entity.dto.SysDictDataUpdateDto;
 import com.ruanzh.sys.entity.dto.SysDictDataQueryDto;
 import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
+import com.ruanzh.sys.entity.vo.SysDictDataSimpleVO;
 import jakarta.validation.Valid;
 
 /**
@@ -199,6 +200,18 @@ public class SysDictDataController {
     public Result<List<SysDictData>> getListByDictCode(@PathVariable @Parameter(description = "字典标识") String dictCode) {
         List<SysDictData> list = sysDictDataService.getListByDictCode(dictCode);
         return Result.success(list);
+    }
+
+    /**
+     * 获取所有字典数据（按字典编码归类）
+     *
+     * @return 按字典编码归类的字典数据（精简版）
+     */
+    @GetMapping("/getAllGrouped")
+    @Operation(summary = "获取所有字典数据（按字典编码归类）")
+    public Result<java.util.Map<String, List<SysDictDataSimpleVO>>> getAllGrouped() {
+        java.util.Map<String, List<SysDictDataSimpleVO>> groupedData = sysDictDataService.getAllGroupedSimple();
+        return Result.success(groupedData);
     }
 
 }

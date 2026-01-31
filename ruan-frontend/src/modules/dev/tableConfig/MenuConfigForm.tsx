@@ -129,19 +129,18 @@ export function MenuConfigForm({
     setLoading(true)
     try {
       // 根据菜单类型过滤字段
+      // 构建菜单数据，只包含必需字段
       const menuData: SysMenuCreateDto = {
-        ...data,
-      }
-      
-      // 根据菜单类型清理不需要的字段
-      if (data.menuType === MENU_TYPES.BUTTON) {
-        // 按钮类型不需要路径、组件、图标
-        delete menuData.path
-        delete menuData.component
-        delete menuData.icon
-      } else if (data.menuType === MENU_TYPES.DIRECTORY) {
-        // 目录类型不需要组件路径
-        delete menuData.component
+        menuName: data.menuName,
+        menuCode: data.menuCode,
+        menuType: data.menuType,
+        parentId: data.parentId,
+        path: data.path,
+        component: data.component,
+        icon: data.icon || '',
+        permissionCode: data.permissionCode,
+        sortOrder: data.sortOrder,
+        isHidden: data.isHidden,
       }
       
       console.log('提交菜单数据:', menuData) // 调试日志

@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.mybatisflex.core.BaseMapper;
 import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
+import com.ruanzh.sys.entity.vo.SysDictDataSimpleVO;
 import com.mybatisflex.core.query.QueryWrapper;
 import java.util.List;
 import java.util.ArrayList;
@@ -153,6 +154,67 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
                 .orderBy(SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
         
         return sysDictDataMapper.selectListByQuery(queryWrapper);
+    }
+
+    /**
+     * 获取所有字典数据（按字典编码归类）
+     *
+     * @return 按字典编码归类的字典数据
+     */
+    @Override
+    public java.util.Map<String, List<SysDictData>> getAllGroupedByDictCode() {
+        log.debug("开始获取所有字典数据并按字典编码归类");
+        
+        // 查询所有字典数据，按字典编码和排序字段排序
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .orderBy(SYS_DICT_DATA.DICT_CODE.asc(), SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
+        
+        List<SysDictData> allDictData = sysDictDataMapper.selectListByQuery(queryWrapper);
+        
+        // 按字典编码分组
+        java.util.Map<String, List<SysDictData>> groupedData = allDictData.stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                    SysDictData::getDictCode,
+                    java.util.LinkedHashMap::new, // 保持插入顺序
+                    java.util.stream.Collectors.toList()
+                ));
+        
+        log.debug("字典数据归类完成，共 {} 个字典类型，总计 {} 条数据", 
+                groupedData.size(), allDictData.size());
+        
+        return groupedData;
+    }
+
+    /**
+     * 获取所有字典数据（按字典编码归类，精简版）
+     *
+     * @return 按字典编码归类的字典数据（精简版）
+     */
+    @Override
+    public java.util.Map<String, List<SysDictDataSimpleVO>> getAllGroupedSimple() {
+        log.debug("开始获取所有字典数据并按字典编码归类（精简版）");
+        
+        // 查询所有字典数据，按字典编码和排序字段排序
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .orderBy(SYS_DICT_DATA.DICT_CODE.asc(), SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
+        
+        List<SysDictData> allDictData = sysDictDataMapper.selectListByQuery(queryWrapper);
+        
+        // 转换为精简VO并按字典编码分组
+        java.util.Map<String, List<SysDictDataSimpleVO>> groupedData = allDictData.stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                    SysDictData::getDictCode,
+                    java.util.LinkedHashMap::new, // 保持插入顺序
+                    java.util.stream.Collectors.mapping(
+                        SysDictDataSimpleVO::of,
+                        java.util.stream.Collectors.toList()
+                    )
+                ));
+        
+        log.debug("字典数据归类完成（精简版），共 {} 个字典类型，总计 {} 条数据", 
+                groupedData.size(), allDictData.size());
+        
+        return groupedData;
     }
     
     /**

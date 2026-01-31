@@ -115,16 +115,41 @@ export function DictDataListPanel({
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 数据获取
-  const { data, loading, error, selectedIds, selectAll, selectOne, clearSelection, total, updateParams: updateTableParams } = useTableData(
-    (params) => dictDataApi.getList({ ...params, dictCode }),
-    { ...queryParams, dictCode }
+  const queryResult = useTableData(
+    'dictData-list',
+    (params) => dictDataApi.getList({ ...params as any, dictCode }),
+    { ...queryParams as any, dictCode }
   )
+  
+  // 选择状态管理
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  
+  // 选择操作
+  const selectAll = (checked: boolean) => {
+    setSelectedIds(checked ? queryResult.data?.data?.records?.map(item => item.id) || [] : [])
+  }
+  
+  const selectOne = (id: number, checked: boolean) => {
+    if (checked) {
+      setSelectedIds(prev => [...prev, id])
+    } else {
+      setSelectedIds(prev => prev.filter(selectedId => selectedId !== id))
+    }
+  }
+  
+  const clearSelection = () => {
+    setSelectedIds([])
+  }
+  
+  const data = queryResult.data?.data?.records || []
+  const total = queryResult.data?.data?.totalRow || 0
+  const loading = queryResult.isLoading
+  const error = queryResult.error
 
   // 同步URL参数
   const handleParamsUpdate = React.useCallback((newParams: Record<string, any>) => {
-    updateTableParams(newParams)
     ;(updateParams as any)(newParams)
-  }, [updateTableParams, updateParams])
+  }, [updateParams])
 
   // 添加额外的参数（不在搜索表单中的）
   React.useEffect(() => {

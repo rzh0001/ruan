@@ -49,12 +49,46 @@ export function useCreateDictData() {
   
   return useMutation({
     mutationFn: (data: DictDataCreateDto) => dictDataApi.create(data),
-    onSuccess: () => {
+    onSuccess: (result, variables) => {
       toast.success('创建字典数据成功')
-      // 刷新所有相关的查询
-      queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
-      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
-      queryClient.invalidateQueries({ queryKey: ['dictData-by-type'] })
+      
+      // 精细化缓存失效 - 只失效相关的缓存
+      const dictCode = variables.dictCode
+      
+      // 失效特定字典类型的缓存
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData', dictCode] 
+      })
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData-by-type', dictCode] 
+      })
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData-tree', dictCode] 
+      })
+      
+      // 失效包含该字典的批量查询缓存
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData-multiple'],
+        predicate: (query) => {
+          const queryKey = query.queryKey as string[]
+          return queryKey.length > 2 && Array.isArray(queryKey[1]) && queryKey[1].includes(dictCode)
+        }
+      })
+      
+      // 失效分页查询（如果有dictCode过滤）
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictDatas'],
+        predicate: (query) => {
+          const queryKey = query.queryKey as any[]
+          return queryKey.length > 1 && queryKey[1]?.dictCode === dictCode
+        }
+      })
+      
+      // 失效全量树形结构（如果没有指定dictCode）
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData-tree'],
+        exact: true // 只失效完全匹配的查询
+      })
     },
     onError: (error: Error) => {
       toast.error(error.message || '创建字典数据失败')
@@ -70,12 +104,46 @@ export function useUpdateDictData() {
   
   return useMutation({
     mutationFn: (data: DictDataUpdateDto) => dictDataApi.update(data),
-    onSuccess: () => {
+    onSuccess: (result, variables) => {
       toast.success('更新字典数据成功')
-      // 刷新所有相关的查询
-      queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
-      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
-      queryClient.invalidateQueries({ queryKey: ['dictData-by-type'] })
+      
+      // 精细化缓存失效
+      const dictCode = variables.dictCode
+      
+      // 失效特定字典类型的缓存
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData', dictCode] 
+      })
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData-by-type', dictCode] 
+      })
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData-tree', dictCode] 
+      })
+      
+      // 失效包含该字典的批量查询缓存
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData-multiple'],
+        predicate: (query) => {
+          const queryKey = query.queryKey as string[]
+          return queryKey.length > 2 && Array.isArray(queryKey[1]) && queryKey[1].includes(dictCode)
+        }
+      })
+      
+      // 失效分页查询
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictDatas'],
+        predicate: (query) => {
+          const queryKey = query.queryKey as any[]
+          return queryKey.length > 1 && queryKey[1]?.dictCode === dictCode
+        }
+      })
+      
+      // 失效全量树形结构
+      queryClient.invalidateQueries({ 
+        queryKey: ['dictData-tree'],
+        exact: true
+      })
     },
     onError: (error: Error) => {
       toast.error(error.message || '更新字典数据失败')
@@ -91,12 +159,16 @@ export function useDeleteDictData() {
   
   return useMutation({
     mutationFn: (id: number) => dictDataApi.delete(id),
-    onSuccess: () => {
+    onSuccess: (result, deletedId) => {
       toast.success('删除字典数据成功')
-      // 刷新所有相关的查询
+      
+      // 删除操作失效所有字典数据相关的缓存
+      // 用户刷新页面时会重新加载全局字典数据
+      queryClient.invalidateQueries({ queryKey: ['dictData'] })
       queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
-      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
       queryClient.invalidateQueries({ queryKey: ['dictData-by-type'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-multiple'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '删除字典数据失败')
@@ -114,10 +186,14 @@ export function useBatchDeleteDictDatas() {
     mutationFn: (ids: number[]) => dictDataApi.batchDelete(ids),
     onSuccess: (_, variables) => {
       toast.success(`成功删除 ${variables.length} 个字典数据`)
-      // 刷新所有相关的查询
+      
+      // 批量删除失效所有相关缓存
+      // 用户刷新页面时会重新加载全局字典数据
+      queryClient.invalidateQueries({ queryKey: ['dictData'] })
       queryClient.invalidateQueries({ queryKey: ['dictDatas'] })
-      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
       queryClient.invalidateQueries({ queryKey: ['dictData-by-type'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-tree'] })
+      queryClient.invalidateQueries({ queryKey: ['dictData-multiple'] })
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')

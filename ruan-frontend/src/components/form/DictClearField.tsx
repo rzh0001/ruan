@@ -126,7 +126,7 @@ export function DictClearField<T extends FieldValues>({
                       <SelectClearContent>
                         {/* 字典选项 */}
                         {dictItems?.map((item) => (
-                          <SelectClearItem key={item.id} value={item.dictValue}>
+                          <SelectClearItem key={item.dictValue} value={item.dictValue}>
                             {item.dictLabel}
                           </SelectClearItem>
                         ))}

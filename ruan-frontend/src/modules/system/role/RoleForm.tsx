@@ -6,7 +6,6 @@ import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, TextareaField, DictSelectField } from '@/components/form'
-import { COMMON_DICT_CODES } from '@/constants/dictCodes'
 import type { SysRole, RoleCreateDto, RoleUpdateDto } from './role.types'
 
 // 表单验证Schema
@@ -103,7 +102,7 @@ export function RoleForm({
           control={form.control}
           name="status"
           label="状态"
-          dictCode={COMMON_DICT_CODES.ENABLE_DISABLE}
+          dictCode="sys_role_status"
           valueType="number"
           placeholder="请选择状态"
           disabled={loading}

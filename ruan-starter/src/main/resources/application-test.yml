@@ -2,9 +2,9 @@ spring:
   # 数据源配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://test-db:3306/ruan_test_db?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8
-    username: ${DB_USERNAME:test_user}
-    password: ${DB_PASSWORD:test_password}
+    url: jdbc:mysql://www.zirui.vip:3306/ruan?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8
+    username: ${DB_USERNAME:ruan}
+    password: ${DB_PASSWORD:rzh.1234}
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
@@ -15,11 +15,43 @@ spring:
   # Redis配置
   data:
     redis:
-      host: ${REDIS_HOST:test-redis}
+      host: ${REDIS_HOST:invalid-redis-host}  # 故意设置错误的主机名来测试
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:}
-      database: 1  # 使用不同的数据库
+      password: ${REDIS_PASSWORD:redis_KQrEeM}
+      database: 2  # 使用不同的数据库
       timeout: 2000ms
+      # 连接池配置 - 启动时就建立连接
+      lettuce:
+        pool:
+          # 连接池最大连接数
+          max-active: 20
+          # 连接池中的最大空闲连接
+          max-idle: 10
+          # 连接池中的最小空闲连接（启动时就会建立这些连接）
+          min-idle: 2
+          # 连接池最大阻塞等待时间
+          max-wait: 1000ms
+        # 关闭时验证连接
+        shutdown-timeout: 100ms
+
+  mail:
+    host: smtp.163.com
+    port: 465
+    username: ruanchenxi1024@163.com
+    password: ZUf2X397RBJzYpsi
+    protocol: smtp
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+          fallback: false
+          starttls:
+            enable: true
+            required: true
 
   # 缓存配置
   cache:
@@ -72,6 +104,7 @@ app:
     - /api/debug/**
     - /api/mock/**
   email:
+    mock-enabled: false
     from: test@ruanzh.com
     personal: RuanZH 测试团队
     mockEnabled: true  # 测试环境使用Mock邮件服务

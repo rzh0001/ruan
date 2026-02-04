@@ -23,7 +23,7 @@ spring:
   application:
     name: ruan
   profiles:
-    active: dev
+    active: test
 
   servlet:
     multipart:

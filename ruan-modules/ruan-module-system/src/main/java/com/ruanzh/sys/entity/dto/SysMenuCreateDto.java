@@ -62,10 +62,7 @@ public record SysMenuCreateDto(
     String permissionCode,
     
     @Schema(description = "显示顺序")
-    Integer sortOrder,
-    
-    @Schema(description = "状态")
-    Integer status
+    Integer sortOrder
 ) {
     
     /**
@@ -89,7 +86,6 @@ public record SysMenuCreateDto(
         entity.setIsAffix(this.isAffix());
         entity.setPermissionCode(this.permissionCode());
         entity.setSortOrder(this.sortOrder());
-        entity.setStatus(this.status());
         return entity;
     }
 }

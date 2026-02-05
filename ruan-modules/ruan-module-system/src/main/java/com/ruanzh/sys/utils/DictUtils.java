@@ -43,17 +43,8 @@ public class DictUtils {
             if (Objects.equals(dictData.getParentId(), parentId)) {
                 List<SysDictDataTreeVO> children = buildDictTree(dictDataList, dictData.getId());
                 
-                SysDictDataTreeVO treeNode = new SysDictDataTreeVO(
-                        dictData.getId(),
-                        dictData.getDictCode(),
-                        dictData.getDictLabel(),
-                        dictData.getDictValue(),
-                        dictData.getParentId(),
-                        dictData.getSortOrder(),
-                        dictData.getTagColor(),
-                        dictData.getRemark(),
-                        children
-                );
+                SysDictDataTreeVO treeNode = toTreeVOSafe(dictData);
+                treeNode.setChildren(children);
                 
                 treeList.add(treeNode);
             }
@@ -69,17 +60,33 @@ public class DictUtils {
      * @return 树形VO
      */
     public SysDictDataTreeVO toTreeVO(SysDictData dictData) {
-        return new SysDictDataTreeVO(
-                dictData.getId(),
-                dictData.getDictCode(),
-                dictData.getDictLabel(),
-                dictData.getDictValue(),
-                dictData.getParentId(),
-                dictData.getSortOrder(),
-                dictData.getTagColor(),
-                dictData.getRemark(),
-                new ArrayList<>()
-        );
+        return new SysDictDataTreeVO()
+                .setId(dictData.getId())
+                .setDictCode(dictData.getDictCode())
+                .setDictLabel(dictData.getDictLabel())
+                .setDictValue(dictData.getDictValue())
+                .setParentId(dictData.getParentId())
+                .setSortOrder(dictData.getSortOrder())
+                .setTagColor(dictData.getTagColor())
+                .setRemark(dictData.getRemark())
+                .setChildren(new ArrayList<>());
+    }
+
+    /**
+     * 将字典数据转换为树形VO（使用BeanUtils，更安全）
+     *
+     * @param dictData 字典数据
+     * @return 树形VO
+     */
+    public SysDictDataTreeVO toTreeVOSafe(SysDictData dictData) {
+        if (dictData == null) {
+            return null;
+        }
+        
+        SysDictDataTreeVO treeVO = new SysDictDataTreeVO();
+        org.springframework.beans.BeanUtils.copyProperties(dictData, treeVO);
+        treeVO.setChildren(new ArrayList<>());
+        return treeVO;
     }
 
     /**

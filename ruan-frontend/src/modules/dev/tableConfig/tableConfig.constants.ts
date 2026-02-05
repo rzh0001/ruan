@@ -21,6 +21,7 @@ export const FORM_TYPE_OPTIONS = [
   { label: '复选框', value: 'checkbox' },
   { label: '图标选择器', value: 'icon' },
   { label: '图片上传', value: 'image' },
+  { label: '颜色选择器', value: 'color' },
 ]
 
 /**

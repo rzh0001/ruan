@@ -18,7 +18,7 @@ const sysDictSchema = z.object({
 type SysDictFormData = z.infer<typeof sysDictSchema>
 
 interface SysDictFormProps {
-  initialData?: SysDict
+  initialData?: Partial<SysDict>
   onSubmit: (data: SysDictCreateDto | SysDictUpdateDto) => void
   onCancel?: () => void
   loading?: boolean

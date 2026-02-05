@@ -120,10 +120,6 @@ public class SysMenu extends BaseEntity {
     @Schema(description = "显示顺序")
     private Integer sortOrder;
 
-    /**
-     * 状态：1正常，0停用
-     */
-    @Schema(description = "状态：1正常，0停用")
-    private Integer status;
+
 
 }

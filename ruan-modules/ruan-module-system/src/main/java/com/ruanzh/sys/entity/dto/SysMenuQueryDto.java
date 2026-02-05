@@ -29,9 +29,6 @@ public record SysMenuQueryDto(
     @Schema(description = "权限标识")
     String permissionCode,
     
-    @Schema(description = "状态")
-    Integer status,
-    
     /* 分页参数 */
     @Schema(description = "页码")
     Integer pageNum,

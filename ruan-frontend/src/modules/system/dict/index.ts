@@ -1,6 +1,0 @@
-export * from './dict.types'
-export * from './dict.api'
-export * from './dict.hooks'
-export * from './DictForm'
-export * from './DictPage'
-export * from './DictListPanel'

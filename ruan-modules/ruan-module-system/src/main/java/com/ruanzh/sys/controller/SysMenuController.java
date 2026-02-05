@@ -207,13 +207,12 @@ public class SysMenuController extends BaseController {
      * @return 启用且可见的菜单数据
      */
     @GetMapping("/debug/enabled")
-    @Operation(summary = "调试：获取启用且可见的菜单数据")
+    @Operation(summary = "调试：获取可见的菜单数据")
     public Result<List<SysMenu>> getEnabledMenusForDebug() {
         // 直接查询数据库，不构建树形结构
         List<SysMenu> enabledMenus = sysMenuService.list(
             com.mybatisflex.core.query.QueryWrapper.create()
-                .where(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.STATUS.eq(1))
-                .and(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.IS_HIDDEN.eq(0))
+                .where(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.IS_HIDDEN.eq(0))
                 .orderBy(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.SORT_ORDER.asc())
         );
         return Result.success(enabledMenus);

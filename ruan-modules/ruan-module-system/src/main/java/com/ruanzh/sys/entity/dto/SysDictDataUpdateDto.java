@@ -1,53 +1,51 @@
 package com.ruanzh.sys.entity.dto;
 
+import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Size;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import com.ruanzh.sys.entity.SysDictData;
 
-
 /**
- * SysDictDataUpdateDto 字典数据更新请求体
+ * 字典数据表更新DTO
  *
  * @author ruanzh
  * @since 1.0
  */
+@Schema(description = "字典数据表更新DTO")
 public record SysDictDataUpdateDto(
-        /* 字典数据ID */
-        @NotNull
-        @Schema(description = "字典数据ID")
-        Long id,
-        /* 字典标识 */
-        @NotBlank
-        @Size(max = 100)
-        @Schema(description = "字典标识")
-        String dictCode,
-        /* 字典标签 */
-        @NotBlank
-        @Size(max = 100)
-        @Schema(description = "字典标签")
-        String dictLabel,
-        /* 字典键值 */
-        @NotBlank
-        @Size(max = 100)
-        @Schema(description = "字典键值")
-        String dictValue,
-        /* 父级字典ID：0表示顶级 */
-        @Schema(description = "父级字典ID：0表示顶级")
-        Long parentId,
-        /* 显示顺序 */
-        @NotNull
-        @Schema(description = "显示顺序")
-        Integer sortOrder,
-        /* 标签颜色 */
-        @Size(max = 100)
-        @Schema(description = "标签颜色")
-        String tagColor,
-        /* 备注 */
-        @Size(max = 500)
-        @Schema(description = "备注")
-        String remark
+    
+    @NotNull(message = "ID不能为空")
+    @Schema(description = "主键ID")
+    Long id,
+    
+    @NotBlank(message = "字典标识不能为空")
+    @Size(max = 100, message = "字典标识长度不能超过100个字符")
+    @Schema(description = "字典标识")
+    String dictCode,
+    
+    @NotBlank(message = "数据标签不能为空")
+    @Size(max = 100, message = "数据标签长度不能超过100个字符")
+    @Schema(description = "数据标签")
+    String dictLabel,
+    
+    @NotBlank(message = "数据键值不能为空")
+    @Size(max = 100, message = "数据键值长度不能超过100个字符")
+    @Schema(description = "数据键值")
+    String dictValue,
+    
+    @Schema(description = "上级节点")
+    Long parentId,
+    
+    @NotNull(message = "显示顺序不能为空")
+    @Schema(description = "显示顺序")
+    Integer sortOrder,
+    
+    @Size(max = 100, message = "标签颜色长度不能超过100个字符")
+    @Schema(description = "标签颜色")
+    String tagColor,
+    
+    @Size(max = 500, message = "备注长度不能超过500个字符")
+    @Schema(description = "备注")
+    String remark
 ) {
     
     /**

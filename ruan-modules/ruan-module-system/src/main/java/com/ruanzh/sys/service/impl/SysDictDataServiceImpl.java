@@ -7,12 +7,9 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.mybatisflex.core.BaseMapper;
-import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
-import com.ruanzh.sys.entity.vo.SysDictDataSimpleVO;
 import com.mybatisflex.core.query.QueryWrapper;
+import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
 import java.util.List;
-import java.util.ArrayList;
-import java.util.stream.Collectors;
 import static com.ruanzh.sys.entity.table.SysDictDataTableDef.SYS_DICT_DATA;
 
 /**
@@ -38,13 +35,6 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
         return SysDictData.class;
     }
 
-    /**
-     * 创建前检查
-     * 子类可以重写此方法实现创建前的业务检查和数据处理
-     * 
-     * @param entity 实体对象
-     * @return 处理后的实体
-     */
     @Override
     public SysDictData createCheck(SysDictData entity) {
         // TODO: 实现创建前的业务检查逻辑
@@ -54,13 +44,6 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
         return entity;
     }
 
-    /**
-     * 更新前检查
-     * 子类可以重写此方法实现更新前的业务检查和数据处理
-     * 
-     * @param entity 实体对象
-     * @return 处理后的实体
-     */
     @Override
     public SysDictData updateCheck(SysDictData entity) {
         // TODO: 实现更新前的业务检查逻辑
@@ -70,14 +53,6 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
         return entity;
     }
 
-    /**
-     * 删除前检查
-     * 子类可以重写此方法实现删除前的业务检查
-     * 
-     * @param id 实体ID
-     * @return 要删除的实体（用于删除后处理）
-     * @throws RuntimeException 当实体不存在或不允许删除时抛出异常
-     */
     @Override
     public SysDictData deleteCheck(java.io.Serializable id) {
         // TODO: 实现删除前的业务检查逻辑
@@ -95,177 +70,60 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
         return entity;
     }
 
-    /**
-     * 获取树形结构数据
-     *
-     * @return 树形结构列表
-     */
+    
     @Override
     public List<SysDictDataTreeVO> getTree() {
-        // 查询所有数据并按树形结构排序
+        // 查询所有数据，按排序字段排序
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .orderBy(SYS_DICT_DATA.PARENT_ID.asc(), SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
-        
-        List<SysDictData> allList = sysDictDataMapper.selectListByQuery(queryWrapper);
-        
-        // 转换为TreeVO
-        List<SysDictDataTreeVO> allTreeNodes = allList.stream()
-                .map(SysDictDataTreeVO::of)
-                .collect(Collectors.toList());
-        
-        // 构建树形结构
-        return buildTree(allTreeNodes, 0L);
-    }
-
-    /**
-     * 根据字典类型获取树形结构数据
-     *
-     * @param dictCode 字典标识
-     * @return 树形结构列表
-     */
-    @Override
-    public List<SysDictDataTreeVO> getTreeByDictCode(String dictCode) {
-        // 查询指定字典类型的数据并按树形结构排序
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SYS_DICT_DATA.DICT_CODE.eq(dictCode))
-                .orderBy(SYS_DICT_DATA.PARENT_ID.asc(), SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
-        
-        List<SysDictData> allList = sysDictDataMapper.selectListByQuery(queryWrapper);
-        
-        // 转换为TreeVO
-        List<SysDictDataTreeVO> allTreeNodes = allList.stream()
-                .map(SysDictDataTreeVO::of)
-                .collect(Collectors.toList());
-        
-        // 构建树形结构
-        return buildTree(allTreeNodes, 0L);
-    }
-
-    /**
-     * 根据字典类型获取字典数据列表
-     *
-     * @param dictCode 字典标识
-     * @return 字典数据列表
-     */
-    @Override
-    public List<SysDictData> getListByDictCode(String dictCode) {
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SYS_DICT_DATA.DICT_CODE.eq(dictCode))
                 .orderBy(SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
         
-        return sysDictDataMapper.selectListByQuery(queryWrapper);
+        List<SysDictData> allRecords = sysDictDataMapper.selectListByQuery(queryWrapper);
+        
+        // 转换为TreeVO
+        List<SysDictDataTreeVO> treeVOs = allRecords.stream()
+                .map(this::convertToTreeVO)
+                .collect(java.util.stream.Collectors.toList());
+        
+        // 构建树形结构
+        return buildTree(treeVOs, null);
     }
 
     /**
-     * 获取所有字典数据（按字典编码归类）
-     *
-     * @return 按字典编码归类的字典数据
+     * 将实体转换为TreeVO
      */
-    @Override
-    public java.util.Map<String, List<SysDictData>> getAllGroupedByDictCode() {
-        log.debug("开始获取所有字典数据并按字典编码归类");
-        
-        // 查询所有字典数据，按字典编码和排序字段排序
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .orderBy(SYS_DICT_DATA.DICT_CODE.asc(), SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
-        
-        List<SysDictData> allDictData = sysDictDataMapper.selectListByQuery(queryWrapper);
-        
-        // 按字典编码分组
-        java.util.Map<String, List<SysDictData>> groupedData = allDictData.stream()
-                .collect(java.util.stream.Collectors.groupingBy(
-                    SysDictData::getDictCode,
-                    java.util.LinkedHashMap::new, // 保持插入顺序
-                    java.util.stream.Collectors.toList()
-                ));
-        
-        log.debug("字典数据归类完成，共 {} 个字典类型，总计 {} 条数据", 
-                groupedData.size(), allDictData.size());
-        
-        return groupedData;
+    private SysDictDataTreeVO convertToTreeVO(SysDictData entity) {
+        SysDictDataTreeVO treeVO = new SysDictDataTreeVO();
+        org.springframework.beans.BeanUtils.copyProperties(entity, treeVO);
+        return treeVO;
     }
 
-    /**
-     * 获取所有字典数据（按字典编码归类，精简版）
-     *
-     * @return 按字典编码归类的字典数据（精简版）
-     */
-    @Override
-    public java.util.Map<String, List<SysDictDataSimpleVO>> getAllGroupedSimple() {
-        log.debug("开始获取所有字典数据并按字典编码归类（精简版）");
+    private List<SysDictDataTreeVO> buildTree(List<SysDictDataTreeVO> allRecords, Long parentId) {
+        if (allRecords == null || allRecords.isEmpty()) {
+            return new java.util.ArrayList<>();
+        }
+
+        // 按父ID分组
+        java.util.Map<Long, List<SysDictDataTreeVO>> recordMap = allRecords.stream()
+                .collect(java.util.stream.Collectors.groupingBy(record -> {
+                    Long pid = record.getParentId();
+                    return (pid == null || pid == 0L) ? 0L : pid;
+                }));
         
-        // 查询所有字典数据，按字典编码和排序字段排序
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .orderBy(SYS_DICT_DATA.DICT_CODE.asc(), SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
-        
-        List<SysDictData> allDictData = sysDictDataMapper.selectListByQuery(queryWrapper);
-        
-        // 转换为精简VO并按字典编码分组
-        java.util.Map<String, List<SysDictDataSimpleVO>> groupedData = allDictData.stream()
-                .collect(java.util.stream.Collectors.groupingBy(
-                    SysDictData::getDictCode,
-                    java.util.LinkedHashMap::new, // 保持插入顺序
-                    java.util.stream.Collectors.mapping(
-                        SysDictDataSimpleVO::of,
-                        java.util.stream.Collectors.toList()
-                    )
-                ));
-        
-        log.debug("字典数据归类完成（精简版），共 {} 个字典类型，总计 {} 条数据", 
-                groupedData.size(), allDictData.size());
-        
-        return groupedData;
-    }
-    
-    /**
-     * 构建树形结构
-     *
-     * @param allNodes 所有节点
-     * @param parentId 父节点ID
-     * @return 树形结构列表
-     */
-    private List<SysDictDataTreeVO> buildTree(List<SysDictDataTreeVO> allNodes, Long parentId) {
-        List<SysDictDataTreeVO> result = new ArrayList<>();
-        
-        for (SysDictDataTreeVO node : allNodes) {
-            Long nodeParentId = node.parentId();
-            // 处理根节点（parentId为null或0）
-            if ((parentId == null || parentId == 0L) && (nodeParentId == null || nodeParentId == 0L)) {
-                // 递归构建子树
-                List<SysDictDataTreeVO> children = buildTree(allNodes, node.id());
-                // 创建新的TreeVO实例，包含子节点
-                SysDictDataTreeVO treeNode = new SysDictDataTreeVO(
-                    node.id(),
-                    node.dictCode(),
-                    node.dictLabel(),
-                    node.dictValue(),
-                    node.parentId(),
-                    node.sortOrder(),
-                    node.tagColor(),
-                    node.remark(),
-                    children
-                );
-                result.add(treeNode);
-            } else if (nodeParentId != null && nodeParentId.equals(parentId)) {
-                // 递归构建子树
-                List<SysDictDataTreeVO> children = buildTree(allNodes, node.id());
-                // 创建新的TreeVO实例，包含子节点
-                SysDictDataTreeVO treeNode = new SysDictDataTreeVO(
-                    node.id(),
-                    node.dictCode(),
-                    node.dictLabel(),
-                    node.dictValue(),
-                    node.parentId(),
-                    node.sortOrder(),
-                    node.tagColor(),
-                    node.remark(),
-                    children
-                );
-                result.add(treeNode);
+        // 为每个节点设置子节点
+        for (SysDictDataTreeVO record : allRecords) {
+            List<SysDictDataTreeVO> children = recordMap.get(record.getId());
+            if (children != null && !children.isEmpty()) {
+                record.setChildren(children);
             }
         }
         
-        return result;
+        // 如果指定了parentId，返回该父节点的子节点
+        if (parentId != null) {
+            return recordMap.getOrDefault(parentId, new java.util.ArrayList<>());
+        }
+        
+        // 否则返回顶级节点（parentId为0或null的节点）
+        return recordMap.getOrDefault(0L, new java.util.ArrayList<>());
     }
 
 }

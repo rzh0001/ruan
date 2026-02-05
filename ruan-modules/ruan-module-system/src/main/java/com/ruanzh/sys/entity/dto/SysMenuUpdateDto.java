@@ -66,10 +66,7 @@ public record SysMenuUpdateDto(
     String permissionCode,
     
     @Schema(description = "显示顺序")
-    Integer sortOrder,
-    
-    @Schema(description = "状态")
-    Integer status
+    Integer sortOrder
 ) {
     
     /**
@@ -94,7 +91,6 @@ public record SysMenuUpdateDto(
         existingEntity.setIsAffix(this.isAffix());
         existingEntity.setPermissionCode(this.permissionCode());
         existingEntity.setSortOrder(this.sortOrder());
-        existingEntity.setStatus(this.status());
         return existingEntity;
     }
 }

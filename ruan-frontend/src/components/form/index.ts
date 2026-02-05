@@ -8,6 +8,7 @@ export { SelectField, type SelectOption } from './SelectField'
 export { SelectClearField, type SelectClearOption } from './SelectClearField'
 export { CheckboxField } from './CheckboxField'
 export { PhoneField } from './PhoneField'
+export { ColorField } from './ColorField'
 
 // 业务相关表单字段组件
 export { DictSelectField } from './DictSelectField'

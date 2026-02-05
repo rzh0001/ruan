@@ -116,7 +116,7 @@ public class SysMenuServiceImpl  implements SysMenuService{
 
     /**
      * 获取导航菜单树形结构（前端导航用）
-     * 只返回启用状态的菜单项，用于前端导航显示
+     * 只返回非隐藏的菜单项，用于前端导航显示
      *
      * @return 导航菜单树形结构列表
      */
@@ -124,21 +124,20 @@ public class SysMenuServiceImpl  implements SysMenuService{
     public List<SysMenuTreeVO> getNavigationTree() {
         log.info("开始获取导航菜单树形结构");
         
-        // 查询启用状态的菜单，按排序字段排序
+        // 查询非隐藏的菜单，按排序字段排序
         // 注意：is_hidden字段可能为NULL，需要特殊处理
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SYS_MENU.STATUS.eq(1)) // 只查询启用状态的菜单
-                .and(SYS_MENU.IS_HIDDEN.eq(0).or(SYS_MENU.IS_HIDDEN.isNull())) // 查询非隐藏的菜单（包括NULL值）
+                .where(SYS_MENU.IS_HIDDEN.eq(0).or(SYS_MENU.IS_HIDDEN.isNull())) // 查询非隐藏的菜单（包括NULL值）
                 .orderBy(SYS_MENU.SORT_ORDER.asc(), SYS_MENU.ID.asc());
         
         List<SysMenu> allRecords = sysMenuMapper.selectListByQuery(queryWrapper);
-        log.info("查询到 {} 条启用且可见的菜单记录", allRecords.size());
+        log.info("查询到 {} 条可见的菜单记录", allRecords.size());
         
         // 打印查询到的菜单信息（调试用）
         for (SysMenu menu : allRecords) {
-            log.debug("菜单: id={}, name={}, code={}, parentId={}, path={}, status={}, isHidden={}", 
+            log.debug("菜单: id={}, name={}, code={}, parentId={}, path={}, isHidden={}", 
                 menu.getId(), menu.getMenuName(), menu.getMenuCode(), 
-                menu.getParentId(), menu.getPath(), menu.getStatus(), menu.getIsHidden());
+                menu.getParentId(), menu.getPath(), menu.getIsHidden());
         }
         
         // 转换为TreeVO

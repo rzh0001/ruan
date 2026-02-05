@@ -5,12 +5,15 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.SysDictData;
 import com.ruanzh.sys.service.SysDictDataService;
+import com.ruanzh.sys.service.biz.SysDictDataBizService;
 import com.ruanzh.web.domain.Result;
 
+import com.ruanzh.base.BaseController;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
+import java.util.Map;
 
 import com.ruanzh.sys.entity.dto.SysDictDataCreateDto;
 import com.ruanzh.sys.entity.dto.SysDictDataUpdateDto;
@@ -27,11 +30,12 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "字典数据表管理接口")
-@RequestMapping("/api/sysDictData")
+@RequestMapping("/api/system/sysDictData")
 @RequiredArgsConstructor
-public class SysDictDataController {
+public class SysDictDataController extends BaseController {
 
     private final SysDictDataService sysDictDataService;
+    private final SysDictDataBizService sysDictDataBizService;
 
     /**
      * 创建字典数据表
@@ -167,7 +171,7 @@ public class SysDictDataController {
     /**
      * 获取字典数据表树形结构
      *
-     * @return 字典数据表树形结构
+     * @return 树形结构列表
      */
     @GetMapping("/tree")
     @Operation(summary = "获取字典数据表树形结构")
@@ -177,15 +181,16 @@ public class SysDictDataController {
     }
 
     /**
-     * 根据字典类型获取字典数据树形结构
+     * 根据字典类型获取树形结构数据
      *
      * @param dictCode 字典标识
-     * @return 字典数据树形结构
+     * @return 树形结构列表
      */
     @GetMapping("/tree/{dictCode}")
-    @Operation(summary = "根据字典类型获取字典数据树形结构")
-    public Result<List<SysDictDataTreeVO>> getTreeByDictCode(@PathVariable @Parameter(description = "字典标识") String dictCode) {
-        List<SysDictDataTreeVO> tree = sysDictDataService.getTreeByDictCode(dictCode);
+    @Operation(summary = "根据字典类型获取树形结构数据")
+    public Result<List<SysDictDataTreeVO>> getTreeByDictCode(
+            @PathVariable @Parameter(description = "字典标识") String dictCode) {
+        List<SysDictDataTreeVO> tree = sysDictDataBizService.getTreeByDictCode(dictCode);
         return Result.success(tree);
     }
 
@@ -195,23 +200,98 @@ public class SysDictDataController {
      * @param dictCode 字典标识
      * @return 字典数据列表
      */
-    @GetMapping("/listByType/{dictCode}")
+    @GetMapping("/list/{dictCode}")
     @Operation(summary = "根据字典类型获取字典数据列表")
-    public Result<List<SysDictData>> getListByDictCode(@PathVariable @Parameter(description = "字典标识") String dictCode) {
-        List<SysDictData> list = sysDictDataService.getListByDictCode(dictCode);
+    public Result<List<SysDictData>> getListByDictCode(
+            @PathVariable @Parameter(description = "字典标识") String dictCode) {
+        List<SysDictData> list = sysDictDataBizService.getListByDictCode(dictCode);
         return Result.success(list);
     }
 
     /**
      * 获取所有字典数据（按字典编码归类）
      *
+     * @return 按字典编码归类的字典数据
+     */
+    @GetMapping("/all/grouped")
+    @Operation(summary = "获取所有字典数据（按字典编码归类）")
+    public Result<Map<String, List<SysDictData>>> getAllGroupedByDictCode() {
+        Map<String, List<SysDictData>> result = sysDictDataBizService.getAllGroupedByDictCode();
+        return Result.success(result);
+    }
+
+    /**
+     * 获取所有字典数据（按字典编码归类，精简版）
+     *
      * @return 按字典编码归类的字典数据（精简版）
      */
-    @GetMapping("/getAllGrouped")
-    @Operation(summary = "获取所有字典数据（按字典编码归类）")
-    public Result<java.util.Map<String, List<SysDictDataSimpleVO>>> getAllGrouped() {
-        java.util.Map<String, List<SysDictDataSimpleVO>> groupedData = sysDictDataService.getAllGroupedSimple();
-        return Result.success(groupedData);
+    @GetMapping("/all/grouped/simple")
+    @Operation(summary = "获取所有字典数据（按字典编码归类，精简版）")
+    public Result<Map<String, List<SysDictDataSimpleVO>>> getAllGroupedSimple() {
+        Map<String, List<SysDictDataSimpleVO>> result = sysDictDataBizService.getAllGroupedSimple();
+        return Result.success(result);
+    }
+
+    /**
+     * 根据字典编码和字典值获取字典标签
+     *
+     * @param dictCode 字典编码
+     * @param dictValue 字典值
+     * @return 字典标签
+     */
+    @GetMapping("/label/{dictCode}/{dictValue}")
+    @Operation(summary = "根据字典编码和字典值获取字典标签")
+    public Result<String> getDictLabel(
+            @PathVariable @Parameter(description = "字典编码") String dictCode,
+            @PathVariable @Parameter(description = "字典值") String dictValue) {
+        String label = sysDictDataBizService.getDictLabel(dictCode, dictValue);
+        return Result.success(label);
+    }
+
+    /**
+     * 根据字典编码和字典标签获取字典值
+     *
+     * @param dictCode 字典编码
+     * @param dictLabel 字典标签
+     * @return 字典值
+     */
+    @GetMapping("/value/{dictCode}/{dictLabel}")
+    @Operation(summary = "根据字典编码和字典标签获取字典值")
+    public Result<String> getDictValue(
+            @PathVariable @Parameter(description = "字典编码") String dictCode,
+            @PathVariable @Parameter(description = "字典标签") String dictLabel) {
+        String value = sysDictDataBizService.getDictValue(dictCode, dictLabel);
+        return Result.success(value);
+    }
+
+    /**
+     * 检查字典值是否存在
+     *
+     * @param dictCode 字典编码
+     * @param dictValue 字典值
+     * @return 是否存在
+     */
+    @GetMapping("/exists/{dictCode}/{dictValue}")
+    @Operation(summary = "检查字典值是否存在")
+    public Result<Boolean> existsDictValue(
+            @PathVariable @Parameter(description = "字典编码") String dictCode,
+            @PathVariable @Parameter(description = "字典值") String dictValue) {
+        boolean exists = sysDictDataBizService.existsDictValue(dictCode, dictValue);
+        return Result.success(exists);
+    }
+
+    /**
+     * 刷新字典缓存
+     *
+     * @param dictCode 字典编码，为空时刷新所有
+     * @return 操作结果
+     */
+    @PostMapping("/cache/refresh")
+    @Operation(summary = "刷新字典缓存")
+    public Result<Void> refreshCache(
+            @RequestParam(required = false) @Parameter(description = "字典编码") String dictCode) {
+        sysDictDataBizService.refreshCache(dictCode);
+        return Result.success();
     }
 
 }

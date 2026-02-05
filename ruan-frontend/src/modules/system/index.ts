@@ -15,8 +15,8 @@ export * from './sysDept'
 // SysMenu 菜单管理模块
 export * from './sysMenu'
 
-// Dict 字典管理模块
-export * from './dict'
+// SysDict 字典管理模块
+export * from './sysDict'
 
-// DictData 字典数据管理模块
-export * from './dictData'
+// SysDictData 字典数据管理模块
+export * from './sysDictData'

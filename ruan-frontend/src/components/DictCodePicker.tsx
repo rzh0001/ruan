@@ -34,10 +34,10 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
-import { dictApi } from '@/modules/system/dict/dict.api'
-import { DictForm } from '@/modules/system/dict/DictForm'
+import { sysDictApi } from '@/modules/system/sysDict/sysDict.api'
+import { SysDictForm } from '@/modules/system/sysDict/SysDictForm'
 import { toast } from 'sonner'
-import type { SysDict, DictCreateDto } from '@/modules/system/dict/dict.types'
+import type { SysDict, SysDictCreateDto } from '@/modules/system/sysDict/sysDict.types'
 
 interface DictCodePickerProps {
   value?: string
@@ -123,7 +123,7 @@ export function DictCodePicker({
   const loadDictCodes = async () => {
     setLoading(true)
     try {
-      const response = await dictApi.getList({
+      const response = await sysDictApi.getList({
         pageNum: 1,
         pageSize: 1000, // 获取所有数据字典
       })
@@ -198,10 +198,10 @@ export function DictCodePicker({
   }
 
   // 提交新字典
-  const handleSubmitDict = async (data: DictCreateDto) => {
+  const handleSubmitDict = async (data: SysDictCreateDto) => {
     setAddLoading(true)
     try {
-      const response = await dictApi.create(data)
+      const response = await sysDictApi.create(data)
       toast.success('字典创建成功')
       
       // 刷新字典列表
@@ -224,7 +224,7 @@ export function DictCodePicker({
     if (!value) return
     
     // 在新页面中打开字典数据管理页面，并传递字典编码参数
-    const url = `/system/dictData?dictCode=${encodeURIComponent(value)}`
+    const url = `/system/sysDictData?dictCode=${encodeURIComponent(value)}`
     window.open(url, '_blank')
   }
 
@@ -372,7 +372,7 @@ export function DictCodePicker({
           <DialogHeader>
             <DialogTitle>快速添加字典</DialogTitle>
           </DialogHeader>
-          <DictForm
+          <SysDictForm
             initialData={{
               dictCode: suggestedCode,
               dictName: suggestedName,

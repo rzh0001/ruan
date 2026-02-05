@@ -15,7 +15,7 @@ spring:
   # Redis配置
   data:
     redis:
-      host: ${REDIS_HOST:invalid-redis-host}  # 故意设置错误的主机名来测试
+      host: ${REDIS_HOST:www.zirui.vip}  # 故意设置错误的主机名来测试
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:redis_KQrEeM}
       database: 2  # 使用不同的数据库

@@ -89,9 +89,8 @@ public class SysMenuBizService {
      */
     public List<SysMenuTreeVO> getMenuTree() {
         try {
-            // 查询所有启用的菜单，按排序字段排序
+            // 查询所有菜单，按排序字段排序
             QueryWrapper queryWrapper = QueryWrapper.create()
-                    .where(SYS_MENU.STATUS.eq(1))
                     .orderBy(SYS_MENU.SORT_ORDER.asc(), SYS_MENU.ID.asc());
             
             List<SysMenu> allMenus = sysMenuMapper.selectListByQuery(queryWrapper);

@@ -313,6 +313,8 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
             return "phone";
         } else if (columnName.contains("url") || columnName.contains("link")) {
             return "url";
+        } else if (columnName.contains("color") || columnName.contains("colour")) {
+            return "color";
         } else if (columnName.contains("status") || columnName.contains("type") || columnName.contains("gender")) {
             return "select";
         } else if (columnType.contains("text")) {

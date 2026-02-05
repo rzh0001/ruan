@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { dictDataApi } from '@/modules/system/dictData/dictData.api'
-import type { SysDictDataSimple } from '@/modules/system/dictData/dictData.types'
+import { sysDictDataApi } from '@/modules/system/sysDictData/sysDictData.api'
+import type { SysDictDataSimple } from '@/modules/system/sysDictData/sysDictData.types'
 
 // 全局字典数据存储
 let globalDictStore: Record<string, SysDictDataSimple[]> = {}
@@ -21,7 +21,7 @@ async function initGlobalDictData(): Promise<void> {
       console.log('🚀 开始加载全局字典数据...')
       
       // 获取所有字典数据（后端已按字典编码归类）
-      const response = await dictDataApi.getAllDictData()
+      const response = await sysDictDataApi.getAllDictData()
       globalDictStore = response.data
       
       // 对每个字典的数据进行排序

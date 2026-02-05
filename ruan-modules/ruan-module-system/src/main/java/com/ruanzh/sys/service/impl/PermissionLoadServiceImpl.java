@@ -238,7 +238,6 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         menuObj.put("isHidden", menu.getIsHidden());
         menuObj.put("isCache", menu.getIsCache());
         menuObj.put("permissionCode", menu.getPermissionCode());
-        menuObj.put("status", menu.getStatus());
         
         // 递归处理子菜单 - 需要检查SysMenu是否有children字段
         // 如果没有，这部分需要在service层处理

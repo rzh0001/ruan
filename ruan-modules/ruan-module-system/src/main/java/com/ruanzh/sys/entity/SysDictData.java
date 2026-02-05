@@ -9,9 +9,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import lombok.NoArgsConstructor;
-import lombok.EqualsAndHashCode;
 
 /**
  * 字典数据表 实体
@@ -55,9 +55,9 @@ public class SysDictData extends BaseEntity {
     private String dictValue;
 
     /**
-     * 父级字典ID：0表示顶级
+     * 上级ID：0表示顶级
      */
-    @Schema(description = "父级字典ID：0表示顶级")
+    @Schema(description = "上级ID：0表示顶级")
     private Long parentId;
 
     /**

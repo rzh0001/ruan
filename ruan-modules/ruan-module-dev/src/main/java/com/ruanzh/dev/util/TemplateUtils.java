@@ -92,12 +92,14 @@ public class TemplateUtils {
                     validation.append("z.string()");
                 } else if ("image".equals(config.getFormType())) {
                     validation.append("z.string().url('请输入有效的图片URL').optional().or(z.literal(''))");
+                } else if ("color".equals(config.getFormType())) {
+                    validation.append("z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, '请输入有效的颜色值（如：#FF0000）')");
                 } else {
                     validation.append("z.string()");
                 }
                 
-                // 字符串长度验证（邮箱字段已经处理过，跳过）
-                if (!"email".equals(config.getFormType())) {
+                // 字符串长度验证（邮箱和颜色字段已经处理过，跳过）
+                if (!"email".equals(config.getFormType()) && !"color".equals(config.getFormType())) {
                     if (config.getMinLength() != null && config.getMaxLength() != null) {
                         validation.append(".min(").append(config.getMinLength())
                                  .append(", '长度不能少于").append(config.getMinLength()).append("个字符')")

@@ -1,7 +1,0 @@
-export * from './dictData.types'
-export * from './dictData.api'
-export * from './dictData.hooks'
-export * from './DictDataForm'
-export * from './DictDataPage'
-export * from './DictDataListPanel'
-export * from './DictDataTreePanel'

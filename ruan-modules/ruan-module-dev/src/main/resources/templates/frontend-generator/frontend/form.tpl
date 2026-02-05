@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 #end
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, SelectClearField, TextareaField, PhoneField, DictClearField, IconField, ImageUploadField, CheckboxField } from '@/components/form'
+import { TextField, NumberField, SelectClearField, TextareaField, PhoneField, DictClearField, IconField, ImageUploadField, CheckboxField, ColorField } from '@/components/form'
 #if(isTreeStructure)
 import { use#(className)Tree } from './#(entityName).hooks'
 import type { #(className)TreeVO } from './#(entityName).types'
@@ -257,6 +257,17 @@ export function #(className)Form({ initialData#if(isTreeStructure), #(parentIdFi
             />
 #elseif(field.formType == "icon")
             <IconField
+              control={form.control}
+              name="#(field.javaFieldName)"
+              label="#(field.fieldLabel)"
+#if(field.isRequired == 1)
+              required
+#end
+              placeholder="请选择#(field.fieldLabel)"
+              disabled={loading}
+            />
+#elseif(field.formType == "color")
+            <ColorField
               control={form.control}
               name="#(field.javaFieldName)"
               label="#(field.fieldLabel)"

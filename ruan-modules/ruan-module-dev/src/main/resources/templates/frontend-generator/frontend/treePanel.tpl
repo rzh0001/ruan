@@ -33,7 +33,7 @@ export function #(className)TreePanel({
       data={treeData as #(className)TreeNode[]}
       isLoading={isLoading}
       error={error}
-      getNodeLabel={(node) => node.#(nameField)}
+      getNodeLabel={(node) => node.#(treeNameField)}
       searchPlaceholder="搜索#(tableComment)..."
       emptyText="暂无#(tableComment)数据"
       selectedNodeId={selectedNodeId}

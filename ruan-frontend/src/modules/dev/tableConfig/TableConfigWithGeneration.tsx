@@ -219,7 +219,6 @@ export function TableConfigWithGeneration() {
                   onCancel={handleCancel}
                   loading={createMutation.isPending}
                   defaultTableName={tableName}
-                  compact={false}
                 />
               </div>
             </TabsContent>

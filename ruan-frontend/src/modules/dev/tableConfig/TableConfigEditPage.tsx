@@ -162,7 +162,6 @@ export function TableConfigEditPage() {
               onSubmit={handleFormSubmit}
               onCancel={handleCancel}
               loading={updateMutation.isPending}
-              compact={true} // 紧凑模式，减少内边距
             />
           </div>
         </div>

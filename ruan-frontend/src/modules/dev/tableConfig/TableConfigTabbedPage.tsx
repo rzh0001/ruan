@@ -269,7 +269,6 @@ export function TableConfigTabbedPage() {
                   onCancel={handleCancel}
                   loading={createMutation.isPending || updateMutation.isPending}
                   defaultTableName={effectiveTableName}
-                  compact={true}
                 />
               )}
             </div>

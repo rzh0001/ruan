@@ -90,7 +90,6 @@ export function TableConfigFormPage() {
               onCancel={handleCancel}
               loading={createMutation.isPending}
               defaultTableName={tableName}
-              compact={true} // 紧凑模式，减少内边距
             />
           </div>
         </div>

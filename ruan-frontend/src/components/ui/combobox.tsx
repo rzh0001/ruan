@@ -51,6 +51,7 @@ export function Combobox({
   const [open, setOpen] = React.useState(false)
 
   const selectedOption = options.find((option) => option.value === value)
+  const hasValue = selectedOption !== undefined
 
   const handleSelect = (selectedValue: string) => {
     const option = options.find((opt) => String(opt.value) === selectedValue)
@@ -67,65 +68,73 @@ export function Combobox({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className={cn("w-full justify-between h-10", className)}
-          disabled={disabled}
+    <div className="relative">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className={cn(
+              "w-full justify-between h-10",
+              hasValue && allowClear && "pr-8", // 为删除按钮留出空间
+              className
+            )}
+            disabled={disabled}
+          >
+            <span className="flex-1 text-left truncate">
+              {selectedOption ? (
+                selectedOption.label
+              ) : (
+                <span className="text-muted-foreground">{placeholder}</span>
+              )}
+            </span>
+            {!hasValue && (
+              <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+          <Command>
+            <CommandInput placeholder={searchPlaceholder} />
+            <CommandList>
+              <CommandEmpty>{emptyText}</CommandEmpty>
+              <CommandGroup>
+                {options.map((option) => (
+                  <CommandItem
+                    key={String(option.value)}
+                    value={String(option.value)}
+                    onSelect={handleSelect}
+                    disabled={option.disabled}
+                    className="flex items-center gap-2"
+                  >
+                    <Check
+                      className={cn(
+                        "h-4 w-4",
+                        value === option.value ? "opacity-100" : "opacity-0"
+                      )}
+                    />
+                    <span className="flex-1 truncate">{option.label}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      
+      {/* 独立的删除按钮，与字典选择器保持一致 */}
+      {hasValue && allowClear && (
+        <button
+          type="button"
+          className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-4 h-4 cursor-pointer hover:bg-accent hover:text-accent-foreground rounded-sm transition-colors z-10"
+          onClick={handleClear}
+          onMouseDown={(e) => e.preventDefault()}
+          title="清除选择"
         >
-          <span className="flex-1 text-left truncate">
-            {selectedOption ? (
-              selectedOption.label
-            ) : (
-              <span className="text-muted-foreground">{placeholder}</span>
-            )}
-          </span>
-          <div className="flex items-center gap-1 ml-2">
-            {allowClear && selectedOption && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-4 w-4 p-0 hover:bg-gray-200 rounded-full"
-                onClick={handleClear}
-                type="button"
-              >
-                <X className="h-3 w-3" />
-              </Button>
-            )}
-            <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
-          </div>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-        <Command>
-          <CommandInput placeholder={searchPlaceholder} />
-          <CommandList>
-            <CommandEmpty>{emptyText}</CommandEmpty>
-            <CommandGroup>
-              {options.map((option) => (
-                <CommandItem
-                  key={String(option.value)}
-                  value={String(option.value)}
-                  onSelect={handleSelect}
-                  disabled={option.disabled}
-                  className="flex items-center gap-2"
-                >
-                  <Check
-                    className={cn(
-                      "h-4 w-4",
-                      value === option.value ? "opacity-100" : "opacity-0"
-                    )}
-                  />
-                  <span className="flex-1 truncate">{option.label}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+          <X className="h-3 w-3" />
+        </button>
+      )}
+    </div>
   )
 }

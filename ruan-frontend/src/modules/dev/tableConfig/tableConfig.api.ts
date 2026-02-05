@@ -8,7 +8,8 @@ import type {
   DevColumnConfig,
   ColumnConfigQueryDto,
   ColumnConfigCreateDto,
-  ColumnConfigUpdateDto
+  ColumnConfigUpdateDto,
+  ColumnInfo
 } from './tableConfig.types'
 import type { Page } from '@/types/api'
 
@@ -68,6 +69,10 @@ export const tableConfigApi = {
   // 获取可用的数据库表列表
   getAvailableTables: () =>
     apiClient.get<any[]>('/api/database/metadata/tables'),
+
+  // 获取指定表的字段信息
+  getTableColumns: (tableName: string) =>
+    apiClient.get<ColumnInfo[]>(`/api/database/metadata/tables/${encodeURIComponent(tableName)}/columns`),
 
   // 根据表名生成默认配置
   generateDefaultConfig: (tableName: string) =>

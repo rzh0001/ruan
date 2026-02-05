@@ -18,7 +18,9 @@ export interface DevTableConfig extends BaseEntity {
   className: string
   /** 功能名称 */
   functionName: string
-  /** 是否树形结构：0-否 1-是 */
+  /** 生成模式：1-普通CRUD 2-树形结构 3-母子表模式 */
+  generationMode?: number
+  /** 是否树形结构：0-否 1-是（兼容字段） */
   isTree?: number
   /** 树节点字段名 */
   treeNodeField?: string
@@ -26,6 +28,12 @@ export interface DevTableConfig extends BaseEntity {
   treeNameField?: string
   /** 树节点编码字段 */
   treeCodeField?: string
+  /** 母子表模式-子表名称 */
+  childTable?: string
+  /** 母子表模式-母表关联字段名 */
+  parentRelationField?: string
+  /** 母子表模式-子表关联字段名 */
+  childRelationField?: string
 }
 
 /**
@@ -304,7 +312,9 @@ export interface TableConfigCreateDto {
   className: string
   /** 功能名称 */
   functionName: string
-  /** 是否树形结构：0-否 1-是 */
+  /** 生成模式：1-普通CRUD 2-树形结构 3-母子表模式 */
+  generationMode?: number
+  /** 是否树形结构：0-否 1-是（兼容字段） */
   isTree?: number
   /** 树节点字段名 */
   treeNodeField?: string
@@ -312,6 +322,12 @@ export interface TableConfigCreateDto {
   treeNameField?: string
   /** 树节点编码字段 */
   treeCodeField?: string
+  /** 母子表模式-子表名称 */
+  childTable?: string
+  /** 母子表模式-母表关联字段名 */
+  parentRelationField?: string
+  /** 母子表模式-子表关联字段名 */
+  childRelationField?: string
 }
 
 /**
@@ -341,7 +357,9 @@ export interface TableConfigQueryDto extends BaseQuery {
   className?: string
   /** 功能名称 */
   functionName?: string
-  /** 是否树形结构：0-否 1-是 */
+  /** 生成模式：1-普通CRUD 2-树形结构 3-母子表模式 */
+  generationMode?: number
+  /** 是否树形结构：0-否 1-是（兼容字段） */
   isTree?: number
   /** 树节点字段名 */
   treeNodeField?: string
@@ -349,6 +367,12 @@ export interface TableConfigQueryDto extends BaseQuery {
   treeNameField?: string
   /** 树节点编码字段 */
   treeCodeField?: string
+  /** 母子表模式-子表名称 */
+  childTable?: string
+  /** 母子表模式-母表关联字段名 */
+  parentRelationField?: string
+  /** 母子表模式-子表关联字段名 */
+  childRelationField?: string
   
   // 代码生成选项 - 用于查询时传递生成配置
   /** 作者 */
@@ -392,4 +416,28 @@ export interface TableInfo {
   tableType: string
   /** 数据库名 */
   schemaName: string
+}
+
+/**
+ * 数据库字段信息
+ */
+export interface ColumnInfo {
+  /** 字段名 */
+  columnName: string
+  /** 字段类型 */
+  columnType: string
+  /** 字段长度 */
+  columnLength?: number
+  /** 是否可为空 */
+  nullable: boolean
+  /** 默认值 */
+  columnDefault?: string
+  /** 字段注释 */
+  columnComment?: string
+  /** 是否主键 */
+  primaryKey: boolean
+  /** 是否自增 */
+  autoIncrement: boolean
+  /** 字段位置 */
+  ordinalPosition?: number
 }

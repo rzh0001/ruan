@@ -41,8 +41,13 @@ public record DevTableConfigCreateDto(
     @NotBlank(message = "功能名称不能为空")
     String functionName,
     
-    /** 是否树形结构 */
-    @Schema(description = "是否树形结构")
+    /** 生成模式 */
+    @Schema(description = "生成模式：1-普通CRUD 2-树形结构 3-母子表模式")
+    Integer generationMode,
+    
+    /** 是否树形结构（兼容字段） */
+    @Schema(description = "是否树形结构（兼容字段）")
+    @Deprecated
     Boolean isTree,
     
     /** 树节点字段名 */
@@ -55,7 +60,19 @@ public record DevTableConfigCreateDto(
     
     /** 树节点编码字段 */
     @Schema(description = "树节点编码字段")
-    String treeCodeField
+    String treeCodeField,
+    
+    /** 母子表模式-子表名称 */
+    @Schema(description = "母子表模式-子表名称")
+    String childTable,
+    
+    /** 母子表模式-母表关联字段名 */
+    @Schema(description = "母子表模式-母表关联字段名")
+    String parentRelationField,
+    
+    /** 母子表模式-子表关联字段名 */
+    @Schema(description = "母子表模式-子表关联字段名")
+    String childRelationField
 ) {
     
     /**
@@ -71,10 +88,28 @@ public record DevTableConfigCreateDto(
         entity.setPackageName(this.packageName);
         entity.setClassName(this.className);
         entity.setFunctionName(this.functionName);
-        entity.setIsTree(this.isTree != null ? (this.isTree ? 1 : 0) : 0);
+        
+        // 设置生成模式
+        entity.setGenerationMode(this.generationMode != null ? this.generationMode : 1);
+        
+        // 兼容旧的isTree字段
+        if (this.isTree != null) {
+            entity.setIsTree(this.isTree ? 1 : 0);
+            // 如果没有设置generationMode，根据isTree推断
+            if (this.generationMode == null) {
+                entity.setGenerationMode(this.isTree ? 2 : 1);
+            }
+        } else {
+            entity.setIsTree(entity.getGenerationMode() != null && entity.getGenerationMode() == 2 ? 1 : 0);
+        }
+        
         entity.setTreeNodeField(this.treeNodeField);
         entity.setTreeNameField(this.treeNameField);
         entity.setTreeCodeField(this.treeCodeField);
+        entity.setChildTable(this.childTable);
+        entity.setParentRelationField(this.parentRelationField);
+        entity.setChildRelationField(this.childRelationField);
+        
         return entity;
     }
 }

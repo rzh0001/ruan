@@ -73,9 +73,16 @@ public class DevTableConfig extends BaseEntity {
     private String functionName;
 
     /**
-     * 是否树形结构：0-否 1-是
+     * 生成模式：1-普通CRUD 2-树形结构 3-母子表模式
      */
-    @Schema(description = "是否树形结构：0-否 1-是")
+    @Schema(description = "生成模式：1-普通CRUD 2-树形结构 3-母子表模式")
+    private Integer generationMode;
+
+    /**
+     * 是否树形结构：0-否 1-是（兼容字段，后续版本将移除）
+     */
+    @Schema(description = "是否树形结构：0-否 1-是（兼容字段）")
+    @Deprecated
     private Integer isTree;
 
     /**
@@ -95,5 +102,23 @@ public class DevTableConfig extends BaseEntity {
      */
     @Schema(description = "树节点编码字段")
     private String treeCodeField;
+
+    /**
+     * 母子表模式-子表名称
+     */
+    @Schema(description = "母子表模式-子表名称")
+    private String childTable;
+
+    /**
+     * 母子表模式-母表关联字段名
+     */
+    @Schema(description = "母子表模式-母表关联字段名")
+    private String parentRelationField;
+
+    /**
+     * 母子表模式-子表关联字段名
+     */
+    @Schema(description = "母子表模式-子表关联字段名")
+    private String childRelationField;
 
 }

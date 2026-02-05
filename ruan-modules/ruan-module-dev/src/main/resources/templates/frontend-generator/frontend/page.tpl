@@ -7,7 +7,11 @@ import { ActionButtons } from '@/components/ActionButtons'
 #if(isTreeStructure)
 import { #(className)TreePanel } from './#(className)TreePanel'
 #end
+#if(isParentChildMode)
+import { #(className)ListPanel } from './#(className)ParentChildListPanel'
+#else
 import { #(className)ListPanel } from './#(className)ListPanel'
+#end
 import { #(className)Form } from './#(className)Form'
 import { useCreate#(className), useUpdate#(className), useDelete#(className)#if(isTreeStructure), use#(className)Tree#end } from './#(entityName).hooks'
 import { #(entityName)Api } from './#(entityName).api'
@@ -147,6 +151,9 @@ export function #(className)Page() {
       <div className="flex items-center justify-between mb-6 bg-white">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">#(tableComment)管理</h1>
+#if(isParentChildMode)
+          <p className="text-sm text-gray-500 mt-1">母子表模式 - 点击"维护数据"按钮管理子表数据</p>
+#end
         </div>
         
         <ActionButtons

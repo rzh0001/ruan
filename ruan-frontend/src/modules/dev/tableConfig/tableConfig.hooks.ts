@@ -259,6 +259,18 @@ export function useAvailableTables() {
 }
 
 /**
+ * 获取指定表的字段信息（用于子表关联字段选择）
+ */
+export function useTableColumns(tableName: string, options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ['database', 'table-columns', tableName],
+    queryFn: () => tableConfigApi.getTableColumns(tableName),
+    enabled: options?.enabled !== false && !!tableName,
+    ...defaultQueryConfig,
+  })
+}
+
+/**
  * 生成默认表配置
  */
 export function useGenerateDefaultConfig() {

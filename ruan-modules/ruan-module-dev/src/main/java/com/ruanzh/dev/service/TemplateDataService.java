@@ -48,8 +48,8 @@ public class TemplateDataService {
         // 为前端模板添加字段描述映射
         addFieldDescriptionMapping(data, columnConfigs);
         
-        // 树形结构配置
-        buildTreeStructureData(data, tableConfig, columnConfigs);
+        // 生成模式配置（包含树形结构和字典表模式）
+        buildGenerationModeData(data, tableConfig, columnConfigs);
         
         // 时间和工具方法
         buildUtilityData(data, globalConfig);
@@ -172,27 +172,67 @@ public class TemplateDataService {
     }
 
     /**
+     * 构建生成模式数据
+     */
+    private void buildGenerationModeData(Map<String, Object> data, DevTableConfig tableConfig,
+                                        List<DevColumnConfig> columnConfigs) {
+        // 获取生成模式，默认为普通CRUD
+        Integer generationMode = tableConfig.getGenerationMode() != null ? tableConfig.getGenerationMode() : 1;
+        
+        // 兼容旧的isTree字段
+        if (generationMode == 1 && tableConfig.getIsTree() != null && tableConfig.getIsTree() == 1) {
+            generationMode = 2; // 树形结构
+        }
+        
+        data.put("generationMode", generationMode);
+        data.put("isTreeStructure", generationMode == 2);
+        data.put("isParentChildMode", generationMode == 3);
+        data.put("isCrudMode", generationMode == 1);
+        
+        // 树形结构配置
+        if (generationMode == 2) {
+            buildTreeStructureData(data, tableConfig, columnConfigs);
+        }
+        
+        // 母子表模式配置
+        if (generationMode == 3) {
+            buildParentChildModeData(data, tableConfig, columnConfigs);
+        }
+    }
+
+    /**
      * 构建树形结构数据
      */
     private void buildTreeStructureData(Map<String, Object> data, DevTableConfig tableConfig,
                                        List<DevColumnConfig> columnConfigs) {
-        data.put("isTreeStructure", tableConfig.getIsTree() != null && tableConfig.getIsTree() == 1);
-        if (tableConfig.getIsTree() != null && tableConfig.getIsTree() == 1) {
-            // 从列配置中查找对应的Java字段名
-            String treeNodeFieldDb = tableConfig.getTreeNodeField();
-            String treeNameFieldDb = tableConfig.getTreeNameField();
-            String treeCodeFieldDb = tableConfig.getTreeCodeField();
-            
-            // 查找对应的Java字段名
-            String parentIdField = findJavaFieldName(columnConfigs, treeNodeFieldDb);
-            String treeNameField = findJavaFieldName(columnConfigs, treeNameFieldDb);
-            String treeCodeField = treeCodeFieldDb != null ? findJavaFieldName(columnConfigs, treeCodeFieldDb) : null;
-            
-            data.put("parentIdField", parentIdField);
-            data.put("treeNameField", treeNameField);
-            data.put("treeCodeField", treeCodeField);
-            data.put("treeSortField", null); // 当前实体类中没有这个字段
-        }
+        // 从列配置中查找对应的Java字段名
+        String treeNodeFieldDb = tableConfig.getTreeNodeField();
+        String treeNameFieldDb = tableConfig.getTreeNameField();
+        String treeCodeFieldDb = tableConfig.getTreeCodeField();
+        
+        // 查找对应的Java字段名
+        String parentIdField = findJavaFieldName(columnConfigs, treeNodeFieldDb);
+        String treeNameField = findJavaFieldName(columnConfigs, treeNameFieldDb);
+        String treeCodeField = treeCodeFieldDb != null ? findJavaFieldName(columnConfigs, treeCodeFieldDb) : null;
+        
+        data.put("parentIdField", parentIdField);
+        data.put("treeNameField", treeNameField);
+        data.put("treeCodeField", treeCodeField);
+        data.put("treeSortField", null); // 当前实体类中没有这个字段
+    }
+
+    /**
+     * 构建母子表模式数据
+     */
+    private void buildParentChildModeData(Map<String, Object> data, DevTableConfig tableConfig,
+                                         List<DevColumnConfig> columnConfigs) {
+        data.put("childTable", tableConfig.getChildTable());
+        data.put("parentRelationField", tableConfig.getParentRelationField());
+        data.put("childRelationField", tableConfig.getChildRelationField());
+        
+        // 查找母表关联字段的Java字段名
+        String parentRelationJavaField = findJavaFieldName(columnConfigs, tableConfig.getParentRelationField());
+        data.put("parentRelationJavaField", parentRelationJavaField);
     }
 
     /**

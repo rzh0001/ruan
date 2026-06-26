@@ -174,18 +174,7 @@ public class CodeGeneratorService {
             ));
         }
 
-        // 3. 类型定义文件
-        if (options.isGenFrontendTypes()) {
-            String typesContent = templateEngineManager.renderFrontendTemplate("types.tpl", templateData);
-            files.add(new GeneratedFile(
-                    entityName + ".types.ts",
-                    filePathBuilder.buildFrontendFilePath(entityName + ".types.ts", templateData),
-                    typesContent,
-                    "typescript"
-            ));
-        }
-
-        // 4. Hooks文件
+        // 3. Hooks文件
         if (options.isGenFrontendHooks()) {
             String hooksContent = templateEngineManager.renderFrontendTemplate("hooks.tpl", templateData);
             files.add(new GeneratedFile(

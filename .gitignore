@@ -1,11 +1,33 @@
+# =============================
+# Maven / Java
+# =============================
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 .flattened-pom.xml
-application-me.yml
 
+# =============================
+# Node.js / npm / Next.js
+# =============================
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.vercel
+
+# =============================
+# Environment & Secrets
+# =============================
+application-me.yml
+.env*.local
+
+# =============================
+# IDE
+# =============================
 ### IntelliJ IDEA ###
+.idea/
 *.iws
 *.iml
 *.ipr
@@ -22,25 +44,49 @@ application-me.yml
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
-/dist/
 /nbdist/
 /.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
 
 ### VS Code ###
 .vscode/
 
+# =============================
+# OS
+# =============================
 ### Mac OS ###
 .DS_Store
+
+### Windows ###
+Thumbs.db
+desktop.ini
+
+# =============================
+# Logs
+# =============================
 /.logs/
 .logs
-.idea
-/.idea/
-
-.jlsp/
-.arts/
-luceneKnowledge
 /logs/
 *.log
+
+# =============================
+# Build (non-Maven)
+# =============================
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# =============================
+# Testing & Coverage
+# =============================
+coverage/
+.nyc_output/
+
+# =============================
+# Temporary / Tooling
+# =============================
+.jlsp/
+.arts/
+.omo/
+*.swp
+*~
+luceneKnowledge

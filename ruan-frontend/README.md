@@ -23,8 +23,7 @@ src/
 │   └── (dashboard)/              # 管理后台路由组
 │       ├── dashboard/
 │       ├── system/               # 系统管理
-│       ├── job/                  # 任务调度
-│       └── binance/              # 币安模块
+│       └── job/                  # 任务调度
 ├── modules/                      # 业务模块
 │   ├── commons/                  # 公共模块
 │   │   ├── components/           # 通用组件
@@ -34,8 +33,7 @@ src/
 │   │   ├── hooks/                # 自定义 Hooks
 │   │   └── lib/                  # 工具库
 │   ├── system/                   # 系统管理模块
-│   ├── job/                      # 任务调度模块
-│   └── binance/                  # 币安模块
+│   └── job/                      # 任务调度模块
 └── components/                   # shadcn/ui 组件
     └── ui/
 ```
@@ -92,7 +90,6 @@ npm run build
 ### 计划功能
 
 - 📋 任务调度管理
-- 📋 币安模块功能
 - 📋 代码生成器
 
 ## 开发规范

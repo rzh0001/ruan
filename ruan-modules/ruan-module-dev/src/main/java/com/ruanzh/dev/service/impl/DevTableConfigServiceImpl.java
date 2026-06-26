@@ -271,29 +271,52 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
      * 转换为Java类型
      */
     private String convertToJavaType(String columnType) {
-        String type = columnType.toLowerCase();
+        String type = columnType.toLowerCase().trim();
         
-        if (type.contains("varchar") || type.contains("char") || type.contains("text")) {
+        // 文本与字符类型
+        if (type.contains("varchar") || type.contains("char") || type.contains("text") || type.contains("json")) {
             return "String";
-        } else if (type.contains("bigint")) {
+        }
+        // 大整数
+        else if (type.contains("bigint")) {
             return "Long";
-        } else if (type.contains("int")) {
+        }
+        // 小整数：1字节布尔，2字节短整型
+        else if (type.contains("tinyint(1)")) {
+            return "Boolean";
+        } else if (type.contains("tinyint")) {
             return "Integer";
-        } else if (type.contains("decimal") || type.contains("numeric")) {
+        } else if (type.contains("smallint")) {
+            return "Integer";
+        }
+        // 普通整数（需在 tinyint 之后判断）
+        else if (type.contains("int") || type.contains("mediumint") || type.contains("year")) {
+            return "Integer";
+        }
+        // 精确浮点
+        else if (type.contains("decimal") || type.contains("numeric")) {
             return "BigDecimal";
-        } else if (type.contains("datetime") || type.contains("timestamp")) {
+        }
+        // 近似浮点
+        else if (type.contains("double")) {
+            return "Double";
+        } else if (type.contains("float")) {
+            return "Float";
+        }
+        // 日期时间类型
+        else if (type.contains("datetime") || type.contains("timestamp")) {
             return "LocalDateTime";
         } else if (type.contains("date")) {
             return "LocalDate";
         } else if (type.contains("time")) {
             return "LocalTime";
-        } else if (type.contains("tinyint")) {
-            return "Integer";
-        } else if (type.contains("double")) {
-            return "Double";
-        } else if (type.contains("float")) {
-            return "Float";
-        } else {
+        }
+        // 二进制类型
+        else if (type.contains("blob") || type.contains("binary") || type.contains("varbinary")) {
+            return "byte[]";
+        }
+        // 默认兜底
+        else {
             return "String";
         }
     }
@@ -317,7 +340,9 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
             return "color";
         } else if (columnName.contains("status") || columnName.contains("type") || columnName.contains("gender")) {
             return "select";
-        } else if (columnType.contains("text")) {
+        } else if (columnType.contains("tinyint(1)")) {
+            return "switch";
+        } else if (columnType.contains("text") || columnType.contains("json")) {
             return "textarea";
         } else if (columnType.contains("datetime") || columnType.contains("timestamp")) {
             return "datetime";
@@ -325,7 +350,9 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
             return "date";
         } else if (columnType.contains("time")) {
             return "time";
-        } else if (columnType.contains("int") || columnType.contains("decimal") || columnType.contains("numeric")) {
+        } else if (columnType.contains("blob") || columnType.contains("binary") || columnType.contains("varbinary")) {
+            return "upload";
+        } else if (columnType.contains("int") || columnType.contains("decimal") || columnType.contains("numeric") || columnType.contains("double") || columnType.contains("float")) {
             return "number";
         } else {
             return "input";
@@ -345,7 +372,7 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
             return "eq";
         } else if (columnType.contains("datetime") || columnType.contains("date")) {
             return "between";
-        } else if (columnType.contains("int") || columnType.contains("decimal")) {
+        } else if (columnType.contains("tinyint(1)") || columnType.contains("int") || columnType.contains("decimal") || columnType.contains("double") || columnType.contains("float")) {
             return "eq";
         } else {
             return "like";
@@ -374,10 +401,18 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
      */
     private boolean shouldShowInList(ColumnInfo columnInfo) {
         String columnName = columnInfo.columnName().toLowerCase();
+        String columnType = columnInfo.columnType().toLowerCase();
         
         // 排除不需要在列表显示的字段
         if (columnName.contains("password") || columnName.contains("description") 
-            || columnName.contains("content") || columnName.contains("remark")) {
+            || columnName.contains("content") || columnName.contains("remark")
+            || columnName.contains("detail") || columnName.contains("json")) {
+            return false;
+        }
+        
+        // 排除大文本和二进制字段
+        if (columnType.contains("text") || columnType.contains("blob") 
+            || columnType.contains("binary") || columnType.contains("json")) {
             return false;
         }
         

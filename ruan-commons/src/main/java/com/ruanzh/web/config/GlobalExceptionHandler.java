@@ -200,8 +200,7 @@ public class GlobalExceptionHandler {
      * 解析唯一键冲突错误信息
      */
     private String parseUniqueKeyError(String sqlMessage) {
-        // 示例: Duplicate entry 'ETHUSDT-30m' for key
-        // 'binance_kline_config.uk_symbol_interval'
+        // 示例: Duplicate entry 'xxx' for key 'table_name.uk_xxx'
         try {
             // 提取重复的值
             int entryStart = sqlMessage.indexOf("'") + 1;

@@ -14,7 +14,6 @@
         <module>ruan-module-system</module>
         <module>ruan-module-dev</module>
         <module>ruan-module-message</module>
-        <module>ruan-module-binance</module>
         <module>ruan-module-job</module>
     </modules>
 </project>

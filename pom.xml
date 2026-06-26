@@ -19,10 +19,10 @@
     </modules>
 
     <properties>
-        <!-- Java版本：使用最新版本，支持所有现代特性 -->
-        <java.version>25</java.version>
-        <maven.compiler.source>25</maven.compiler.source>
-        <maven.compiler.target>25</maven.compiler.target>
+        <!-- Java版本：使用LTS版本，稳定且工具链成熟 -->
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <!-- 项目版本 -->
@@ -231,11 +231,6 @@
             <dependency>
                 <groupId>com.ruanzh</groupId>
                 <artifactId>ruan-module-message</artifactId>
-                <version>${revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.ruanzh</groupId>
-                <artifactId>ruan-module-binance</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>

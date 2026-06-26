@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +8,6 @@ import {
   FileText, 
   Code, 
   Database, 
-  Globe, 
   Loader2,
   AlertCircle,
   RefreshCw,
@@ -57,7 +56,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
 
   // 构建文件树（智能合并目录）
   const buildFileTree = (files: GeneratedFile[]): FileTreeNode[] => {
-    const root: Record<string, any> = {}
+    const root: Record<string, FileTreeNode & { children?: Record<string, unknown>; fullPath?: string }> = {}
 
     files.forEach(file => {
       const pathParts = file.filePath.split(/[/\\]/).filter(p => p)
@@ -85,12 +84,14 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       })
     })
 
+    type FileTreeMap = Record<string, FileTreeNode & { children?: FileTreeMap; fullPath?: string }>
+
     // 转换为数组并排序，同时智能合并目录
-    const convertToArray = (obj: Record<string, any>, level: number = 0, parentPath: string = ''): FileTreeNode[] => {
+    const convertToArray = (obj: FileTreeMap, level: number = 0, parentPath: string = ''): FileTreeNode[] => {
       return Object.values(obj)
         .map(node => {
           let currentNode = node
-          let mergedParts: string[] = [node.name]
+          const mergedParts: string[] = [node.name]
           let separator = '/'
           
           // 第一阶段：合并 src/main/java 这样的标准目录路径
@@ -172,7 +173,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
   }
 
   // 加载预览数据
-  const loadPreview = async (forceReload = false) => {
+  const loadPreview = React.useCallback(async (forceReload = false) => {
     if (!configId) {
       setError('缺少配置ID参数')
       return
@@ -223,14 +224,14 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       loadingRef.current = false
       setLoading(false)
     }
-  }
+  }, [configId])
 
   // 自动加载预览数据
   useEffect(() => {
     if (configId) {
       loadPreview()
     }
-  }, [configId]) // 只依赖 configId
+  }, [configId, loadPreview])
 
   // 根据文件扩展名确定语言
   const getLanguage = (fileName: string) => {

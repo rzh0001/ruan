@@ -33,8 +33,7 @@ interface SysMenuListPanelProps {
 export function SysMenuListPanel({ 
   selectedNodeId, 
   onEdit, 
-  onDelete, 
-  onAdd,
+  onDelete,
   onClearSelection
 }: SysMenuListPanelProps) {
   // 加载字典数据
@@ -110,7 +109,7 @@ export function SysMenuListPanel({
     data: queryResult,
     isLoading: loading,
     error,
-  } = useSysMenuTableData(queryParams as any, forceRefreshTrigger)
+  } = useSysMenuTableData(queryParams, forceRefreshTrigger)
 
   // 从React Query结果中提取数据
   const data = queryResult?.data?.records || []
@@ -174,7 +173,7 @@ export function SysMenuListPanel({
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch (error) {
+      } catch {
         // 错误已在 mutation 中处理
       }
     }
@@ -263,7 +262,7 @@ export function SysMenuListPanel({
             // 重置时只保留分页参数
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams as any).pageSize,
+              pageSize: (queryParams).pageSize,
               ...(selectedNodeId && { parentId: selectedNodeId })
             }
             handleParamsUpdate(resetParams) // 使用 handleParamsUpdate 确保触发刷新
@@ -309,8 +308,8 @@ export function SysMenuListPanel({
           {/* 分页组件 */}
           <div className="mt-4">
             <Pagination
-              current={(queryParams as any).pageNum || 1}
-              pageSize={(queryParams as any).pageSize || 10}
+              current={(queryParams).pageNum || 1}
+              pageSize={(queryParams).pageSize || 10}
               total={total}
               onPageChange={(pageNum: number) => 
                 handleParamsUpdate({ pageNum })

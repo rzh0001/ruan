@@ -74,9 +74,10 @@ export const DictSelect = React.memo(function DictSelect({
       onValueChange?.('')
       return
     }
-    // 传递选中的值
-    onValueChange?.(selectedValue)
-  }, [onValueChange])
+    // 根据 valueType 转换后传递
+    const convertedValue = valueType === 'number' ? Number(selectedValue) : selectedValue
+    onValueChange?.(String(convertedValue))
+  }, [onValueChange, valueType])
 
   // 处理重置
   const handleReset = React.useCallback(() => {

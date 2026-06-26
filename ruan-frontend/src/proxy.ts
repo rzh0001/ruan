@@ -7,7 +7,6 @@ const protectedPaths = [
   '/system',
   '/dev',
   '/job',
-  '/binance',
 ]
 
 // 公开路径（不需要认证）

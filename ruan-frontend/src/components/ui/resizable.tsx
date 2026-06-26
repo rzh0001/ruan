@@ -13,7 +13,7 @@ interface ResizablePanelProps extends React.HTMLAttributes<HTMLDivElement> {
   maxSize?: number
 }
 
-interface ResizableHandleProps extends React.HTMLAttributes<HTMLDivElement> {}
+type ResizableHandleProps = React.HTMLAttributes<HTMLDivElement>
 
 const ResizablePanelGroup = React.forwardRef<HTMLDivElement, ResizablePanelGroupProps>(
   ({ className, direction, ...props }, ref) => {

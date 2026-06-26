@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { Check, ChevronsUpDown, X, Plus, ExternalLink } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -61,7 +60,6 @@ export function DictCodePicker({
   fieldName,
   fieldLabel
 }: DictCodePickerProps) {
-  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [dictCodes, setDictCodes] = useState<SysDict[]>([])
   const [loading, setLoading] = useState(false)
@@ -123,11 +121,11 @@ export function DictCodePicker({
   const loadDictCodes = async () => {
     setLoading(true)
     try {
-      const response = await sysDictApi.getList({
+      const { data } = await sysDictApi.getList({
         pageNum: 1,
         pageSize: 1000, // 获取所有数据字典
       })
-      setDictCodes(response.data.records || [])
+      setDictCodes(data.records || [])
     } catch (error) {
       console.error('加载数据字典编码失败:', error)
       // 如果API失败，使用模拟数据
@@ -201,7 +199,7 @@ export function DictCodePicker({
   const handleSubmitDict = async (data: SysDictCreateDto) => {
     setAddLoading(true)
     try {
-      const response = await sysDictApi.create(data)
+      await sysDictApi.create(data)
       toast.success('字典创建成功')
       
       // 刷新字典列表

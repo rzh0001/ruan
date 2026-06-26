@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { Badge } from '@/components/ui/badge'
-import { useDictLabel, useDictDataMap } from '@/hooks/useDictData'
+import { useDictDataMap } from '@/hooks/useDictData'
 
 /**
  * 字典标签显示组件

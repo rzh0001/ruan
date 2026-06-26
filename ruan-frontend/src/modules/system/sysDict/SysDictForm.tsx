@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, SelectClearField, TextareaField, PhoneField, DictClearField, IconField, ImageUploadField, CheckboxField } from '@/components/form'
+import { TextField } from '@/components/form'
 import type { SysDict, SysDictCreateDto, SysDictUpdateDto } from './sysDict.types'
 
 // 表单验证模式

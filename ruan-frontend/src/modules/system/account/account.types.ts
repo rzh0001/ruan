@@ -132,7 +132,5 @@ export interface AccountQueryDto extends BaseQuery {
 /**
  * 账户视图对象
  */
-export interface AccountVO extends SysAccount {
-  // 可以在这里添加额外的显示字段
-}
+export type AccountVO = SysAccount
 

@@ -42,9 +42,6 @@ const getDefaultTitle = (href: string): string => {
     '/dev/globalConfig': '配置',
     '/job/tasks': '任务管理',
     '/job/logs': '执行日志',
-    '/binance/accounts': '币安账户',
-    '/binance/balances': '余额监控',
-    '/binance/klines': 'K线数据',
   }
   
   // 处理动态路径

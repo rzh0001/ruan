@@ -15,7 +15,7 @@ import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
 import { DataTable, type TableColumn } from '@/components/DataTable'
 import { ActionMenu } from '@/components/ActionMenu'
-import { StatusBadge, commonStatusOptions } from '@/components/StatusBadge'
+import { commonStatusOptions } from '@/components/StatusBadge'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
@@ -23,7 +23,7 @@ import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import { DictLabel } from '@/components/DictLabel'
 
 import { AccountForm } from './AccountForm'
-import type { SysAccount, AccountQueryDto, AccountCreateDto, AccountUpdateDto } from './account.types'
+import type { SysAccount, AccountCreateDto, AccountUpdateDto } from './account.types'
 
 interface AccountListPanelProps {
   selectedAccountId?: number | null
@@ -160,8 +160,8 @@ export function AccountListPanel({
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 同步URL参数
-  const handleParamsUpdate = React.useCallback((newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
+  const handleParamsUpdate = React.useCallback((newParams: Record<string, unknown>) => {
+    ;updateParams(newParams)
   }, [updateParams])
 
   // 添加额外的参数（不在搜索表单中的）
@@ -184,7 +184,7 @@ export function AccountListPanel({
     data: queryResult,
     isLoading: loading,
     error,
-  } = useAccountTableData(queryParams as any)
+  } = useAccountTableData(queryParams)
 
   // 从React Query结果中提取数据
   const data = queryResult?.data?.records || []
@@ -207,8 +207,6 @@ export function AccountListPanel({
   const clearSelection = () => {
     setSelectedIds([])
   }
-
-  const isAllSelected = data.length > 0 && selectedIds.length === data.length
 
   // CRUD 操作
   const createMutation = useCreateAccount()
@@ -241,15 +239,6 @@ export function AccountListPanel({
   }
 
   // CRUD 操作处理
-  const openCreateDialog = () => {
-    if (onAdd) {
-      onAdd()
-    } else {
-      setEditingItem(null)
-      setIsFormOpen(true)
-    }
-  }
-
   const openEditDialog = (record: SysAccount) => {
     if (onEdit) {
       onEdit(record)
@@ -274,7 +263,7 @@ export function AccountListPanel({
       setIsFormOpen(false)
       setEditingItem(null)
       // React Query 会自动刷新数据
-    } catch (error) {
+    } catch {
       // 错误已在 mutation 中处理
     }
   }
@@ -300,7 +289,7 @@ export function AccountListPanel({
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
         // React Query 会自动刷新数据
-      } catch (error) {
+      } catch {
         // 错误已在 mutation 中处理
       }
     }
@@ -323,18 +312,9 @@ export function AccountListPanel({
       clearSelection()
       setBatchDeleteDialogOpen(false)
       // React Query 会自动刷新数据
-    } catch (error) {
+    } catch {
       // 错误已在 mutation 中处理
     }
-  }
-
-  // 获取父账户名称
-  const getParentAccountName = (parentId: number | undefined) => {
-    if (!parentId || parentId === 0) return '顶级账户'
-    if (!data) return '-'
-    
-    const parent = data.find((item: SysAccount) => item.id === parentId)
-    return parent ? (parent.nickname || parent.realName || parent.loginName) : '-'
   }
 
   // 渲染单元格内容
@@ -384,7 +364,7 @@ export function AccountListPanel({
       case 'activationExpired':
       case 'activationDate':
         // 日期时间字段格式化
-        const dateValue = (record as any)[columnKey]
+        const dateValue = (record as Record<string, unknown>)[columnKey]
         return dateValue ? new Date(dateValue).toLocaleString() : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
@@ -459,7 +439,7 @@ export function AccountListPanel({
             // 重置时只保留分页参数和parentId（如果有选中的账户）
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams as any).pageSize,
+              pageSize: (queryParams).pageSize,
               ...(selectedAccountId && { parentId: selectedAccountId })
             }
             handleParamsUpdate(resetParams)
@@ -504,8 +484,8 @@ export function AccountListPanel({
       {/* 分页 */}
       <div className="mt-4 flex-shrink-0">
         <Pagination
-          current={(queryParams as any).pageNum || 1}
-          pageSize={(queryParams as any).pageSize || 10}
+          current={(queryParams).pageNum || 1}
+          pageSize={(queryParams).pageSize || 10}
           total={total}
           onPageChange={(pageNum: number) => 
             handleParamsUpdate({ pageNum })

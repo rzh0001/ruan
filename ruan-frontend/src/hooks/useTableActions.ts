@@ -5,7 +5,7 @@ import { toast } from 'sonner'
  * 表格操作 Hook
  * 封装常见的表格操作逻辑
  */
-export function useTableActions<T extends { id: number }>() {
+export function useTableActions() {
   // 批量删除对话框状态
   const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
 
@@ -21,14 +21,14 @@ export function useTableActions<T extends { id: number }>() {
   // 确认批量删除
   const confirmBatchDelete = useCallback(async (
     selectedIds: number[],
-    batchDeleteFn: (ids: number[]) => Promise<any>,
+    batchDeleteFn: (ids: number[]) => Promise<unknown>,
     clearSelection: () => void
   ) => {
     try {
       await batchDeleteFn(selectedIds)
       clearSelection()
       setBatchDeleteDialogOpen(false)
-    } catch (error) {
+    } catch {
       // 错误已在 mutation 中处理
     }
   }, [])

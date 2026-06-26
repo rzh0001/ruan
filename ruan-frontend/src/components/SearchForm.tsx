@@ -22,19 +22,21 @@ import {
  * - 支持查询条件过多时的折叠/展开功能
  */
 
+export type SearchValue = string | number | undefined
+
 export interface SearchField {
   key: string
   label: string
   type: 'text' | 'select' | 'number'
   placeholder?: string
-  options?: { label: string; value: any }[]
+  options?: { label: string; value: string | number }[]
   width?: string
 }
 
 interface SearchFormProps {
   fields: SearchField[]
-  initialValues?: Record<string, any> // 新增：初始值
-  onSearch: (values: Record<string, any>) => void
+  initialValues?: Record<string, SearchValue> // 新增：初始值
+  onSearch: (values: Record<string, SearchValue>) => void
   onReset: () => void
   loading?: boolean
   /** 默认显示的字段数量，超过此数量时会折叠 */
@@ -55,7 +57,7 @@ export function SearchForm({
   disableCollapse = false,
   extraButtons
 }: SearchFormProps) {
-  const [values, setValues] = useState<Record<string, any>>(initialValues)
+  const [values, setValues] = useState<Record<string, SearchValue>>(initialValues)
   const [isExpanded, setIsExpanded] = useState(false)
 
   // 当初始值变化时，更新表单值
@@ -78,7 +80,7 @@ export function SearchForm({
 
   const handleReset = () => {
     // 直接清空所有搜索字段，只保留分页参数
-    const resetValues: Record<string, any> = {}
+    const resetValues: Record<string, SearchValue> = {}
     
     // 保留分页参数
     if (initialValues.pageNum !== undefined) resetValues.pageNum = 1

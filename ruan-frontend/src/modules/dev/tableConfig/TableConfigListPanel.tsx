@@ -18,8 +18,6 @@ import { ActionMenu } from '@/components/ActionMenu'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
-import { useTabsStore } from '@/stores/tabs'
-import { useRouter } from 'next/navigation'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 
 import type { DevTableConfig, TableConfigQueryDto } from './tableConfig.types'
@@ -90,15 +88,12 @@ export function TableConfigListPanel({
   onAdd,
   onClearSelection
 }: TableConfigListPanelProps) {
-  const router = useRouter()
-  const { addTab } = useTabsStore()
-  
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields as SearchField[])
 
   // 同步URL参数
   const handleParamsUpdate = useCallback((newParams: Record<string, unknown>) => {
-    updateParams(newParams as any)
+    updateParams(newParams)
   }, [updateParams])
 
   // 添加额外的参数（不在搜索表单中的）

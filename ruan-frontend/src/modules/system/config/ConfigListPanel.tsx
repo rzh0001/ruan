@@ -21,7 +21,7 @@ import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 
 import { ConfigForm } from './ConfigForm'
-import type { SysConfig, ConfigQueryDto, ConfigCreateDto, ConfigUpdateDto } from './config.types'
+import type { SysConfig, ConfigCreateDto, ConfigUpdateDto } from './config.types'
 
 interface ConfigListPanelProps {
   onEdit?: (config: SysConfig) => void
@@ -88,7 +88,7 @@ export function ConfigListPanel({
     data: queryResult,
     isLoading: loading,
     error,
-  } = useConfigTableData(queryParams as any)
+  } = useConfigTableData(queryParams)
 
   // 从React Query结果中提取数据
   const data = queryResult?.data?.records || []
@@ -98,8 +98,8 @@ export function ConfigListPanel({
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
   // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
+  const handleParamsUpdate = (newParams: Record<string, unknown>) => {
+    ;updateParams(newParams)
   }
 
   // 选择操作
@@ -116,8 +116,6 @@ export function ConfigListPanel({
   const clearSelection = () => {
     setSelectedIds([])
   }
-
-  const isAllSelected = data.length > 0 && selectedIds.length === data.length
 
   // CRUD 操作
   const createMutation = useCreateConfig()
@@ -150,15 +148,6 @@ export function ConfigListPanel({
   }
 
   // CRUD 操作处理
-  const openCreateDialog = () => {
-    if (onAdd) {
-      onAdd()
-    } else {
-      setEditingItem(null)
-      setIsFormOpen(true)
-    }
-  }
-
   const openEditDialog = (record: SysConfig) => {
     if (onEdit) {
       onEdit(record)
@@ -183,7 +172,7 @@ export function ConfigListPanel({
       setIsFormOpen(false)
       setEditingItem(null)
       // React Query 会自动刷新数据
-    } catch (error) {
+    } catch {
       // 错误已在 mutation 中处理
     }
   }
@@ -208,7 +197,7 @@ export function ConfigListPanel({
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
         // React Query 会自动刷新数据
-      } catch (error) {
+      } catch {
         // 错误已在 mutation 中处理
       }
     }
@@ -230,7 +219,7 @@ export function ConfigListPanel({
       clearSelection()
       setBatchDeleteDialogOpen(false)
       // React Query 会自动刷新数据
-    } catch (error) {
+    } catch {
       // 错误已在 mutation 中处理
     }
   }
@@ -281,7 +270,7 @@ export function ConfigListPanel({
             // 重置时只保留分页参数
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams as any).pageSize,
+              pageSize: (queryParams).pageSize,
             }
             handleParamsUpdate(resetParams)
           }}
@@ -328,8 +317,8 @@ export function ConfigListPanel({
       {/* 分页 */}
       <div className="mt-4 flex-shrink-0">
         <Pagination
-          current={(queryParams as any).pageNum || 1}
-          pageSize={(queryParams as any).pageSize || 10}
+          current={(queryParams).pageNum || 1}
+          pageSize={(queryParams).pageSize || 10}
           total={total}
           onPageChange={(pageNum: number) => 
             handleParamsUpdate({ pageNum })

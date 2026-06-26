@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { roleApi } from './role.api'
-import type { SysRole, RoleQueryDto, RoleCreateDto, RoleUpdateDto} from './role.types'
+import type { RoleQueryDto, RoleCreateDto, RoleUpdateDto } from './role.types'
 import { toast } from 'sonner'
 
 /**

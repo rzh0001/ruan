@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, createElement } from 'react'
 import { getIcon, getAvailableIconNames, isValidIconName } from '@/utils/icon-mapper'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -58,7 +58,7 @@ export default function IconMapperTestPage() {
             
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <TestIcon size={32} />
+                {createElement(TestIcon, { size: 32 })}
                 <div>
                   <div className="font-medium">{testIconName}</div>
                   <Badge variant={isValid ? 'default' : 'destructive'}>
@@ -93,7 +93,7 @@ export default function IconMapperTestPage() {
                     className="h-16 flex flex-col gap-1 p-2"
                     onClick={() => setTestIconName(iconName)}
                   >
-                    <IconComponent size={20} />
+                    {createElement(IconComponent, { size: 20 })}
                     <span className="text-xs">{iconName}</span>
                   </Button>
                 )
@@ -133,7 +133,7 @@ export default function IconMapperTestPage() {
                   onClick={() => setTestIconName(iconName)}
                   title={iconName}
                 >
-                  <IconComponent size={16} />
+                  {createElement(IconComponent, { size: 16 })}
                   <span className="text-[9px] truncate w-full text-center">
                     {iconName}
                   </span>

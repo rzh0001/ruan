@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -41,6 +41,9 @@ export default function ComponentsShowcasePage() {
       requiredDict: undefined,
     }
   })
+
+  const dictSelect1Value = useWatch({ control: form.control, name: 'dictSelect1' })
+  const dictSelect2Value = useWatch({ control: form.control, name: 'dictSelect2' })
 
   function onSubmit(data: FormData) {
     alert(`表单数据:\n${JSON.stringify(data, null, 2)}`)
@@ -87,7 +90,7 @@ export default function ComponentsShowcasePage() {
                 </SelectContent>
               </Select>
               <p className="text-sm text-gray-500">
-                当前值: "{basicValue}" | 始终显示下拉箭头
+                当前值: &quot;{basicValue}&quot; | 始终显示下拉箭头
               </p>
             </div>
 
@@ -112,7 +115,7 @@ export default function ComponentsShowcasePage() {
                 </SelectClearContent>
               </SelectClear>
               <p className="text-sm text-gray-500">
-                当前值: "{clearableValue}" | 
+                当前值: &quot;{clearableValue}&quot; | 
                 {clearableValue ? ' 显示清空按钮 (CircleX)' : ' 显示下拉箭头'}
               </p>
             </div>
@@ -150,7 +153,7 @@ export default function ComponentsShowcasePage() {
               </div>
               <DictSelect
                 dictCode="YES_NO"
-                value={form.watch('dictSelect1')}
+                value={dictSelect1Value}
                 onValueChange={(value) => form.setValue('dictSelect1', Number(value))}
                 onReset={() => form.setValue('dictSelect1', undefined)}
                 placeholder="请选择是否"
@@ -158,7 +161,7 @@ export default function ComponentsShowcasePage() {
                 allowClear={true}
               />
               <p className="text-sm text-gray-500">
-                当前值: {form.watch('dictSelect1') ?? 'undefined'} (类型: {typeof form.watch('dictSelect1')})
+                当前值: {dictSelect1Value ?? 'undefined'} (类型: {typeof dictSelect1Value})
               </p>
             </div>
 
@@ -170,7 +173,7 @@ export default function ComponentsShowcasePage() {
               </div>
               <DictSelect
                 dictCode="ENABLE_STATUS"
-                value={form.watch('dictSelect2')}
+                value={dictSelect2Value}
                 onValueChange={(value) => form.setValue('dictSelect2', value)}
                 onReset={() => form.setValue('dictSelect2', '')}
                 placeholder="请选择状态"
@@ -178,7 +181,7 @@ export default function ComponentsShowcasePage() {
                 allowClear={true}
               />
               <p className="text-sm text-gray-500">
-                当前值: "{form.watch('dictSelect2') || ''}" (类型: {typeof form.watch('dictSelect2')})
+                当前值: &quot;{dictSelect2Value || ''}&quot; (类型: {typeof dictSelect2Value})
               </p>
             </div>
           </div>
@@ -421,7 +424,7 @@ export default function ComponentsShowcasePage() {
             <div>
               <h4 className="font-medium text-blue-600 mb-2">测试步骤：</h4>
               <ol className="list-decimal list-inside space-y-1 text-sm">
-                <li>使用"设置值"按钮给组件设置值</li>
+                <li>使用&quot;设置值&quot;按钮给组件设置值</li>
                 <li>观察图标变化（下拉箭头 ↔ 清空按钮）</li>
                 <li>点击清空按钮测试清空功能</li>
                 <li>在 Dialog 中测试组件行为</li>

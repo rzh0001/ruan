@@ -138,10 +138,6 @@ import { AccountForm } from '@/modules/system/account/components/AccountForm'
   - **task/** - 任务管理
   - **schedule/** - 调度管理
 
-- **binance/** - 币安模块（待开发）
-  - **trading/** - 交易管理
-  - **market/** - 市场数据
-
 ## 开发规范
 
 ### 📝 命名规范

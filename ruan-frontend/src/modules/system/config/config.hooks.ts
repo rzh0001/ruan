@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { configApi } from './config.api'
-import type { SysConfig, ConfigQueryDto, ConfigCreateDto, ConfigUpdateDto} from './config.types'
+import type { ConfigQueryDto, ConfigCreateDto, ConfigUpdateDto } from './config.types'
 import { toast } from 'sonner'
 
 /**

@@ -1,6 +1,6 @@
 'use client'
 
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useEffect, useMemo } from 'react'
@@ -67,8 +67,8 @@ export function TableConfigForm({
   })
 
   // 监听表单变化
-  const { watch, reset } = form
-  const generationModeValue = watch('generationMode')
+  const { reset } = form
+  const generationModeValue = useWatch({ control: form.control, name: 'generationMode' })
   
   // 判断当前生成模式
   const isTreeMode = generationModeValue === 2
@@ -91,31 +91,29 @@ export function TableConfigForm({
   const { data: columnFieldsResult, isLoading: loadingFields } = useColumnConfigTableData(
     { configId: initialData?.id || 0 }
   )
-  const columnFields = columnFieldsResult?.data || []
-
   // 转换字段配置为选择选项（母表字段）
   const fieldOptions: SelectClearOption[] = useMemo(() => {
-    return columnFields.map((column) => ({
+    const columns = columnFieldsResult?.data || []
+    return columns.map((column) => ({
       label: `${column.columnName} (${column.fieldLabel || column.columnComment || '无注释'})`,
       value: column.columnName
     }))
-  }, [columnFields])
+  }, [columnFieldsResult])
 
   // 监听子表名称变化，动态加载子表字段
-  const childTableName = watch('childTable')
+  const childTableName = useWatch({ control: form.control, name: 'childTable' })
   const { data: childTableColumnsResult, isLoading: loadingChildTableFields } = useTableColumns(
     childTableName || '',
     { enabled: !!childTableName && isParentChildMode }
   )
-  const childTableColumns = childTableColumnsResult?.data || []
-
   // 转换子表字段为选择选项
   const childFieldOptions: SelectClearOption[] = useMemo(() => {
-    return childTableColumns.map((column) => ({
+    const columns = childTableColumnsResult?.data || []
+    return columns.map((column) => ({
       label: `${column.columnName} (${column.columnComment || '无注释'})`,
       value: column.columnName
     }))
-  }, [childTableColumns])
+  }, [childTableColumnsResult])
   
   // 当初始数据变化时，重置表单
   useEffect(() => {

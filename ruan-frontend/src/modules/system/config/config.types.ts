@@ -64,7 +64,5 @@ export interface ConfigQueryDto extends BaseQuery {
 /**
  * 系统配置视图对象
  */
-export interface ConfigVO extends SysConfig {
-  // 可以在这里添加额外的显示字段
-}
+export type ConfigVO = SysConfig
 

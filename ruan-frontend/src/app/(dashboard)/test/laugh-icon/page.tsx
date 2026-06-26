@@ -1,5 +1,6 @@
 'use client'
 
+import { createElement } from 'react'
 import { getIcon, isValidIconName } from '@/utils/icon-mapper'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -16,7 +17,7 @@ export default function LaughIconTestPage() {
         </CardHeader>
         <CardContent className="text-center space-y-4">
           <div className="flex justify-center">
-            <LaughIcon size={64} className="text-yellow-500" />
+            {createElement(LaughIcon, { size: 64, className: 'text-yellow-500' })}
           </div>
           
           <div>

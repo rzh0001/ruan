@@ -1,11 +1,10 @@
 'use client'
 
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useEffect, forwardRef, useImperativeHandle } from 'react'
 import { Form } from '@/components/ui/form'
-import { Button } from '@/components/ui/button'
 import { TextField, NumberField, SelectField } from '@/components/form'
 import { DictCodeField } from '@/components/form'
 import { 
@@ -15,7 +14,7 @@ import {
   COLUMN_TYPE_OPTIONS, 
   YES_NO_OPTIONS 
 } from './tableConfig.constants'
-import type { DevColumnConfig, ColumnConfigCreateDto, ColumnConfigUpdateDto } from './tableConfig.types'
+import type { DevColumnConfig } from './tableConfig.types'
 
 // 表单验证Schema
 const columnConfigSchema = z.object({
@@ -45,28 +44,24 @@ const columnConfigSchema = z.object({
   isIgnored: z.number().optional(),
 })
 
-type ColumnConfigFormData = z.infer<typeof columnConfigSchema>
+export type ColumnConfigFormData = z.infer<typeof columnConfigSchema>
 
 interface ColumnConfigFormProps {
   initialData?: DevColumnConfig
   defaultConfigId?: number
-  onSubmit: (data: ColumnConfigCreateDto | ColumnConfigUpdateDto) => void
-  onCancel: () => void
   loading?: boolean
   /** 表名，用于快速添加字典 */
   tableName?: string
   /** 表单引用回调 */
-  onFormRef?: (ref: { getValues: () => any } | null) => void
+  onFormRef?: (ref: { getValues: () => ColumnConfigFormData } | null) => void
 }
 
 export const ColumnConfigForm = forwardRef<
-  { getValues: () => any },
+  { getValues: () => ColumnConfigFormData },
   ColumnConfigFormProps
 >(function ColumnConfigForm({ 
   initialData, 
   defaultConfigId,
-  onSubmit, 
-  onCancel, 
   loading = false,
   tableName,
   onFormRef
@@ -139,26 +134,18 @@ export const ColumnConfigForm = forwardRef<
   }), [form])
 
   // 通知父组件表单引用 - 简化版本，避免循环
+  const hasNotifiedRef = React.useRef(false)
   useEffect(() => {
-    if (onFormRef) {
+    if (onFormRef && !hasNotifiedRef.current) {
       const formRef = { getValues: () => form.getValues() }
       onFormRef(formRef)
+      hasNotifiedRef.current = true
     }
-  }, []) // 移除依赖，只在组件挂载时执行一次
+  }, [form, onFormRef])
 
-  const handleSubmit = (data: ColumnConfigFormData) => {
-    if (initialData) {
-      // 更新模式
-      onSubmit({
-        ...data,
-        id: initialData.id,
-        version: initialData.version,
-      } as ColumnConfigUpdateDto)
-    } else {
-      // 创建模式
-      onSubmit(data as ColumnConfigCreateDto)
-    }
-  }
+  const watchedFormType = useWatch({ control: form.control, name: 'formType' })
+  const watchedColumnName = useWatch({ control: form.control, name: 'columnName' })
+  const watchedFieldLabel = useWatch({ control: form.control, name: 'fieldLabel' })
 
   return (
     <Form {...form}>
@@ -312,7 +299,7 @@ export const ColumnConfigForm = forwardRef<
                 disabled={loading}                
               />
               {/* 数据字典编码 - 只在表单类型为select时显示 */}
-              {form.watch('formType') === 'select' && (
+              {watchedFormType === 'select' && (
                 <DictCodeField
                   control={form.control}
                   name="dictCode"
@@ -320,8 +307,8 @@ export const ColumnConfigForm = forwardRef<
                   placeholder="请选择数据字典编码"
                   disabled={loading}
                   tableName={tableName}
-                  fieldName={form.watch('columnName')}
-                  fieldLabel={form.watch('fieldLabel')}
+                  fieldName={watchedColumnName}
+                  fieldLabel={watchedFieldLabel}
                 />
               )}
             </div>

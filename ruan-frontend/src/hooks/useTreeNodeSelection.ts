@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react'
  */
 export function useTreeNodeSelection(
   selectedNodeId: number | null | undefined,
-  updateParams: (params: any) => void,
+  updateParams: (params: Record<string, unknown>) => void,
   parentIdField: string = 'parentId'
 ) {
   // 使用 ref 来跟踪上一次的 selectedNodeId，避免不必要的更新

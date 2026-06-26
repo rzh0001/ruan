@@ -208,77 +208,25 @@ export function CodeGeneratorConfigPanel({
     }
   }
 
-  // 测试下载代码（无需认证）
-  const handleTestDownload = async () => {
-    try {
-      setDownloading(true)
-      
-      if (!tableConfigId) {
-        toast.error('缺少表配置ID，无法下载代码')
-        return
-      }
-      
-      console.log('开始测试下载代码，配置ID:', tableConfigId)
-      
-      // 直接调用无需认证的测试接口
-      const response = await fetch(`/api/dev/code-generation/download/${tableConfigId}/test`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      })
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
-      
-      // 获取响应的Blob数据
-      const blob = await response.blob()
-      
-      // 创建下载链接
-      const url = window.URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      
-      // 使用表名作为文件名
-      const tableName = tableConfig?.tableName || 'generated-code'
-      link.download = `${tableName}-test-code.zip`
-      
-      // 触发下载
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(url)
-      
-      toast.success('测试代码下载成功！')
-    } catch (error: unknown) {
-      console.error('测试下载代码失败:', error)
-      const errorMessage = error instanceof Error ? error.message : '未知错误'
-      toast.error(`测试下载失败: ${errorMessage}`)
-    } finally {
-      setDownloading(false)
-    }
-  }
-
   // 下载代码
   const handleDownload = async (data: ConfigFormData) => {
     try {
       setDownloading(true)
       
-      // 将数字类型的代码生成选项转换为布尔类型，排除总开关字段
+      // 将数字类型的代码生成选项转换为布尔类型，总开关控制对应分组
       const { genBackend, genFrontend, ...restData } = data
       const configForGeneration = {
         ...restData,
-        genEntity: data.genEntity === 1,
-        genController: data.genController === 1,
-        genService: data.genService === 1,
-        genMapper: data.genMapper === 1,
-        genDto: data.genDto === 1,
-        genFrontendApi: data.genFrontendApi === 1,
-        genFrontendTypes: data.genFrontendTypes === 1,
-        genFrontendForm: data.genFrontendForm === 1,
-        genFrontendPages: data.genFrontendPages === 1,
-        genFrontendHooks: data.genFrontendHooks === 1,
+        genEntity: genBackend === 1 && data.genEntity === 1,
+        genController: genBackend === 1 && data.genController === 1,
+        genService: genBackend === 1 && data.genService === 1,
+        genMapper: genBackend === 1 && data.genMapper === 1,
+        genDto: genBackend === 1 && data.genDto === 1,
+        genFrontendApi: genFrontend === 1 && data.genFrontendApi === 1,
+        genFrontendTypes: genFrontend === 1 && data.genFrontendTypes === 1,
+        genFrontendForm: genFrontend === 1 && data.genFrontendForm === 1,
+        genFrontendPages: genFrontend === 1 && data.genFrontendPages === 1,
+        genFrontendHooks: genFrontend === 1 && data.genFrontendHooks === 1,
       }
       
       if (!tableConfigId) {
@@ -359,20 +307,20 @@ export function CodeGeneratorConfigPanel({
     try {
       setGenerating(true)
       
-      // 将数字类型的代码生成选项转换为布尔类型，排除总开关字段
+      // 将数字类型的代码生成选项转换为布尔类型，总开关控制对应分组
       const { genBackend, genFrontend, ...restData } = data
       const configForGeneration = {
         ...restData,
-        genEntity: data.genEntity === 1,
-        genController: data.genController === 1,
-        genService: data.genService === 1,
-        genMapper: data.genMapper === 1,
-        genDto: data.genDto === 1,
-        genFrontendApi: data.genFrontendApi === 1,
-        genFrontendTypes: data.genFrontendTypes === 1,
-        genFrontendForm: data.genFrontendForm === 1,
-        genFrontendPages: data.genFrontendPages === 1,
-        genFrontendHooks: data.genFrontendHooks === 1,
+        genEntity: genBackend === 1 && data.genEntity === 1,
+        genController: genBackend === 1 && data.genController === 1,
+        genService: genBackend === 1 && data.genService === 1,
+        genMapper: genBackend === 1 && data.genMapper === 1,
+        genDto: genBackend === 1 && data.genDto === 1,
+        genFrontendApi: genFrontend === 1 && data.genFrontendApi === 1,
+        genFrontendTypes: genFrontend === 1 && data.genFrontendTypes === 1,
+        genFrontendForm: genFrontend === 1 && data.genFrontendForm === 1,
+        genFrontendPages: genFrontend === 1 && data.genFrontendPages === 1,
+        genFrontendHooks: genFrontend === 1 && data.genFrontendHooks === 1,
       }
       
       if (onGenerate) {

@@ -25,7 +25,7 @@ export const IconInput: React.FC<IconInputProps> = ({
   const renderIconPreview = () => {
     if (!value) return null
 
-    const IconComponent = LucideIcons[value as keyof typeof LucideIcons] as React.ComponentType<any>
+    const IconComponent = LucideIcons[value as keyof typeof LucideIcons] as React.ComponentType<{ size?: number }> | undefined
     
     if (!IconComponent) return null
 

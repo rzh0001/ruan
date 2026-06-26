@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { accountApi } from './account.api'
-import type { SysAccount, AccountQueryDto, AccountCreateDto, AccountUpdateDto} from './account.types'
+import type { AccountQueryDto, AccountCreateDto, AccountUpdateDto } from './account.types'
 import { toast } from 'sonner'
 import { defaultQueryConfig } from '@/utils/query-utils'
 

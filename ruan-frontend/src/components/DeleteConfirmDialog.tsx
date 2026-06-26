@@ -15,7 +15,7 @@ import {
 /**
  * 删除确认对话框的通用接口
  */
-export interface DeleteConfirmDialogProps<T = any> {
+export interface DeleteConfirmDialogProps<T = unknown> {
   /** 对话框是否打开 */
   open: boolean
   /** 对话框打开状态变化回调 */
@@ -41,7 +41,7 @@ export interface DeleteConfirmDialogProps<T = any> {
 /**
  * 通用删除确认对话框组件
  */
-export function DeleteConfirmDialog<T = any>({
+export function DeleteConfirmDialog<T = unknown>({
   open,
   onOpenChange,
   target,

@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+
 import { Badge } from '@/components/ui/badge'
 import { 
   Plus, 
@@ -18,10 +18,9 @@ import {
 import { toast } from 'sonner'
 
 import { TableConfigForm } from './TableConfigForm'
-import { ColumnConfigForm } from './ColumnConfigForm'
 import { ColumnConfigSimpleList } from './ColumnConfigSimpleList'
 import { GenerationPanel } from '@/modules/dev/codeGenerator/GenerationPanel'
-import { useCreateTableConfig, useGetTableConfig, useColumnConfigTableData, useCreateColumnConfig, useUpdateColumnConfig, useDeleteColumnConfig } from './tableConfig.hooks'
+import { useCreateTableConfig, useGetTableConfig } from './tableConfig.hooks'
 import { useTabsStore } from '@/stores/tabs'
 import type { TableConfigCreateDto, DevColumnConfig } from './tableConfig.types'
 import type { GenerationResult, BatchGenerationResult } from '@/modules/dev/codeGenerator/types'
@@ -37,10 +36,9 @@ export function TableConfigWithGeneration() {
     configId ? parseInt(configId) : null
   )
   const [activeTab, setActiveTab] = useState('config')
-  const [configComplete, setConfigComplete] = useState(false)
-  
+
   const createMutation = useCreateTableConfig()
-  
+
   // 如果有configId，获取现有配置
   const { data: existingConfig, isLoading } = useGetTableConfig(
     tableConfigId || 0,
@@ -48,14 +46,8 @@ export function TableConfigWithGeneration() {
   )
 
   // 检查配置是否完整
-  useEffect(() => {
-    if (existingConfig?.data) {
-      // 检查表配置是否已完成
-      const hasTableConfig = !!existingConfig.data.id
-      // 这里我们简化检查逻辑，只检查表配置是否存在
-      // 实际的字段配置检查应该通过单独的API调用来实现
-      setConfigComplete(hasTableConfig)
-    }
+  const configComplete = useMemo(() => {
+    return !!existingConfig?.data?.id
   }, [existingConfig])
 
   // 如果没有表名参数，返回错误页面

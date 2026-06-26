@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
@@ -15,6 +15,7 @@ import {
 
 import { useColumnConfigTableData, useUpdateColumnConfig, useDeleteColumnConfig } from './tableConfig.hooks'
 import { ColumnConfigForm } from './ColumnConfigForm'
+import type { ColumnConfigFormData } from './ColumnConfigForm'
 import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { Input } from '@/components/ui/input'
 import type { DevColumnConfig, ColumnConfigUpdateDto } from './tableConfig.types'
@@ -34,9 +35,10 @@ export function ColumnConfigSplitView({
   const { data: queryResult, isLoading: loading } = useColumnConfigTableData(queryParams)
   const data = queryResult?.data || []
 
-  const [selectedColumn, setSelectedColumn] = useState<DevColumnConfig | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
-  const [formRef, setFormRef] = useState<{ getValues: () => any } | null>(null)
+  const [formRef, setFormRef] = useState<{ getValues: () => ColumnConfigFormData } | null>(null)
+  const [selectedColumn, setSelectedColumn] = useState<DevColumnConfig | null>(null)
+  const [hasUserSelected, setHasUserSelected] = useState(false)
 
   const updateMutation = useUpdateColumnConfig()
   const deleteMutation = useDeleteColumnConfig()
@@ -45,29 +47,29 @@ export function ColumnConfigSplitView({
   // 过滤字段列表
   const filteredData = data.filter(column => {
     if (!searchTerm) return true
-    
+
     const searchLower = searchTerm.toLowerCase()
     const displayName = column.fieldLabel || column.columnComment || column.columnName
-    
+
     return column.columnName.toLowerCase().includes(searchLower) ||
            displayName.toLowerCase().includes(searchLower)
   })
 
-  // 自动选择第一个字段
-  useEffect(() => {
-    if (filteredData.length > 0 && !selectedColumn) {
-      setSelectedColumn(filteredData[0])
-    }
-  }, [filteredData, selectedColumn])
+  // 自动选择第一个字段，避免在 effect 中同步调用 setState
+  const effectiveSelectedColumn = useMemo(() => {
+    if (hasUserSelected) return selectedColumn
+    return filteredData[0] || null
+  }, [hasUserSelected, selectedColumn, filteredData])
 
   // 处理字段选择
   const handleColumnSelect = (column: DevColumnConfig) => {
+    setHasUserSelected(true)
     setSelectedColumn(column)
   }
 
   // 手动保存 - 简化版本
   const handleManualSave = async () => {
-    if (!selectedColumn) {
+    if (!effectiveSelectedColumn) {
       toast.warning('请先选择一个字段')
       return
     }
@@ -81,15 +83,15 @@ export function ColumnConfigSplitView({
       const formData = formRef.getValues()
       const submitData = {
         ...formData,
-        id: selectedColumn.id,
-        version: selectedColumn.version,
+        id: effectiveSelectedColumn.id,
+        version: effectiveSelectedColumn.version,
       } as ColumnConfigUpdateDto
 
       await updateMutation.mutateAsync(submitData)
       toast.success('字段配置更新成功')
       
       // 更新选中的字段数据
-      const updatedColumn = { ...selectedColumn, ...formData }
+      const updatedColumn = { ...effectiveSelectedColumn, ...formData }
       setSelectedColumn(updatedColumn)
     } catch {
       // 错误已在 mutation 中处理
@@ -97,7 +99,7 @@ export function ColumnConfigSplitView({
   }
 
   // 处理表单引用 - 简化版本
-  const handleFormRef = (ref: { getValues: () => any } | null) => {
+  const handleFormRef = (ref: { getValues: () => ColumnConfigFormData } | null) => {
     setFormRef(ref)
   }
 
@@ -114,7 +116,7 @@ export function ColumnConfigSplitView({
         toast.success('字段配置删除成功')
         
         // 如果删除的是当前选中的字段，清空选择
-        if (selectedColumn?.id === deleteDialog.target.id) {
+        if (effectiveSelectedColumn?.id === deleteDialog.target.id) {
           setSelectedColumn(null)
         }
         
@@ -192,7 +194,7 @@ export function ColumnConfigSplitView({
               <div className="space-y-0.5">
                 {filteredData.map((column) => {
                   const status = getColumnStatus(column)
-                  const isSelected = selectedColumn?.id === column.id
+                  const isSelected = effectiveSelectedColumn?.id === column.id
                   
                   // 精简字段名称显示
                   const displayName = column.fieldLabel || column.columnComment || column.columnName
@@ -236,7 +238,7 @@ export function ColumnConfigSplitView({
 
       {/* 右侧详细配置 */}
       <div className="flex-1 flex flex-col border rounded-lg bg-white">
-        {selectedColumn ? (
+        {effectiveSelectedColumn ? (
           <>
             {/* 字段信息头部 */}
             <div className="p-3 border-b bg-gray-50">
@@ -244,9 +246,9 @@ export function ColumnConfigSplitView({
                 <div>
                   <h3 className="font-semibold text-gray-900 flex items-center space-x-2">
                     <Settings className="h-4 w-4" />
-                    <span>{selectedColumn.columnName}</span>
-                    <span>{selectedColumn.columnComment}</span>
-                    {selectedColumn.isPrimaryKey === 1 && (
+                    <span>{effectiveSelectedColumn.columnName}</span>
+                    <span>{effectiveSelectedColumn.columnComment}</span>
+                    {effectiveSelectedColumn.isPrimaryKey === 1 && (
                       <Badge variant="default" className="bg-blue-600">主键</Badge>
                     )}
                   </h3>
@@ -254,7 +256,7 @@ export function ColumnConfigSplitView({
                 
                 <div className="flex items-center space-x-2">
                   <Button
-                    onClick={() => deleteDialog.openDialog(selectedColumn)}
+                    onClick={() => deleteDialog.openDialog(effectiveSelectedColumn)}
                     disabled={deleteMutation.isPending}
                     variant="outline"
                     size="sm"
@@ -298,8 +300,8 @@ export function ColumnConfigSplitView({
             <div className="flex-1 overflow-y-auto">
               <div className="p-3">
                 <ColumnConfigForm
-                  key={selectedColumn?.id} // 添加 key 确保组件重新渲染
-                  initialData={selectedColumn}
+                  key={effectiveSelectedColumn?.id} // 添加 key 确保组件重新渲染
+                  initialData={effectiveSelectedColumn}
                   defaultConfigId={tableConfigId}
                   onSubmit={handleFormSubmit}
                   onCancel={() => {}} // 在分割视图中不需要取消操作

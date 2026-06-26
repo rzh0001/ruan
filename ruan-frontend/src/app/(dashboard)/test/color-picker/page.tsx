@@ -1,6 +1,6 @@
 'use client'
 
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Form } from '@/components/ui/form'
@@ -37,7 +37,7 @@ export default function ColorPickerTestPage() {
     setSubmittedData(data)
   }
 
-  const watchedValues = form.watch()
+  const watchedValues = useWatch({ control: form.control })
 
   return (
     <div className="container mx-auto py-8 space-y-8">

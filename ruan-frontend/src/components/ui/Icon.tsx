@@ -2,11 +2,14 @@ import { memo } from 'react'
 import * as LucideIcons from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export interface IconProps {
-  name?: string
+export interface IconBaseProps {
   size?: number
   className?: string
   strokeWidth?: number
+}
+
+export interface IconProps extends IconBaseProps {
+  name?: string
 }
 
 /**
@@ -32,7 +35,7 @@ export const Icon = memo<IconProps>(({
   }
 
   // 获取图标组件
-  const IconComponent = LucideIcons[name as keyof typeof LucideIcons] as React.ComponentType<any>
+  const IconComponent = LucideIcons[name as keyof typeof LucideIcons] as React.ComponentType<IconBaseProps> | undefined
   
   // 如果图标不存在，返回默认图标
   if (!IconComponent) {

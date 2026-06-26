@@ -8,7 +8,7 @@ export interface ApiError extends Error {
   status?: number
   response?: {
     status: number
-    data?: any
+    data?: unknown
   }
 }
 
@@ -22,7 +22,7 @@ export class ErrorHandler {
    * @param showToast 是否显示toast提示
    * @returns 格式化的错误信息
    */
-  static handleApiError(error: any, showToast: boolean = true): string {
+  static handleApiError(error: unknown, showToast: boolean = true): string {
     let message = '操作失败'
     
     if (error?.response?.status) {
@@ -73,7 +73,7 @@ export class ErrorHandler {
    * @param showToast 是否显示toast提示
    * @returns 格式化的错误信息
    */
-  static handleNetworkError(error: any, showToast: boolean = true): string {
+  static handleNetworkError(error: unknown, showToast: boolean = true): string {
     let message = '网络连接失败'
     
     if (error?.code === 'NETWORK_ERROR' || error?.message?.includes('Network Error')) {

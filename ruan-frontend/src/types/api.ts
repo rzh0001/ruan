@@ -45,7 +45,7 @@ export interface Page<T> {
 /**
  * API 响应结果接口
  */
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   /** 响应码 */
   code: number
   /** 响应消息 */

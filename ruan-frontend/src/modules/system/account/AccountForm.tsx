@@ -43,8 +43,7 @@ interface AccountFormProps {
 }
 
 export function AccountForm({ 
-  initialData, 
-  defaultParentId,
+  initialData,
   onSubmit, 
   onCancel, 
   loading = false,

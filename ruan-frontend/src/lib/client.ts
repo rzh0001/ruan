@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { errorHandler } from '../utils/error-handler'
 import { handleAuthFailure, isLoginPage } from '../utils/auth-utils'
 
 // 创建 axios 实例
@@ -111,14 +110,14 @@ apiClient.interceptors.response.use(
     if (code === 401) {
       console.log('🔒 检测到业务层401错误:', message)
       handleUnauthorized()
-      const error = new Error(message || '登录已过期，请重新登录') as any
+      const error = new Error(message || '登录已过期，请重新登录') as Error & { code?: number; response?: unknown }
       error.code = code
       error.response = response
       throw error
     }
-    
+
     // 创建错误对象，包含更多信息
-    const error = new Error(message || '请求失败') as any
+    const error = new Error(message || '请求失败') as Error & { code?: number; response?: unknown }
     error.code = code
     error.response = response
     throw error
@@ -134,7 +133,7 @@ apiClient.interceptors.response.use(
     interface EnhancedError extends Error {
       code?: number
       status?: number
-      response?: any
+      response?: unknown
     }
     
     const enhancedError: EnhancedError = new Error(

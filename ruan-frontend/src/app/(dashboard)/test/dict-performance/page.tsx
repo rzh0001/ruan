@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useDictData, getGlobalDictStatus, refreshGlobalDictData } from '@/hooks/useDictData'
+import type { SysDictDataSimple } from '@/modules/system/sysDictData/sysDictData.types'
 import { DictLabel } from '@/components/DictLabel'
 import { toast } from 'sonner'
 
@@ -39,7 +40,7 @@ export default function DictPerformanceTestPage() {
   }
 
   // 显示字典数据详情
-  const showDictDetails = (dictCode: string, data: any[]) => {
+  const showDictDetails = (dictCode: string, data: SysDictDataSimple[]) => {
     console.log(`字典 ${dictCode} 数据:`, data)
     toast.success(`字典 ${dictCode} 包含 ${data?.length || 0} 条数据，详情已输出到控制台`)
   }

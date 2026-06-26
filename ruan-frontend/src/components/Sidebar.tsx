@@ -24,7 +24,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
   const { data: menuTree, isLoading, error } = useNavigationMenu()
   
   // 根据当前路径自动确定应该展开的菜单项
-  const getInitialExpandedItems = (menus: SysMenuTreeVO[] = []) => {
+  const getInitialExpandedItems = React.useCallback((menus: SysMenuTreeVO[] = []) => {
     const expandedItems: string[] = []
     
     // 确保 menus 是一个有效的数组
@@ -55,7 +55,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
     
     checkPath(menus)
     return expandedItems
-  }
+  }, [currentPath])
   
   const [expandedItems, setExpandedItems] = useState<string[]>([])
   
@@ -69,7 +69,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
         return combined
       })
     }
-  }, [currentPath, menuTree])
+  }, [currentPath, menuTree, getInitialExpandedItems])
 
   const toggleExpanded = (menuName: string) => {
     setExpandedItems(prev => 

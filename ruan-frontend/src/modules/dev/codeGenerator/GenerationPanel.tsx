@@ -1,6 +1,6 @@
 'use client'
 
-import { GenerationResult, BatchGenerationResult } from './types'
+
 
 interface GenerationPanelProps {
   /** 配置ID */
@@ -11,8 +11,6 @@ interface GenerationPanelProps {
   moduleName?: string
   /** 批量模式 */
   batchMode: boolean
-  /** 生成完成回调 */
-  onGenerationComplete: (result: GenerationResult | BatchGenerationResult) => void
 }
 
 /**
@@ -22,8 +20,7 @@ export function GenerationPanel({
   configId, 
   tableName, 
   moduleName, 
-  batchMode, 
-  onGenerationComplete 
+  batchMode
 }: GenerationPanelProps) {
   return (
     <div className="bg-white rounded-lg shadow p-6">

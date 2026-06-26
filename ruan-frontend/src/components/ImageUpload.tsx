@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { X, Upload, Image as ImageIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
@@ -138,10 +138,13 @@ export function ImageUpload({
         {value ? (
           // 显示已上传的图片
           <div className="relative">
-            <img
+            <Image
               src={value}
               alt="上传的图片"
+              width={400}
+              height={200}
               className="max-w-full max-h-48 mx-auto rounded-lg object-contain"
+              unoptimized
             />
             {!disabled && (
               <Button

@@ -70,7 +70,5 @@ export interface RoleQueryDto extends BaseQuery {
 /**
  * 角色视图对象
  */
-export interface RoleVO extends SysRole {
-  // 可以在这里添加额外的显示字段
-}
+export type RoleVO = SysRole
 

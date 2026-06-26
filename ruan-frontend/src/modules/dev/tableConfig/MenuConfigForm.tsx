@@ -6,8 +6,7 @@ import { z } from 'zod'
 import { useState, useEffect, useMemo } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, NumberField, SelectClearField, IconField, DictClearField, type SelectClearOption } from '@/components/form'
-import { toast } from 'sonner'
+import { TextField, NumberField, SelectClearField, IconField, type SelectClearOption } from '@/components/form'
 import { useSysMenuTree, useCreateSysMenu } from '@/modules/system/sysMenu/sysMenu.hooks'
 import type { SysMenuCreateDto, SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.types'
 import type { DevTableConfig } from './tableConfig.types'
@@ -53,12 +52,10 @@ function toCamelCase(str: string): string {
 }
 
 export function MenuConfigForm({ 
-  tableConfigId, 
   tableName, 
   tableConfig,
   onSuccess, 
-  onCancel,
-  isActive = true
+  onCancel
 }: MenuConfigFormProps) {
   const [loading, setLoading] = useState(false)
   const [currentMenuType, setCurrentMenuType] = useState<number>(MENU_TYPES.MENU)

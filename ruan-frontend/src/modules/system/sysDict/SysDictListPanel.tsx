@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
 import { useSysDictTableData, useDeleteSysDict, useBatchDeleteSysDicts } from './sysDict.hooks'
@@ -13,7 +12,6 @@ import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog }
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
-import { DictLabel } from '@/components/DictLabel'
 
 import type { SysDict } from './sysDict.types'
 
@@ -25,8 +23,7 @@ interface SysDictListPanelProps {
 
 export function SysDictListPanel({ 
   onEdit, 
-  onDelete, 
-  onAdd,
+  onDelete,
 }: SysDictListPanelProps) {
   // 构建搜索字段配置（动态加载字典选项）
   const searchFields: SearchField[] = React.useMemo(() => [
@@ -62,7 +59,7 @@ export function SysDictListPanel({
     data: queryResult,
     isLoading: loading,
     error,
-  } = useSysDictTableData(queryParams as any)
+  } = useSysDictTableData(queryParams)
 
   // 从React Query结果中提取数据
   const data = queryResult?.data?.records || []
@@ -72,8 +69,8 @@ export function SysDictListPanel({
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
   // 同步URL参数
-  const handleParamsUpdate = (newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
+  const handleParamsUpdate = (newParams: Record<string, unknown>) => {
+    ;updateParams(newParams)
   }
 
   // 选择操作
@@ -133,7 +130,7 @@ export function SysDictListPanel({
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch (error) {
+      } catch {
         // 错误已在 mutation 中处理
       }
     }
@@ -155,7 +152,7 @@ export function SysDictListPanel({
       await batchDeleteMutation.mutateAsync(selectedIds)
       clearSelection()
       setBatchDeleteDialogOpen(false)
-    } catch (error) {
+    } catch {
       // 错误已在 mutation 中处理
     }
   }
@@ -195,7 +192,7 @@ export function SysDictListPanel({
             // 重置时只保留分页参数
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams as any).pageSize,
+              pageSize: (queryParams).pageSize,
             }
             handleParamsUpdate(resetParams)
           }}
@@ -240,8 +237,8 @@ export function SysDictListPanel({
           {/* 分页组件 */}
           <div className="mt-4">
             <Pagination
-              current={(queryParams as any).pageNum || 1}
-              pageSize={(queryParams as any).pageSize || 10}
+              current={(queryParams).pageNum || 1}
+              pageSize={(queryParams).pageSize || 10}
               total={total}
               onPageChange={(pageNum: number) => 
                 handleParamsUpdate({ pageNum })

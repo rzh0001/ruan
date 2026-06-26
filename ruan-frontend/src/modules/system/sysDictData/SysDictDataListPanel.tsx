@@ -17,7 +17,6 @@ import { useParamsUpdate } from '@/hooks/useParamsUpdate'
 import { useTreeNodeSelection } from '@/hooks/useTreeNodeSelection'
 import { useSelection } from '@/hooks/useSelection'
 import { useTableActions } from '@/hooks/useTableActions'
-import { DictLabel } from '@/components/DictLabel'
 
 import type { SysDictData } from './sysDictData.types'
 
@@ -32,8 +31,7 @@ interface SysDictDataListPanelProps {
 export function SysDictDataListPanel({ 
   selectedNodeId, 
   onEdit, 
-  onDelete, 
-  onAdd,
+  onDelete,
   onClearSelection
 }: SysDictDataListPanelProps) {
   // 构建搜索字段配置（动态加载字典选项）
@@ -76,7 +74,7 @@ export function SysDictDataListPanel({
     data: queryResult,
     isLoading: loading,
     error,
-  } = useSysDictDataTableData(queryParams as any, forceRefreshTrigger)
+  } = useSysDictDataTableData(queryParams, forceRefreshTrigger)
 
   // 从React Query结果中提取数据
   const data = queryResult?.data?.records || []
@@ -140,7 +138,7 @@ export function SysDictDataListPanel({
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch (error) {
+      } catch {
         // 错误已在 mutation 中处理
       }
     }
@@ -224,7 +222,7 @@ export function SysDictDataListPanel({
             // 重置时只保留分页参数
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams as any).pageSize,
+              pageSize: (queryParams).pageSize,
               ...(selectedNodeId && { parentId: selectedNodeId })
             }
             handleParamsUpdate(resetParams) // 使用 handleParamsUpdate 确保触发刷新
@@ -270,8 +268,8 @@ export function SysDictDataListPanel({
           {/* 分页组件 */}
           <div className="mt-4">
             <Pagination
-              current={(queryParams as any).pageNum || 1}
-              pageSize={(queryParams as any).pageSize || 10}
+              current={(queryParams).pageNum || 1}
+              pageSize={(queryParams).pageSize || 10}
               total={total}
               onPageChange={(pageNum: number) => 
                 handleParamsUpdate({ pageNum })

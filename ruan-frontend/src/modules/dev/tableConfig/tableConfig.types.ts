@@ -274,9 +274,7 @@ export interface ColumnConfigQueryDto extends BaseQuery {
 /**
  * 开发工具字段配置视图对象 - 与Entity相同，不使用VO
  */
-export interface ColumnConfigVO extends DevColumnConfig {
-  // 与Entity完全相同，不添加额外字段
-}
+export type ColumnConfigVO = DevColumnConfig
 
 /**
  * 代码生成选项 - 用于代码生成配置对话框
@@ -400,9 +398,7 @@ export interface TableConfigQueryDto extends BaseQuery {
 /**
  * 开发工具表配置视图对象 - 与Entity相同，不使用VO
  */
-export interface TableConfigVO extends DevTableConfig {
-  // 与Entity完全相同，不添加额外字段
-}
+export type TableConfigVO = DevTableConfig
 
 /**
  * 数据库表信息

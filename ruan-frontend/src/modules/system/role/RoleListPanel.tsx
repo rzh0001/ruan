@@ -22,7 +22,7 @@ import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 
 import { RoleForm } from './RoleForm'
-import type { SysRole, RoleQueryDto, RoleCreateDto, RoleUpdateDto } from './role.types'
+import type { SysRole, RoleCreateDto, RoleUpdateDto } from './role.types'
 
 interface RoleListPanelProps {
   selectedRoleId?: number | null
@@ -95,8 +95,8 @@ export function RoleListPanel({
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
   // 同步URL参数
-  const handleParamsUpdate = React.useCallback((newParams: Record<string, any>) => {
-    ;(updateParams as any)(newParams)
+  const handleParamsUpdate = React.useCallback((newParams: Record<string, unknown>) => {
+    ;updateParams(newParams)
   }, [updateParams])
 
   // 添加额外的参数（不在搜索表单中的）
@@ -119,7 +119,7 @@ export function RoleListPanel({
     data: queryResult,
     isLoading: loading,
     error,
-  } = useRoleTableData(queryParams as any)
+  } = useRoleTableData(queryParams)
 
   // 从React Query结果中提取数据
   const data = queryResult?.data?.records || []
@@ -142,8 +142,6 @@ export function RoleListPanel({
   const clearSelection = () => {
     setSelectedIds([])
   }
-
-  const isAllSelected = data.length > 0 && selectedIds.length === data.length
 
   // CRUD 操作
   const createMutation = useCreateRole()
@@ -176,15 +174,6 @@ export function RoleListPanel({
   }
 
   // CRUD 操作处理
-  const openCreateDialog = () => {
-    if (onAdd) {
-      onAdd()
-    } else {
-      setEditingItem(null)
-      setIsFormOpen(true)
-    }
-  }
-
   const openEditDialog = (record: SysRole) => {
     if (onEdit) {
       onEdit(record)
@@ -209,7 +198,7 @@ export function RoleListPanel({
       setIsFormOpen(false)
       setEditingItem(null)
       // React Query 会自动刷新数据
-    } catch (error) {
+    } catch {
       // 错误已在 mutation 中处理
     }
   }
@@ -235,7 +224,7 @@ export function RoleListPanel({
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
         // React Query 会自动刷新数据
-      } catch (error) {
+      } catch {
         // 错误已在 mutation 中处理
       }
     }
@@ -258,18 +247,9 @@ export function RoleListPanel({
       clearSelection()
       setBatchDeleteDialogOpen(false)
       // React Query 会自动刷新数据
-    } catch (error) {
+    } catch {
       // 错误已在 mutation 中处理
     }
-  }
-
-  // 获取父角色名称
-  const getParentRoleName = (parentId: number | undefined) => {
-    if (!parentId || parentId === 0) return '顶级角色'
-    if (!data) return '-'
-    
-    const parent = data.find((item: SysRole) => item.id === parentId)
-    return parent ? parent.roleName : '-'
   }
 
   // 渲染单元格内容
@@ -359,7 +339,7 @@ export function RoleListPanel({
             // 重置时只保留分页参数和parentId（如果有选中的角色）
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams as any).pageSize,
+              pageSize: (queryParams).pageSize,
               ...(selectedRoleId && { parentId: selectedRoleId })
             }
             handleParamsUpdate(resetParams)
@@ -404,8 +384,8 @@ export function RoleListPanel({
       {/* 分页 */}
       <div className="mt-4 flex-shrink-0">
         <Pagination
-          current={(queryParams as any).pageNum || 1}
-          pageSize={(queryParams as any).pageSize || 10}
+          current={(queryParams).pageNum || 1}
+          pageSize={(queryParams).pageSize || 10}
           total={total}
           onPageChange={(pageNum: number) => 
             handleParamsUpdate({ pageNum })

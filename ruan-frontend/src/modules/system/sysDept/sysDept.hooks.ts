@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { sysDeptApi } from './sysDept.api'
-import type { SysDept, SysDeptQueryDto, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
+import type { SysDeptQueryDto, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
 import { toast } from 'sonner'
 import { defaultQueryConfig } from '@/utils/query-utils'
 import { useTableData } from '@/hooks/useTableData'

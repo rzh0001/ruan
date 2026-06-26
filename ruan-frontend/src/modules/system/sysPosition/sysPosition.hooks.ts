@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { sysPositionApi } from './sysPosition.api'
-import type { SysPosition, SysPositionQueryDto, SysPositionCreateDto, SysPositionUpdateDto } from './sysPosition.types'
+import type { SysPositionQueryDto, SysPositionCreateDto, SysPositionUpdateDto } from './sysPosition.types'
 import { toast } from 'sonner'
 import { defaultQueryConfig } from '@/utils/query-utils'
 

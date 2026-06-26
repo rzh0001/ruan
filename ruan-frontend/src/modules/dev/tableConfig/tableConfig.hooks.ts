@@ -3,11 +3,9 @@
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { tableConfigApi, columnConfigApi } from './tableConfig.api'
 import type { 
-  DevTableConfig, 
   TableConfigQueryDto, 
   TableConfigCreateDto, 
   TableConfigUpdateDto,
-  DevColumnConfig,
   ColumnConfigQueryDto,
   ColumnConfigCreateDto,
   ColumnConfigUpdateDto

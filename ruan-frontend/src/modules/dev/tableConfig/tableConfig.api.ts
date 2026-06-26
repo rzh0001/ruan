@@ -4,7 +4,6 @@ import type {
   TableConfigQueryDto, 
   TableConfigCreateDto, 
   TableConfigUpdateDto, 
-  CodeGenerationOptions,
   DevColumnConfig,
   ColumnConfigQueryDto,
   ColumnConfigCreateDto,
@@ -68,7 +67,7 @@ export const tableConfigApi = {
 
   // 获取可用的数据库表列表
   getAvailableTables: () =>
-    apiClient.get<any[]>('/api/database/metadata/tables'),
+    apiClient.get<string[]>('/api/database/metadata/tables'),
 
   // 获取指定表的字段信息
   getTableColumns: (tableName: string) =>

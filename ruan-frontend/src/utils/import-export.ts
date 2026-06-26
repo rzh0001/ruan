@@ -27,7 +27,7 @@ export function downloadFile(blob: Blob, filename: string, mimeType?: string) {
  * @param data 响应数据
  * @param filename 文件名（不含扩展名）
  */
-export function downloadExcel(data: any, filename: string) {
+export function downloadExcel(data: BlobPart, filename: string) {
   const blob = new Blob([data], { 
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
   })

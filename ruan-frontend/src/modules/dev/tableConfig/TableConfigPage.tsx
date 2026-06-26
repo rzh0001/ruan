@@ -91,7 +91,7 @@ export function TableConfigPage() {
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch (error) {
+      } catch {
         // 错误已在hooks中处理
       }
     }
@@ -110,7 +110,7 @@ export function TableConfigPage() {
       const filename = generateTimestampFilename('开发工具表配置数据', 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
-    } catch (error) {
+    } catch {
       toast.error('导出失败')
     }
   }

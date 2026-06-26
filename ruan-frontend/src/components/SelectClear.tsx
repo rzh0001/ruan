@@ -60,7 +60,7 @@ export function SelectClearComponent({
       disabled={disabled}
     >
       <SelectClearTrigger
-        className={className}
+        className={cn(className, size === "sm" && "h-8")}
         hasValue={hasValue}
         onClear={handleClear}
       >

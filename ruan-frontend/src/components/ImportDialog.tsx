@@ -194,7 +194,7 @@ export function ImportDialog({
                 <div className="flex items-center gap-2">
                   <FileDown className="h-5 w-5 text-blue-600" />
                   <div>
-                    <p className="text-sm font-medium text-blue-900">下载导入模板</p>
+                    <p className="text-sm font-medium text-blue-900">下载 {templateName}</p>
                     <p className="text-xs text-blue-700">请先下载模板，按照模板格式填写数据</p>
                   </div>
                 </div>

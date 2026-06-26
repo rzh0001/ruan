@@ -143,4 +143,4 @@ export interface BatchGenerationResult {
 /**
  * 代码生成结果 - 兼容旧版本
  */
-export interface CodeGenerationResult extends GenerationResult {}
+export type CodeGenerationResult = GenerationResult

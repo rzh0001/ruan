@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { sysDictDataApi } from './sysDictData.api'
-import type { SysDictData, SysDictDataQueryDto, SysDictDataCreateDto, SysDictDataUpdateDto } from './sysDictData.types'
+import type { SysDictDataQueryDto, SysDictDataCreateDto, SysDictDataUpdateDto } from './sysDictData.types'
 import { toast } from 'sonner'
 import { defaultQueryConfig } from '@/utils/query-utils'
 import { useTableData } from '@/hooks/useTableData'

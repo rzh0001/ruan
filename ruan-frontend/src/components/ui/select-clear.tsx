@@ -32,7 +32,7 @@ interface SelectClearTriggerProps extends React.ComponentPropsWithoutRef<typeof 
 const SelectClearTrigger = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Trigger>,
   SelectClearTriggerProps
->(({ className, children, onClear, hasValue, placeholder, ...props }, ref) => {
+>(({ className, children, onClear, hasValue, ...props }, ref) => {
   const handleClear = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()

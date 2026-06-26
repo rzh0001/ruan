@@ -29,8 +29,7 @@ interface RoleFormProps {
 }
 
 export function RoleForm({ 
-  initialData, 
-  defaultParentId,
+  initialData,
   onSubmit, 
   onCancel, 
   loading = false 

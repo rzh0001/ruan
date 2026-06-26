@@ -18,7 +18,7 @@ export interface TreePanelConfig<T extends TreeNode> {
   // 数据相关
   data?: T[]
   isLoading?: boolean
-  error?: any
+  error?: unknown
   
   // 显示相关
   getNodeLabel: (node: T) => string
@@ -268,29 +268,25 @@ export function TreePanel<T extends TreeNode>({
     setExpandedNodes(new Set())
   }, [])
 
-  // 过滤树形数据
-  const filterTreeData = useCallback((nodes: T[], searchTerm: string): T[] => {
-    if (!searchTerm) return nodes
-    
-    return nodes.filter(node => {
-      const matchesSearch = getNodeLabel(node).toLowerCase().includes(searchTerm.toLowerCase())
-      const hasMatchingChildren = node.children && filterTreeData(node.children as T[], searchTerm).length > 0
-      
-      if (matchesSearch || hasMatchingChildren) {
-        return {
-          ...node,
-          children: node.children ? filterTreeData(node.children as T[], searchTerm) : []
-        }
-      }
-      return false
-    }).map(node => ({
-      ...node,
-      children: node.children ? filterTreeData(node.children as T[], searchTerm) : []
-    })) as T[]
-  }, [getNodeLabel])
-
   // 过滤后的数据
-  const filteredData = data ? filterTreeData(data, searchTerm) : []
+  const filteredData = React.useMemo(() => {
+    if (!data || !searchTerm) return data || []
+
+    const filterNodes = (nodes: T[], term: string): T[] => {
+      return nodes
+        .filter(node => {
+          const matchesSearch = getNodeLabel(node).toLowerCase().includes(term.toLowerCase())
+          const hasMatchingChildren = node.children && filterNodes(node.children as T[], term).length > 0
+          return matchesSearch || hasMatchingChildren
+        })
+        .map(node => ({
+          ...node,
+          children: node.children ? filterNodes(node.children as T[], term) : []
+        })) as T[]
+    }
+
+    return filterNodes(data, searchTerm)
+  }, [data, searchTerm, getNodeLabel])
 
   // 加载状态
   if (isLoading) {

@@ -7,7 +7,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Search, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import * as LucideIcons from 'lucide-react'
 
 // 获取所有可用的 Lucide 图标
@@ -166,8 +165,7 @@ export function IconPicker({
 
   // 获取图标组件
   const getIconComponent = (iconName: string) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const IconComponent = (LucideIcons as any)[iconName] as React.ComponentType<{ className?: string }> | undefined
+    const IconComponent = (LucideIcons as Record<string, React.ComponentType<{ className?: string }> | undefined>)[iconName]
     return IconComponent ? <IconComponent className="h-5 w-5" /> : null
   }
 
@@ -179,7 +177,7 @@ export function IconPicker({
   }
 
   // 清除图标
-  const handleClear = (e: React.MouseEvent) => {
+  const handleClear = (e: React.SyntheticEvent) => {
     e.stopPropagation()
     onChange?.('')
   }
@@ -222,7 +220,7 @@ export function IconPicker({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
-                    handleClear(e as any)
+                    handleClear(e)
                   }
                 }}
               >

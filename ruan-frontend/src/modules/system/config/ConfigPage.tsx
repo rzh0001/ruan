@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
@@ -46,7 +45,7 @@ export function ConfigPage() {
       }
       setIsFormOpen(false)
       setEditingItem(null)
-    } catch (error) {
+    } catch {
       // 错误已在hooks中处理
     }
   }
@@ -65,7 +64,7 @@ export function ConfigPage() {
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch (error) {
+      } catch {
         // 错误已在hooks中处理
       }
     }
@@ -84,7 +83,7 @@ export function ConfigPage() {
       const filename = generateTimestampFilename('系统配置数据', 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
-    } catch (error) {
+    } catch {
       toast.error('导出失败')
     }
   }

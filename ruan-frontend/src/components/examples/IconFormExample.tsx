@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
@@ -25,8 +24,6 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>
 
 export const IconFormExample = () => {
-  const [previewIcon, setPreviewIcon] = useState<string>('')
-
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -41,7 +38,7 @@ export const IconFormExample = () => {
     alert(`提交成功！\n名称: ${data.name}\n图标: ${data.icon}\n描述: ${data.description || '无'}`)
   }
 
-  const watchedIcon = form.watch('icon')
+  const watchedIcon = useWatch({ control: form.control, name: 'icon' })
 
   return (
     <div className="max-w-2xl mx-auto p-6 space-y-6">

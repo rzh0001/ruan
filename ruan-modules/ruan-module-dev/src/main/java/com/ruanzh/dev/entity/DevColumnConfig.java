@@ -235,12 +235,14 @@ public class DevColumnConfig extends BaseEntity {
      * 是否忽略：0-否 1-是（用于@JsonIgnore）
      */
     @Schema(description = "是否忽略：0-否 1-是（用于@JsonIgnore）")
+    @Builder.Default
     private Integer isIgnored = 0;
 
     /**
      * 是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑
      */
     @Schema(description = "是否可编辑：0-不可编辑（创建时不显示，查看时显示，编辑时不可编辑） 1-可编辑")
+    @Builder.Default
     private Integer isEditable = 1;
 
 }

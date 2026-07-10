@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
+import com.ruanzh.sys.entity.SysLoginLog;
 
 /**
  * SysLoginLogUpdateDto 登录日志更新请求体
@@ -52,4 +53,18 @@ public record SysLoginLogUpdateDto(
         @Schema(description = "修改者")
         Long modifiedBy
 ) {
+    public SysLoginLog toEntity() {
+        SysLoginLog entity = new SysLoginLog();
+        entity.setId(id());
+        entity.setAccountId(accountId());
+        entity.setLoginName(loginName());
+        entity.setLoginIp(loginIp());
+        entity.setLoginTime(loginTime());
+        entity.setStatus(status());
+        entity.setMessage(message());
+        entity.setUserAgent(userAgent());
+        entity.setModified(modified());
+        entity.setModifiedBy(modifiedBy());
+        return entity;
+    }
 }

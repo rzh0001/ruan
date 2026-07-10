@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import com.ruanzh.sys.entity.SysAccount;
 
 
 
@@ -34,4 +35,12 @@ public class RegisterReq {
     /** 昵称 */
     @Size(max = 50, message = "昵称长度不能超过50个字符")
     private String nickname;
+
+    public SysAccount toEntity() {
+        SysAccount entity = new SysAccount();
+        entity.setLoginName(this.loginName);
+        entity.setEmail(this.email);
+        entity.setNickname(this.nickname);
+        return entity;
+    }
 }

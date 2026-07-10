@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
+import com.ruanzh.sys.entity.SysDataPermission;
 
 /**
  * SysDataPermissionUpdateDto 数据权限更新请求体
@@ -47,4 +48,17 @@ public record SysDataPermissionUpdateDto(
         @Schema(description = "状态：1有效，0无效")
         Integer status
 ) {
+    public SysDataPermission toEntity() {
+        SysDataPermission entity = new SysDataPermission();
+        entity.setId(id());
+        entity.setAccountId(accountId());
+        entity.setDataType(dataType());
+        entity.setDataId(dataId());
+        entity.setPermissionType(permissionType());
+        entity.setAssignedBy(assignedBy());
+        entity.setAssignedTime(assignedTime());
+        entity.setExpireTime(expireTime());
+        entity.setStatus(status());
+        return entity;
+    }
 }

@@ -3,6 +3,7 @@ package com.ruanzh.sys.entity;
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.ruanzh.base.BaseEntity;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -95,5 +96,12 @@ public class SysDept extends BaseEntity {
      */
     @Schema(description = "显示顺序")
     private Integer sortOrder;
+
+    /**
+     * 是否需要更新子部门路径（transient，不持久化）
+     * 当父部门变更时设为 true，updateSuccess 钩子中据此更新所有子部门路径
+     */
+    @JsonIgnore
+    private transient boolean childrenPathNeedUpdate;
 
 }

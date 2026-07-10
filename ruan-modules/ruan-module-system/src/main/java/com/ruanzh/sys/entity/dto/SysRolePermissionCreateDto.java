@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import com.ruanzh.sys.entity.SysRolePermission;
 
 
 /**
@@ -22,4 +23,10 @@ public record SysRolePermissionCreateDto(
         @Schema(description = "权限ID")
         Long permissionId
 ) {
+    public SysRolePermission toEntity() {
+        SysRolePermission entity = new SysRolePermission();
+        entity.setRoleId(roleId());
+        entity.setPermissionId(permissionId());
+        return entity;
+    }
 }

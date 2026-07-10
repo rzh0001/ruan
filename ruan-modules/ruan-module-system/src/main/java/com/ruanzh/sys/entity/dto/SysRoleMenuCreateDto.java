@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import com.ruanzh.sys.entity.SysRoleMenu;
 
 
 /**
@@ -22,4 +23,10 @@ public record SysRoleMenuCreateDto(
         @Schema(description = "菜单ID")
         Long menuId
 ) {
+    public SysRoleMenu toEntity() {
+        SysRoleMenu entity = new SysRoleMenu();
+        entity.setRoleId(roleId());
+        entity.setMenuId(menuId());
+        return entity;
+    }
 }

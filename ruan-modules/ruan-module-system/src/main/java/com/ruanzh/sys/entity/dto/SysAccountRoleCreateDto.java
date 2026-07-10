@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import com.ruanzh.sys.entity.SysAccountRole;
 
 
 /**
@@ -22,4 +23,10 @@ public record SysAccountRoleCreateDto(
         @Schema(description = "角色ID")
         Long roleId
 ) {
+    public SysAccountRole toEntity() {
+        SysAccountRole entity = new SysAccountRole();
+        entity.setAccountId(accountId());
+        entity.setRoleId(roleId());
+        return entity;
+    }
 }

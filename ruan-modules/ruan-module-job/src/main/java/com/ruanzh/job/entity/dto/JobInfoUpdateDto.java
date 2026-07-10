@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import com.ruanzh.job.entity.JobInfo;
 
 
 /**
@@ -54,4 +55,19 @@ public record JobInfoUpdateDto(
         @Schema(description = "备注信息")
         String remark
 ) {
+
+    public JobInfo toEntity() {
+        JobInfo entity = new JobInfo();
+        entity.setId(id());
+        entity.setJobName(jobName());
+        entity.setJobGroup(jobGroup());
+        entity.setInvokeTarget(invokeTarget());
+        entity.setJobParams(jobParams());
+        entity.setCronExpression(cronExpression());
+        entity.setMisfirePolicy(misfirePolicy());
+        entity.setConcurrent(concurrent());
+        entity.setStatus(status());
+        entity.setRemark(remark());
+        return entity;
+    }
 }

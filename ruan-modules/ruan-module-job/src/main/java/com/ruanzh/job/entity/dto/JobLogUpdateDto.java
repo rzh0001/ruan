@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
+import com.ruanzh.job.entity.JobLog;
 
 /**
  * JobLogUpdateDto 定时任务调度日志更新请求体
@@ -58,4 +59,19 @@ public record JobLogUpdateDto(
         @Schema(description = "耗时(毫秒)")
         Long costTime
 ) {
+    public JobLog toEntity() {
+        JobLog entity = new JobLog();
+        entity.setId(id());
+        entity.setJobName(jobName());
+        entity.setJobGroup(jobGroup());
+        entity.setInvokeTarget(invokeTarget());
+        entity.setJobParams(jobParams());
+        entity.setJobMessage(jobMessage());
+        entity.setStatus(status());
+        entity.setExceptionInfo(exceptionInfo());
+        entity.setStartTime(startTime());
+        entity.setStopTime(stopTime());
+        entity.setCostTime(costTime());
+        return entity;
+    }
 }

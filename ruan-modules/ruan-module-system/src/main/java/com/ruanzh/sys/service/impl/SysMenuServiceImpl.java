@@ -3,6 +3,8 @@ package com.ruanzh.sys.service.impl;
 import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.dao.SysMenuMapper;
 import com.ruanzh.sys.service.SysMenuService;
+import com.ruanzh.ErrorCode;
+import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -84,7 +86,7 @@ public class SysMenuServiceImpl  implements SysMenuService{
         // 检查实体是否存在
         SysMenu entity = getById(id);
         if (entity == null) {
-            throw new RuntimeException("菜单表不存在，无法删除，ID: " + id);
+            throw new BusinessException(ErrorCode.DATA_NOT_FOUND, "菜单表不存在，无法删除，ID: " + id);
         }
         
         // TODO: 添加具体的业务检查逻辑
@@ -157,7 +159,21 @@ public class SysMenuServiceImpl  implements SysMenuService{
      */
     private SysMenuTreeVO convertToTreeVO(SysMenu entity) {
         SysMenuTreeVO treeVO = new SysMenuTreeVO();
-        org.springframework.beans.BeanUtils.copyProperties(entity, treeVO);
+        treeVO.setId(entity.getId());
+        treeVO.setMenuName(entity.getMenuName());
+        treeVO.setMenuCode(entity.getMenuCode());
+        treeVO.setParentId(entity.getParentId());
+        treeVO.setMenuType(entity.getMenuType());
+        treeVO.setPath(entity.getPath());
+        treeVO.setComponent(entity.getComponent());
+        treeVO.setRedirect(entity.getRedirect());
+        treeVO.setIcon(entity.getIcon());
+        treeVO.setTitle(entity.getTitle());
+        treeVO.setIsHidden(entity.getIsHidden());
+        treeVO.setIsCache(entity.getIsCache());
+        treeVO.setIsAffix(entity.getIsAffix());
+        treeVO.setPermissionCode(entity.getPermissionCode());
+        treeVO.setSortOrder(entity.getSortOrder());
         return treeVO;
     }
 

@@ -3,6 +3,8 @@ package com.ruanzh.sys.service.impl;
 import com.ruanzh.sys.entity.SysDict;
 import com.ruanzh.sys.dao.SysDictMapper;
 import com.ruanzh.sys.service.SysDictService;
+import com.ruanzh.ErrorCode;
+import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +60,7 @@ public class SysDictServiceImpl  implements SysDictService{
         // 检查实体是否存在
         SysDict entity = getById(id);
         if (entity == null) {
-            throw new RuntimeException("字典表不存在，无法删除，ID: " + id);
+            throw new BusinessException(ErrorCode.DATA_NOT_FOUND, "字典表不存在，无法删除，ID: " + id);
         }
         
         // TODO: 添加具体的业务检查逻辑

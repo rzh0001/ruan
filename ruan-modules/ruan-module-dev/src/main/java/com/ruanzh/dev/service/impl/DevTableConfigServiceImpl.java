@@ -9,6 +9,8 @@ import com.ruanzh.dev.entity.dto.ColumnInfo;
 import com.ruanzh.dev.service.DevTableConfigService;
 import com.ruanzh.dev.service.DevColumnConfigService;
 import com.ruanzh.dev.service.DatabaseMetadataService;
+import com.ruanzh.ErrorCode;
+import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -77,7 +79,7 @@ public class DevTableConfigServiceImpl implements DevTableConfigService {
             
         } catch (Exception e) {
             log.error("为表 {} 生成默认配置失败", tableName, e);
-            throw new RuntimeException("生成默认配置失败: " + e.getMessage(), e);
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "生成默认配置失败: " + e.getMessage());
         }
     }
     

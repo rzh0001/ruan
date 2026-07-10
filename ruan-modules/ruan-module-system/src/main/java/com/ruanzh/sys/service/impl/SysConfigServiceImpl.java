@@ -5,6 +5,8 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.SysConfig;
 import com.ruanzh.sys.dao.SysConfigMapper;
 import com.ruanzh.sys.service.SysConfigService;
+import com.ruanzh.ErrorCode;
+import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -88,7 +90,7 @@ public class SysConfigServiceImpl  implements SysConfigService{
         // 检查实体是否存在
         SysConfig entity = getById(id);
         if (entity == null) {
-            throw new RuntimeException("系统配置表不存在，无法删除，ID: " + id);
+            throw new BusinessException(ErrorCode.DATA_NOT_FOUND, "系统配置表不存在，无法删除，ID: " + id);
         }
         
         // TODO: 添加具体的业务检查逻辑

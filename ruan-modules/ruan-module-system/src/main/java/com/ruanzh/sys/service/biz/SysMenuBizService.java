@@ -6,7 +6,6 @@ import com.ruanzh.sys.dao.SysMenuMapper;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -113,7 +112,21 @@ public class SysMenuBizService {
      */
     private SysMenuTreeVO convertToTreeVO(SysMenu menu) {
         SysMenuTreeVO treeVO = new SysMenuTreeVO();
-        BeanUtils.copyProperties(menu, treeVO);
+        treeVO.setId(menu.getId());
+        treeVO.setMenuName(menu.getMenuName());
+        treeVO.setMenuCode(menu.getMenuCode());
+        treeVO.setParentId(menu.getParentId());
+        treeVO.setMenuType(menu.getMenuType());
+        treeVO.setPath(menu.getPath());
+        treeVO.setComponent(menu.getComponent());
+        treeVO.setRedirect(menu.getRedirect());
+        treeVO.setIcon(menu.getIcon());
+        treeVO.setTitle(menu.getTitle());
+        treeVO.setIsHidden(menu.getIsHidden());
+        treeVO.setIsCache(menu.getIsCache());
+        treeVO.setIsAffix(menu.getIsAffix());
+        treeVO.setPermissionCode(menu.getPermissionCode());
+        treeVO.setSortOrder(menu.getSortOrder());
         return treeVO;
     }
 

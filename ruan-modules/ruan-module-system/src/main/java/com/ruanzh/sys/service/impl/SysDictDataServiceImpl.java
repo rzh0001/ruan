@@ -3,6 +3,8 @@ package com.ruanzh.sys.service.impl;
 import com.ruanzh.sys.entity.SysDictData;
 import com.ruanzh.sys.dao.SysDictDataMapper;
 import com.ruanzh.sys.service.SysDictDataService;
+import com.ruanzh.ErrorCode;
+import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -62,7 +64,7 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
         // 检查实体是否存在
         SysDictData entity = getById(id);
         if (entity == null) {
-            throw new RuntimeException("字典数据表不存在，无法删除，ID: " + id);
+            throw new BusinessException(ErrorCode.DATA_NOT_FOUND, "字典数据表不存在，无法删除，ID: " + id);
         }
         
         // TODO: 添加具体的业务检查逻辑
@@ -93,7 +95,14 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
      */
     private SysDictDataTreeVO convertToTreeVO(SysDictData entity) {
         SysDictDataTreeVO treeVO = new SysDictDataTreeVO();
-        org.springframework.beans.BeanUtils.copyProperties(entity, treeVO);
+        treeVO.setId(entity.getId());
+        treeVO.setDictCode(entity.getDictCode());
+        treeVO.setDictLabel(entity.getDictLabel());
+        treeVO.setDictValue(entity.getDictValue());
+        treeVO.setParentId(entity.getParentId());
+        treeVO.setSortOrder(entity.getSortOrder());
+        treeVO.setTagColor(entity.getTagColor());
+        treeVO.setRemark(entity.getRemark());
         return treeVO;
     }
 

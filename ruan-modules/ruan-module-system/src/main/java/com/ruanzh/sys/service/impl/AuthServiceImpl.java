@@ -29,7 +29,6 @@ import com.ruanzh.web.exception.BusinessException;
 import com.ruanzh.web.exception.PasswordErrorEx;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -65,9 +64,7 @@ public class AuthServiceImpl implements AuthService {
         });
 
         // 将DTO转换为Entity
-        SysAccount sysAccount = new SysAccount();
-        BeanUtils.copyProperties(registerReq, sysAccount);
-        sysAccount.setNickname(registerReq.getNickname());
+        SysAccount sysAccount = registerReq.toEntity();
         
         // 加密密码
         String encryptedPassword = PasswordUtil.encryptPassword(registerReq.getPassword());
@@ -91,8 +88,9 @@ public class AuthServiceImpl implements AuthService {
     public LoginRes login(LoginByPasswordReq loginReq) {
         SysAccount byLoginName = sysAccountBizService.findByLoginName(loginReq.getLoginName())
                                                   .orElseThrow(() -> new BusinessException("账户名或密码错误"));
-        String pass_hash = PasswordUtil.encryptPassword(loginReq.getPassword());log.debug(pass_hash);
-        return doLogin(byLoginName, pass_hash);
+        String passHash = PasswordUtil.encryptPassword(loginReq.getPassword());
+        log.debug("密码哈希完成");
+        return doLogin(byLoginName, passHash);
     }
 
     @Override
@@ -121,18 +119,17 @@ public class AuthServiceImpl implements AuthService {
     public LoginRes loginByEmail(LoginByEmailReq loginReq) {
         SysAccount byEmail = sysAccountBizService.findByEmail(loginReq.getEmail())
                                               .orElseThrow(() -> new BusinessException("邮箱或验证码错误"));
-        // 这里应该验证验证码，暂时使用验证码作为密码处理
-        String pass_hash = PasswordUtil.encryptPassword(loginReq.getCode());
-        return doLogin(byEmail, pass_hash);
+        // FIXME: 邮箱验证码登录尚未实现真实验证码校验逻辑，当前仅将验证码作为密码进行验证
+        return doLogin(byEmail, loginReq.getCode());
     }
 
     private LoginRes doLogin(SysAccount sysAccount,
-                             String pass_hash) {
+                             String rawPassword) {
         StpUtil.checkDisable(sysAccount.getId()); // 检查封禁
 
         String ip = ipUtil.getIp();
         
-        if (sysAccount.getPassword().compareTo(pass_hash) != 0) {
+        if (!PasswordUtil.verifyPassword(rawPassword, sysAccount.getPassword())) {
             LoginFailedEvent event = new LoginFailedEvent(this, sysAccount, ip);
             eventPublisher.publishEvent(event);
             throw new PasswordErrorEx();

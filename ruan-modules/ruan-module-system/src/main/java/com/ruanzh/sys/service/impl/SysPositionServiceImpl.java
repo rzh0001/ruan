@@ -3,6 +3,8 @@ package com.ruanzh.sys.service.impl;
 import com.ruanzh.sys.entity.SysPosition;
 import com.ruanzh.sys.dao.SysPositionMapper;
 import com.ruanzh.sys.service.SysPositionService;
+import com.ruanzh.ErrorCode;
+import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +60,7 @@ public class SysPositionServiceImpl  implements SysPositionService{
         // 检查实体是否存在
         SysPosition entity = getById(id);
         if (entity == null) {
-            throw new RuntimeException("职位表不存在，无法删除，ID: " + id);
+            throw new BusinessException(ErrorCode.DATA_NOT_FOUND, "职位表不存在，无法删除，ID: " + id);
         }
         
         // TODO: 添加具体的业务检查逻辑

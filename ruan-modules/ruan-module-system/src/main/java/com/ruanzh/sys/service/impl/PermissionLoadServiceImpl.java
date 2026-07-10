@@ -17,7 +17,6 @@ import com.ruanzh.sys.service.SysPositionService;
 import com.ruanzh.sys.service.SysAccountBusinessService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -51,7 +50,18 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         }
 
         LoginAccount loginAccount = new LoginAccount();
-        BeanUtils.copyProperties(sysAccount, loginAccount);
+        loginAccount.setId(sysAccount.getId());
+        loginAccount.setLoginName(sysAccount.getLoginName());
+        loginAccount.setAccountType(sysAccount.getAccountType());
+        loginAccount.setNickname(sysAccount.getNickname());
+        loginAccount.setMobile(sysAccount.getMobile());
+        loginAccount.setEmail(sysAccount.getEmail());
+        loginAccount.setAvatar(sysAccount.getAvatar());
+        loginAccount.setDataScope(sysAccount.getDataScope());
+        loginAccount.setStatus(sysAccount.getStatus());
+        loginAccount.setRemark(sysAccount.getRemark());
+        loginAccount.setDeptId(sysAccount.getDeptId());
+        loginAccount.setPositionId(sysAccount.getPositionId());
 
         // 设置部门信息
         if (sysAccount.getDeptId() != null) {

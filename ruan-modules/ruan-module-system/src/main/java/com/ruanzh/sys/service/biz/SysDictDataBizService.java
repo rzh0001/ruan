@@ -205,7 +205,14 @@ public class SysDictDataBizService {
      */
     private SysDictDataTreeVO convertToTreeVO(SysDictData entity) {
         SysDictDataTreeVO treeVO = new SysDictDataTreeVO();
-        org.springframework.beans.BeanUtils.copyProperties(entity, treeVO);
+        treeVO.setId(entity.getId());
+        treeVO.setDictCode(entity.getDictCode());
+        treeVO.setDictLabel(entity.getDictLabel());
+        treeVO.setDictValue(entity.getDictValue());
+        treeVO.setParentId(entity.getParentId());
+        treeVO.setSortOrder(entity.getSortOrder());
+        treeVO.setTagColor(entity.getTagColor());
+        treeVO.setRemark(entity.getRemark());
         return treeVO;
     }
 

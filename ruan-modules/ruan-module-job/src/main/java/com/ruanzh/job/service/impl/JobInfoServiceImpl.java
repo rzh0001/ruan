@@ -6,6 +6,8 @@ import com.ruanzh.job.entity.JobInfo;
 import com.ruanzh.job.factory.TaskFactory;
 import com.ruanzh.job.service.JobInfoService;
 import com.ruanzh.job.util.ScheduleUtils;
+import com.ruanzh.ErrorCode;
+import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.Scheduler;
@@ -31,9 +33,9 @@ public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> impl
     public void init() throws SchedulerException {
         scheduler.clear();
         List<JobInfo> jobList = list();
-        System.out.println("Quartz Init: Found " + jobList.size() + " jobs in database.");
+        log.info("Quartz Init: Found {} jobs in database.", jobList.size());
         for (JobInfo job : jobList) {
-            System.out.println("Quartz Init: Scheduling job " + job.getJobName() + " (" + job.getJobGroup() + ")");
+            log.info("Quartz Init: Scheduling job {} ({})", job.getJobName(), job.getJobGroup());
             ScheduleUtils.createScheduleJob(scheduler, job);
         }
     }
@@ -43,7 +45,7 @@ public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> impl
     public boolean save(JobInfo job) {
         // 验证任务配置
         if (!taskFactory.validateTask(job)) {
-            throw new RuntimeException("任务配置验证失败: " + job.getInvokeTarget());
+            throw new BusinessException("任务配置验证失败: " + job.getInvokeTarget());
         }
         
         job.setStatus(0); // 0正常
@@ -53,7 +55,7 @@ public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> impl
                 ScheduleUtils.createScheduleJob(scheduler, job);
                 log.info("成功创建定时任务: {} - {}", job.getJobName(), taskFactory.getTaskDescription(job));
             } catch (SchedulerException e) {
-                throw new RuntimeException("创建定时任务失败", e);
+                throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "创建定时任务失败: " + e.getMessage());
             }
         }
         return result;
@@ -64,7 +66,7 @@ public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> impl
     public boolean updateById(JobInfo job) {
         // 验证任务配置
         if (!taskFactory.validateTask(job)) {
-            throw new RuntimeException("任务配置验证失败: " + job.getInvokeTarget());
+            throw new BusinessException("任务配置验证失败: " + job.getInvokeTarget());
         }
         
         boolean result = super.updateById(job);
@@ -73,7 +75,7 @@ public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> impl
                 ScheduleUtils.updateScheduleJob(scheduler, job);
                 log.info("成功更新定时任务: {} - {}", job.getJobName(), taskFactory.getTaskDescription(job));
             } catch (SchedulerException e) {
-                throw new RuntimeException("更新定时任务失败", e);
+                throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "更新定时任务失败: " + e.getMessage());
             }
         }
         return result;
@@ -88,7 +90,7 @@ public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> impl
             try {
                 ScheduleUtils.deleteScheduleJob(scheduler, job.getId(), job.getJobGroup());
             } catch (SchedulerException e) {
-                throw new RuntimeException("删除定时任务失败", e);
+                throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "删除定时任务失败: " + e.getMessage());
             }
         }
         return result;

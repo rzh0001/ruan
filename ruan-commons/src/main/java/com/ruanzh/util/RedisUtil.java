@@ -1,23 +1,33 @@
 package com.ruanzh.util;
 
-import jakarta.annotation.Resource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Redis工具类
+ * <p>
+ * Redis 不可用时（如未启动），所有方法自动返回空值/默认值，不影响应用启动。
  *
  * @author ruanzh
  * @since 1.0
  */
+@Slf4j
 @Component
 public class RedisUtil {
 
-    @Resource
-    private RedisTemplate<String, Object> redisTemplate;
+    private final RedisTemplate<String, Object> redisTemplate;
+
+    public RedisUtil(ObjectProvider<RedisTemplate<String, Object>> redisTemplateProvider) {
+        this.redisTemplate = redisTemplateProvider.getIfAvailable();
+        if (this.redisTemplate == null) {
+            log.warn("RedisTemplate not available - Redis is disabled, all Redis operations will return defaults");
+        }
+    }
 
     // ============================= common =============================
 
@@ -32,7 +42,7 @@ public class RedisUtil {
             }
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Redis expire error, key={}", key, e);
             return false;
         }
     }
@@ -51,7 +61,7 @@ public class RedisUtil {
         try {
             return redisTemplate.hasKey(key);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Redis hasKey error, key={}", key, e);
             return false;
         }
     }
@@ -63,7 +73,7 @@ public class RedisUtil {
         try {
             return redisTemplate.delete(key);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Redis delete error, key={}", key, e);
             return false;
         }
     }
@@ -86,7 +96,7 @@ public class RedisUtil {
             redisTemplate.opsForValue().set(key, value);
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Redis set error, key={}", key, e);
             return false;
         }
     }
@@ -105,7 +115,7 @@ public class RedisUtil {
             }
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Redis set error, key={}, time={}", key, time, e);
             return false;
         }
     }
@@ -124,7 +134,7 @@ public class RedisUtil {
             redisTemplate.opsForHash().put(key, item, value);
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Redis hset error, key={}, item={}", key, item, e);
             return false;
         }
     }

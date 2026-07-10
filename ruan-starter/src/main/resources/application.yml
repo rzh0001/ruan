@@ -24,6 +24,10 @@ spring:
     name: ruan
   profiles:
     active: test
+  autoconfigure:
+    exclude:
+      # Spring Boot 4.1.0 Bug: QuartzAutoConfiguration$JdbcStoreTypeConfiguration 引用了被移除的 DatabaseInitializationDependencyConfigurer
+      - org.springframework.boot.quartz.autoconfigure.QuartzAutoConfiguration
 
   servlet:
     multipart:

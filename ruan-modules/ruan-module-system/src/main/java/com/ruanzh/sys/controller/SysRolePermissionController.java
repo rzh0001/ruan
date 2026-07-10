@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import org.springframework.beans.BeanUtils;
 import com.ruanzh.sys.entity.dto.SysRolePermissionCreateDto;
 import com.ruanzh.sys.entity.dto.SysRolePermissionUpdateDto;
 import com.ruanzh.sys.entity.dto.SysRolePermissionQueryDto;
@@ -41,9 +40,7 @@ public class SysRolePermissionController {
     @PostMapping
     @Operation(summary = "创建角色权限关联表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "角色权限关联表创建参数") SysRolePermissionCreateDto createDto) {
-        SysRolePermission sysRolePermission = new SysRolePermission();
-        BeanUtils.copyProperties(createDto, sysRolePermission);
-        boolean success = sysRolePermissionService.save(sysRolePermission);
+        boolean success = sysRolePermissionService.save(createDto.toEntity());
         return success ? Result.success(true) : Result.error("创建失败");
     }
 
@@ -86,9 +83,7 @@ public class SysRolePermissionController {
     @Operation(summary = "更新角色权限关联表信息")
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "角色权限关联表更新参数") SysRolePermissionUpdateDto updateDto) {
 
-        SysRolePermission sysRolePermission = new SysRolePermission();
-        BeanUtils.copyProperties(updateDto, sysRolePermission);
-        boolean success = sysRolePermissionService.updateById(sysRolePermission);
+        boolean success = sysRolePermissionService.updateById(updateDto.toEntity());
         return success ? Result.success(true) : Result.error("更新失败");
     }
 

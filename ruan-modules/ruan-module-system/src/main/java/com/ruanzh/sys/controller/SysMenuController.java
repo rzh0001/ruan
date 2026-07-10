@@ -3,6 +3,7 @@ package com.ruanzh.sys.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.service.SysMenuService;
 import com.ruanzh.web.domain.Result;
@@ -146,6 +147,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出菜单表数据")
+    @SaCheckPermission("menu:export")
     public Result<List<SysMenu>> export(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         List<SysMenu> data = sysMenuService.exportData(queryDto);
         return Result.success(data);
@@ -159,6 +161,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计菜单表数量")
+    @SaCheckPermission("menu:count")
     public Result<Long> count(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         long count = sysMenuService.countWithQuery(queryDto);
         return Result.success(count);

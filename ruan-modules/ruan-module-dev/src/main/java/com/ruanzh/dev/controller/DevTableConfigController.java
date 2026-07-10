@@ -3,7 +3,6 @@ package com.ruanzh.dev.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import com.ruanzh.dev.entity.DevTableConfig;
 import com.ruanzh.dev.service.DevTableConfigService;
 import com.ruanzh.web.domain.Result;
@@ -24,7 +23,6 @@ import jakarta.validation.Valid;
  * @author ruanzh
  * @since 1.0
  */
-@Slf4j
 @RestController
 @Tag(name = "开发工具表配置表管理接口", description = "提供表配置的增删改查功能")
 @RequestMapping("/api/dev/table-config")
@@ -42,17 +40,9 @@ public class DevTableConfigController {
     @PostMapping
     @Operation(summary = "创建开发工具表配置表", description = "根据提供的参数创建新的表配置")
     public Result<DevTableConfig> create(@Valid @RequestBody @Parameter(description = "开发工具表配置表创建参数")DevTableConfigCreateDto createDto) {
-        try {
-            // DTO转换在Controller层处理 - 使用Record的toEntity方法
-            DevTableConfig devTableConfig = createDto.toEntity();
-            
-            // 使用BaseService的createEntity方法
-            DevTableConfig result = devTableConfigService.createEntity(devTableConfig);
-            return Result.success(result);
-        } catch (Exception e) {
-            log.error("创建表配置失败: {}", e.getMessage(), e);
-            return Result.error("创建表配置失败: " + e.getMessage());
-        }
+        DevTableConfig devTableConfig = createDto.toEntity();
+        DevTableConfig result = devTableConfigService.createEntity(devTableConfig);
+        return Result.success(result);
     }
 
     /**
@@ -64,13 +54,8 @@ public class DevTableConfigController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除开发工具表配置表", description = "根据ID删除表配置，同时删除关联的字段配置")
     public Result<Boolean> remove(@PathVariable @Parameter(description = "开发工具表配置表ID") Long id) {
-        try {
-            boolean success = devTableConfigService.deleteEntity(id);
-            return Result.success(success);
-        } catch (Exception e) {
-            log.error("删除表配置失败: {}", e.getMessage(), e);
-            return Result.error("删除表配置失败: " + e.getMessage());
-        }
+        boolean success = devTableConfigService.deleteEntity(id);
+        return Result.success(success);
     }
 
     /**
@@ -95,22 +80,14 @@ public class DevTableConfigController {
     @PutMapping
     @Operation(summary = "更新开发工具表配置表信息", description = "根据ID更新表配置信息")
     public Result<DevTableConfig> update(@Valid @RequestBody @Parameter(description = "开发工具表配置表更新参数")DevTableConfigUpdateDto updateDto) {
-        try {
-            // DTO转换在Controller层处理 - 使用Record的toEntity方法
-            DevTableConfig existingDevTableConfig = devTableConfigService.getById(updateDto.id());
-            if (existingDevTableConfig == null) {
-                return Result.error("开发工具表配置表不存在");
-            }
-            
-            DevTableConfig devTableConfig = updateDto.toEntity(existingDevTableConfig);
-            
-            // 使用BaseService的updateEntity方法
-            DevTableConfig result = devTableConfigService.updateEntity(devTableConfig);
-            return Result.success(result);
-        } catch (Exception e) {
-            log.error("更新表配置失败: {}", e.getMessage(), e);
-            return Result.error("更新表配置失败: " + e.getMessage());
+        DevTableConfig existingDevTableConfig = devTableConfigService.getById(updateDto.id());
+        if (existingDevTableConfig == null) {
+            return Result.error("开发工具表配置表不存在");
         }
+        
+        DevTableConfig devTableConfig = updateDto.toEntity(existingDevTableConfig);
+        DevTableConfig result = devTableConfigService.updateEntity(devTableConfig);
+        return Result.success(result);
     }
 
     /**
@@ -189,13 +166,8 @@ public class DevTableConfigController {
     @Operation(summary = "根据表名生成默认配置", description = "根据数据库表结构自动生成推荐的表配置和字段配置")
     public Result<DevTableConfig> generateDefaultConfig(
             @PathVariable @Parameter(description = "表名") String tableName) {
-        try {
-            DevTableConfig result = devTableConfigService.generateDefaultConfig(tableName);
-            return Result.success(result);
-        } catch (Exception e) {
-            log.error("生成默认配置失败: {}", e.getMessage(), e);
-            return Result.error("生成默认配置失败: " + e.getMessage());
-        }
+        DevTableConfig result = devTableConfigService.generateDefaultConfig(tableName);
+        return Result.success(result);
     }
 
 

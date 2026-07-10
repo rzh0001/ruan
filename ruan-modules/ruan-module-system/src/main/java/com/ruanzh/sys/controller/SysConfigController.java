@@ -3,6 +3,7 @@ package com.ruanzh.sys.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysConfig;
 import com.ruanzh.sys.service.SysConfigService;
 import com.ruanzh.web.domain.Result;
@@ -144,6 +145,7 @@ public class SysConfigController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出系统配置表数据")
+    @SaCheckPermission("config:export")
     public Result<List<SysConfig>> export(@Parameter(description = "查询参数") SysConfigQueryDto queryDto) {
         List<SysConfig> data = sysConfigService.exportData(queryDto);
         return Result.success(data);
@@ -157,6 +159,7 @@ public class SysConfigController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计系统配置表数量")
+    @SaCheckPermission("config:count")
     public Result<Long> count(@Parameter(description = "查询参数") SysConfigQueryDto queryDto) {
         long count = sysConfigService.countWithQuery(queryDto);
         return Result.success(count);

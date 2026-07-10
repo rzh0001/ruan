@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import org.springframework.beans.BeanUtils;
 import com.ruanzh.sys.entity.dto.SysPermissionCreateDto;
 import com.ruanzh.sys.entity.dto.SysPermissionUpdateDto;
 import com.ruanzh.sys.entity.dto.SysPermissionQueryDto;
@@ -41,9 +40,7 @@ public class SysPermissionController {
     @PostMapping
     @Operation(summary = "创建权限表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "权限表创建参数") SysPermissionCreateDto createDto) {
-        SysPermission sysPermission = new SysPermission();
-        BeanUtils.copyProperties(createDto, sysPermission);
-        boolean success = sysPermissionService.save(sysPermission);
+        boolean success = sysPermissionService.save(createDto.toEntity());
         return success ? Result.success(true) : Result.error("创建失败");
     }
 
@@ -86,9 +83,7 @@ public class SysPermissionController {
     @Operation(summary = "更新权限表信息")
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "权限表更新参数") SysPermissionUpdateDto updateDto) {
 
-        SysPermission sysPermission = new SysPermission();
-        BeanUtils.copyProperties(updateDto, sysPermission);
-        boolean success = sysPermissionService.updateById(sysPermission);
+        boolean success = sysPermissionService.updateById(updateDto.toEntity());
         return success ? Result.success(true) : Result.error("更新失败");
     }
 

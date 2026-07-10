@@ -3,6 +3,7 @@ package com.ruanzh.sys.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.web.domain.Result;
@@ -146,6 +147,7 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出部门表数据")
+    @SaCheckPermission("dept:export")
     public Result<List<SysDept>> export(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         List<SysDept> data = sysDeptService.exportData(queryDto);
         return Result.success(data);
@@ -159,6 +161,7 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计部门表数量")
+    @SaCheckPermission("dept:count")
     public Result<Long> count(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         long count = sysDeptService.countWithQuery(queryDto);
         return Result.success(count);

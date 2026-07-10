@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import org.springframework.beans.BeanUtils;
 import com.ruanzh.sys.entity.dto.SysLoginLogCreateDto;
 import com.ruanzh.sys.entity.dto.SysLoginLogUpdateDto;
 import com.ruanzh.sys.entity.dto.SysLoginLogQueryDto;
@@ -41,9 +40,7 @@ public class SysLoginLogController {
     @PostMapping
     @Operation(summary = "创建登录日志表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "登录日志表创建参数") SysLoginLogCreateDto createDto) {
-        SysLoginLog sysLoginLog = new SysLoginLog();
-        BeanUtils.copyProperties(createDto, sysLoginLog);
-        boolean success = sysLoginLogService.save(sysLoginLog);
+        boolean success = sysLoginLogService.save(createDto.toEntity());
         return success ? Result.success(true) : Result.error("创建失败");
     }
 
@@ -86,9 +83,7 @@ public class SysLoginLogController {
     @Operation(summary = "更新登录日志表信息")
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "登录日志表更新参数") SysLoginLogUpdateDto updateDto) {
 
-        SysLoginLog sysLoginLog = new SysLoginLog();
-        BeanUtils.copyProperties(updateDto, sysLoginLog);
-        boolean success = sysLoginLogService.updateById(sysLoginLog);
+        boolean success = sysLoginLogService.updateById(updateDto.toEntity());
         return success ? Result.success(true) : Result.error("更新失败");
     }
 

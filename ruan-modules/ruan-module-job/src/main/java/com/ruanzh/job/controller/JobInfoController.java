@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import org.springframework.beans.BeanUtils;
 import com.ruanzh.job.entity.dto.JobInfoCreateDto;
 import com.ruanzh.job.entity.dto.JobInfoUpdateDto;
 import com.ruanzh.job.entity.dto.JobInfoQueryDto;
@@ -41,9 +40,7 @@ public class JobInfoController {
     @PostMapping
     @Operation(summary = "创建定时任务调度表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "定时任务调度表创建参数") JobInfoCreateDto createDto) {
-        JobInfo jobInfo = new JobInfo();
-        BeanUtils.copyProperties(createDto, jobInfo);
-        boolean success = jobInfoService.save(jobInfo);
+        boolean success = jobInfoService.save(createDto.toEntity());
         return success ? Result.success(true) : Result.error("创建失败");
     }
 
@@ -86,9 +83,7 @@ public class JobInfoController {
     @Operation(summary = "更新定时任务调度表信息")
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "定时任务调度表更新参数") JobInfoUpdateDto updateDto) {
 
-        JobInfo jobInfo = new JobInfo();
-        BeanUtils.copyProperties(updateDto, jobInfo);
-        boolean success = jobInfoService.updateById(jobInfo);
+        boolean success = jobInfoService.updateById(updateDto.toEntity());
         return success ? Result.success(true) : Result.error("更新失败");
     }
 

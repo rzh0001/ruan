@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import org.springframework.beans.BeanUtils;
 import com.ruanzh.sys.entity.dto.SysRoleMenuCreateDto;
 import com.ruanzh.sys.entity.dto.SysRoleMenuUpdateDto;
 import com.ruanzh.sys.entity.dto.SysRoleMenuQueryDto;
@@ -41,9 +40,7 @@ public class SysRoleMenuController {
     @PostMapping
     @Operation(summary = "创建角色菜单关联表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "角色菜单关联表创建参数") SysRoleMenuCreateDto createDto) {
-        SysRoleMenu sysRoleMenu = new SysRoleMenu();
-        BeanUtils.copyProperties(createDto, sysRoleMenu);
-        boolean success = sysRoleMenuService.save(sysRoleMenu);
+        boolean success = sysRoleMenuService.save(createDto.toEntity());
         return success ? Result.success(true) : Result.error("创建失败");
     }
 
@@ -86,9 +83,7 @@ public class SysRoleMenuController {
     @Operation(summary = "更新角色菜单关联表信息")
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "角色菜单关联表更新参数") SysRoleMenuUpdateDto updateDto) {
 
-        SysRoleMenu sysRoleMenu = new SysRoleMenu();
-        BeanUtils.copyProperties(updateDto, sysRoleMenu);
-        boolean success = sysRoleMenuService.updateById(sysRoleMenu);
+        boolean success = sysRoleMenuService.updateById(updateDto.toEntity());
         return success ? Result.success(true) : Result.error("更新失败");
     }
 

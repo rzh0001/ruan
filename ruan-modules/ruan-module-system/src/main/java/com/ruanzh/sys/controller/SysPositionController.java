@@ -3,6 +3,7 @@ package com.ruanzh.sys.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysPosition;
 import com.ruanzh.sys.service.SysPositionService;
 import com.ruanzh.web.domain.Result;
@@ -145,6 +146,7 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出职位表数据")
+    @SaCheckPermission("position:export")
     public Result<List<SysPosition>> export(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
         List<SysPosition> data = sysPositionService.exportData(queryDto);
         return Result.success(data);
@@ -158,6 +160,7 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计职位表数量")
+    @SaCheckPermission("position:count")
     public Result<Long> count(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
         long count = sysPositionService.countWithQuery(queryDto);
         return Result.success(count);

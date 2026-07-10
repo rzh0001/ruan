@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
-import org.springframework.beans.BeanUtils;
 import com.ruanzh.sys.entity.dto.SysAccountRoleCreateDto;
 import com.ruanzh.sys.entity.dto.SysAccountRoleUpdateDto;
 import com.ruanzh.sys.entity.dto.SysAccountRoleQueryDto;
@@ -41,9 +40,7 @@ public class SysAccountRoleController {
     @PostMapping
     @Operation(summary = "创建账户角色关联表")
     public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "账户角色关联表创建参数") SysAccountRoleCreateDto createDto) {
-        SysAccountRole sysAccountRole = new SysAccountRole();
-        BeanUtils.copyProperties(createDto, sysAccountRole);
-        boolean success = sysAccountRoleService.save(sysAccountRole);
+        boolean success = sysAccountRoleService.save(createDto.toEntity());
         return success ? Result.success(true) : Result.error("创建失败");
     }
 
@@ -86,9 +83,7 @@ public class SysAccountRoleController {
     @Operation(summary = "更新账户角色关联表信息")
     public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "账户角色关联表更新参数") SysAccountRoleUpdateDto updateDto) {
 
-        SysAccountRole sysAccountRole = new SysAccountRole();
-        BeanUtils.copyProperties(updateDto, sysAccountRole);
-        boolean success = sysAccountRoleService.updateById(sysAccountRole);
+        boolean success = sysAccountRoleService.updateById(updateDto.toEntity());
         return success ? Result.success(true) : Result.error("更新失败");
     }
 

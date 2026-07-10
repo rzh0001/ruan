@@ -3,6 +3,7 @@ package com.ruanzh.sys.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysDict;
 import com.ruanzh.sys.service.SysDictService;
 import com.ruanzh.web.domain.Result;
@@ -145,6 +146,7 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出字典表数据")
+    @SaCheckPermission("dict:export")
     public Result<List<SysDict>> export(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
         List<SysDict> data = sysDictService.exportData(queryDto);
         return Result.success(data);
@@ -158,6 +160,7 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计字典表数量")
+    @SaCheckPermission("dict:count")
     public Result<Long> count(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
         long count = sysDictService.countWithQuery(queryDto);
         return Result.success(count);

@@ -3,6 +3,7 @@ package com.ruanzh.sys.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
@@ -146,6 +147,7 @@ public class SysAccountController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出账户数据")
+    @SaCheckPermission("user:export")
     public Result<List<SysAccount>> export(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
         List<SysAccount> data = sysAccountService.exportData(queryDto);
         return Result.success(data);
@@ -159,6 +161,7 @@ public class SysAccountController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计账户数量")
+    @SaCheckPermission("user:count")
     public Result<Long> count(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
         long count = sysAccountService.countWithQuery(queryDto);
         return Result.success(count);

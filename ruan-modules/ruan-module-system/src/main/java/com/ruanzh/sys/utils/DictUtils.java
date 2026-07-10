@@ -84,7 +84,14 @@ public class DictUtils {
         }
         
         SysDictDataTreeVO treeVO = new SysDictDataTreeVO();
-        org.springframework.beans.BeanUtils.copyProperties(dictData, treeVO);
+        treeVO.setId(dictData.getId());
+        treeVO.setDictCode(dictData.getDictCode());
+        treeVO.setDictLabel(dictData.getDictLabel());
+        treeVO.setDictValue(dictData.getDictValue());
+        treeVO.setParentId(dictData.getParentId());
+        treeVO.setSortOrder(dictData.getSortOrder());
+        treeVO.setTagColor(dictData.getTagColor());
+        treeVO.setRemark(dictData.getRemark());
         treeVO.setChildren(new ArrayList<>());
         return treeVO;
     }

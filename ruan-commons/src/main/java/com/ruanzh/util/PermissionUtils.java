@@ -187,8 +187,7 @@ public class PermissionUtils {
         if (loginAccount == null) {
             return false;
         }
-        Integer dataScope = loginAccount.getDataScope();
-        return Integer.valueOf(1).equals(dataScope); // 1 = ALL (全部数据权限)
+        return loginAccount.isSuperAdmin();
     }
 
     /**

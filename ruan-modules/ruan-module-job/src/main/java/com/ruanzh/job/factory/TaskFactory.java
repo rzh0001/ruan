@@ -39,6 +39,7 @@ public class TaskFactory {
                 throw new IllegalArgumentException("任务Bean " + invokeTarget + " 必须继承AbstractQuartzJob");
             }
             
+            // getClass() 返回 Class<?> 但运行时实际是 AbstractQuartzJob 的子类，已验证 instanceof
             @SuppressWarnings("unchecked")
             Class<? extends Job> taskClass = (Class<? extends Job>) bean.getClass();
             

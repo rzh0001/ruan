@@ -3,7 +3,7 @@ package com.ruanzh.web.satoken;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.AppProperties;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -23,10 +23,10 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Slf4j
 @Configuration
+@RequiredArgsConstructor
 public class SaTokenConfiguration implements WebMvcConfigurer {
 
-    @Resource
-    private AppProperties appProperties;
+    private final AppProperties appProperties;
 
     // 注册 Sa-Token 的拦截器
     @Override

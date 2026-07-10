@@ -10,9 +10,14 @@ import java.util.Set;
 /**
  * SaTokenUtils - 扩展Sa-Token工具类，增加权限相关方法
  *
+ * @deprecated 建议使用 {@link PermissionUtils} 替代，后者接收显式的 {@link com.ruanzh.common.LoginAccount} 参数，
+ *     避免隐式依赖 StpUtil Session，便于测试和职责分离。
+ *     此类方法将逐步委派给 PermissionUtils，未来版本可能移除。
+ *
  * @author ruanzh
  * @since 1.0
  */
+@Deprecated
 public class SaTokenUtils {
 
     public static LoginAccount getLoginAccount() {

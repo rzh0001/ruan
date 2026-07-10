@@ -1,7 +1,11 @@
 package com.ruanzh.constant;
 
 /**
- * Constants TODO: 写注释
+ * 系统常量定义
+ * <p>
+ * 存放框架级别的常量值，包括 Session 中登录用户信息的存储 Key、
+ * 系统操作默认用户 ID 等。
+ * </p>
  *
  * @author ruanzh
  * @since 1.0

@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import com.mybatisflex.core.exception.MybatisFlexException;
 
 import java.sql.SQLIntegrityConstraintViolationException;
@@ -222,6 +225,53 @@ public class GlobalExceptionHandler {
             HttpServletRequest request) {
         log.warn("接口不存在: {} {}", e.getHttpMethod(), e.getRequestURL());
         return Result.error(ErrorCode.NOT_FOUND.getCode(), "接口不存在");
+    }
+
+    /**
+     * 处理请求方法不支持异常（405）
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
+    public Result<Object> handleHttpRequestMethodNotSupported(HttpRequestMethodNotSupportedException e,
+            HttpServletRequest request) {
+        String message = String.format("请求方法 %s 不支持，请使用 %s", e.getMethod(),
+                String.join(", ", e.getSupportedMethods()));
+        log.warn("请求方法不支持: {} {} - {}", request.getMethod(), request.getRequestURI(), message);
+        return Result.error(HttpStatus.METHOD_NOT_ALLOWED.value(), message);
+    }
+
+    /**
+     * 处理缺少必填请求参数异常
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Object> handleMissingServletRequestParameter(MissingServletRequestParameterException e,
+            HttpServletRequest request) {
+        String message = String.format("缺少必填参数: %s (%s)", e.getParameterName(), e.getParameterType());
+        log.warn("缺少请求参数: {} - {}", request.getRequestURI(), message);
+        return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
+    }
+
+    /**
+     * 处理响应序列化异常
+     */
+    @ExceptionHandler(HttpMessageNotWritableException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public Result<Object> handleHttpMessageNotWritable(HttpMessageNotWritableException e,
+            HttpServletRequest request) {
+        log.error("响应序列化失败: {} - {}", request.getRequestURI(), e.getMessage());
+        return Result.error(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "响应数据格式错误");
+    }
+
+    /**
+     * 处理参数非法异常
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Object> handleIllegalArgument(IllegalArgumentException e,
+            HttpServletRequest request) {
+        log.warn("非法参数: {} - {}", request.getRequestURI(), e.getMessage());
+        return Result.error(ErrorCode.BAD_REQUEST.getCode(), e.getMessage());
     }
 
     /**

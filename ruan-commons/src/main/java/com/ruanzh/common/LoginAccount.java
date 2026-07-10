@@ -46,6 +46,11 @@ public class LoginAccount {
     private Integer dataScope;
 
     /**
+     * 是否为超级管理员（独立字段，不依赖 dataScope）
+     */
+    private Boolean superAdmin;
+
+    /**
      * 数据状态
      */
     private Integer status;
@@ -197,7 +202,7 @@ public class LoginAccount {
      * @return 是否为超级管理员
      */
     public boolean isSuperAdmin() {
-        return Integer.valueOf(1).equals(this.dataScope); // 1 = ALL (全部数据权限)
+        return Boolean.TRUE.equals(this.superAdmin);
     }
 
     /**

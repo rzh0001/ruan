@@ -6,8 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.web.domain.Result;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 控制器基类
@@ -16,9 +15,8 @@ import org.slf4j.LoggerFactory;
  * @author ruanzh
  * @since 1.0
  */
+@Slf4j
 public class BaseController {
-
-    protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     /**
      * 获取当前请求对象
@@ -218,7 +216,7 @@ public class BaseController {
                                 String details) {
         Long userId = getCurrentUserId();
         String ip = getClientIp();
-        logger.info("用户操作 - 用户ID: {}, IP: {}, 操作: {}, 详情: {}",
+        log.info("用户操作 - 用户ID: {}, IP: {}, 操作: {}, 详情: {}",
                 userId, ip, operation, details);
     }
 

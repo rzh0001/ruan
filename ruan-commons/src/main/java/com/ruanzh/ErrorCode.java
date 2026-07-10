@@ -3,7 +3,11 @@ package com.ruanzh;
 import lombok.Getter;
 
 /**
- * ErrorCode TODO: 写注释
+ * 业务错误码枚举
+ * <p>
+ * 定义了系统中所有通用的业务错误码，包含 HTTP 状态码映射和业务专用错误码。
+ * 所有 Controller 和 Service 层抛出的业务异常应使用此处定义的错误码。
+ * </p>
  *
  * @author ruanzh
  * @since 1.0

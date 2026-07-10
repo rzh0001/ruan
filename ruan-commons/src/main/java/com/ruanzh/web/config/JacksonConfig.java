@@ -1,17 +1,16 @@
 package com.ruanzh.web.config;
 
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
-import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import tools.jackson.databind.ext.javatime.deser.LocalDateDeserializer;
+import tools.jackson.databind.ext.javatime.deser.LocalDateTimeDeserializer;
+import tools.jackson.databind.ext.javatime.deser.LocalTimeDeserializer;
+import tools.jackson.databind.ext.javatime.ser.LocalDateSerializer;
+import tools.jackson.databind.ext.javatime.ser.LocalDateTimeSerializer;
+import tools.jackson.databind.ext.javatime.ser.LocalTimeSerializer;
+import tools.jackson.databind.module.SimpleModule;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,27 +32,20 @@ public class JacksonConfig {
 
     @Bean
     @Primary
-    public Jackson2ObjectMapperBuilderCustomizer jsonCustomizer() {
+    public JsonMapperBuilderCustomizer jsonCustomizer() {
         return builder -> {
-
-            // 指定格式
-            JavaTimeModule javaTimeModule = new JavaTimeModule();
+            // 自定义日期时间格式模块
+            SimpleModule javaTimeModule = new SimpleModule();
             javaTimeModule.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer(getDefaultDateTimeFormatter()));
             javaTimeModule.addDeserializer(LocalDateTime.class, new LocalDateTimeDeserializer(getDefaultDateTimeFormatter()));
-
             javaTimeModule.addSerializer(LocalDate.class, new LocalDateSerializer(getDefaultDateFormatter()));
             javaTimeModule.addDeserializer(LocalDate.class, new LocalDateDeserializer(getDefaultDateFormatter()));
-
             javaTimeModule.addSerializer(LocalTime.class, new LocalTimeSerializer(getDefaultTimeFormatter()));
             javaTimeModule.addDeserializer(LocalTime.class, new LocalTimeDeserializer(getDefaultTimeFormatter()));
 
-            builder.modules(javaTimeModule)
-                   .locale(Locale.CHINA)
-                   .timeZone(TimeZone.getTimeZone(ZoneId.of("Asia/Shanghai")))
-                   .simpleDateFormat(PATTERN_YYYY_MM_DD_HH_MM_SS)
-                   .featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-            ;
-
+            builder.addModule(javaTimeModule)
+                   .defaultLocale(Locale.CHINA)
+                   .defaultTimeZone(TimeZone.getTimeZone(ZoneId.of("Asia/Shanghai")));
         };
     }
 

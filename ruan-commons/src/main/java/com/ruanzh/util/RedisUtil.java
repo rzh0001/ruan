@@ -120,6 +120,30 @@ public class RedisUtil {
         }
     }
 
+    /**
+     * 原子性写入（SET NX）：仅当 key 不存在时写入并设置过期时间
+     *
+     * @param key   键
+     * @param value 值
+     * @param time  过期时间（秒）
+     * @return true=写入成功（key 原本不存在），false=key 已存在或写入失败
+     */
+    public boolean setIfAbsent(String key,
+                               Object value,
+                               long time) {
+        try {
+            if (redisTemplate == null) {
+                log.warn("Redis unavailable, setIfAbsent returns false for key={}", key);
+                return false;
+            }
+            Boolean result = redisTemplate.opsForValue().setIfAbsent(key, value, Duration.ofSeconds(time));
+            return Boolean.TRUE.equals(result);
+        } catch (Exception e) {
+            log.error("Redis setIfAbsent error, key={}", key, e);
+            return false;
+        }
+    }
+
     // ============================ Hash =============================
 
     public Object hget(String key,

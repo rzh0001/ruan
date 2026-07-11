@@ -31,7 +31,7 @@ const getToken = () => {
       return parsed.state?.token || null
     }
   } catch (error) {
-    console.warn('Failed to parse auth storage:', error)
+    // 解析失败，忽略
   }
   
   return null
@@ -72,35 +72,16 @@ apiClient.interceptors.response.use(
   (response) => {
     // 检查响应类型，如果是Blob或者请求配置中指定了responseType为blob，直接返回
     if (response.data instanceof Blob || response.config?.responseType === 'blob') {
-      console.log('🔍 API 响应拦截器 (Blob):', {
-        url: response.config?.url,
-        contentType: response.headers['content-type'],
-        size: response.data instanceof Blob ? response.data.size : 'unknown',
-        responseType: response.config?.responseType
-      })
-      // 对于Blob响应，直接返回原始响应
       return response
     }
     
     // 检查响应数据是否为空或不是对象
     if (!response.data || typeof response.data !== 'object') {
-      console.log('🔍 API 响应拦截器 (非JSON):', {
-        url: response.config?.url,
-        dataType: typeof response.data,
-        data: response.data
-      })
       return response
     }
     
     // 统一处理JSON响应数据
     const { code, data, message } = response.data
-    console.log('🔍 API 响应拦截器:', {
-      url: response.config?.url,
-      code,
-      message,
-      data,
-      originalResponse: response.data
-    })
     
     if (code === 200) {
       return { ...response, data }
@@ -108,7 +89,6 @@ apiClient.interceptors.response.use(
     
     // 处理业务层面的401错误（Sa-Token NotLoginException）
     if (code === 401) {
-      console.log('🔒 检测到业务层401错误:', message)
       handleUnauthorized()
       const error = new Error(message || '登录已过期，请重新登录') as Error & { code?: number; response?: unknown }
       error.code = code
@@ -125,7 +105,6 @@ apiClient.interceptors.response.use(
   (error) => {
     // 处理HTTP层面的401错误
     if (error.response?.status === 401) {
-      console.log('🔒 检测到HTTP层401错误')
       handleUnauthorized()
     }
     
@@ -160,7 +139,6 @@ function handleUnauthorized() {
   // 避免在登录页面重复处理
   if (isLoginPage()) return
   
-  console.log('🔒 检测到401未授权，清除认证信息并跳转登录页')
   handleAuthFailure()
 }
 

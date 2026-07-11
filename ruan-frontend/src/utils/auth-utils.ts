@@ -30,7 +30,7 @@ export function getToken(): string | null {
       return parsed.state?.token || null
     }
   } catch (error) {
-    console.warn('Failed to parse auth storage:', error)
+    // 解析失败，忽略
   }
   
   return null
@@ -49,8 +49,6 @@ export function clearAuthData(): void {
   
   // 清除可能的cookie
   document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
-  
-  console.log('🧹 已清除所有认证数据')
 }
 
 /**
@@ -70,7 +68,6 @@ export function redirectToLogin(): void {
   // 避免在登录页面重复跳转
   if (isLoginPage()) return
   
-  console.log('🔒 跳转到登录页面')
   window.location.href = '/login'
 }
 

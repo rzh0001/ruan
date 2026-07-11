@@ -2,7 +2,7 @@ spring:
   # 数据源配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/ruan_db?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+    url: jdbc:mysql://localhost:3306/ruan_db?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&allowPublicKeyRetrieval=true
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:your_password}
     hikari:
@@ -110,4 +110,4 @@ app:
   email:
     from: ${EMAIL_FROM:noreply@ruanzh.com}
     personal: ${EMAIL_PERSONAL:RuanZH 团队}
-    mockEnabled: false  # 生产环境使用真实邮件服务
+    mock-enabled: true  # 无邮件配置时使用Mock服务；配好 spring.mail.* 后设为 false

@@ -207,7 +207,7 @@ public class SysDeptServiceImpl  implements SysDeptService{
             return 1;
         }
         
-        String maxCode = depts.getFirst().getDeptCode();
+        String maxCode = depts.get(0).getDeptCode();
         try {
             String sequenceStr = maxCode.substring(prefix.length());
             return Integer.parseInt(sequenceStr) + 1;

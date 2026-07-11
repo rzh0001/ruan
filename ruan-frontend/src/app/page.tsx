@@ -11,10 +11,8 @@ export default function Home() {
   useEffect(() => {
     // 检查用户是否已登录
     if (token && isAuthenticated && user) {
-      console.log('✅ 用户已登录，跳转到首页')
       router.replace('/dashboard')
     } else {
-      console.log('🔒 用户未登录，跳转到登录页')
       router.replace('/login')
     }
   }, [token, isAuthenticated, user, router])

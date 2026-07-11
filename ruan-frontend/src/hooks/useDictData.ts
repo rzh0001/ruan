@@ -18,8 +18,6 @@ async function initGlobalDictData(): Promise<void> {
 
   globalDictPromise = (async () => {
     try {
-      console.log('🚀 开始加载全局字典数据...')
-      
       // 获取所有字典数据（后端已按字典编码归类）
       const response = await sysDictDataApi.getAllDictData()
       globalDictStore = response.data
@@ -31,11 +29,7 @@ async function initGlobalDictData(): Promise<void> {
         )
       })
       
-      console.log(`✅ 全局字典数据加载成功: ${Object.keys(globalDictStore).length} 个字典`)
-      console.log(`📋 字典列表:`, Object.keys(globalDictStore))
-      
       isGlobalDictLoaded = true
-      console.log('🎉 全局字典数据加载完成')
     } catch (error) {
       console.error('❌ 全局字典数据加载失败:', error)
       isGlobalDictLoaded = true // 即使失败也标记为已加载，避免重复尝试
@@ -64,7 +58,7 @@ export function useDictData(dictCode: string) {
       const data = globalDictStore[dictCode] || []
       
       if (data.length === 0 && isGlobalDictLoaded) {
-        console.warn(`⚠️ 字典 ${dictCode} 未找到数据`)
+        // 字典未找到数据
       }
       
       return data

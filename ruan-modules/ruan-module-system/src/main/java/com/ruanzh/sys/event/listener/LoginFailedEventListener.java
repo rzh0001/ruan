@@ -23,6 +23,7 @@ import java.util.Map;
 
 import static com.ruanzh.sys.SysAccountConstant.ACCOUNT_BLOCKED_MINUTES;
 import static com.ruanzh.sys.SysAccountConstant.ACCOUNT_PASSWORD_ERROR;
+import org.springframework.scheduling.annotation.Async;
 
 /**
  * 登录失败事件监听器
@@ -48,8 +49,10 @@ public class LoginFailedEventListener implements ApplicationListener<LoginFailed
     @Resource
     private AppProperties appProperties;
 
+    @Async
     @Override
     public void onApplicationEvent(@NonNull LoginFailedEvent event) {
+        try {
         log.debug("login failed event:{}", event);
         SysAccount sysAccount = event.getSysAccount();
         // 记录登录日志
@@ -77,26 +80,30 @@ public class LoginFailedEventListener implements ApplicationListener<LoginFailed
             log.info("account blocked:{}", sysAccount.getId());
 
             // 先踢下线
-            StpUtil.kickout(10001);
+            StpUtil.kickout(sysAccount.getId());
             // 再封禁账号
-            StpUtil.disable(10001, ACCOUNT_BLOCKED_MINUTES * 60);
+            StpUtil.disable(sysAccount.getId(), ACCOUNT_BLOCKED_MINUTES * 60);
 
             // 发送封禁邮件
             Map<String, Object> data = new HashMap<>();
             data.put("nickname", sysAccount.getNickname());
-            data.put("loginName", sysAccount.getLoginName().isEmpty() ? sysAccount.getLoginName() : sysAccount.getEmail());
+            String loginName = (sysAccount.getLoginName() != null && !sysAccount.getLoginName().isEmpty()) ? sysAccount.getLoginName() : sysAccount.getEmail();
+            data.put("loginName", loginName);
             data.put("ban_reason", "密码错误次数超限: ".concat(String.valueOf(ACCOUNT_PASSWORD_ERROR)));
             data.put("ban_time", ACCOUNT_BLOCKED_MINUTES);
-            data.put("unban_time", DateTimeFormatterUtil.formatDefault(LocalDateTime.now().plusMinutes(30)));
+            data.put("unban_time", DateTimeFormatterUtil.formatDefault(LocalDateTime.now().plusMinutes(ACCOUNT_BLOCKED_MINUTES)));
             data.put("unban_link", appProperties.getHost());
             data.put("support", appProperties.getSupport());
             data.put("company_name", appProperties.getCompany());
             data.put("currentYear", LocalDateTime.now().getYear());
 
-            emailService.sendTemplateEmail(sysAccount.getEmail(), "激活成功", "templates/email/block.html", data);
+            emailService.sendTemplateEmail(sysAccount.getEmail(), "账户已被封禁", "templates/email/block.html", data);
             log.info("email sent:{}", sysAccount.getEmail());
         }
 
+        } catch (Exception e) {
+            log.error("登录失败事件处理异常: accountId={}", event.getSysAccount().getId(), e);
+        }
     }
 
 }

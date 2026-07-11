@@ -8,6 +8,7 @@ import com.ruanzh.util.DateTimeFormatterUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 
@@ -29,19 +30,31 @@ public class RegisterEventListener implements ApplicationListener<RegisterEvent>
     @Resource
     private AppProperties appProperties;
 
+    @Async
     @Override
     public void onApplicationEvent(@NonNull RegisterEvent event) {
-        log.debug("RegisterEventListener found event: {}", event);
-        SysAccount sysAccount = event.getSysAccount();
-        String url = appProperties.getHost().concat("/api/account/activate/").concat(sysAccount.getActivationToken());
+        try {
+            log.debug("RegisterEventListener found event: {}", event);
+            SysAccount sysAccount = event.getSysAccount();
 
-        Map<String, Object> data = new HashMap<>();
-        data.put("nickname", sysAccount.getNickname());
-        data.put("accountName", sysAccount.getLoginName());
-        data.put("activationUrl", url);
-        data.put("expireDate", DateTimeFormatterUtil.formatDefault(sysAccount.getActivationExpired()));
+            // 没有激活 token 时跳过（AuthServiceImpl.register 直接激活，不发邮件）
+            if (sysAccount.getActivationToken() == null) {
+                log.warn("激活 token 为空，跳过发送激活邮件. accountId={}", sysAccount.getId());
+                return;
+            }
 
-        emailService.sendTemplateEmail(sysAccount.getEmail(), "激活账户", "templates/email/activation.html", data);
+            String url = appProperties.getHost().concat("/api/auth/activate/").concat(sysAccount.getActivationToken());
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("nickname", sysAccount.getNickname());
+            data.put("accountName", sysAccount.getLoginName());
+            data.put("activationUrl", url);
+            data.put("expireDate", DateTimeFormatterUtil.formatDefault(sysAccount.getActivationExpired()));
+
+            emailService.sendTemplateEmail(sysAccount.getEmail(), "激活账户", "templates/email/activation.html", data);
+        } catch (Exception e) {
+            log.error("注册事件处理异常: accountId={}", event.getSysAccount().getId(), e);
+        }
     }
 
     @Override

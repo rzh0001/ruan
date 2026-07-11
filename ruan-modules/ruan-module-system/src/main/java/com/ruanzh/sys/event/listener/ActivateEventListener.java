@@ -10,6 +10,7 @@ import com.ruanzh.util.RandomUtils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 
@@ -35,26 +36,23 @@ public class ActivateEventListener implements ApplicationListener<ActivateEvent>
     @Resource
     private RandomUtils randomUtil;
 
+    @Async
     @Override
     public void onApplicationEvent(@NonNull ActivateEvent event) {
-        log.debug("Activate event: {}", event);
-        SysAccount sysAccount = event.getSysAccount();
-        
-        // 注释掉随机密码生成，保持用户注册时的密码
-        // String password = randomUtil.randomString(8);
-        // String pw_hash = PasswordUtil.encryptPassword(password);
-        // UpdateChain.of(SysAccount.class)
-        //            .set(SysAccount::getPassword, pw_hash)
-        //            .where(SysAccount::getId).eq(sysAccount.getId())
-        //            .update();
+        try {
+            log.debug("Activate event: {}", event);
+            SysAccount sysAccount = event.getSysAccount();
 
-        Map<String, Object> data = new HashMap<>();
-        data.put("nickname", sysAccount.getNickname());
-        data.put("loginName", sysAccount.getLoginName());
-        data.put("password", "请使用注册时的密码登录"); // 提示用户使用注册时的密码
-        data.put("loginUrls", appProperties.getHost());
+            Map<String, Object> data = new HashMap<>();
+            data.put("nickname", sysAccount.getNickname());
+            data.put("loginName", sysAccount.getLoginName());
+            data.put("password", "请使用注册时的密码登录");
+            data.put("loginUrls", appProperties.getHost());
 
-        emailService.sendTemplateEmail(sysAccount.getEmail(), "激活成功", "templates/email/welcome.html", data);
+            emailService.sendTemplateEmail(sysAccount.getEmail(), "激活成功", "templates/email/welcome.html", data);
+        } catch (Exception e) {
+            log.error("激活事件处理异常: accountId={}", event.getSysAccount().getId(), e);
+        }
     }
 
     @Override

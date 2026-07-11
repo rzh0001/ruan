@@ -90,3 +90,5 @@ coverage/
 *.swp
 *~
 luceneKnowledge
+startup.err
+ruan-frontend/lint-report.txt

@@ -8,6 +8,8 @@ import com.mybatisflex.core.BaseMapper;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.util.QueryUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 通用Service基类
@@ -18,6 +20,8 @@ import com.ruanzh.util.QueryUtils;
  * @since 1.0
  */
 public interface BaseService<T> {
+
+    Logger log = LoggerFactory.getLogger(BaseService.class);
 
     /**
      * 获取Mapper实例
@@ -88,12 +92,14 @@ public interface BaseService<T> {
         if (entities == null || entities.isEmpty()) {
             return true;
         }
-        
         int successCount = 0;
         for (T entity : entities) {
             if (getMapper().update(entity) > 0) {
                 successCount++;
             }
+        }
+        if (successCount != entities.size()) {
+            log.warn("updateBatch 部分更新失败: {}/{}", successCount, entities.size());
         }
         return successCount == entities.size();
     }
@@ -153,7 +159,7 @@ public interface BaseService<T> {
                 return updateById(entity);
             }
         } catch (Exception e) {
-            // 如果获取ID失败，默认执行插入
+            log.warn("反射获取ID字段失败，默认执行插入: entityClass={}", entity.getClass().getName(), e);
             return save(entity);
         }
     }
@@ -696,6 +702,7 @@ public interface BaseService<T> {
                     .eq("id", id)
                     .update();
         } catch (Exception e) {
+            log.warn("toggleStatus 反射操作失败: id={}, entityClass={}", id, entity.getClass().getName(), e);
             return false;
         }
     }
@@ -738,10 +745,11 @@ public interface BaseService<T> {
             Integer maxSort = (Integer) sortField.get(lastEntity);
             return (maxSort == null ? 0 : maxSort) + 1;
         } catch (Exception e) {
+            log.warn("getNextSortOrder 反射操作失败", e);
             return 1;
         }
     }
-
+    
     // ========== 缓存相关方法 ==========
 
     /**

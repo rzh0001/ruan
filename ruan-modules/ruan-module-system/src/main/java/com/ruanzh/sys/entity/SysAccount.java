@@ -6,6 +6,7 @@ import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -46,7 +47,8 @@ public class SysAccount extends BaseEntity {
     /**
      * 密码
      */
-    @Schema(description = "密码")
+    @JsonIgnore
+    @Schema(description = "密码", hidden = true)
     private String password;
 
     /**

@@ -199,6 +199,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/debug/all")
     @Operation(summary = "调试：获取所有菜单数据")
+    @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public Result<List<SysMenu>> getAllMenusForDebug() {
         List<SysMenu> allMenus = sysMenuService.list();
         return Result.success(allMenus);
@@ -211,6 +212,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/debug/enabled")
     @Operation(summary = "调试：获取可见的菜单数据")
+    @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public Result<List<SysMenu>> getEnabledMenusForDebug() {
         // 直接查询数据库，不构建树形结构
         List<SysMenu> enabledMenus = sysMenuService.list(

@@ -50,8 +50,7 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns("/api/auth/login")
                 .excludePathPatterns("/api/auth/loginByEmail")
                 .excludePathPatterns("/api/auth/register")
-                .excludePathPatterns("/api/auth/activate/**")
-                .excludePathPatterns("/api/auth/fix-password/**")
+                .excludePathPatterns("/api/auth/activate/*")
                 .excludePathPatterns("/api/auth/health")
                 
                 // 配置文件中的额外放行路径（测试性、环境特定的配置）

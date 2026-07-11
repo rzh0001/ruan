@@ -252,7 +252,8 @@ public class CodeGenerationApiController {
      * @return 测试结果
      */
     @GetMapping("/test-template-no-auth")
-    @Operation(summary = "测试模板渲染（无需认证）", description = "使用ID=1的配置测试模板渲染功能，无需认证")
+    @Operation(summary = "测试模板渲染", description = "使用ID=1的配置测试模板渲染功能（仅开发环境）")
+    @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public Result<Map<String, Object>> testTemplateNoAuth() {
         log.info("开始测试模板渲染（无需认证）...");
 

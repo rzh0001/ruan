@@ -33,7 +33,6 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 @Tag(name = "认证管理", description = "用户认证相关接口")
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000"}, allowCredentials = "true")
 public class AuthController {
 
     private final AuthService authService;
@@ -94,7 +93,8 @@ public class AuthController {
     }
     
     @PostMapping("/activate-by-login-name/{loginName}")
-    @Operation(summary = "通过登录名激活账户", description = "测试用API，直接通过登录名激活账户")
+    @Operation(summary = "通过登录名激活账户", description = "测试用API，直接通过登录名激活账户（仅开发环境）")
+    @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public Result<String> activateByLoginName(@PathVariable("loginName") String loginName) {
         log.info("通过登录名激活账户: {}", loginName);
         
@@ -150,7 +150,8 @@ public class AuthController {
     }
     
     @PostMapping("/test-password/{loginName}")
-    @Operation(summary = "测试密码", description = "测试用户密码加密")
+    @Operation(summary = "测试密码", description = "测试用户密码加密（仅开发环境）")
+    @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public Result<String> testPassword(@PathVariable String loginName, @RequestParam String password) {
         log.info("测试用户密码: {} / {}", loginName, password);
         
@@ -172,7 +173,8 @@ public class AuthController {
     }
     
     @PostMapping("/fix-password/{loginName}")
-    @Operation(summary = "修复用户密码", description = "将用户密码更新为加密格式")
+    @Operation(summary = "修复用户密码", description = "将用户密码更新为加密格式（仅开发环境）")
+    @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public Result<String> fixPassword(@PathVariable String loginName, @RequestParam String password) {
         log.info("修复用户密码: {}", loginName);
         

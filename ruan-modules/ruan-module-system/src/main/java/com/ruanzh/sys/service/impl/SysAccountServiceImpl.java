@@ -4,6 +4,7 @@ import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
@@ -42,10 +43,13 @@ public class SysAccountServiceImpl  implements SysAccountService{
      */
     @Override
     public SysAccount createCheck(SysAccount entity) {
-        // TODO: 实现创建前的业务检查逻辑
-        // 例如：数据验证、重复性检查、默认值设置等
         log.debug("执行创建前检查: {}", entity);
-        
+
+        // 密码加密：确保传入的密码是明文，存库前 bcrypt 加密
+        if (entity.getPassword() != null && !entity.getPassword().startsWith("$2a$") && !entity.getPassword().startsWith("$2b$")) {
+            entity.setPassword(PasswordUtil.encryptPassword(entity.getPassword()));
+        }
+
         return entity;
     }
 

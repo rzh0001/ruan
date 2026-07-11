@@ -68,7 +68,6 @@ public class AuthServiceImpl implements AuthService {
         
         // 加密密码
         String encryptedPassword = PasswordUtil.encryptPassword(registerReq.getPassword());
-        log.debug(encryptedPassword);
         sysAccount.setPassword(encryptedPassword);
         
         // 直接设置为激活状态，用于测试
@@ -119,7 +118,9 @@ public class AuthServiceImpl implements AuthService {
     public LoginRes loginByEmail(LoginByEmailReq loginReq) {
         SysAccount byEmail = sysAccountBizService.findByEmail(loginReq.getEmail())
                                               .orElseThrow(() -> new BusinessException("邮箱或验证码错误"));
-        // FIXME: 邮箱验证码登录尚未实现真实验证码校验逻辑，当前仅将验证码作为密码进行验证
+        // FIXME(ruanzh): 邮箱验证码登录尚未实现真实验证码校验逻辑
+        //  当前将验证码当成密码做 bcrypt 比较，这是占位实现。
+        //  需集成邮件验证码发送+校验流程后替换此逻辑。
         return doLogin(byEmail, loginReq.getCode());
     }
 

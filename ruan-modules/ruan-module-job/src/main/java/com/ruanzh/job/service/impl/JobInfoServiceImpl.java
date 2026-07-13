@@ -10,6 +10,7 @@ import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.quartz.Scheduler;
 import org.quartz.SchedulerException;
 import org.springframework.stereotype.Service;
@@ -42,7 +43,7 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean save(JobInfo job) {
+    public boolean save(@NonNull JobInfo job) {
         // 验证任务配置
         if (!taskFactory.validateTask(job)) {
             throw new BusinessException("任务配置验证失败: " + job.getInvokeTarget());

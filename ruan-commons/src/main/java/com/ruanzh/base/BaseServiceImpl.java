@@ -5,6 +5,7 @@ import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.ruanzh.util.QueryUtils;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.ResolvableType;
@@ -47,7 +48,7 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
      * 插入实体（非selective模式，null字段也会插入）
      */
     @Override
-    public boolean save(T entity) {
+    public boolean save(@NonNull T entity) {
         return getMapper().insert(entity) > 0;
     }
 
@@ -55,8 +56,8 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
      * 批量插入
      */
     @Override
-    public boolean saveBatch(Collection<T> entities) {
-        if (entities == null || entities.isEmpty()) {
+    public boolean saveBatch(@NonNull Collection<T> entities) {
+        if (entities.isEmpty()) {
             return true;
         }
         return getMapper().insertBatch(entities) > 0;
@@ -66,7 +67,7 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
      * 保存或更新（非selective模式）
      */
     @Override
-    public boolean saveOrUpdate(T entity) {
+    public boolean saveOrUpdate(@NonNull T entity) {
         return getMapper().insertOrUpdate(entity, false) > 0;
     }
 
@@ -87,7 +88,9 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
     @Override
     public T createEntity(T entity) {
         T checkedEntity = createCheck(entity);
-        save(checkedEntity);
+        if (!save(checkedEntity)) {
+            throw new RuntimeException("创建实体失败: " + entity.getClass().getSimpleName());
+        }
         createSuccess(checkedEntity);
         return checkedEntity;
     }
@@ -105,7 +108,9 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
     @Override
     public T updateEntity(T entity) {
         T checkedEntity = updateCheck(entity);
-        updateById(checkedEntity);
+        if (!updateById(checkedEntity)) {
+            throw new RuntimeException("更新实体失败: " + entity.getClass().getSimpleName());
+        }
         updateSuccess(checkedEntity);
         return checkedEntity;
     }

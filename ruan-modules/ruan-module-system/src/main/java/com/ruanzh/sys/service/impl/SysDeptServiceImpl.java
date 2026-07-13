@@ -127,7 +127,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .orderBy(SYS_DEPT.SORT_ORDER.asc(), SYS_DEPT.ID.asc());
         
-        List<SysDept> allRecords = mapper.selectListByQuery(queryWrapper);
+        List<SysDept> allRecords = getMapper().selectListByQuery(queryWrapper);
         
         // 转换为TreeVO
         List<SysDeptTreeVO> treeVOs = allRecords.stream()
@@ -144,7 +144,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
                 .where(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
                 .orderBy(SYS_DEPT.SORT_ORDER.asc(), SYS_DEPT.ID.asc());
         
-        return mapper.selectListByQuery(queryWrapper);
+        return getMapper().selectListByQuery(queryWrapper);
     }
 
     @Override
@@ -153,7 +153,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
                 .where(SYS_DEPT.DEPT_NAME.eq(deptName))
                 .and(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L));
         
-        return mapper.selectCountByQuery(queryWrapper) > 0;
+        return getMapper().selectCountByQuery(queryWrapper) > 0;
     }
 
     @Override
@@ -163,7 +163,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
                 .and(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
                 .and(SYS_DEPT.ID.ne(excludeId));
         
-        return mapper.selectCountByQuery(queryWrapper) > 0;
+        return getMapper().selectCountByQuery(queryWrapper) > 0;
     }
 
     @Override
@@ -175,7 +175,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SYS_DEPT.DEPT_CODE.eq(deptCode));
         
-        return mapper.selectCountByQuery(queryWrapper) > 0;
+        return getMapper().selectCountByQuery(queryWrapper) > 0;
     }
 
     @Override
@@ -188,7 +188,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
                 .orderBy(SYS_DEPT.DEPT_CODE.desc())
                 .limit(1);
         
-        List<SysDept> depts = mapper.selectListByQuery(queryWrapper);
+        List<SysDept> depts = getMapper().selectListByQuery(queryWrapper);
         if (depts.isEmpty()) {
             return 1;
         }
@@ -252,7 +252,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         if (!finalPath.equals(currentPath)) {
             savedEntity.setDeptPath(finalPath);
             // 直接更新数据库，避免触发updateCheck
-            mapper.update(savedEntity);
+            getMapper().update(savedEntity);
         }
     }
 
@@ -269,7 +269,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
             child.setDeptLevel(parentDept.getDeptLevel() + 1);
             
             // 直接更新数据库
-            mapper.update(child);
+            getMapper().update(child);
             
             // 递归更新孙部门
             updateChildrenPaths(child);

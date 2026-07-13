@@ -36,12 +36,12 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
 
     @Override
     public List<SysPermission> getPermissionsByUserId(Long userId) {
-        return mapper.selectPermissionsByAccountId(userId);
+        return getMapper().selectPermissionsByAccountId(userId);
     }
 
     @Override
     public List<SysPermission> getPermissionsByRoleId(Long roleId) {
-        return mapper.selectPermissionsByRoleId(roleId);
+        return getMapper().selectPermissionsByRoleId(roleId);
     }
 
     @Override
@@ -77,7 +77,7 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
         }
 
         // 2. 缓存未命中，查数据库
-        List<String> permissions = mapper.selectPermissionCodesByAccountId(userId);
+        List<String> permissions = getMapper().selectPermissionCodesByAccountId(userId);
         if (permissions == null) {
             permissions = Collections.emptyList();
         }

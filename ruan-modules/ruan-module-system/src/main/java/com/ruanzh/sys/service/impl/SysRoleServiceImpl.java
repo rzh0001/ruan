@@ -79,12 +79,12 @@ public class SysRoleServiceImpl extends BaseServiceImpl<SysRoleMapper, SysRole> 
 
     @Override
     public List<SysRole> getRolesByUserId(Long userId) {
-        return mapper.selectRolesByAccountId(userId);
+        return getMapper().selectRolesByAccountId(userId);
     }
     
     @Override
     public Integer getUserDataScope(Long userId) {
-        Integer dataScope = mapper.selectAccountMaxDataScope(userId);
+        Integer dataScope = getMapper().selectAccountMaxDataScope(userId);
         // 如果用户没有角色，返回最小权限（个人数据）
         return dataScope != null ? dataScope : 3;
     }

@@ -91,7 +91,7 @@ public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu> 
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .orderBy(SYS_MENU.SORT_ORDER.asc(), SYS_MENU.ID.asc());
         
-        List<SysMenu> allRecords = mapper.selectListByQuery(queryWrapper);
+        List<SysMenu> allRecords = getMapper().selectListByQuery(queryWrapper);
         
         // 转换为TreeVO
         List<SysMenuTreeVO> treeVOs = allRecords.stream()
@@ -118,7 +118,7 @@ public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu> 
                 .where(SYS_MENU.IS_HIDDEN.eq(0).or(SYS_MENU.IS_HIDDEN.isNull())) // 查询非隐藏的菜单（包括NULL值）
                 .orderBy(SYS_MENU.SORT_ORDER.asc(), SYS_MENU.ID.asc());
         
-        List<SysMenu> allRecords = mapper.selectListByQuery(queryWrapper);
+        List<SysMenu> allRecords = getMapper().selectListByQuery(queryWrapper);
         log.info("查询到 {} 条可见的菜单记录", allRecords.size());
         
         // 打印查询到的菜单信息（调试用）

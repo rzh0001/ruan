@@ -65,7 +65,7 @@ public class SysDictDataServiceImpl extends BaseServiceImpl<SysDictDataMapper, S
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .orderBy(SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
         
-        List<SysDictData> allRecords = mapper.selectListByQuery(queryWrapper);
+        List<SysDictData> allRecords = getMapper().selectListByQuery(queryWrapper);
         
         // 转换为TreeVO
         List<SysDictDataTreeVO> treeVOs = allRecords.stream()

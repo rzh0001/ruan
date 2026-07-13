@@ -129,7 +129,7 @@ public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermiss
 
     @Override
     public List<Long> getAccessibleDataIds(Long accountId, String dataType) {
-        return mapper.selectAccessibleDataIds(accountId, dataType);
+        return getMapper().selectAccessibleDataIds(accountId, dataType);
     }
 
     @Override

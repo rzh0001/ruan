@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -38,8 +39,8 @@ public class QueryUtils {
         }
         
         try {
-            // 获取查询DTO的所有字段
-            Field[] fields = queryDto.getClass().getDeclaredFields();
+            // 获取查询DTO的所有字段（遍历类层级，支持继承的父类字段）
+            Field[] fields = getAllFields(queryDto.getClass());
             
             for (Field field : fields) {
                 // 跳过分页参数
@@ -70,6 +71,19 @@ public class QueryUtils {
     private static boolean isPaginationField(String fieldName) {
         List<String> paginationFields = Arrays.asList("pageNum", "pageSize", "current", "size");
         return paginationFields.contains(fieldName);
+    }
+
+    /**
+     * 获取类及其所有父类的字段（排除 Object）
+     */
+    private static Field[] getAllFields(Class<?> clazz) {
+        List<Field> allFields = new ArrayList<>();
+        Class<?> currentClass = clazz;
+        while (currentClass != null && currentClass != Object.class) {
+            allFields.addAll(Arrays.asList(currentClass.getDeclaredFields()));
+            currentClass = currentClass.getSuperclass();
+        }
+        return allFields.toArray(new Field[0]);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.ruanzh.sys.service.impl;
 
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.service.SysAccountService;
@@ -7,9 +8,7 @@ import com.ruanzh.ErrorCode;
 import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.mybatisflex.core.BaseMapper;
 
 /**
  * 账户 服务层实现。
@@ -19,20 +18,7 @@ import com.mybatisflex.core.BaseMapper;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class SysAccountServiceImpl  implements SysAccountService{
-
-    private final SysAccountMapper sysAccountMapper;
-
-    @Override
-    public BaseMapper<SysAccount> getMapper() {
-        return sysAccountMapper;
-    }
-
-    @Override
-    public Class<SysAccount> getEntityClass() {
-        return SysAccount.class;
-    }
+public class SysAccountServiceImpl extends BaseServiceImpl<SysAccountMapper, SysAccount> implements SysAccountService {
 
     /**
      * 创建前检查

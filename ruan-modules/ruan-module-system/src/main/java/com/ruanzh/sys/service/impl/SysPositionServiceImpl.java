@@ -1,14 +1,13 @@
 package com.ruanzh.sys.service.impl;
 
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysPosition;
 import com.ruanzh.sys.dao.SysPositionMapper;
 import com.ruanzh.sys.service.SysPositionService;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.mybatisflex.core.BaseMapper;
 
 /**
  * 职位表 服务层实现。
@@ -18,20 +17,7 @@ import com.mybatisflex.core.BaseMapper;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class SysPositionServiceImpl  implements SysPositionService{
-
-    private final SysPositionMapper sysPositionMapper;
-
-    @Override
-    public BaseMapper<SysPosition> getMapper() {
-        return sysPositionMapper;
-    }
-
-    @Override
-    public Class<SysPosition> getEntityClass() {
-        return SysPosition.class;
-    }
+public class SysPositionServiceImpl extends BaseServiceImpl<SysPositionMapper, SysPosition> implements SysPositionService {
 
     @Override
     public SysPosition createCheck(SysPosition entity) {

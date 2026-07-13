@@ -1,6 +1,6 @@
 package com.ruanzh.job.service.impl;
 
-import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.job.dao.JobInfoMapper;
 import com.ruanzh.job.entity.JobInfo;
 import com.ruanzh.job.factory.TaskFactory;
@@ -20,7 +20,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class JobInfoServiceImpl extends ServiceImpl<JobInfoMapper, JobInfo> implements JobInfoService {
+public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> implements JobInfoService {
 
     private final Scheduler scheduler;
     private final TaskFactory taskFactory;

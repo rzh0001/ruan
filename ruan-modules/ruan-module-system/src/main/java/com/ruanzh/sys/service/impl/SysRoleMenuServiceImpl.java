@@ -1,6 +1,6 @@
 package com.ruanzh.sys.service.impl;
 
-import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysRoleMenu;
 import com.ruanzh.sys.dao.SysRoleMenuMapper;
 import com.ruanzh.sys.service.SysRoleMenuService;
@@ -13,6 +13,6 @@ import org.springframework.stereotype.Service;
  * @since 1.0
  */
 @Service
-public class SysRoleMenuServiceImpl extends ServiceImpl<SysRoleMenuMapper, SysRoleMenu>  implements SysRoleMenuService{
+public class SysRoleMenuServiceImpl extends BaseServiceImpl<SysRoleMenuMapper, SysRoleMenu>  implements SysRoleMenuService{
 
 }

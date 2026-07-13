@@ -1,14 +1,13 @@
 package com.ruanzh.sys.service.impl;
 
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysRole;
 import com.ruanzh.sys.dao.SysRoleMapper;
 import com.ruanzh.sys.service.SysRoleService;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.mybatisflex.core.BaseMapper;
 import java.util.List;
 
 /**
@@ -19,20 +18,7 @@ import java.util.List;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class SysRoleServiceImpl implements SysRoleService {
-
-    private final SysRoleMapper sysRoleMapper;
-
-    @Override
-    public BaseMapper<SysRole> getMapper() {
-        return sysRoleMapper;
-    }
-
-    @Override
-    public Class<SysRole> getEntityClass() {
-        return SysRole.class;
-    }
+public class SysRoleServiceImpl extends BaseServiceImpl<SysRoleMapper, SysRole> implements SysRoleService {
 
     /**
      * 创建前检查
@@ -93,12 +79,12 @@ public class SysRoleServiceImpl implements SysRoleService {
 
     @Override
     public List<SysRole> getRolesByUserId(Long userId) {
-        return sysRoleMapper.selectRolesByAccountId(userId);
+        return mapper.selectRolesByAccountId(userId);
     }
     
     @Override
     public Integer getUserDataScope(Long userId) {
-        Integer dataScope = sysRoleMapper.selectAccountMaxDataScope(userId);
+        Integer dataScope = mapper.selectAccountMaxDataScope(userId);
         // 如果用户没有角色，返回最小权限（个人数据）
         return dataScope != null ? dataScope : 3;
     }

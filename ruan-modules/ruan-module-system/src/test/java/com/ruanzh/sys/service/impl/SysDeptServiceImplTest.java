@@ -35,14 +35,20 @@ class SysDeptServiceImplTest {
     @Mock
     private SysDeptMapper sysDeptMapper;
 
-    @InjectMocks
     private SysDeptServiceImpl sysDeptService;
 
     private SysDept parentDept;
     private SysDept childDept;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
+        // 手动创建实例并注入 mapper（继承自 ServiceImpl 的 protected 字段，Mockito @InjectMocks
+        // 对父类泛型字段注入存在兼容性问题，因此手动反射注入）
+        sysDeptService = new SysDeptServiceImpl();
+        java.lang.reflect.Field mapperField = com.mybatisflex.spring.service.impl.ServiceImpl.class
+                .getDeclaredField("mapper");
+        mapperField.setAccessible(true);
+        mapperField.set(sysDeptService, sysDeptMapper);
         parentDept = new SysDept();
         parentDept.setId(1L);
         parentDept.setDeptName("总部");

@@ -1,6 +1,6 @@
 package com.ruanzh.sys.service;
 
-import com.mybatisflex.core.service.IService;
+import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysPermission;
 
 import java.util.List;
@@ -11,7 +11,7 @@ import java.util.List;
  * @author ruanzh
  * @since 1.0
  */
-public interface SysPermissionService extends IService<SysPermission> {
+public interface SysPermissionService extends BaseService<SysPermission> {
 
     /**
      * 根据用户ID获取权限列表

@@ -1,6 +1,6 @@
 package com.ruanzh.job.service;
 
-import com.mybatisflex.core.service.IService;
+import com.ruanzh.base.BaseService;
 import com.ruanzh.job.entity.JobLog;
 
 /**
@@ -9,6 +9,6 @@ import com.ruanzh.job.entity.JobLog;
  * @author ruanzh
  * @since 1.0
  */
-public interface JobLogService extends IService<JobLog> {
+public interface JobLogService extends BaseService<JobLog> {
 
 }

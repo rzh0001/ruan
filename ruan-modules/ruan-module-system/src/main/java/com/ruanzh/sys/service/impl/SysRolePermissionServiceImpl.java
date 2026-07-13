@@ -1,6 +1,6 @@
 package com.ruanzh.sys.service.impl;
 
-import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysRolePermission;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
 import com.ruanzh.sys.service.SysRolePermissionService;
@@ -13,6 +13,6 @@ import org.springframework.stereotype.Service;
  * @since 1.0
  */
 @Service
-public class SysRolePermissionServiceImpl extends ServiceImpl<SysRolePermissionMapper, SysRolePermission>  implements SysRolePermissionService{
+public class SysRolePermissionServiceImpl extends BaseServiceImpl<SysRolePermissionMapper, SysRolePermission>  implements SysRolePermissionService{
 
 }

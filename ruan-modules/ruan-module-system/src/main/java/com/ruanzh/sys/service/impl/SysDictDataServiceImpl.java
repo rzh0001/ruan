@@ -1,14 +1,13 @@
 package com.ruanzh.sys.service.impl;
 
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysDictData;
 import com.ruanzh.sys.dao.SysDictDataMapper;
 import com.ruanzh.sys.service.SysDictDataService;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.mybatisflex.core.BaseMapper;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
 import java.util.List;
@@ -22,20 +21,7 @@ import static com.ruanzh.sys.entity.table.SysDictDataTableDef.SYS_DICT_DATA;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class SysDictDataServiceImpl  implements SysDictDataService{
-
-    private final SysDictDataMapper sysDictDataMapper;
-
-    @Override
-    public BaseMapper<SysDictData> getMapper() {
-        return sysDictDataMapper;
-    }
-
-    @Override
-    public Class<SysDictData> getEntityClass() {
-        return SysDictData.class;
-    }
+public class SysDictDataServiceImpl extends BaseServiceImpl<SysDictDataMapper, SysDictData> implements SysDictDataService {
 
     @Override
     public SysDictData createCheck(SysDictData entity) {
@@ -79,7 +65,7 @@ public class SysDictDataServiceImpl  implements SysDictDataService{
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .orderBy(SYS_DICT_DATA.SORT_ORDER.asc(), SYS_DICT_DATA.ID.asc());
         
-        List<SysDictData> allRecords = sysDictDataMapper.selectListByQuery(queryWrapper);
+        List<SysDictData> allRecords = mapper.selectListByQuery(queryWrapper);
         
         // 转换为TreeVO
         List<SysDictDataTreeVO> treeVOs = allRecords.stream()

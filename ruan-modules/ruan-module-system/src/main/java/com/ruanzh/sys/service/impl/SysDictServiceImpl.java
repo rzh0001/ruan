@@ -1,14 +1,13 @@
 package com.ruanzh.sys.service.impl;
 
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysDict;
 import com.ruanzh.sys.dao.SysDictMapper;
 import com.ruanzh.sys.service.SysDictService;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.mybatisflex.core.BaseMapper;
 
 /**
  * 字典表 服务层实现。
@@ -18,20 +17,7 @@ import com.mybatisflex.core.BaseMapper;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class SysDictServiceImpl  implements SysDictService{
-
-    private final SysDictMapper sysDictMapper;
-
-    @Override
-    public BaseMapper<SysDict> getMapper() {
-        return sysDictMapper;
-    }
-
-    @Override
-    public Class<SysDict> getEntityClass() {
-        return SysDict.class;
-    }
+public class SysDictServiceImpl extends BaseServiceImpl<SysDictMapper, SysDict> implements SysDictService {
 
     @Override
     public SysDict createCheck(SysDict entity) {

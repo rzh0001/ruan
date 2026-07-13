@@ -1,6 +1,6 @@
 package com.ruanzh.sys.service;
 
-import com.mybatisflex.core.service.IService;
+import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysAccountRole;
 
 /**
@@ -9,6 +9,6 @@ import com.ruanzh.sys.entity.SysAccountRole;
  * @author ruanzh
  * @since 1.0
  */
-public interface SysAccountRoleService extends IService<SysAccountRole> {
+public interface SysAccountRoleService extends BaseService<SysAccountRole> {
 
 }

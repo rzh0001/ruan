@@ -3,6 +3,8 @@ package com.ruanzh.sys.service.biz;
 import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
 import com.ruanzh.sys.dao.SysMenuMapper;
+import com.ruanzh.sys.dao.SysRoleMapper;
+import com.ruanzh.util.RedisUtil;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU;
@@ -27,21 +30,46 @@ import static com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU;
 @RequiredArgsConstructor
 public class SysMenuBizService {
 
+    private static final String MENU_PERMISSION_CACHE_PREFIX = "menu:permissions:";
+    private static final String MENU_TREE_CACHE_PREFIX = "menu:tree:";
+
     private final SysMenuMapper sysMenuMapper;
+    private final SysRoleMapper sysRoleMapper;
+    private final RedisUtil redisUtil;
 
     /**
-     * 获取用户的菜单权限
+     * 获取用户的菜单权限（来自菜单表的 permissionCode）
+     * <p>
+     * 查询链路：用户 → 角色 → 菜单 → permissionCode
      *
      * @param userId 用户ID
      * @return 权限列表
      */
     public List<String> getUserPermissions(Long userId) {
         try {
-            // TODO: 实现获取用户权限的逻辑
-            // 这里需要根据用户ID查询用户拥有的菜单权限
-            // 可能需要关联用户角色、角色菜单等表
-            log.debug("获取用户权限: userId={}", userId);
-            return new ArrayList<>();
+            // 1. 尝试从缓存获取
+            String cacheKey = MENU_PERMISSION_CACHE_PREFIX + userId;
+            Object cached = redisUtil.get(cacheKey);
+            if (cached instanceof List) {
+                @SuppressWarnings("unchecked")
+                List<String> result = (List<String>) cached;
+                log.debug("菜单权限缓存命中: userId={}", userId);
+                return result;
+            }
+
+            // 2. 通过角色菜单关联查询用户拥有的菜单，提取 permissionCode
+            List<SysMenu> menus = sysRoleMapper.selectAccountMenus(userId);
+            List<String> permissions = menus.stream()
+                    .map(SysMenu::getPermissionCode)
+                    .filter(Objects::nonNull)
+                    .filter(code -> !code.isEmpty())
+                    .distinct()
+                    .collect(Collectors.toList());
+
+            // 3. 写入缓存（10 分钟过期，与接口权限缓存一致）
+            redisUtil.set(cacheKey, permissions, 600);
+            log.debug("获取用户菜单权限: userId={}, count={}", userId, permissions.size());
+            return permissions;
         } catch (Exception e) {
             log.error("获取用户权限失败: userId={}", userId, e);
             return new ArrayList<>();
@@ -50,16 +78,31 @@ public class SysMenuBizService {
 
     /**
      * 获取用户的菜单树
+     * <p>
+     * 查询链路：用户 → 角色 → 菜单（已按 sort_order 排序）
      *
      * @param userId 用户ID
-     * @return 菜单树
+     * @return 菜单列表（扁平，由调用方构建树形结构）
      */
     public List<SysMenu> getUserMenuTree(Long userId) {
         try {
-            // TODO: 实现获取用户菜单树的逻辑
-            // 这里需要根据用户ID查询用户可访问的菜单，并构建树形结构
-            log.debug("获取用户菜单树: userId={}", userId);
-            return new ArrayList<>();
+            // 1. 尝试从缓存获取
+            String cacheKey = MENU_TREE_CACHE_PREFIX + userId;
+            Object cached = redisUtil.get(cacheKey);
+            if (cached instanceof List) {
+                @SuppressWarnings("unchecked")
+                List<SysMenu> result = (List<SysMenu>) cached;
+                log.debug("菜单树缓存命中: userId={}", userId);
+                return result;
+            }
+
+            // 2. 通过角色菜单关联查询用户可用的菜单
+            List<SysMenu> menus = sysRoleMapper.selectAccountMenus(userId);
+
+            // 3. 写入缓存（10 分钟过期）
+            redisUtil.set(cacheKey, menus, 600);
+            log.debug("获取用户菜单树: userId={}, count={}", userId, menus.size());
+            return menus;
         } catch (Exception e) {
             log.error("获取用户菜单树失败: userId={}", userId, e);
             return new ArrayList<>();
@@ -68,14 +111,18 @@ public class SysMenuBizService {
 
     /**
      * 刷新用户菜单缓存
+     * <p>
+     * 清除 Redis 中该用户的菜单权限和菜单树缓存
      *
      * @param userId 用户ID
      */
     public void refreshUserMenuCache(Long userId) {
         try {
-            // TODO: 实现刷新用户菜单缓存的逻辑
-            // 这里可以清除Redis缓存或其他缓存机制
-            log.debug("刷新用户菜单缓存: userId={}", userId);
+            String permCacheKey = MENU_PERMISSION_CACHE_PREFIX + userId;
+            String treeCacheKey = MENU_TREE_CACHE_PREFIX + userId;
+            redisUtil.delete(permCacheKey);
+            redisUtil.delete(treeCacheKey);
+            log.debug("用户菜单缓存已清除: userId={}", userId);
         } catch (Exception e) {
             log.error("刷新用户菜单缓存失败: userId={}", userId, e);
         }

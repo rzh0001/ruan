@@ -1,7 +1,7 @@
 package com.ruanzh.sys.service.impl;
 
 import com.mybatisflex.core.query.QueryWrapper;
-import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysDataPermission;
 import com.ruanzh.sys.dao.SysDataPermissionMapper;
 import com.ruanzh.sys.service.SysDataPermissionService;
@@ -23,9 +23,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionMapper, SysDataPermission> implements SysDataPermissionService {
-
-    private final SysDataPermissionMapper sysDataPermissionMapper;
+public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermissionMapper, SysDataPermission> implements SysDataPermissionService {
 
     @Override
     @Transactional
@@ -131,7 +129,7 @@ public class SysDataPermissionServiceImpl extends ServiceImpl<SysDataPermissionM
 
     @Override
     public List<Long> getAccessibleDataIds(Long accountId, String dataType) {
-        return sysDataPermissionMapper.selectAccessibleDataIds(accountId, dataType);
+        return mapper.selectAccessibleDataIds(accountId, dataType);
     }
 
     @Override

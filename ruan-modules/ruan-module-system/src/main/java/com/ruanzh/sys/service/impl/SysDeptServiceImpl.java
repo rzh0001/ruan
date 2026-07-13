@@ -1,14 +1,13 @@
 package com.ruanzh.sys.service.impl;
 
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.dao.SysDeptMapper;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.mybatisflex.core.BaseMapper;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
 import org.springframework.cache.annotation.CacheEvict;
@@ -24,20 +23,7 @@ import static com.ruanzh.sys.entity.table.SysDeptTableDef.SYS_DEPT;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class SysDeptServiceImpl  implements SysDeptService{
-
-    private final SysDeptMapper sysDeptMapper;
-
-    @Override
-    public BaseMapper<SysDept> getMapper() {
-        return sysDeptMapper;
-    }
-
-    @Override
-    public Class<SysDept> getEntityClass() {
-        return SysDept.class;
-    }
+public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> implements SysDeptService {
 
     @Override
     @CacheEvict(value = "sys:dept:tree", key = "'all'")
@@ -141,7 +127,7 @@ public class SysDeptServiceImpl  implements SysDeptService{
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .orderBy(SYS_DEPT.SORT_ORDER.asc(), SYS_DEPT.ID.asc());
         
-        List<SysDept> allRecords = sysDeptMapper.selectListByQuery(queryWrapper);
+        List<SysDept> allRecords = mapper.selectListByQuery(queryWrapper);
         
         // 转换为TreeVO
         List<SysDeptTreeVO> treeVOs = allRecords.stream()
@@ -158,7 +144,7 @@ public class SysDeptServiceImpl  implements SysDeptService{
                 .where(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
                 .orderBy(SYS_DEPT.SORT_ORDER.asc(), SYS_DEPT.ID.asc());
         
-        return sysDeptMapper.selectListByQuery(queryWrapper);
+        return mapper.selectListByQuery(queryWrapper);
     }
 
     @Override
@@ -167,7 +153,7 @@ public class SysDeptServiceImpl  implements SysDeptService{
                 .where(SYS_DEPT.DEPT_NAME.eq(deptName))
                 .and(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L));
         
-        return sysDeptMapper.selectCountByQuery(queryWrapper) > 0;
+        return mapper.selectCountByQuery(queryWrapper) > 0;
     }
 
     @Override
@@ -177,7 +163,7 @@ public class SysDeptServiceImpl  implements SysDeptService{
                 .and(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
                 .and(SYS_DEPT.ID.ne(excludeId));
         
-        return sysDeptMapper.selectCountByQuery(queryWrapper) > 0;
+        return mapper.selectCountByQuery(queryWrapper) > 0;
     }
 
     @Override
@@ -189,7 +175,7 @@ public class SysDeptServiceImpl  implements SysDeptService{
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SYS_DEPT.DEPT_CODE.eq(deptCode));
         
-        return sysDeptMapper.selectCountByQuery(queryWrapper) > 0;
+        return mapper.selectCountByQuery(queryWrapper) > 0;
     }
 
     @Override
@@ -202,7 +188,7 @@ public class SysDeptServiceImpl  implements SysDeptService{
                 .orderBy(SYS_DEPT.DEPT_CODE.desc())
                 .limit(1);
         
-        List<SysDept> depts = sysDeptMapper.selectListByQuery(queryWrapper);
+        List<SysDept> depts = mapper.selectListByQuery(queryWrapper);
         if (depts.isEmpty()) {
             return 1;
         }
@@ -266,7 +252,7 @@ public class SysDeptServiceImpl  implements SysDeptService{
         if (!finalPath.equals(currentPath)) {
             savedEntity.setDeptPath(finalPath);
             // 直接更新数据库，避免触发updateCheck
-            sysDeptMapper.update(savedEntity);
+            mapper.update(savedEntity);
         }
     }
 
@@ -283,7 +269,7 @@ public class SysDeptServiceImpl  implements SysDeptService{
             child.setDeptLevel(parentDept.getDeptLevel() + 1);
             
             // 直接更新数据库
-            sysDeptMapper.update(child);
+            mapper.update(child);
             
             // 递归更新孙部门
             updateChildrenPaths(child);

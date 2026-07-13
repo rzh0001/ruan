@@ -214,9 +214,36 @@ com.ruanzh
 ```
 
 ### 6.4 异常处理
-- 使用全局异常处理器
-- 自定义业务异常继承 `RuntimeException`
+- 使用全局异常处理器（`GlobalExceptionHandler`）
+- 自定义业务异常继承 `BusinessException`（集成 `RuntimeException`）
 - 返回统一的错误码和错误信息
+
+#### 6.4.1 分层异常处理职责
+
+不同层对异常的处理方式不同：
+
+| 层次 | 职责 | 禁止 |
+|---|---|---|
+| **Controller** | 不处理异常，全部抛给全局处理器 | `try-catch(Exception)` |
+| **Service** | 需要恢复时 catch，否则抛 `BusinessException` | 空 catch / 吞异常 |
+| **@Async / 事件监听器** | 必须 catch 并记录完整堆栈（无全局处理器兜底） | 不 catch |
+| **GlobalExceptionHandler** | 兜底所有漏网之鱼，返回统一 `Result` | — |
+
+##### Controller 层
+- 禁止在 Controller 方法中自行 `try-catch Exception`
+- 业务校验结果应使用 `Result.error()` 返回，而非 catch 异常后返回
+- 所有未处理异常由 `GlobalExceptionHandler` 统一拦截，记录完整堆栈并返回统一的错误响应
+- 违反此规则在 Code Review 中必须退回
+
+##### Service 层
+- 可 catch 异常进行恢复或降级操作（如缓存穿透时查库）
+- 需要中断业务流程时抛 `BusinessException`（含错误码和错误信息）
+- 禁止空 catch 块 `catch(Exception) {}`
+- 禁止在 catch 中直接 `return null`
+
+##### @Async / EventListener
+- 必须 catch 所有异常并 `log.error("...", e)` 记录完整堆栈
+- 异步线程中的异常无全局处理器兜底，不 catch 则异常静默丢失
 
 ## 7. 安全规范
 

@@ -1,7 +1,7 @@
 package com.ruanzh.sys.service.impl;
 
 import com.mybatisflex.core.query.QueryWrapper;
-import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysPermission;
 import com.ruanzh.sys.dao.SysPermissionMapper;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
@@ -27,22 +27,21 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class SysPermissionServiceImpl extends ServiceImpl<SysPermissionMapper, SysPermission> implements SysPermissionService {
+public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMapper, SysPermission> implements SysPermissionService {
 
     private static final String PERMISSION_CACHE_PREFIX = "permission:codes:";
 
-    private final SysPermissionMapper sysPermissionMapper;
     private final SysRolePermissionMapper sysRolePermissionMapper;
     private final RedisUtil redisUtil;
 
     @Override
     public List<SysPermission> getPermissionsByUserId(Long userId) {
-        return sysPermissionMapper.selectPermissionsByAccountId(userId);
+        return mapper.selectPermissionsByAccountId(userId);
     }
 
     @Override
     public List<SysPermission> getPermissionsByRoleId(Long roleId) {
-        return sysPermissionMapper.selectPermissionsByRoleId(roleId);
+        return mapper.selectPermissionsByRoleId(roleId);
     }
 
     @Override
@@ -78,7 +77,7 @@ public class SysPermissionServiceImpl extends ServiceImpl<SysPermissionMapper, S
         }
 
         // 2. 缓存未命中，查数据库
-        List<String> permissions = sysPermissionMapper.selectPermissionCodesByAccountId(userId);
+        List<String> permissions = mapper.selectPermissionCodesByAccountId(userId);
         if (permissions == null) {
             permissions = Collections.emptyList();
         }

@@ -1,6 +1,6 @@
 package com.ruanzh.sys.service;
 
-import com.mybatisflex.core.service.IService;
+import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysDataPermission;
 
 import java.time.LocalDateTime;
@@ -12,7 +12,7 @@ import java.util.List;
  * @author ruanzh
  * @since 1.0
  */
-public interface SysDataPermissionService extends IService<SysDataPermission> {
+public interface SysDataPermissionService extends BaseService<SysDataPermission> {
 
     /**
      * 分配数据权限

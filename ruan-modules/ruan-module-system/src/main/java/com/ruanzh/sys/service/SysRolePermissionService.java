@@ -1,6 +1,6 @@
 package com.ruanzh.sys.service;
 
-import com.mybatisflex.core.service.IService;
+import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysRolePermission;
 
 /**
@@ -9,6 +9,6 @@ import com.ruanzh.sys.entity.SysRolePermission;
  * @author ruanzh
  * @since 1.0
  */
-public interface SysRolePermissionService extends IService<SysRolePermission> {
+public interface SysRolePermissionService extends BaseService<SysRolePermission> {
 
 }

@@ -1,6 +1,6 @@
 package com.ruanzh.dev.service.impl;
 
-import com.mybatisflex.core.BaseMapper;
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.dev.dao.DevTableConfigMapper;
 import com.ruanzh.dev.entity.DevTableConfig;
 import com.ruanzh.dev.entity.DevColumnConfig;
@@ -28,21 +28,10 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class DevTableConfigServiceImpl implements DevTableConfigService {
+public class DevTableConfigServiceImpl extends BaseServiceImpl<DevTableConfigMapper, DevTableConfig> implements DevTableConfigService {
 
-    private final DevTableConfigMapper devTableConfigMapper;
     private final DatabaseMetadataService databaseMetadataService;
     private final DevColumnConfigService devColumnConfigService;
-
-    @Override
-    public BaseMapper<DevTableConfig> getMapper() {
-        return devTableConfigMapper;
-    }
-
-    @Override
-    public Class<DevTableConfig> getEntityClass() {
-        return DevTableConfig.class;
-    }
 
     /**
      * 根据表名生成默认配置

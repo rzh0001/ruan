@@ -23,6 +23,8 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static java.util.stream.Collectors.groupingBy;
+
 /**
  * 权限加载服务实现类
  *
@@ -213,29 +215,60 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     }
 
     /**
-     * 将菜单列表转换为前端需要的对象格式
+     * 将菜单列表转换为前端需要的树形对象格式
+     * <p>
+     * 从扁平列表构建父子嵌套结构：按 parentId 分组，将子菜单挂载到父菜单的 children 字段
      *
-     * @param menus 菜单列表
-     * @return 对象列表
+     * @param menus 扁平菜单列表
+     * @return 树形对象列表（仅返回根节点）
      */
     private List<Object> convertMenusToObjects(List<SysMenu> menus) {
         if (menus == null || menus.isEmpty()) {
             return new ArrayList<>();
         }
 
-        return menus.stream()
-                .map(this::convertMenuToObject)
+        // 1. 按 parentId 分组（null 视为 0）
+        Map<Long, List<SysMenu>> childrenMap = menus.stream()
+                .collect(groupingBy(m -> m.getParentId() != null ? m.getParentId() : 0L));
+
+        // 2. 转换为 Map 并为每个菜单设置子菜单列表
+        Map<Long, Map<String, Object>> menuObjMap = new LinkedHashMap<>();
+        for (SysMenu menu : menus) {
+            Map<String, Object> obj = convertMenuToObject(menu);
+            Long menuId = menu.getId();
+
+            // 查找并设置子菜单
+            List<SysMenu> children = childrenMap.get(menuId);
+            if (children != null && !children.isEmpty()) {
+                List<Map<String, Object>> childObjs = children.stream()
+                        .map(c -> {
+                            Map<String, Object> childObj = convertMenuToObject(c);
+                            menuObjMap.put(c.getId(), childObj);
+                            return childObj;
+                        })
+                        .collect(Collectors.toList());
+                obj.put("children", childObjs);
+            }
+
+            menuObjMap.put(menuId, obj);
+        }
+
+        // 3. 返回根节点（parentId = 0）
+        List<SysMenu> roots = childrenMap.getOrDefault(0L, Collections.emptyList());
+        return roots.stream()
+                .map(m -> menuObjMap.get(m.getId()))
+                .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
 
     /**
-     * 将单个菜单转换为对象
+     * 将单个菜单转换为前端需要的 Map 对象
      *
      * @param menu 菜单
-     * @return 对象
+     * @return Map 对象
      */
-    private Object convertMenuToObject(SysMenu menu) {
-        Map<String, Object> menuObj = new HashMap<>();
+    private Map<String, Object> convertMenuToObject(SysMenu menu) {
+        Map<String, Object> menuObj = new LinkedHashMap<>();
         menuObj.put("id", menu.getId());
         menuObj.put("menuName", menu.getMenuName());
         menuObj.put("menuCode", menu.getMenuCode());
@@ -248,10 +281,6 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         menuObj.put("isHidden", menu.getIsHidden());
         menuObj.put("isCache", menu.getIsCache());
         menuObj.put("permissionCode", menu.getPermissionCode());
-        
-        // 递归处理子菜单 - 需要检查SysMenu是否有children字段
-        // 如果没有，这部分需要在service层处理
-        
         return menuObj;
     }
 }

@@ -1,14 +1,13 @@
 package com.ruanzh.sys.service.impl;
 
-import com.mybatisflex.core.BaseMapper;
 import com.mybatisflex.core.query.QueryWrapper;
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysConfig;
 import com.ruanzh.sys.dao.SysConfigMapper;
 import com.ruanzh.sys.service.SysConfigService;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
@@ -26,20 +25,7 @@ import static com.ruanzh.sys.entity.table.SysConfigTableDef.SYS_CONFIG;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class SysConfigServiceImpl  implements SysConfigService{
-
-    private final SysConfigMapper sysConfigMapper;
-
-    @Override
-    public BaseMapper<SysConfig> getMapper() {
-        return sysConfigMapper;
-    }
-
-    @Override
-    public Class<SysConfig> getEntityClass() {
-        return SysConfig.class;
-    }
+public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysConfig> implements SysConfigService {
 
     /**
      * 创建前检查

@@ -1,14 +1,13 @@
 package com.ruanzh.sys.service.impl;
 
+import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.dao.SysMenuMapper;
 import com.ruanzh.sys.service.SysMenuService;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.mybatisflex.core.BaseMapper;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
 import java.util.List;
@@ -22,20 +21,7 @@ import static com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class SysMenuServiceImpl  implements SysMenuService{
-
-    private final SysMenuMapper sysMenuMapper;
-
-    @Override
-    public BaseMapper<SysMenu> getMapper() {
-        return sysMenuMapper;
-    }
-
-    @Override
-    public Class<SysMenu> getEntityClass() {
-        return SysMenu.class;
-    }
+public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu> implements SysMenuService {
 
     /**
      * 创建前检查
@@ -105,7 +91,7 @@ public class SysMenuServiceImpl  implements SysMenuService{
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .orderBy(SYS_MENU.SORT_ORDER.asc(), SYS_MENU.ID.asc());
         
-        List<SysMenu> allRecords = sysMenuMapper.selectListByQuery(queryWrapper);
+        List<SysMenu> allRecords = mapper.selectListByQuery(queryWrapper);
         
         // 转换为TreeVO
         List<SysMenuTreeVO> treeVOs = allRecords.stream()
@@ -132,7 +118,7 @@ public class SysMenuServiceImpl  implements SysMenuService{
                 .where(SYS_MENU.IS_HIDDEN.eq(0).or(SYS_MENU.IS_HIDDEN.isNull())) // 查询非隐藏的菜单（包括NULL值）
                 .orderBy(SYS_MENU.SORT_ORDER.asc(), SYS_MENU.ID.asc());
         
-        List<SysMenu> allRecords = sysMenuMapper.selectListByQuery(queryWrapper);
+        List<SysMenu> allRecords = mapper.selectListByQuery(queryWrapper);
         log.info("查询到 {} 条可见的菜单记录", allRecords.size());
         
         // 打印查询到的菜单信息（调试用）

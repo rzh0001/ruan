@@ -1,6 +1,6 @@
 package com.ruanzh.job.service;
 
-import com.mybatisflex.core.service.IService;
+import com.ruanzh.base.BaseService;
 import com.ruanzh.job.entity.JobInfo;
 import org.quartz.SchedulerException;
 
@@ -10,7 +10,7 @@ import org.quartz.SchedulerException;
  * @author ruanzh
  * @since 1.0
  */
-public interface JobInfoService extends IService<JobInfo> {
+public interface JobInfoService extends BaseService<JobInfo> {
     /**
      * 暂停任务
      *

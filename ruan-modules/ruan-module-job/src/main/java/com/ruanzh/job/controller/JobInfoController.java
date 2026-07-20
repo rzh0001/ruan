@@ -3,9 +3,11 @@ package com.ruanzh.job.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.job.entity.JobInfo;
 import com.ruanzh.job.service.JobInfoService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
+import com.ruanzh.base.BaseController;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,7 +29,7 @@ import jakarta.validation.Valid;
 @Tag(name = "定时任务调度表管理接口")
 @RequestMapping("/api/jobInfo")
 @RequiredArgsConstructor
-public class JobInfoController {
+public class JobInfoController extends BaseController {
 
     private final JobInfoService jobInfoService;
 
@@ -35,13 +37,13 @@ public class JobInfoController {
      * 创建定时任务调度表
      *
      * @param createDto 定时任务调度表创建参数
-     * @return 创建结果
+     * @return 创建的定时任务调度表
      */
     @PostMapping
     @Operation(summary = "创建定时任务调度表")
-    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "定时任务调度表创建参数") JobInfoCreateDto createDto) {
-        boolean success = jobInfoService.save(createDto.toEntity());
-        return success ? Result.success(true) : Result.error("创建失败");
+    public JobInfo create(@Valid @RequestBody @Parameter(description = "定时任务调度表创建参数") JobInfoCreateDto createDto) {
+        JobInfo jobInfo = createDto.toEntity();
+        return jobInfoService.createEntity(jobInfo);
     }
 
     /**
@@ -52,9 +54,8 @@ public class JobInfoController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除定时任务调度表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "定时任务调度表ID") Integer id) {
-        boolean success = jobInfoService.removeById(id);
-        return success ? Result.success(true) : Result.error("删除失败");
+    public boolean remove(@PathVariable @Parameter(description = "定时任务调度表ID") Integer id) {
+        return jobInfoService.deleteEntity(id);
     }
 
     /**
@@ -65,39 +66,35 @@ public class JobInfoController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除定时任务调度表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "定时任务调度表ID列表") List<Integer> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return Result.error("请选择要删除的数据");
-        }
-        boolean success = jobInfoService.removeByIds(ids);
-        return success ? Result.success(true) : Result.error("批量删除失败");
+    public boolean removeBatch(@RequestBody @Parameter(description = "定时任务调度表ID列表") List<Integer> ids) {
+        return jobInfoService.batchDeleteEntity(ids);
     }
 
     /**
      * 更新定时任务调度表信息
      *
      * @param updateDto 定时任务调度表更新参数
-     * @return 更新结果
+     * @return 更新后的定时任务调度表
      */
     @PutMapping
     @Operation(summary = "更新定时任务调度表信息")
-    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "定时任务调度表更新参数") JobInfoUpdateDto updateDto) {
-
-        boolean success = jobInfoService.updateById(updateDto.toEntity());
-        return success ? Result.success(true) : Result.error("更新失败");
+    public JobInfo update(@Valid @RequestBody @Parameter(description = "定时任务调度表更新参数") JobInfoUpdateDto updateDto) {
+        JobInfo existingJobInfo = jobInfoService.getEntityById(updateDto.id());
+        JobInfo jobInfo = updateDto.toEntity(existingJobInfo);
+        return jobInfoService.updateEntity(jobInfo);
     }
 
     /**
-     * 获取定时任务调度表列表
+     * 分页查询定时任务调度表列表
      *
      * @param queryDto 查询参数
-     * @return 定时任务调度表列表
+     * @return 分页结果
      */
-    @GetMapping
-    @Operation(summary = "获取定时任务调度表列表")
-    public Result<List<JobInfo>> list(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
-        List<JobInfo> list = jobInfoService.list();
-        return Result.success(list);
+    @GetMapping("/page")
+    @Operation(summary = "分页查询定时任务调度表列表")
+    public Page<JobInfo> page(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
+        Page<JobInfo> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        return jobInfoService.pageWithQuery(page, queryDto);
     }
 
     /**
@@ -108,23 +105,46 @@ public class JobInfoController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取定时任务调度表详情")
-    public Result<JobInfo> getInfo(@PathVariable @Parameter(description = "定时任务调度表ID") Integer id) {
-        JobInfo entity = jobInfoService.getById(id);
-        return entity != null ? Result.success(entity) : Result.error("数据不存在");
+    public JobInfo getInfo(@PathVariable @Parameter(description = "定时任务调度表ID") Integer id) {
+        return jobInfoService.getEntityById(id);
     }
 
     /**
-     * 分页查询定时任务调度表列表
+     * 获取定时任务调度表列表（不分页）
      *
-     * @param page 分页对象
      * @param queryDto 查询参数
-     * @return 分页结果
+     * @return 定时任务调度表列表
      */
-    @GetMapping("/page")
-    @Operation(summary = "分页查询定时任务调度表列表")
-    public Result<Page<JobInfo>> page(@Parameter(description = "分页信息") Page<JobInfo> page, @Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
-        Page<JobInfo> pageResult = jobInfoService.page(page);
-        return Result.success(pageResult);
+    @GetMapping("/list")
+    @Operation(summary = "获取定时任务调度表列表")
+    public List<JobInfo> list(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
+        return jobInfoService.listWithQuery(queryDto);
+    }
+
+    /**
+     * 导出定时任务调度表数据
+     *
+     * @param queryDto 查询参数
+     * @return 导出的数据列表
+     */
+    @GetMapping("/export")
+    @Operation(summary = "导出定时任务调度表数据")
+    @SaCheckPermission("job:export")
+    public List<JobInfo> export(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
+        return jobInfoService.exportData(queryDto);
+    }
+
+    /**
+     * 统计定时任务调度表数量
+     *
+     * @param queryDto 查询参数
+     * @return 统计数量
+     */
+    @GetMapping("/count")
+    @Operation(summary = "统计定时任务调度表数量")
+    @SaCheckPermission("job:count")
+    public long count(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
+        return jobInfoService.countWithQuery(queryDto);
     }
 
 }

@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysDict;
 import com.ruanzh.sys.service.SysDictService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 
 import com.ruanzh.base.BaseController;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,13 +41,9 @@ public class SysDictController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建字典表")
-    public Result<SysDict> create(@Valid @RequestBody @Parameter(description = "字典表创建参数")SysDictCreateDto createDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysDict create(@Valid @RequestBody @Parameter(description = "字典表创建参数")SysDictCreateDto createDto) {
         SysDict sysDict = createDto.toEntity();
-        
-        // 使用BaseService的createEntity方法
-        SysDict result = sysDictService.createEntity(sysDict);
-        return Result.success(result);
+        return sysDictService.createEntity(sysDict);
     }
 
     /**
@@ -58,9 +54,8 @@ public class SysDictController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除字典表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "字典表ID") Long id) {
-        boolean success = sysDictService.deleteEntity(id);
-        return Result.success(success);
+    public boolean remove(@PathVariable @Parameter(description = "字典表ID") Long id) {
+        return sysDictService.deleteEntity(id);
     }
 
     /**
@@ -71,9 +66,8 @@ public class SysDictController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除字典表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "字典表ID列表") List<Long> ids) {
-        boolean success = sysDictService.batchDeleteEntity(ids);
-        return Result.success(success);
+    public boolean removeBatch(@RequestBody @Parameter(description = "字典表ID列表") List<Long> ids) {
+        return sysDictService.batchDeleteEntity(ids);
     }
 
     /**
@@ -84,18 +78,13 @@ public class SysDictController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新字典表信息")
-    public Result<SysDict> update(@Valid @RequestBody @Parameter(description = "字典表更新参数")SysDictUpdateDto updateDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysDict update(@Valid @RequestBody @Parameter(description = "字典表更新参数")SysDictUpdateDto updateDto) {
         SysDict existingSysDict = sysDictService.getById(updateDto.id());
         if (existingSysDict == null) {
-            return Result.error("字典表不存在");
+            throw new BusinessException("字典表不存在");
         }
-        
         SysDict sysDict = updateDto.toEntity(existingSysDict);
-        
-        // 使用BaseService的updateEntity方法
-        SysDict result = sysDictService.updateEntity(sysDict);
-        return Result.success(result);
+        return sysDictService.updateEntity(sysDict);
     }
 
     /**
@@ -106,10 +95,9 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询字典表列表")
-    public Result<Page<SysDict>> page(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
+    public Page<SysDict> page(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
         Page<SysDict> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        Page<SysDict> result = sysDictService.pageWithQuery(page, queryDto);
-        return Result.success(result);
+        return sysDictService.pageWithQuery(page, queryDto);
     }
 
     /**
@@ -120,9 +108,8 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取字典表详情")
-    public Result<SysDict> getInfo(@PathVariable @Parameter(description = "字典表ID") Long id) {
-        SysDict sysDict = sysDictService.getEntityById(id);
-        return Result.success(sysDict);
+    public SysDict getInfo(@PathVariable @Parameter(description = "字典表ID") Long id) {
+        return sysDictService.getEntityById(id);
     }
 
     /**
@@ -133,9 +120,8 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取字典表列表")
-    public Result<List<SysDict>> list(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
-        List<SysDict> list = sysDictService.listWithQuery(queryDto);
-        return Result.success(list);
+    public List<SysDict> list(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
+        return sysDictService.listWithQuery(queryDto);
     }
 
     /**
@@ -147,9 +133,8 @@ public class SysDictController extends BaseController {
     @GetMapping("/export")
     @Operation(summary = "导出字典表数据")
     @SaCheckPermission("dict:export")
-    public Result<List<SysDict>> export(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
-        List<SysDict> data = sysDictService.exportData(queryDto);
-        return Result.success(data);
+    public List<SysDict> export(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
+        return sysDictService.exportData(queryDto);
     }
 
     /**
@@ -161,9 +146,8 @@ public class SysDictController extends BaseController {
     @GetMapping("/count")
     @Operation(summary = "统计字典表数量")
     @SaCheckPermission("dict:count")
-    public Result<Long> count(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
-        long count = sysDictService.countWithQuery(queryDto);
-        return Result.success(count);
+    public long count(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
+        return sysDictService.countWithQuery(queryDto);
     }
 
 

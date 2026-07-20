@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysPosition;
 import com.ruanzh.sys.service.SysPositionService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 
 import com.ruanzh.base.BaseController;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,13 +41,9 @@ public class SysPositionController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建职位表")
-    public Result<SysPosition> create(@Valid @RequestBody @Parameter(description = "职位表创建参数")SysPositionCreateDto createDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysPosition create(@Valid @RequestBody @Parameter(description = "职位表创建参数")SysPositionCreateDto createDto) {
         SysPosition sysPosition = createDto.toEntity();
-        
-        // 使用BaseService的createEntity方法
-        SysPosition result = sysPositionService.createEntity(sysPosition);
-        return Result.success(result);
+        return sysPositionService.createEntity(sysPosition);
     }
 
     /**
@@ -58,9 +54,8 @@ public class SysPositionController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除职位表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "职位表ID") Long id) {
-        boolean success = sysPositionService.deleteEntity(id);
-        return Result.success(success);
+    public boolean remove(@PathVariable @Parameter(description = "职位表ID") Long id) {
+        return sysPositionService.deleteEntity(id);
     }
 
     /**
@@ -71,9 +66,8 @@ public class SysPositionController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除职位表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "职位表ID列表") List<Long> ids) {
-        boolean success = sysPositionService.batchDeleteEntity(ids);
-        return Result.success(success);
+    public boolean removeBatch(@RequestBody @Parameter(description = "职位表ID列表") List<Long> ids) {
+        return sysPositionService.batchDeleteEntity(ids);
     }
 
     /**
@@ -84,18 +78,13 @@ public class SysPositionController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新职位表信息")
-    public Result<SysPosition> update(@Valid @RequestBody @Parameter(description = "职位表更新参数")SysPositionUpdateDto updateDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysPosition update(@Valid @RequestBody @Parameter(description = "职位表更新参数")SysPositionUpdateDto updateDto) {
         SysPosition existingSysPosition = sysPositionService.getById(updateDto.id());
         if (existingSysPosition == null) {
-            return Result.error("职位表不存在");
+            throw new BusinessException("职位表不存在");
         }
-        
         SysPosition sysPosition = updateDto.toEntity(existingSysPosition);
-        
-        // 使用BaseService的updateEntity方法
-        SysPosition result = sysPositionService.updateEntity(sysPosition);
-        return Result.success(result);
+        return sysPositionService.updateEntity(sysPosition);
     }
 
     /**
@@ -106,10 +95,9 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询职位表列表")
-    public Result<Page<SysPosition>> page(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
+    public Page<SysPosition> page(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
         Page<SysPosition> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        Page<SysPosition> result = sysPositionService.pageWithQuery(page, queryDto);
-        return Result.success(result);
+        return sysPositionService.pageWithQuery(page, queryDto);
     }
 
     /**
@@ -120,9 +108,8 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取职位表详情")
-    public Result<SysPosition> getInfo(@PathVariable @Parameter(description = "职位表ID") Long id) {
-        SysPosition sysPosition = sysPositionService.getEntityById(id);
-        return Result.success(sysPosition);
+    public SysPosition getInfo(@PathVariable @Parameter(description = "职位表ID") Long id) {
+        return sysPositionService.getEntityById(id);
     }
 
     /**
@@ -133,9 +120,8 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取职位表列表")
-    public Result<List<SysPosition>> list(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
-        List<SysPosition> list = sysPositionService.listWithQuery(queryDto);
-        return Result.success(list);
+    public List<SysPosition> list(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
+        return sysPositionService.listWithQuery(queryDto);
     }
 
     /**
@@ -147,9 +133,8 @@ public class SysPositionController extends BaseController {
     @GetMapping("/export")
     @Operation(summary = "导出职位表数据")
     @SaCheckPermission("position:export")
-    public Result<List<SysPosition>> export(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
-        List<SysPosition> data = sysPositionService.exportData(queryDto);
-        return Result.success(data);
+    public List<SysPosition> export(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
+        return sysPositionService.exportData(queryDto);
     }
 
     /**
@@ -161,9 +146,8 @@ public class SysPositionController extends BaseController {
     @GetMapping("/count")
     @Operation(summary = "统计职位表数量")
     @SaCheckPermission("position:count")
-    public Result<Long> count(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
-        long count = sysPositionService.countWithQuery(queryDto);
-        return Result.success(count);
+    public long count(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
+        return sysPositionService.countWithQuery(queryDto);
     }
 
 

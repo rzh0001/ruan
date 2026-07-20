@@ -28,8 +28,8 @@ export function useTableActions() {
       await batchDeleteFn(selectedIds)
       clearSelection()
       setBatchDeleteDialogOpen(false)
-    } catch {
-      // 错误已在 mutation 中处理
+    } catch (error) {
+      console.error('批量删除操作失败:', error)
     }
   }, [])
 

@@ -4,17 +4,15 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { sysDictApi } from './sysDict.api'
 import type { SysDictQueryDto, SysDictCreateDto, SysDictUpdateDto } from './sysDict.types'
 import { toast } from 'sonner'
+import { useTableData } from '@/hooks/useTableData'
 import { defaultQueryConfig } from '@/utils/query-utils'
 
 /**
  * 字典表列表数据管理 - 使用React Query
+ * 支持防抖和手动触发刷新
  */
-export function useSysDictTableData(queryParams: SysDictQueryDto) {
-  return useQuery({
-    queryKey: ['sysDict', queryParams],
-    queryFn: () => sysDictApi.getList(queryParams),
-    ...defaultQueryConfig,
-  })
+export function useSysDictTableData(queryParams: SysDictQueryDto, forceRefreshTrigger?: number) {
+  return useTableData('sysDict', sysDictApi.getList, queryParams, forceRefreshTrigger)
 }
 
 

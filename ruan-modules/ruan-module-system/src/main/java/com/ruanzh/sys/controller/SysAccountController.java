@@ -7,7 +7,7 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,13 +42,9 @@ public class SysAccountController {
      */
     @PostMapping
     @Operation(summary = "创建账户")
-    public Result<SysAccount> create(@Valid @RequestBody @Parameter(description = "账户创建参数")SysAccountCreateDto createDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysAccount create(@Valid @RequestBody @Parameter(description = "账户创建参数")SysAccountCreateDto createDto) {
         SysAccount sysAccount = createDto.toEntity();
-        
-        // 使用BaseService的createEntity方法
-        SysAccount result = sysAccountService.createEntity(sysAccount);
-        return Result.success(result);
+        return sysAccountService.createEntity(sysAccount);
     }
 
     /**
@@ -59,9 +55,8 @@ public class SysAccountController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除账户")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "账户ID") Long id) {
-        boolean success = sysAccountService.deleteEntity(id);
-        return Result.success(success);
+    public boolean remove(@PathVariable @Parameter(description = "账户ID") Long id) {
+        return sysAccountService.deleteEntity(id);
     }
 
     /**
@@ -72,9 +67,8 @@ public class SysAccountController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除账户")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "账户ID列表") List<Long> ids) {
-        boolean success = sysAccountService.batchDeleteEntity(ids);
-        return Result.success(success);
+    public boolean removeBatch(@RequestBody @Parameter(description = "账户ID列表") List<Long> ids) {
+        return sysAccountService.batchDeleteEntity(ids);
     }
 
     /**
@@ -85,18 +79,13 @@ public class SysAccountController {
      */
     @PutMapping
     @Operation(summary = "更新账户信息")
-    public Result<SysAccount> update(@Valid @RequestBody @Parameter(description = "账户更新参数")SysAccountUpdateDto updateDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysAccount update(@Valid @RequestBody @Parameter(description = "账户更新参数")SysAccountUpdateDto updateDto) {
         SysAccount existingSysAccount = sysAccountService.getById(updateDto.id());
         if (existingSysAccount == null) {
-            return Result.error("账户不存在");
+            throw new BusinessException("账户不存在");
         }
-        
         SysAccount sysAccount = updateDto.toEntity(existingSysAccount);
-        
-        // 使用BaseService的updateEntity方法
-        SysAccount result = sysAccountService.updateEntity(sysAccount);
-        return Result.success(result);
+        return sysAccountService.updateEntity(sysAccount);
     }
 
     /**
@@ -107,10 +96,9 @@ public class SysAccountController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询账户列表")
-    public Result<Page<SysAccount>> page(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
+    public Page<SysAccount> page(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
         Page<SysAccount> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        Page<SysAccount> result = sysAccountService.pageWithQuery(page, queryDto);
-        return Result.success(result);
+        return sysAccountService.pageWithQuery(page, queryDto);
     }
 
     /**
@@ -121,9 +109,8 @@ public class SysAccountController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取账户详情")
-    public Result<SysAccount> getInfo(@PathVariable @Parameter(description = "账户ID") Long id) {
-        SysAccount sysAccount = sysAccountService.getEntityById(id);
-        return Result.success(sysAccount);
+    public SysAccount getInfo(@PathVariable @Parameter(description = "账户ID") Long id) {
+        return sysAccountService.getEntityById(id);
     }
 
     /**
@@ -134,9 +121,8 @@ public class SysAccountController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取账户列表")
-    public Result<List<SysAccount>> list(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
-        List<SysAccount> list = sysAccountService.listWithQuery(queryDto);
-        return Result.success(list);
+    public List<SysAccount> list(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
+        return sysAccountService.listWithQuery(queryDto);
     }
 
     /**
@@ -148,9 +134,8 @@ public class SysAccountController {
     @GetMapping("/export")
     @Operation(summary = "导出账户数据")
     @SaCheckPermission("user:export")
-    public Result<List<SysAccount>> export(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
-        List<SysAccount> data = sysAccountService.exportData(queryDto);
-        return Result.success(data);
+    public List<SysAccount> export(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
+        return sysAccountService.exportData(queryDto);
     }
 
     /**
@@ -162,9 +147,8 @@ public class SysAccountController {
     @GetMapping("/count")
     @Operation(summary = "统计账户数量")
     @SaCheckPermission("user:count")
-    public Result<Long> count(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
-        long count = sysAccountService.countWithQuery(queryDto);
-        return Result.success(count);
+    public long count(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
+        return sysAccountService.countWithQuery(queryDto);
     }
 
     /**
@@ -175,9 +159,8 @@ public class SysAccountController {
      */
     @GetMapping("/check-login-name")
     @Operation(summary = "检查登录名是否可用")
-    public Result<Boolean> checkLoginName(@RequestParam @Parameter(description = "登录名") String loginName) {
-        boolean available = !sysAccountBizService.existsByLoginName(loginName);
-        return Result.success(available);
+    public boolean checkLoginName(@RequestParam @Parameter(description = "登录名") String loginName) {
+        return !sysAccountBizService.existsByLoginName(loginName);
     }
 
     /**
@@ -188,9 +171,8 @@ public class SysAccountController {
      */
     @GetMapping("/check-email")
     @Operation(summary = "检查邮箱是否可用")
-    public Result<Boolean> checkEmail(@RequestParam @Parameter(description = "邮箱地址") String email) {
-        boolean available = !sysAccountBizService.existsByEmail(email);
-        return Result.success(available);
+    public boolean checkEmail(@RequestParam @Parameter(description = "邮箱地址") String email) {
+        return !sysAccountBizService.existsByEmail(email);
     }
 
 

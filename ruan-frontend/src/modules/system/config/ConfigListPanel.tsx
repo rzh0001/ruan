@@ -19,6 +19,8 @@ import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog }
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
+import { useSelection } from '@/hooks/useSelection'
+import { useTableActions } from '@/hooks/useTableActions'
 
 import { ConfigForm } from './ConfigForm'
 import type { SysConfig, ConfigCreateDto, ConfigUpdateDto } from './config.types'
@@ -94,28 +96,19 @@ export function ConfigListPanel({
   const data = queryResult?.data?.records || []
   const total = queryResult?.data?.totalRow || 0
 
-  // 选择状态管理
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
-
   // 同步URL参数
   const handleParamsUpdate = (newParams: Record<string, unknown>) => {
     ;updateParams(newParams)
   }
 
-  // 选择操作
-  const selectAll = (checked: boolean) => {
-    setSelectedIds(checked ? data.map(item => item.id) : [])
-  }
-
-  const selectOne = (id: number, checked: boolean) => {
-    setSelectedIds(prev => 
-      checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
-    )
-  }
-
-  const clearSelection = () => {
-    setSelectedIds([])
-  }
+  // 选择状态管理
+  const {
+    selectedIds,
+    selectAll,
+    selectOne,
+    clearSelection,
+    selectedCount,
+  } = useSelection(data)
 
   // CRUD 操作
   const createMutation = useCreateConfig()
@@ -129,7 +122,14 @@ export function ConfigListPanel({
 
   // 删除确认对话框
   const deleteDialog = useDeleteConfirmDialog<SysConfig>()
-  const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
+
+  // 批量删除操作
+  const {
+    batchDeleteDialogOpen,
+    setBatchDeleteDialogOpen,
+    handleBatchDelete: handleBatchDeleteCheck,
+    confirmBatchDelete: confirmBatchDeleteAction,
+  } = useTableActions()
 
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
@@ -137,15 +137,6 @@ export function ConfigListPanel({
   // 详情查看状态
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [detailItem, setDetailItem] = useState<SysConfig | null>(null)
-
-  // 表格操作
-  const handleSelectAll = (checked: boolean) => {
-    selectAll(checked)
-  }
-
-  const handleSelectOne = (id: number, checked: boolean) => {
-    selectOne(id, checked)
-  }
 
   // CRUD 操作处理
   const openEditDialog = (record: SysConfig) => {
@@ -172,8 +163,8 @@ export function ConfigListPanel({
       setIsFormOpen(false)
       setEditingItem(null)
       // React Query 会自动刷新数据
-    } catch {
-      // 错误已在 mutation 中处理
+    } catch (error) {
+      console.error('创建/更新系统配置失败:', error)
     }
   }
 
@@ -197,31 +188,18 @@ export function ConfigListPanel({
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
         // React Query 会自动刷新数据
-      } catch {
-        // 错误已在 mutation 中处理
+      } catch (error) {
+        console.error('删除系统配置失败:', error)
       }
     }
   }
 
-  const handleBatchDelete = async () => {
-    if (selectedIds.length === 0) {
-      toast.warning('请选择要删除的数据')
-      return
-    }
-    
-    setBatchDeleteDialogOpen(true)
+  const handleBatchDelete = () => {
+    handleBatchDeleteCheck(selectedIds)
   }
 
-  // 确认批量删除
   const confirmBatchDelete = async () => {
-    try {
-      await batchDeleteMutation.mutateAsync(selectedIds)
-      clearSelection()
-      setBatchDeleteDialogOpen(false)
-      // React Query 会自动刷新数据
-    } catch {
-      // 错误已在 mutation 中处理
-    }
+    await confirmBatchDeleteAction(selectedIds, batchDeleteMutation.mutateAsync, clearSelection)
   }
 
   // 渲染单元格内容
@@ -306,8 +284,8 @@ export function ConfigListPanel({
           loading={loading}
           error={error}
           selectedIds={selectedIds}
-          onSelectAll={handleSelectAll}
-          onSelectOne={handleSelectOne}
+          onSelectAll={selectAll}
+          onSelectOne={selectOne}
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={renderActions}
@@ -331,7 +309,7 @@ export function ConfigListPanel({
 
       {/* 批量操作 */}
       <BatchActions
-        selectedCount={selectedIds.length}
+        selectedCount={selectedCount}
         onBatchDelete={handleBatchDelete}
         onClearSelection={clearSelection}
       />
@@ -430,7 +408,7 @@ export function ConfigListPanel({
       <BatchDeleteConfirmDialog
         open={batchDeleteDialogOpen}
         onOpenChange={setBatchDeleteDialogOpen}
-        selectedCount={selectedIds.length}
+        selectedCount={selectedCount}
         onConfirm={confirmBatchDelete}
         loading={batchDeleteMutation.isPending}
       />

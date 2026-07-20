@@ -4,7 +4,7 @@ import com.ruanzh.dev.entity.dto.ColumnInfo;
 import com.ruanzh.dev.entity.dto.TableInfo;
 import com.ruanzh.dev.entity.dto.TableStructure;
 import com.ruanzh.dev.service.DatabaseMetadataService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,14 +37,14 @@ public class DatabaseMetadataController {
      */
     @GetMapping("/tables")
     @Operation(summary = "获取数据库表列表", description = "获取当前数据库中所有用户表的基本信息")
-    public Result<List<TableInfo>> getTables() {
+    public List<TableInfo> getTables() {
         try {
             List<TableInfo> tables = databaseMetadataService.getAllTables();
             log.info("成功获取数据库表列表，共 {} 个表", tables.size());
-            return Result.success(tables);
+            return tables;
         } catch (Exception e) {
             log.error("获取数据库表列表失败: {}", e.getMessage(), e);
-            return Result.error("获取数据库表列表失败: " + e.getMessage());
+            throw new BusinessException("获取数据库表列表失败: " + e.getMessage());
         }
     }
 
@@ -56,15 +56,15 @@ public class DatabaseMetadataController {
      */
     @GetMapping("/tables/{tableName}/structure")
     @Operation(summary = "获取表结构信息", description = "获取指定表的详细结构信息，包括字段列表")
-    public Result<TableStructure> getTableStructure(
+    public TableStructure getTableStructure(
             @PathVariable @Parameter(description = "表名") String tableName) {
         try {
             TableStructure tableStructure = databaseMetadataService.getTableStructure(tableName);
             log.info("成功获取表 {} 的结构信息，包含 {} 个字段", tableName, tableStructure.columns().size());
-            return Result.success(tableStructure);
+            return tableStructure;
         } catch (Exception e) {
             log.error("获取表 {} 结构信息失败: {}", tableName, e.getMessage(), e);
-            return Result.error("获取表结构信息失败: " + e.getMessage());
+            throw new BusinessException("获取表结构信息失败: " + e.getMessage());
         }
     }
 
@@ -76,15 +76,15 @@ public class DatabaseMetadataController {
      */
     @GetMapping("/tables/{tableName}/columns")
     @Operation(summary = "获取表字段信息", description = "获取指定表的所有字段详细信息")
-    public Result<List<ColumnInfo>> getTableColumns(
+    public List<ColumnInfo> getTableColumns(
             @PathVariable @Parameter(description = "表名") String tableName) {
         try {
             List<ColumnInfo> columns = databaseMetadataService.getTableColumns(tableName);
             log.info("成功获取表 {} 的字段信息，共 {} 个字段", tableName, columns.size());
-            return Result.success(columns);
+            return columns;
         } catch (Exception e) {
             log.error("获取表 {} 字段信息失败: {}", tableName, e.getMessage(), e);
-            return Result.error("获取表字段信息失败: " + e.getMessage());
+            throw new BusinessException("获取表字段信息失败: " + e.getMessage());
         }
     }
 
@@ -96,17 +96,17 @@ public class DatabaseMetadataController {
      */
     @GetMapping("/tables/{tableName}/exists")
     @Operation(summary = "检查表是否存在", description = "检查指定的表是否存在于当前数据库中")
-    public Result<Boolean> checkTableExists(
+    public Boolean checkTableExists(
             @PathVariable @Parameter(description = "表名") String tableName) {
         try {
             List<TableInfo> allTables = databaseMetadataService.getAllTables();
             boolean exists = allTables.stream()
                     .anyMatch(table -> table.tableName().equalsIgnoreCase(tableName));
             log.info("检查表 {} 是否存在: {}", tableName, exists);
-            return Result.success(exists);
+            return exists;
         } catch (Exception e) {
             log.error("检查表 {} 是否存在失败: {}", tableName, e.getMessage(), e);
-            return Result.error("检查表是否存在失败: " + e.getMessage());
+            throw new BusinessException("检查表是否存在失败: " + e.getMessage());
         }
     }
 }

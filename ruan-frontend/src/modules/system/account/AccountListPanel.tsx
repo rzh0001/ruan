@@ -13,6 +13,8 @@ import { toast } from 'sonner'
 import { useAccountTableData, useCreateAccount, useUpdateAccount, useDeleteAccount, useBatchDeleteAccounts } from './account.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
+import { useSelection } from '@/hooks/useSelection'
+import { useTableActions } from '@/hooks/useTableActions'
 import { DataTable, type TableColumn } from '@/components/DataTable'
 import { ActionMenu } from '@/components/ActionMenu'
 import { commonStatusOptions } from '@/components/StatusBadge'
@@ -191,22 +193,13 @@ export function AccountListPanel({
   const total = queryResult?.data?.totalRow || 0
 
   // 选择状态管理
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
-
-  // 选择操作
-  const selectAll = (checked: boolean) => {
-    setSelectedIds(checked ? data.map(item => item.id) : [])
-  }
-
-  const selectOne = (id: number, checked: boolean) => {
-    setSelectedIds(prev => 
-      checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
-    )
-  }
-
-  const clearSelection = () => {
-    setSelectedIds([])
-  }
+  const {
+    selectedIds,
+    selectAll,
+    selectOne,
+    clearSelection,
+    selectedCount,
+  } = useSelection(data)
 
   // CRUD 操作
   const createMutation = useCreateAccount()
@@ -220,7 +213,14 @@ export function AccountListPanel({
 
   // 删除确认对话框
   const deleteDialog = useDeleteConfirmDialog<SysAccount>()
-  const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
+
+  // 批量删除操作
+  const {
+    batchDeleteDialogOpen,
+    setBatchDeleteDialogOpen,
+    handleBatchDelete: handleBatchDeleteCheck,
+    confirmBatchDelete: confirmBatchDeleteAction,
+  } = useTableActions()
 
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
@@ -228,15 +228,6 @@ export function AccountListPanel({
   // 详情查看状态
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [detailItem, setDetailItem] = useState<SysAccount | null>(null)
-
-  // 表格操作
-  const handleSelectAll = (checked: boolean) => {
-    selectAll(checked)
-  }
-
-  const handleSelectOne = (id: number, checked: boolean) => {
-    selectOne(id, checked)
-  }
 
   // CRUD 操作处理
   const openEditDialog = (record: SysAccount) => {
@@ -263,8 +254,8 @@ export function AccountListPanel({
       setIsFormOpen(false)
       setEditingItem(null)
       // React Query 会自动刷新数据
-    } catch {
-      // 错误已在 mutation 中处理
+    } catch (error) {
+      console.error('创建/更新账户失败:', error)
     }
   }
 
@@ -289,32 +280,18 @@ export function AccountListPanel({
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
         // React Query 会自动刷新数据
-      } catch {
-        // 错误已在 mutation 中处理
+      } catch (error) {
+        console.error('删除账户失败:', error)
       }
     }
   }
 
-  const handleBatchDelete = async () => {
-    if (selectedIds.length === 0) {
-      toast.warning('请选择要删除的数据')
-      return
-    }
-    
-    // 弹出批量删除确认对话框
-    setBatchDeleteDialogOpen(true)
+  const handleBatchDelete = () => {
+    handleBatchDeleteCheck(selectedIds)
   }
 
-  // 确认批量删除
   const confirmBatchDelete = async () => {
-    try {
-      await batchDeleteMutation.mutateAsync(selectedIds)
-      clearSelection()
-      setBatchDeleteDialogOpen(false)
-      // React Query 会自动刷新数据
-    } catch {
-      // 错误已在 mutation 中处理
-    }
+    await confirmBatchDeleteAction(selectedIds, batchDeleteMutation.mutateAsync, clearSelection)
   }
 
   // 渲染单元格内容
@@ -473,8 +450,8 @@ export function AccountListPanel({
           loading={loading}
           error={error}
           selectedIds={selectedIds}
-          onSelectAll={handleSelectAll}
-          onSelectOne={handleSelectOne}
+          onSelectAll={selectAll}
+          onSelectOne={selectOne}
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={renderActions}
@@ -498,7 +475,7 @@ export function AccountListPanel({
 
       {/* 批量操作 */}
       <BatchActions
-        selectedCount={selectedIds.length}
+        selectedCount={selectedCount}
         onBatchDelete={handleBatchDelete}
         onClearSelection={clearSelection}
       />
@@ -674,7 +651,7 @@ export function AccountListPanel({
       <BatchDeleteConfirmDialog
         open={batchDeleteDialogOpen}
         onOpenChange={setBatchDeleteDialogOpen}
-        selectedCount={selectedIds.length}
+        selectedCount={selectedCount}
         onConfirm={confirmBatchDelete}
         loading={batchDeleteMutation.isPending}
       />

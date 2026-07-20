@@ -8,7 +8,7 @@ import com.ruanzh.dev.entity.dto.GenerationResult;
 import com.ruanzh.dev.service.CodeGenerationEngine;
 import com.ruanzh.dev.service.DevTableConfigService;
 import com.ruanzh.dev.util.FileDownloadUtils;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -53,15 +53,10 @@ public class CodeGeneratorController {
      */
     @GetMapping("/overview")
     @Operation(summary = "获取代码生成器概览", description = "获取所有已配置表的概览信息")
-    public Result<List<DevTableConfig>> getOverview() {
-        try {
-            List<DevTableConfig> allConfigs = devTableConfigService.list();
-            log.info("获取代码生成器概览，共 {} 个表配置", allConfigs.size());
-            return Result.success(allConfigs);
-        } catch (Exception e) {
-            log.error("获取代码生成器概览失败: {}", e.getMessage(), e);
-            return Result.error("获取概览失败: " + e.getMessage());
-        }
+    public List<DevTableConfig> getOverview() {
+        List<DevTableConfig> allConfigs = devTableConfigService.list();
+        log.info("获取代码生成器概览，共 {} 个表配置", allConfigs.size());
+        return allConfigs;
     }
 
     /**
@@ -73,29 +68,23 @@ public class CodeGeneratorController {
      */
     @PostMapping("/generate/{tableConfigId}")
     @Operation(summary = "生成代码", description = "根据表配置生成代码文件")
-    public Result<GenerationResult> generateCode(
+    public GenerationResult generateCode(
             @PathVariable @Parameter(description = "表配置ID") Long tableConfigId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
-        try {
-            // 如果没有提供选项，使用默认选项
-            if (options == null) {
-                options = GenerationOptions.createDefault();
-            }
-            
-            // 调用代码生成引擎
-            GenerationResult result = codeGenerationEngine.generateCode(tableConfigId, options);
-            
-            if (result.isSuccess()) {
-                log.info("代码生成成功: 表配置ID={}, 生成文件数={}", tableConfigId, result.getFileCount());
-                return Result.success(result);
-            } else {
-                log.error("代码生成失败: 表配置ID={}, 错误={}", tableConfigId, result.getMessage());
-                return Result.error(result.getMessage());
-            }
-        } catch (Exception e) {
-            log.error("生成代码失败: {}", e.getMessage(), e);
-            return Result.error("生成代码失败: " + e.getMessage());
+        // 如果没有提供选项，使用默认选项
+        if (options == null) {
+            options = GenerationOptions.createDefault();
         }
+        
+        // 调用代码生成引擎
+        GenerationResult result = codeGenerationEngine.generateCode(tableConfigId, options);
+        
+        if (!result.isSuccess()) {
+            log.error("代码生成失败: 表配置ID={}, 错误={}", tableConfigId, result.getMessage());
+            throw new BusinessException(result.getMessage());
+        }
+        log.info("代码生成成功: 表配置ID={}, 生成文件数={}", tableConfigId, result.getFileCount());
+        return result;
     }
 
     /**
@@ -106,69 +95,63 @@ public class CodeGeneratorController {
      */
     @PostMapping("/generate/batch")
     @Operation(summary = "批量生成代码", description = "批量生成多个表的代码文件")
-    public Result<BatchGenerationResult> batchGenerateCode(
+    public BatchGenerationResult batchGenerateCode(
             @RequestBody @Parameter(description = "批量生成请求") BatchGenerateRequest request) {
-        try {
-            if (!request.isValid()) {
-                return Result.error("请选择要生成代码的表配置");
-            }
-
-            // 获取所有表配置
-            List<DevTableConfig> tableConfigs = devTableConfigService.listByIds(request.getTableConfigIds());
-
-            if (tableConfigs.size() != request.getTableConfigIds().size()) {
-                return Result.error("部分表配置不存在");
-            }
-
-            BatchGenerationResult batchResult = new BatchGenerationResult();
-            batchResult.setStartTime(LocalDateTime.now());
-
-            // 获取有效的生成选项
-            final GenerationOptions options = request.getEffectiveOptions();
-
-            List<GenerationResult> results;
-            
-            if (request.isParallel()) {
-                // 并行生成
-                List<CompletableFuture<GenerationResult>> futures = request.getTableConfigIds().stream()
-                        .map(configId -> CompletableFuture.supplyAsync(
-                                () -> codeGenerationEngine.generateCode(configId, options), executor))
-                        .collect(Collectors.toList());
-
-                results = futures.stream()
-                        .map(CompletableFuture::join)
-                        .collect(Collectors.toList());
-            } else {
-                // 串行生成
-                results = request.getTableConfigIds().stream()
-                        .map(configId -> {
-                            try {
-                                return codeGenerationEngine.generateCode(configId, options);
-                            } catch (Exception e) {
-                                log.error("生成代码失败，配置ID: {}", configId, e);
-                                GenerationResult errorResult = new GenerationResult();
-                                errorResult.setSuccess(false);
-                                errorResult.setMessage("生成失败: " + e.getMessage());
-                                return errorResult;
-                            }
-                        })
-                        .collect(Collectors.toList());
-            }
-
-            batchResult.setEndTime(LocalDateTime.now());
-            batchResult.addResults(results);
-            batchResult.calculateDuration();
-            batchResult.generateSummaryMessage();
-
-            log.info("批量代码生成完成: 成功={}, 失败={}, 耗时={}ms", 
-                    batchResult.getSuccessCount(), batchResult.getFailureCount(), batchResult.getTotalDuration());
-
-            return Result.success(batchResult);
-            
-        } catch (Exception e) {
-            log.error("批量生成代码失败: {}", e.getMessage(), e);
-            return Result.error("批量生成代码失败: " + e.getMessage());
+        if (!request.isValid()) {
+            throw new BusinessException("请选择要生成代码的表配置");
         }
+
+        // 获取所有表配置
+        List<DevTableConfig> tableConfigs = devTableConfigService.listByIds(request.getTableConfigIds());
+
+        if (tableConfigs.size() != request.getTableConfigIds().size()) {
+            throw new BusinessException("部分表配置不存在");
+        }
+
+        BatchGenerationResult batchResult = new BatchGenerationResult();
+        batchResult.setStartTime(LocalDateTime.now());
+
+        // 获取有效的生成选项
+        final GenerationOptions options = request.getEffectiveOptions();
+
+        List<GenerationResult> results;
+        
+        if (request.isParallel()) {
+            // 并行生成
+            List<CompletableFuture<GenerationResult>> futures = request.getTableConfigIds().stream()
+                    .map(configId -> CompletableFuture.supplyAsync(
+                            () -> codeGenerationEngine.generateCode(configId, options), executor))
+                    .collect(Collectors.toList());
+
+            results = futures.stream()
+                    .map(CompletableFuture::join)
+                    .collect(Collectors.toList());
+        } else {
+            // 串行生成
+            results = request.getTableConfigIds().stream()
+                    .map(configId -> {
+                        try {
+                            return codeGenerationEngine.generateCode(configId, options);
+                        } catch (Exception e) {
+                            log.error("生成代码失败，配置ID: {}", configId, e);
+                            GenerationResult errorResult = new GenerationResult();
+                            errorResult.setSuccess(false);
+                            errorResult.setMessage("生成失败: " + e.getMessage());
+                            return errorResult;
+                        }
+                    })
+                    .collect(Collectors.toList());
+        }
+
+        batchResult.setEndTime(LocalDateTime.now());
+        batchResult.addResults(results);
+        batchResult.calculateDuration();
+        batchResult.generateSummaryMessage();
+
+        log.info("批量代码生成完成: 成功={}, 失败={}, 耗时={}ms", 
+                batchResult.getSuccessCount(), batchResult.getFailureCount(), batchResult.getTotalDuration());
+
+        return batchResult;
     }
 
     /**
@@ -190,14 +173,13 @@ public class CodeGeneratorController {
             }
 
             // 批量生成代码
-            Result<BatchGenerationResult> batchResult = batchGenerateCode(request);
+            BatchGenerationResult result = batchGenerateCode(request);
             
-            if (batchResult.getCode() != 200 || batchResult.getData() == null) {
+            if (result == null || result.getSuccessResults().isEmpty()) {
                 log.error("批量生成失败，无法下载");
                 return ResponseEntity.badRequest().build();
             }
 
-            BatchGenerationResult result = batchResult.getData();
             List<GenerationResult> successResults = result.getSuccessResults();
             
             if (successResults.isEmpty()) {
@@ -227,25 +209,20 @@ public class CodeGeneratorController {
      */
     @PostMapping("/preview/{tableConfigId}")
     @Operation(summary = "预览生成的代码", description = "预览指定表配置的生成代码")
-    public Result<Map<String, String>> previewCode(
+    public Map<String, String> previewCode(
             @PathVariable @Parameter(description = "表配置ID") Long tableConfigId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
-        try {
-            // 如果没有提供选项，使用默认选项
-            if (options == null) {
-                options = GenerationOptions.createDefault();
-            }
-
-            // 调用代码生成引擎预览
-            Map<String, String> preview = codeGenerationEngine.previewCode(tableConfigId, options);
-
-            log.info("代码预览完成: 表配置ID={}, 文件数={}", tableConfigId, preview.size());
-
-            return Result.success(preview);
-        } catch (Exception e) {
-            log.error("预览代码失败: {}", e.getMessage(), e);
-            return Result.error("预览代码失败: " + e.getMessage());
+        // 如果没有提供选项，使用默认选项
+        if (options == null) {
+            options = GenerationOptions.createDefault();
         }
+
+        // 调用代码生成引擎预览
+        Map<String, String> preview = codeGenerationEngine.previewCode(tableConfigId, options);
+
+        log.info("代码预览完成: 表配置ID={}, 文件数={}", tableConfigId, preview.size());
+
+        return preview;
     }
 
     /**

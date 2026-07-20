@@ -6,7 +6,7 @@ import { defaultQueryConfig } from '@/utils/query-utils'
  * 通用的表格数据管理 Hook
  * 支持防抖、强制刷新触发器、稳定查询键等功能
  */
-export function useTableData<TQueryParams extends Record<string, unknown>, TResponse>(
+export function useTableData<TQueryParams, TResponse>(
   queryKey: string,
   queryFn: (params: TQueryParams) => Promise<TResponse>,
   queryParams: TQueryParams,
@@ -32,7 +32,7 @@ export function useTableData<TQueryParams extends Record<string, unknown>, TResp
   
   // 创建稳定的查询键，包含强制刷新触发器
   const stableQueryKey = useMemo(() => {
-    const filteredParams = Object.entries(debouncedParams)
+    const filteredParams = Object.entries(debouncedParams as Record<string, unknown>)
       .filter(([, value]) => value !== undefined && value !== null && value !== '')
       .reduce((acc, [key, value]) => ({ ...acc, [key]: value }), {})
     

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
@@ -13,6 +14,7 @@ import { toast } from 'sonner'
 import type { SysDict, SysDictCreateDto, SysDictUpdateDto } from './sysDict.types'
 
 export function SysDictPage() {
+  const queryClient = useQueryClient()
   
   // 表单状态
   const [isFormOpen, setIsFormOpen] = useState(false)
@@ -45,8 +47,8 @@ export function SysDictPage() {
       }
       setIsFormOpen(false)
       setEditingItem(null)
-    } catch {
-      // 错误已在hooks中处理
+    } catch (error) {
+      console.error('创建/更新字典表失败:', error)
     }
   }
 
@@ -64,16 +66,15 @@ export function SysDictPage() {
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch {
-        // 错误已在hooks中处理
+      } catch (error) {
+        console.error('删除字典表失败:', error)
       }
     }
   }
 
   // 刷新数据
   const handleRefresh = () => {
-    // TODO: 刷新列表数据
-    console.log('刷新字典表数据')
+    queryClient.invalidateQueries({ queryKey: ['sysDict'] })
   }
 
   // 导出功能
@@ -88,10 +89,8 @@ export function SysDictPage() {
     }
   }
 
-  // 导入功能（占位）
+  // 导入功能（依赖后端接口实现）
   const handleImport = async () => {
-    // TODO: 实现导入功能
-    console.log('导入字典表数据')
     toast.info('导入功能开发中...')
   }
 

@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.SysRolePermission;
 import com.ruanzh.sys.service.SysRolePermissionService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,9 +39,10 @@ public class SysRolePermissionController {
      */
     @PostMapping
     @Operation(summary = "创建角色权限关联表")
-    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "角色权限关联表创建参数") SysRolePermissionCreateDto createDto) {
+    public boolean add(@Valid @RequestBody @Parameter(description = "角色权限关联表创建参数") SysRolePermissionCreateDto createDto) {
         boolean success = sysRolePermissionService.save(createDto.toEntity());
-        return success ? Result.success(true) : Result.error("创建失败");
+        if (!success) throw new BusinessException("创建失败");
+        return true;
     }
 
     /**
@@ -52,9 +53,10 @@ public class SysRolePermissionController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除角色权限关联表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "角色权限关联表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "角色权限关联表ID") Long id) {
         boolean success = sysRolePermissionService.removeById(id);
-        return success ? Result.success(true) : Result.error("删除失败");
+        if (!success) throw new BusinessException("删除失败");
+        return true;
     }
 
     /**
@@ -65,12 +67,13 @@ public class SysRolePermissionController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除角色权限关联表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "角色权限关联表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "角色权限关联表ID列表") List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
-            return Result.error("请选择要删除的数据");
+            throw new BusinessException("请选择要删除的数据");
         }
         boolean success = sysRolePermissionService.removeByIds(ids);
-        return success ? Result.success(true) : Result.error("批量删除失败");
+        if (!success) throw new BusinessException("批量删除失败");
+        return true;
     }
 
     /**
@@ -81,10 +84,11 @@ public class SysRolePermissionController {
      */
     @PutMapping
     @Operation(summary = "更新角色权限关联表信息")
-    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "角色权限关联表更新参数") SysRolePermissionUpdateDto updateDto) {
+    public boolean update(@Valid @RequestBody @Parameter(description = "角色权限关联表更新参数") SysRolePermissionUpdateDto updateDto) {
 
         boolean success = sysRolePermissionService.updateById(updateDto.toEntity());
-        return success ? Result.success(true) : Result.error("更新失败");
+        if (!success) throw new BusinessException("更新失败");
+        return true;
     }
 
     /**
@@ -95,9 +99,9 @@ public class SysRolePermissionController {
      */
     @GetMapping
     @Operation(summary = "获取角色权限关联表列表")
-    public Result<List<SysRolePermission>> list(@Parameter(description = "查询参数") SysRolePermissionQueryDto queryDto) {
+    public List<SysRolePermission> list(@Parameter(description = "查询参数") SysRolePermissionQueryDto queryDto) {
         List<SysRolePermission> list = sysRolePermissionService.list();
-        return Result.success(list);
+        return list;
     }
 
     /**
@@ -108,9 +112,10 @@ public class SysRolePermissionController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取角色权限关联表详情")
-    public Result<SysRolePermission> getInfo(@PathVariable @Parameter(description = "角色权限关联表ID") Long id) {
+    public SysRolePermission getInfo(@PathVariable @Parameter(description = "角色权限关联表ID") Long id) {
         SysRolePermission entity = sysRolePermissionService.getById(id);
-        return entity != null ? Result.success(entity) : Result.error("数据不存在");
+        if (entity == null) throw new BusinessException("数据不存在");
+        return entity;
     }
 
     /**
@@ -122,9 +127,9 @@ public class SysRolePermissionController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询角色权限关联表列表")
-    public Result<Page<SysRolePermission>> page(@Parameter(description = "分页信息") Page<SysRolePermission> page, @Parameter(description = "查询参数") SysRolePermissionQueryDto queryDto) {
+    public Page<SysRolePermission> page(@Parameter(description = "分页信息") Page<SysRolePermission> page, @Parameter(description = "查询参数") SysRolePermissionQueryDto queryDto) {
         Page<SysRolePermission> pageResult = sysRolePermissionService.page(page);
-        return Result.success(pageResult);
+        return pageResult;
     }
 
 }

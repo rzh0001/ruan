@@ -6,7 +6,7 @@ import com.ruanzh.dev.entity.dto.GenerationOptions;
 import com.ruanzh.dev.entity.dto.GenerationResult;
 import com.ruanzh.dev.service.CodeGenerationEngine;
 import com.ruanzh.dev.util.FileDownloadUtils;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -46,7 +46,7 @@ public class CodeGenerationApiController {
      */
     @PostMapping("/preview/{configId}")
     @Operation(summary = "预览生成的代码", description = "预览指定表配置的生成代码，返回文件名和内容的映射")
-    public Result<Map<String, String>> previewCode(
+    public Map<String, String> previewCode(
             @PathVariable @Parameter(description = "表配置ID") Long configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
 
@@ -56,7 +56,7 @@ public class CodeGenerationApiController {
         }
         Map<String, String> preview = codeGenerationEngine.previewCode(configId, options);
         log.info("代码预览完成: 表配置ID={}, 文件数={}", configId, preview.size());
-        return Result.success(preview);
+        return preview;
     }
 
     /**
@@ -68,7 +68,7 @@ public class CodeGenerationApiController {
      */
     @PostMapping("/preview-with-path/{configId}")
     @Operation(summary = "预览生成的代码（包含路径）", description = "预览指定表配置的生成代码，返回包含文件路径的完整信息")
-    public Result<List<GeneratedFile>> previewCodeWithPath(
+    public List<GeneratedFile> previewCodeWithPath(
             @PathVariable @Parameter(description = "表配置ID") Long configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
 
@@ -78,7 +78,7 @@ public class CodeGenerationApiController {
         }
         List<GeneratedFile> files = codeGenerationEngine.previewCodeWithPath(configId, options);
         log.info("代码预览完成: 表配置ID={}, 文件数={}", configId, files.size());
-        return Result.success(files);
+        return files;
     }
 
     /**
@@ -90,7 +90,7 @@ public class CodeGenerationApiController {
      */
     @PostMapping("/generate/{configId}")
     @Operation(summary = "生成代码", description = "根据表配置生成代码文件，返回生成结果和文件信息")
-    public Result<GenerationResult> generateCode(
+    public GenerationResult generateCode(
             @PathVariable @Parameter(description = "表配置ID") Long configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
 
@@ -99,13 +99,12 @@ public class CodeGenerationApiController {
             options = GenerationOptions.createDefault();
         }
         GenerationResult result = codeGenerationEngine.generateCode(configId, options);
-        if (result.isSuccess()) {
-            log.info("代码生成成功: 表配置ID={}, 生成文件数={}", configId, result.getFileCount());
-            return Result.success(result);
-        } else {
+        if (!result.isSuccess()) {
             log.error("代码生成失败: 表配置ID={}, 错误={}", configId, result.getMessage());
-            return Result.error(result.getMessage());
+            throw new BusinessException(result.getMessage());
         }
+        log.info("代码生成成功: 表配置ID={}, 生成文件数={}", configId, result.getFileCount());
+        return result;
     }
 
     /**
@@ -185,7 +184,7 @@ public class CodeGenerationApiController {
     @GetMapping("/test-template-no-auth")
     @Operation(summary = "测试模板渲染", description = "使用ID=1的配置测试模板渲染功能（仅开发环境）")
     @cn.dev33.satoken.annotation.SaCheckRole("admin")
-    public Result<Map<String, Object>> testTemplateNoAuth() {
+    public Map<String, Object> testTemplateNoAuth() {
         log.info("开始测试模板渲染（无需认证）...");
         Long configId = 1L;
 
@@ -235,7 +234,7 @@ public class CodeGenerationApiController {
 
         log.info("模板渲染测试成功: Entity={}, Controller={}, Frontend={}",
                 entityResult.size(), controllerResult.size(), frontendResult.size());
-        return Result.success(testResult);
+        return testResult;
     }
 
     /**
@@ -245,7 +244,7 @@ public class CodeGenerationApiController {
      */
     @GetMapping("/test-template")
     @Operation(summary = "测试模板渲染", description = "使用ID=1的配置测试模板渲染功能")
-    public Result<Map<String, Object>> testTemplate() {
+    public Map<String, Object> testTemplate() {
         log.info("开始测试模板渲染...");
         Long configId = 1L;
 
@@ -267,7 +266,7 @@ public class CodeGenerationApiController {
 
         log.info("模板渲染测试成功: Entity={}, Controller={}, Frontend={}",
                 entityResult.size(), controllerResult.size(), frontendResult.size());
-        return Result.success(testResult);
+        return testResult;
     }
 
     /**
@@ -318,8 +317,8 @@ public class CodeGenerationApiController {
      */
     @GetMapping("/options/default")
     @Operation(summary = "获取默认生成选项", description = "获取代码生成的默认选项配置")
-    public Result<GenerationOptions> getDefaultOptions() {
+    public GenerationOptions getDefaultOptions() {
         GenerationOptions defaultOptions = GenerationOptions.createDefault();
-        return Result.success(defaultOptions);
+        return defaultOptions;
     }
 }

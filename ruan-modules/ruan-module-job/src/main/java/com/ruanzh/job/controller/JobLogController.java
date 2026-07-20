@@ -3,9 +3,11 @@ package com.ruanzh.job.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.job.entity.JobLog;
 import com.ruanzh.job.service.JobLogService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
+import com.ruanzh.base.BaseController;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,7 +29,7 @@ import jakarta.validation.Valid;
 @Tag(name = "定时任务调度日志表管理接口")
 @RequestMapping("/api/jobLog")
 @RequiredArgsConstructor
-public class JobLogController {
+public class JobLogController extends BaseController {
 
     private final JobLogService jobLogService;
 
@@ -35,13 +37,13 @@ public class JobLogController {
      * 创建定时任务调度日志表
      *
      * @param createDto 定时任务调度日志表创建参数
-     * @return 创建结果
+     * @return 创建的定时任务调度日志表
      */
     @PostMapping
     @Operation(summary = "创建定时任务调度日志表")
-    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "定时任务调度日志表创建参数") JobLogCreateDto createDto) {
-        boolean success = jobLogService.save(createDto.toEntity());
-        return success ? Result.success(true) : Result.error("创建失败");
+    public JobLog create(@Valid @RequestBody @Parameter(description = "定时任务调度日志表创建参数") JobLogCreateDto createDto) {
+        JobLog jobLog = createDto.toEntity();
+        return jobLogService.createEntity(jobLog);
     }
 
     /**
@@ -52,9 +54,8 @@ public class JobLogController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除定时任务调度日志表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "定时任务调度日志表ID") Long id) {
-        boolean success = jobLogService.removeById(id);
-        return success ? Result.success(true) : Result.error("删除失败");
+    public boolean remove(@PathVariable @Parameter(description = "定时任务调度日志表ID") Long id) {
+        return jobLogService.deleteEntity(id);
     }
 
     /**
@@ -65,39 +66,35 @@ public class JobLogController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除定时任务调度日志表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "定时任务调度日志表ID列表") List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return Result.error("请选择要删除的数据");
-        }
-        boolean success = jobLogService.removeByIds(ids);
-        return success ? Result.success(true) : Result.error("批量删除失败");
+    public boolean removeBatch(@RequestBody @Parameter(description = "定时任务调度日志表ID列表") List<Long> ids) {
+        return jobLogService.batchDeleteEntity(ids);
     }
 
     /**
      * 更新定时任务调度日志表信息
      *
      * @param updateDto 定时任务调度日志表更新参数
-     * @return 更新结果
+     * @return 更新后的定时任务调度日志表
      */
     @PutMapping
     @Operation(summary = "更新定时任务调度日志表信息")
-    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "定时任务调度日志表更新参数") JobLogUpdateDto updateDto) {
-
-        boolean success = jobLogService.updateById(updateDto.toEntity());
-        return success ? Result.success(true) : Result.error("更新失败");
+    public JobLog update(@Valid @RequestBody @Parameter(description = "定时任务调度日志表更新参数") JobLogUpdateDto updateDto) {
+        JobLog existingJobLog = jobLogService.getEntityById(updateDto.id());
+        JobLog jobLog = updateDto.toEntity(existingJobLog);
+        return jobLogService.updateEntity(jobLog);
     }
 
     /**
-     * 获取定时任务调度日志表列表
+     * 分页查询定时任务调度日志表列表
      *
      * @param queryDto 查询参数
-     * @return 定时任务调度日志表列表
+     * @return 分页结果
      */
-    @GetMapping
-    @Operation(summary = "获取定时任务调度日志表列表")
-    public Result<List<JobLog>> list(@Parameter(description = "查询参数") JobLogQueryDto queryDto) {
-        List<JobLog> list = jobLogService.list();
-        return Result.success(list);
+    @GetMapping("/page")
+    @Operation(summary = "分页查询定时任务调度日志表列表")
+    public Page<JobLog> page(@Parameter(description = "查询参数") JobLogQueryDto queryDto) {
+        Page<JobLog> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        return jobLogService.pageWithQuery(page, queryDto);
     }
 
     /**
@@ -108,23 +105,46 @@ public class JobLogController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取定时任务调度日志表详情")
-    public Result<JobLog> getInfo(@PathVariable @Parameter(description = "定时任务调度日志表ID") Long id) {
-        JobLog entity = jobLogService.getById(id);
-        return entity != null ? Result.success(entity) : Result.error("数据不存在");
+    public JobLog getInfo(@PathVariable @Parameter(description = "定时任务调度日志表ID") Long id) {
+        return jobLogService.getEntityById(id);
     }
 
     /**
-     * 分页查询定时任务调度日志表列表
+     * 获取定时任务调度日志表列表（不分页）
      *
-     * @param page 分页对象
      * @param queryDto 查询参数
-     * @return 分页结果
+     * @return 定时任务调度日志表列表
      */
-    @GetMapping("/page")
-    @Operation(summary = "分页查询定时任务调度日志表列表")
-    public Result<Page<JobLog>> page(@Parameter(description = "分页信息") Page<JobLog> page, @Parameter(description = "查询参数") JobLogQueryDto queryDto) {
-        Page<JobLog> pageResult = jobLogService.page(page);
-        return Result.success(pageResult);
+    @GetMapping("/list")
+    @Operation(summary = "获取定时任务调度日志表列表")
+    public List<JobLog> list(@Parameter(description = "查询参数") JobLogQueryDto queryDto) {
+        return jobLogService.listWithQuery(queryDto);
+    }
+
+    /**
+     * 导出定时任务调度日志表数据
+     *
+     * @param queryDto 查询参数
+     * @return 导出的数据列表
+     */
+    @GetMapping("/export")
+    @Operation(summary = "导出定时任务调度日志表数据")
+    @SaCheckPermission("jobLog:export")
+    public List<JobLog> export(@Parameter(description = "查询参数") JobLogQueryDto queryDto) {
+        return jobLogService.exportData(queryDto);
+    }
+
+    /**
+     * 统计定时任务调度日志表数量
+     *
+     * @param queryDto 查询参数
+     * @return 统计数量
+     */
+    @GetMapping("/count")
+    @Operation(summary = "统计定时任务调度日志表数量")
+    @SaCheckPermission("jobLog:count")
+    public long count(@Parameter(description = "查询参数") JobLogQueryDto queryDto) {
+        return jobLogService.countWithQuery(queryDto);
     }
 
 }

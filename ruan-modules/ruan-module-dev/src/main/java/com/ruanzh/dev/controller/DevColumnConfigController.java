@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.dev.entity.DevColumnConfig;
 import com.ruanzh.dev.service.DevColumnConfigService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,10 +33,10 @@ public class DevColumnConfigController {
 
     @PostMapping
     @Operation(summary = "创建开发工具字段配置表", description = "为指定的表配置创建新的字段配置")
-    public Result<DevColumnConfig> create(@Valid @RequestBody @Parameter(description = "开发工具字段配置表创建参数")DevColumnConfigCreateDto createDto) {
+    public DevColumnConfig create(@Valid @RequestBody @Parameter(description = "开发工具字段配置表创建参数")DevColumnConfigCreateDto createDto) {
         DevColumnConfig devColumnConfig = createDto.toEntity();
         DevColumnConfig result = devColumnConfigService.createEntity(devColumnConfig);
-        return Result.success(result);
+        return result;
     }
 
     /**
@@ -47,9 +47,9 @@ public class DevColumnConfigController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除开发工具字段配置表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "开发工具字段配置表ID") Long id) {
+    public Boolean remove(@PathVariable @Parameter(description = "开发工具字段配置表ID") Long id) {
         boolean success = devColumnConfigService.deleteEntity(id);
-        return Result.success(success);
+        return success;
     }
 
     /**
@@ -60,9 +60,9 @@ public class DevColumnConfigController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除开发工具字段配置表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "开发工具字段配置表ID列表") List<Long> ids) {
+    public Boolean removeBatch(@RequestBody @Parameter(description = "开发工具字段配置表ID列表") List<Long> ids) {
         boolean success = devColumnConfigService.batchDeleteEntity(ids);
-        return Result.success(success);
+        return success;
     }
 
     /**
@@ -73,18 +73,18 @@ public class DevColumnConfigController {
      */
     @PutMapping
     @Operation(summary = "更新开发工具字段配置表信息")
-    public Result<DevColumnConfig> update(@Valid @RequestBody @Parameter(description = "开发工具字段配置表更新参数")DevColumnConfigUpdateDto updateDto) {
+    public DevColumnConfig update(@Valid @RequestBody @Parameter(description = "开发工具字段配置表更新参数")DevColumnConfigUpdateDto updateDto) {
         // DTO转换在Controller层处理 - 使用Record的toEntity方法
         DevColumnConfig existingDevColumnConfig = devColumnConfigService.getById(updateDto.id());
         if (existingDevColumnConfig == null) {
-            return Result.error("开发工具字段配置表不存在");
+            throw new BusinessException("开发工具字段配置表不存在");
         }
         
         DevColumnConfig devColumnConfig = updateDto.toEntity(existingDevColumnConfig);
         
         // 使用BaseService的updateEntity方法
         DevColumnConfig result = devColumnConfigService.updateEntity(devColumnConfig);
-        return Result.success(result);
+        return result;
     }
 
     /**
@@ -95,10 +95,10 @@ public class DevColumnConfigController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询开发工具字段配置表列表")
-    public Result<Page<DevColumnConfig>> page(@Parameter(description = "查询参数") DevColumnConfigQueryDto queryDto) {
+    public Page<DevColumnConfig> page(@Parameter(description = "查询参数") DevColumnConfigQueryDto queryDto) {
         Page<DevColumnConfig> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         Page<DevColumnConfig> result = devColumnConfigService.pageWithQuery(page, queryDto);
-        return Result.success(result);
+        return result;
     }
 
     /**
@@ -109,9 +109,9 @@ public class DevColumnConfigController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取开发工具字段配置表详情")
-    public Result<DevColumnConfig> getInfo(@PathVariable @Parameter(description = "开发工具字段配置表ID") Long id) {
+    public DevColumnConfig getInfo(@PathVariable @Parameter(description = "开发工具字段配置表ID") Long id) {
         DevColumnConfig devColumnConfig = devColumnConfigService.getEntityById(id);
-        return Result.success(devColumnConfig);
+        return devColumnConfig;
     }
 
     /**
@@ -122,9 +122,9 @@ public class DevColumnConfigController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取开发工具字段配置表列表")
-    public Result<List<DevColumnConfig>> list(@Parameter(description = "查询参数") DevColumnConfigQueryDto queryDto) {
+    public List<DevColumnConfig> list(@Parameter(description = "查询参数") DevColumnConfigQueryDto queryDto) {
         List<DevColumnConfig> list = devColumnConfigService.listWithQuery(queryDto);
-        return Result.success(list);
+        return list;
     }
 
     /**
@@ -135,9 +135,9 @@ public class DevColumnConfigController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出开发工具字段配置表数据")
-    public Result<List<DevColumnConfig>> export(@Parameter(description = "查询参数") DevColumnConfigQueryDto queryDto) {
+    public List<DevColumnConfig> export(@Parameter(description = "查询参数") DevColumnConfigQueryDto queryDto) {
         List<DevColumnConfig> data = devColumnConfigService.exportData(queryDto);
-        return Result.success(data);
+        return data;
     }
 
     /**
@@ -148,9 +148,9 @@ public class DevColumnConfigController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计开发工具字段配置表数量")
-    public Result<Long> count(@Parameter(description = "查询参数") DevColumnConfigQueryDto queryDto) {
+    public Long count(@Parameter(description = "查询参数") DevColumnConfigQueryDto queryDto) {
         long count = devColumnConfigService.countWithQuery(queryDto);
-        return Result.success(count);
+        return count;
     }
 
 

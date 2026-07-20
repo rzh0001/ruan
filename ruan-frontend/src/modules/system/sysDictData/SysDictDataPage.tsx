@@ -63,8 +63,8 @@ export function SysDictDataPage() {
       setIsFormOpen(false)
       setEditingItem(null)
       setParentId(undefined)
-    } catch {
-      // 错误已在hooks中处理
+    } catch (error) {
+      console.error('创建/更新字典数据表失败:', error)
     }
   }
 
@@ -82,8 +82,8 @@ export function SysDictDataPage() {
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch {
-        // 错误已在hooks中处理
+      } catch (error) {
+        console.error('删除字典数据表失败:', error)
       }
     }
   }

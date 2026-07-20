@@ -2,7 +2,7 @@ package com.ruanzh.dev.controller;
 
 import com.ruanzh.dev.entity.dto.CodeGeneratorConfig;
 import com.ruanzh.dev.service.CodeGeneratorConfigService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,13 +34,13 @@ public class CodeGeneratorConfigController {
      */
     @GetMapping
     @Operation(summary = "获取代码生成器配置", description = "获取当前的代码生成器配置")
-    public Result<CodeGeneratorConfig> getConfig() {
+    public CodeGeneratorConfig getConfig() {
         try {
             CodeGeneratorConfig config = codeGeneratorConfigService.getConfig();
-            return Result.success(config);
+            return config;
         } catch (Exception e) {
             log.error("获取代码生成器配置失败: {}", e.getMessage(), e);
-            return Result.error("获取配置失败: " + e.getMessage());
+            throw new BusinessException("获取配置失败: " + e.getMessage());
         }
     }
 
@@ -52,14 +52,14 @@ public class CodeGeneratorConfigController {
      */
     @PutMapping
     @Operation(summary = "更新代码生成器配置", description = "更新代码生成器配置")
-    public Result<CodeGeneratorConfig> updateConfig(
+    public CodeGeneratorConfig updateConfig(
             @Valid @RequestBody @Parameter(description = "配置信息") CodeGeneratorConfig config) {
         try {
             CodeGeneratorConfig updatedConfig = codeGeneratorConfigService.updateConfig(config);
-            return Result.success(updatedConfig);
+            return updatedConfig;
         } catch (Exception e) {
             log.error("更新代码生成器配置失败: {}", e.getMessage(), e);
-            return Result.error("更新配置失败: " + e.getMessage());
+            throw new BusinessException("更新配置失败: " + e.getMessage());
         }
     }
 
@@ -70,13 +70,13 @@ public class CodeGeneratorConfigController {
      */
     @PostMapping("/reset")
     @Operation(summary = "重置为默认配置", description = "将代码生成器配置重置为默认值")
-    public Result<CodeGeneratorConfig> resetToDefault() {
+    public CodeGeneratorConfig resetToDefault() {
         try {
             CodeGeneratorConfig defaultConfig = codeGeneratorConfigService.resetToDefault();
-            return Result.success(defaultConfig);
+            return defaultConfig;
         } catch (Exception e) {
             log.error("重置代码生成器配置失败: {}", e.getMessage(), e);
-            return Result.error("重置配置失败: " + e.getMessage());
+            throw new BusinessException("重置配置失败: " + e.getMessage());
         }
     }
 }

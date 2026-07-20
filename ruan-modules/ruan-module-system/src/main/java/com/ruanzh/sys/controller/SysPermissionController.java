@@ -3,9 +3,11 @@ package com.ruanzh.sys.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysPermission;
 import com.ruanzh.sys.service.SysPermissionService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
+import com.ruanzh.base.BaseController;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,7 +29,7 @@ import jakarta.validation.Valid;
 @Tag(name = "权限表管理接口")
 @RequestMapping("/api/sysPermission")
 @RequiredArgsConstructor
-public class SysPermissionController {
+public class SysPermissionController extends BaseController {
 
     private final SysPermissionService sysPermissionService;
 
@@ -35,13 +37,13 @@ public class SysPermissionController {
      * 创建权限表
      *
      * @param createDto 权限表创建参数
-     * @return 创建结果
+     * @return 创建的权限表
      */
     @PostMapping
     @Operation(summary = "创建权限表")
-    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "权限表创建参数") SysPermissionCreateDto createDto) {
-        boolean success = sysPermissionService.save(createDto.toEntity());
-        return success ? Result.success(true) : Result.error("创建失败");
+    public SysPermission create(@Valid @RequestBody @Parameter(description = "权限表创建参数") SysPermissionCreateDto createDto) {
+        SysPermission sysPermission = createDto.toEntity();
+        return sysPermissionService.createEntity(sysPermission);
     }
 
     /**
@@ -52,9 +54,8 @@ public class SysPermissionController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除权限表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "权限表ID") Long id) {
-        boolean success = sysPermissionService.removeById(id);
-        return success ? Result.success(true) : Result.error("删除失败");
+    public boolean remove(@PathVariable @Parameter(description = "权限表ID") Long id) {
+        return sysPermissionService.deleteEntity(id);
     }
 
     /**
@@ -65,39 +66,35 @@ public class SysPermissionController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除权限表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "权限表ID列表") List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return Result.error("请选择要删除的数据");
-        }
-        boolean success = sysPermissionService.removeByIds(ids);
-        return success ? Result.success(true) : Result.error("批量删除失败");
+    public boolean removeBatch(@RequestBody @Parameter(description = "权限表ID列表") List<Long> ids) {
+        return sysPermissionService.batchDeleteEntity(ids);
     }
 
     /**
      * 更新权限表信息
      *
      * @param updateDto 权限表更新参数
-     * @return 更新结果
+     * @return 更新后的权限表
      */
     @PutMapping
     @Operation(summary = "更新权限表信息")
-    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "权限表更新参数") SysPermissionUpdateDto updateDto) {
-
-        boolean success = sysPermissionService.updateById(updateDto.toEntity());
-        return success ? Result.success(true) : Result.error("更新失败");
+    public SysPermission update(@Valid @RequestBody @Parameter(description = "权限表更新参数") SysPermissionUpdateDto updateDto) {
+        SysPermission existingSysPermission = sysPermissionService.getEntityById(updateDto.id());
+        SysPermission sysPermission = updateDto.toEntity(existingSysPermission);
+        return sysPermissionService.updateEntity(sysPermission);
     }
 
     /**
-     * 获取权限表列表
+     * 分页查询权限表列表
      *
      * @param queryDto 查询参数
-     * @return 权限表列表
+     * @return 分页结果
      */
-    @GetMapping
-    @Operation(summary = "获取权限表列表")
-    public Result<List<SysPermission>> list(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
-        List<SysPermission> list = sysPermissionService.list();
-        return Result.success(list);
+    @GetMapping("/page")
+    @Operation(summary = "分页查询权限表列表")
+    public Page<SysPermission> page(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
+        Page<SysPermission> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        return sysPermissionService.pageWithQuery(page, queryDto);
     }
 
     /**
@@ -108,23 +105,46 @@ public class SysPermissionController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取权限表详情")
-    public Result<SysPermission> getInfo(@PathVariable @Parameter(description = "权限表ID") Long id) {
-        SysPermission entity = sysPermissionService.getById(id);
-        return entity != null ? Result.success(entity) : Result.error("数据不存在");
+    public SysPermission getInfo(@PathVariable @Parameter(description = "权限表ID") Long id) {
+        return sysPermissionService.getEntityById(id);
     }
 
     /**
-     * 分页查询权限表列表
+     * 获取权限表列表（不分页）
      *
-     * @param page 分页对象
      * @param queryDto 查询参数
-     * @return 分页结果
+     * @return 权限表列表
      */
-    @GetMapping("/page")
-    @Operation(summary = "分页查询权限表列表")
-    public Result<Page<SysPermission>> page(@Parameter(description = "分页信息") Page<SysPermission> page, @Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
-        Page<SysPermission> pageResult = sysPermissionService.page(page);
-        return Result.success(pageResult);
+    @GetMapping("/list")
+    @Operation(summary = "获取权限表列表")
+    public List<SysPermission> list(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
+        return sysPermissionService.listWithQuery(queryDto);
+    }
+
+    /**
+     * 导出权限表数据
+     *
+     * @param queryDto 查询参数
+     * @return 导出的数据列表
+     */
+    @GetMapping("/export")
+    @Operation(summary = "导出权限表数据")
+    @SaCheckPermission("permission:export")
+    public List<SysPermission> export(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
+        return sysPermissionService.exportData(queryDto);
+    }
+
+    /**
+     * 统计权限表数量
+     *
+     * @param queryDto 查询参数
+     * @return 统计数量
+     */
+    @GetMapping("/count")
+    @Operation(summary = "统计权限表数量")
+    @SaCheckPermission("permission:count")
+    public long count(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
+        return sysPermissionService.countWithQuery(queryDto);
     }
 
 }

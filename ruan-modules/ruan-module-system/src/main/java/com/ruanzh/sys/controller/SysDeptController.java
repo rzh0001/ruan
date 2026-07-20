@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.service.SysDeptService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 
 import com.ruanzh.base.BaseController;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -42,13 +42,9 @@ public class SysDeptController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建部门表")
-    public Result<SysDept> create(@Valid @RequestBody @Parameter(description = "部门表创建参数")SysDeptCreateDto createDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysDept create(@Valid @RequestBody @Parameter(description = "部门表创建参数")SysDeptCreateDto createDto) {
         SysDept sysDept = createDto.toEntity();
-        
-        // 使用BaseService的createEntity方法
-        SysDept result = sysDeptService.createEntity(sysDept);
-        return Result.success(result);
+        return sysDeptService.createEntity(sysDept);
     }
 
     /**
@@ -59,9 +55,8 @@ public class SysDeptController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除部门表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "部门表ID") Long id) {
-        boolean success = sysDeptService.deleteEntity(id);
-        return Result.success(success);
+    public boolean remove(@PathVariable @Parameter(description = "部门表ID") Long id) {
+        return sysDeptService.deleteEntity(id);
     }
 
     /**
@@ -72,9 +67,8 @@ public class SysDeptController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除部门表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "部门表ID列表") List<Long> ids) {
-        boolean success = sysDeptService.batchDeleteEntity(ids);
-        return Result.success(success);
+    public boolean removeBatch(@RequestBody @Parameter(description = "部门表ID列表") List<Long> ids) {
+        return sysDeptService.batchDeleteEntity(ids);
     }
 
     /**
@@ -85,18 +79,13 @@ public class SysDeptController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新部门表信息")
-    public Result<SysDept> update(@Valid @RequestBody @Parameter(description = "部门表更新参数")SysDeptUpdateDto updateDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysDept update(@Valid @RequestBody @Parameter(description = "部门表更新参数")SysDeptUpdateDto updateDto) {
         SysDept existingSysDept = sysDeptService.getById(updateDto.id());
         if (existingSysDept == null) {
-            return Result.error("部门表不存在");
+            throw new BusinessException("部门表不存在");
         }
-        
         SysDept sysDept = updateDto.toEntity(existingSysDept);
-        
-        // 使用BaseService的updateEntity方法
-        SysDept result = sysDeptService.updateEntity(sysDept);
-        return Result.success(result);
+        return sysDeptService.updateEntity(sysDept);
     }
 
     /**
@@ -107,10 +96,9 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询部门表列表")
-    public Result<Page<SysDept>> page(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
+    public Page<SysDept> page(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         Page<SysDept> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        Page<SysDept> result = sysDeptService.pageWithQuery(page, queryDto);
-        return Result.success(result);
+        return sysDeptService.pageWithQuery(page, queryDto);
     }
 
     /**
@@ -121,9 +109,8 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取部门表详情")
-    public Result<SysDept> getInfo(@PathVariable @Parameter(description = "部门表ID") Long id) {
-        SysDept sysDept = sysDeptService.getEntityById(id);
-        return Result.success(sysDept);
+    public SysDept getInfo(@PathVariable @Parameter(description = "部门表ID") Long id) {
+        return sysDeptService.getEntityById(id);
     }
 
     /**
@@ -134,9 +121,8 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取部门表列表")
-    public Result<List<SysDept>> list(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
-        List<SysDept> list = sysDeptService.listWithQuery(queryDto);
-        return Result.success(list);
+    public List<SysDept> list(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
+        return sysDeptService.listWithQuery(queryDto);
     }
 
     /**
@@ -148,9 +134,8 @@ public class SysDeptController extends BaseController {
     @GetMapping("/export")
     @Operation(summary = "导出部门表数据")
     @SaCheckPermission("dept:export")
-    public Result<List<SysDept>> export(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
-        List<SysDept> data = sysDeptService.exportData(queryDto);
-        return Result.success(data);
+    public List<SysDept> export(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
+        return sysDeptService.exportData(queryDto);
     }
 
     /**
@@ -162,9 +147,8 @@ public class SysDeptController extends BaseController {
     @GetMapping("/count")
     @Operation(summary = "统计部门表数量")
     @SaCheckPermission("dept:count")
-    public Result<Long> count(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
-        long count = sysDeptService.countWithQuery(queryDto);
-        return Result.success(count);
+    public long count(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
+        return sysDeptService.countWithQuery(queryDto);
     }
 
     /**
@@ -174,9 +158,8 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/tree")
     @Operation(summary = "获取部门表树形结构")
-    public Result<List<SysDeptTreeVO>> getTree() {
-        List<SysDeptTreeVO> tree = sysDeptService.getTree();
-        return Result.success(tree);
+    public List<SysDeptTreeVO> getTree() {
+        return sysDeptService.getTree();
     }
 
 }

@@ -1,19 +1,17 @@
 'use client'
 
-import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { configApi } from './config.api'
 import type { ConfigQueryDto, ConfigCreateDto, ConfigUpdateDto } from './config.types'
 import { toast } from 'sonner'
+import { useTableData } from '@/hooks/useTableData'
 
 /**
  * 系统配置列表数据管理 - 使用React Query
+ * 支持防抖和手动触发刷新
  */
-export function useConfigTableData(queryParams: ConfigQueryDto) {
-  return useQuery({
-    queryKey: ['config', queryParams],
-    queryFn: () => configApi.getList(queryParams),
-    staleTime: 30 * 1000, // 30秒内不重新获取
-  })
+export function useConfigTableData(queryParams: ConfigQueryDto, forceRefreshTrigger?: number) {
+  return useTableData('config', configApi.getList, queryParams, forceRefreshTrigger)
 }
 
 /**

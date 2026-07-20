@@ -4,17 +4,15 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { sysPositionApi } from './sysPosition.api'
 import type { SysPositionQueryDto, SysPositionCreateDto, SysPositionUpdateDto } from './sysPosition.types'
 import { toast } from 'sonner'
+import { useTableData } from '@/hooks/useTableData'
 import { defaultQueryConfig } from '@/utils/query-utils'
 
 /**
  * 职位表列表数据管理 - 使用React Query
+ * 支持防抖和手动触发刷新
  */
-export function useSysPositionTableData(queryParams: SysPositionQueryDto) {
-  return useQuery({
-    queryKey: ['sysPosition', queryParams],
-    queryFn: () => sysPositionApi.getList(queryParams),
-    ...defaultQueryConfig,
-  })
+export function useSysPositionTableData(queryParams: SysPositionQueryDto, forceRefreshTrigger?: number) {
+  return useTableData('sysPosition', sysPositionApi.getList, queryParams, forceRefreshTrigger)
 }
 
 

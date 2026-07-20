@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.sys.entity.SysDataPermission;
 import com.ruanzh.sys.service.SysDataPermissionService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,9 +39,10 @@ public class SysDataPermissionController {
      */
     @PostMapping
     @Operation(summary = "创建数据权限表")
-    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "数据权限表创建参数") SysDataPermissionCreateDto createDto) {
+    public boolean add(@Valid @RequestBody @Parameter(description = "数据权限表创建参数") SysDataPermissionCreateDto createDto) {
         boolean success = sysDataPermissionService.save(createDto.toEntity());
-        return success ? Result.success(true) : Result.error("创建失败");
+        if (!success) throw new BusinessException("创建失败");
+        return true;
     }
 
     /**
@@ -52,9 +53,10 @@ public class SysDataPermissionController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除数据权限表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "数据权限表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "数据权限表ID") Long id) {
         boolean success = sysDataPermissionService.removeById(id);
-        return success ? Result.success(true) : Result.error("删除失败");
+        if (!success) throw new BusinessException("删除失败");
+        return true;
     }
 
     /**
@@ -65,12 +67,13 @@ public class SysDataPermissionController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除数据权限表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "数据权限表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "数据权限表ID列表") List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
-            return Result.error("请选择要删除的数据");
+            throw new BusinessException("请选择要删除的数据");
         }
         boolean success = sysDataPermissionService.removeByIds(ids);
-        return success ? Result.success(true) : Result.error("批量删除失败");
+        if (!success) throw new BusinessException("批量删除失败");
+        return true;
     }
 
     /**
@@ -81,10 +84,11 @@ public class SysDataPermissionController {
      */
     @PutMapping
     @Operation(summary = "更新数据权限表信息")
-    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "数据权限表更新参数") SysDataPermissionUpdateDto updateDto) {
+    public boolean update(@Valid @RequestBody @Parameter(description = "数据权限表更新参数") SysDataPermissionUpdateDto updateDto) {
 
         boolean success = sysDataPermissionService.updateById(updateDto.toEntity());
-        return success ? Result.success(true) : Result.error("更新失败");
+        if (!success) throw new BusinessException("更新失败");
+        return true;
     }
 
     /**
@@ -95,9 +99,9 @@ public class SysDataPermissionController {
      */
     @GetMapping
     @Operation(summary = "获取数据权限表列表")
-    public Result<List<SysDataPermission>> list(@Parameter(description = "查询参数") SysDataPermissionQueryDto queryDto) {
+    public List<SysDataPermission> list(@Parameter(description = "查询参数") SysDataPermissionQueryDto queryDto) {
         List<SysDataPermission> list = sysDataPermissionService.list();
-        return Result.success(list);
+        return list;
     }
 
     /**
@@ -108,9 +112,10 @@ public class SysDataPermissionController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取数据权限表详情")
-    public Result<SysDataPermission> getInfo(@PathVariable @Parameter(description = "数据权限表ID") Long id) {
+    public SysDataPermission getInfo(@PathVariable @Parameter(description = "数据权限表ID") Long id) {
         SysDataPermission entity = sysDataPermissionService.getById(id);
-        return entity != null ? Result.success(entity) : Result.error("数据不存在");
+        if (entity == null) throw new BusinessException("数据不存在");
+        return entity;
     }
 
     /**
@@ -122,9 +127,9 @@ public class SysDataPermissionController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询数据权限表列表")
-    public Result<Page<SysDataPermission>> page(@Parameter(description = "分页信息") Page<SysDataPermission> page, @Parameter(description = "查询参数") SysDataPermissionQueryDto queryDto) {
+    public Page<SysDataPermission> page(@Parameter(description = "分页信息") Page<SysDataPermission> page, @Parameter(description = "查询参数") SysDataPermissionQueryDto queryDto) {
         Page<SysDataPermission> pageResult = sysDataPermissionService.page(page);
-        return Result.success(pageResult);
+        return pageResult;
     }
 
 }

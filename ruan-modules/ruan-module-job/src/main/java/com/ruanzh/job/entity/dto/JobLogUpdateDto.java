@@ -59,6 +59,7 @@ public record JobLogUpdateDto(
         @Schema(description = "耗时(毫秒)")
         Long costTime
 ) {
+
     public JobLog toEntity() {
         JobLog entity = new JobLog();
         entity.setId(id());
@@ -73,5 +74,26 @@ public record JobLogUpdateDto(
         entity.setStopTime(stopTime());
         entity.setCostTime(costTime());
         return entity;
+    }
+
+    /**
+     * 转换为实体对象（基于现有实体合并DTO字段）
+     *
+     * @param existing 现有实体（用于保留不更新的字段）
+     * @return JobLog实体
+     */
+    public JobLog toEntity(JobLog existing) {
+        existing.setId(this.id());
+        existing.setJobName(this.jobName());
+        existing.setJobGroup(this.jobGroup());
+        existing.setInvokeTarget(this.invokeTarget());
+        existing.setJobParams(this.jobParams());
+        existing.setJobMessage(this.jobMessage());
+        existing.setStatus(this.status());
+        existing.setExceptionInfo(this.exceptionInfo());
+        existing.setStartTime(this.startTime());
+        existing.setStopTime(this.stopTime());
+        existing.setCostTime(this.costTime());
+        return existing;
     }
 }

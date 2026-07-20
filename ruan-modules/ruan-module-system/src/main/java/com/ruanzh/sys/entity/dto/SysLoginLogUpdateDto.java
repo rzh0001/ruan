@@ -67,4 +67,24 @@ public record SysLoginLogUpdateDto(
         entity.setModifiedBy(modifiedBy());
         return entity;
     }
+
+    /**
+     * 转换为实体对象（基于现有实体合并DTO字段）
+     *
+     * @param existing 现有实体（用于保留不更新的字段）
+     * @return SysLoginLog实体
+     */
+    public SysLoginLog toEntity(SysLoginLog existing) {
+        existing.setId(this.id());
+        existing.setAccountId(this.accountId());
+        existing.setLoginName(this.loginName());
+        existing.setLoginIp(this.loginIp());
+        existing.setLoginTime(this.loginTime());
+        existing.setStatus(this.status());
+        existing.setMessage(this.message());
+        existing.setUserAgent(this.userAgent());
+        existing.setModified(this.modified());
+        existing.setModifiedBy(this.modifiedBy());
+        return existing;
+    }
 }

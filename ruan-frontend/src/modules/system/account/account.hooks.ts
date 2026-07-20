@@ -1,20 +1,17 @@
 'use client'
 
-import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { accountApi } from './account.api'
 import type { AccountQueryDto, AccountCreateDto, AccountUpdateDto } from './account.types'
 import { toast } from 'sonner'
-import { defaultQueryConfig } from '@/utils/query-utils'
+import { useTableData } from '@/hooks/useTableData'
 
 /**
  * 账户列表数据管理 - 使用React Query
+ * 支持防抖和手动触发刷新
  */
-export function useAccountTableData(queryParams: AccountQueryDto) {
-  return useQuery({
-    queryKey: ['account', queryParams],
-    queryFn: () => accountApi.getList(queryParams),
-    ...defaultQueryConfig,
-  })
+export function useAccountTableData(queryParams: AccountQueryDto, forceRefreshTrigger?: number) {
+  return useTableData('account', accountApi.getList, queryParams, forceRefreshTrigger)
 }
 
 /**

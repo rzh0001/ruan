@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysRole;
 import com.ruanzh.sys.service.SysRoleService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,13 +40,9 @@ public class SysRoleController {
      */
     @PostMapping
     @Operation(summary = "创建角色表")
-    public Result<SysRole> create(@Valid @RequestBody @Parameter(description = "角色表创建参数")SysRoleCreateDto createDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysRole create(@Valid @RequestBody @Parameter(description = "角色表创建参数")SysRoleCreateDto createDto) {
         SysRole sysRole = createDto.toEntity();
-        
-        // 使用BaseService的createEntity方法
-        SysRole result = sysRoleService.createEntity(sysRole);
-        return Result.success(result);
+        return sysRoleService.createEntity(sysRole);
     }
 
     /**
@@ -57,9 +53,8 @@ public class SysRoleController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除角色表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "角色表ID") Long id) {
-        boolean success = sysRoleService.deleteEntity(id);
-        return Result.success(success);
+    public boolean remove(@PathVariable @Parameter(description = "角色表ID") Long id) {
+        return sysRoleService.deleteEntity(id);
     }
 
     /**
@@ -70,9 +65,8 @@ public class SysRoleController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除角色表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "角色表ID列表") List<Long> ids) {
-        boolean success = sysRoleService.batchDeleteEntity(ids);
-        return Result.success(success);
+    public boolean removeBatch(@RequestBody @Parameter(description = "角色表ID列表") List<Long> ids) {
+        return sysRoleService.batchDeleteEntity(ids);
     }
 
     /**
@@ -83,18 +77,13 @@ public class SysRoleController {
      */
     @PutMapping
     @Operation(summary = "更新角色表信息")
-    public Result<SysRole> update(@Valid @RequestBody @Parameter(description = "角色表更新参数")SysRoleUpdateDto updateDto) {
-        // DTO转换在Controller层处理 - 使用Record的toEntity方法
+    public SysRole update(@Valid @RequestBody @Parameter(description = "角色表更新参数")SysRoleUpdateDto updateDto) {
         SysRole existingSysRole = sysRoleService.getById(updateDto.id());
         if (existingSysRole == null) {
-            return Result.error("角色表不存在");
+            throw new BusinessException("角色表不存在");
         }
-        
         SysRole sysRole = updateDto.toEntity(existingSysRole);
-        
-        // 使用BaseService的updateEntity方法
-        SysRole result = sysRoleService.updateEntity(sysRole);
-        return Result.success(result);
+        return sysRoleService.updateEntity(sysRole);
     }
 
     /**
@@ -105,10 +94,9 @@ public class SysRoleController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询角色表列表")
-    public Result<Page<SysRole>> page(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
+    public Page<SysRole> page(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
         Page<SysRole> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        Page<SysRole> result = sysRoleService.pageWithQuery(page, queryDto);
-        return Result.success(result);
+        return sysRoleService.pageWithQuery(page, queryDto);
     }
 
     /**
@@ -119,9 +107,8 @@ public class SysRoleController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取角色表详情")
-    public Result<SysRole> getInfo(@PathVariable @Parameter(description = "角色表ID") Long id) {
-        SysRole sysRole = sysRoleService.getEntityById(id);
-        return Result.success(sysRole);
+    public SysRole getInfo(@PathVariable @Parameter(description = "角色表ID") Long id) {
+        return sysRoleService.getEntityById(id);
     }
 
     /**
@@ -132,9 +119,8 @@ public class SysRoleController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取角色表列表")
-    public Result<List<SysRole>> list(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
-        List<SysRole> list = sysRoleService.listWithQuery(queryDto);
-        return Result.success(list);
+    public List<SysRole> list(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
+        return sysRoleService.listWithQuery(queryDto);
     }
 
     /**
@@ -146,9 +132,8 @@ public class SysRoleController {
     @GetMapping("/export")
     @Operation(summary = "导出角色表数据")
     @SaCheckPermission("role:export")
-    public Result<List<SysRole>> export(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
-        List<SysRole> data = sysRoleService.exportData(queryDto);
-        return Result.success(data);
+    public List<SysRole> export(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
+        return sysRoleService.exportData(queryDto);
     }
 
     /**
@@ -160,9 +145,8 @@ public class SysRoleController {
     @GetMapping("/count")
     @Operation(summary = "统计角色表数量")
     @SaCheckPermission("role:count")
-    public Result<Long> count(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
-        long count = sysRoleService.countWithQuery(queryDto);
-        return Result.success(count);
+    public long count(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
+        return sysRoleService.countWithQuery(queryDto);
     }
 
 

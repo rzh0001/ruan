@@ -62,4 +62,23 @@ public record SysPermissionUpdateDto(
         entity.setStatus(status());
         return entity;
     }
+
+    /**
+     * 转换为实体对象（基于现有实体合并DTO字段）
+     *
+     * @param existing 现有实体（用于保留不更新的字段）
+     * @return SysPermission实体
+     */
+    public SysPermission toEntity(SysPermission existing) {
+        existing.setId(this.id());
+        existing.setPermissionName(this.permissionName());
+        existing.setPermissionCode(this.permissionCode());
+        existing.setPermissionType(this.permissionType());
+        existing.setResourceUrl(this.resourceUrl());
+        existing.setRequestMethod(this.requestMethod());
+        existing.setDescription(this.description());
+        existing.setSortOrder(this.sortOrder());
+        existing.setStatus(this.status());
+        return existing;
+    }
 }

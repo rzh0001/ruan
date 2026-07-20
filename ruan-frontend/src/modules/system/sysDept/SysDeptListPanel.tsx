@@ -163,8 +163,8 @@ export function SysDeptListPanel({
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-      } catch {
-        // 错误已在 mutation 中处理
+      } catch (error) {
+        console.error('删除部门表失败:', error)
       }
     }
   }

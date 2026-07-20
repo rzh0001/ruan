@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.ruanzh.dev.entity.DevTableConfig;
 import com.ruanzh.dev.service.DevTableConfigService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,10 +39,10 @@ public class DevTableConfigController {
      */
     @PostMapping
     @Operation(summary = "创建开发工具表配置表", description = "根据提供的参数创建新的表配置")
-    public Result<DevTableConfig> create(@Valid @RequestBody @Parameter(description = "开发工具表配置表创建参数")DevTableConfigCreateDto createDto) {
+    public DevTableConfig create(@Valid @RequestBody @Parameter(description = "开发工具表配置表创建参数")DevTableConfigCreateDto createDto) {
         DevTableConfig devTableConfig = createDto.toEntity();
         DevTableConfig result = devTableConfigService.createEntity(devTableConfig);
-        return Result.success(result);
+        return result;
     }
 
     /**
@@ -53,9 +53,9 @@ public class DevTableConfigController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除开发工具表配置表", description = "根据ID删除表配置，同时删除关联的字段配置")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "开发工具表配置表ID") Long id) {
+    public Boolean remove(@PathVariable @Parameter(description = "开发工具表配置表ID") Long id) {
         boolean success = devTableConfigService.deleteEntity(id);
-        return Result.success(success);
+        return success;
     }
 
     /**
@@ -66,9 +66,9 @@ public class DevTableConfigController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除开发工具表配置表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "开发工具表配置表ID列表") List<Long> ids) {
+    public Boolean removeBatch(@RequestBody @Parameter(description = "开发工具表配置表ID列表") List<Long> ids) {
         boolean success = devTableConfigService.batchDeleteEntity(ids);
-        return Result.success(success);
+        return success;
     }
 
     /**
@@ -79,15 +79,15 @@ public class DevTableConfigController {
      */
     @PutMapping
     @Operation(summary = "更新开发工具表配置表信息", description = "根据ID更新表配置信息")
-    public Result<DevTableConfig> update(@Valid @RequestBody @Parameter(description = "开发工具表配置表更新参数")DevTableConfigUpdateDto updateDto) {
+    public DevTableConfig update(@Valid @RequestBody @Parameter(description = "开发工具表配置表更新参数")DevTableConfigUpdateDto updateDto) {
         DevTableConfig existingDevTableConfig = devTableConfigService.getById(updateDto.id());
         if (existingDevTableConfig == null) {
-            return Result.error("开发工具表配置表不存在");
+            throw new BusinessException("开发工具表配置表不存在");
         }
         
         DevTableConfig devTableConfig = updateDto.toEntity(existingDevTableConfig);
         DevTableConfig result = devTableConfigService.updateEntity(devTableConfig);
-        return Result.success(result);
+        return result;
     }
 
     /**
@@ -98,10 +98,10 @@ public class DevTableConfigController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询开发工具表配置表列表")
-    public Result<Page<DevTableConfig>> page(@Parameter(description = "查询参数") DevTableConfigQueryDto queryDto) {
+    public Page<DevTableConfig> page(@Parameter(description = "查询参数") DevTableConfigQueryDto queryDto) {
         Page<DevTableConfig> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         Page<DevTableConfig> result = devTableConfigService.pageWithQuery(page, queryDto);
-        return Result.success(result);
+        return result;
     }
 
     /**
@@ -112,9 +112,9 @@ public class DevTableConfigController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取开发工具表配置表详情")
-    public Result<DevTableConfig> getInfo(@PathVariable @Parameter(description = "开发工具表配置表ID") Long id) {
+    public DevTableConfig getInfo(@PathVariable @Parameter(description = "开发工具表配置表ID") Long id) {
         DevTableConfig devTableConfig = devTableConfigService.getEntityById(id);
-        return Result.success(devTableConfig);
+        return devTableConfig;
     }
 
     /**
@@ -125,9 +125,9 @@ public class DevTableConfigController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取开发工具表配置表列表")
-    public Result<List<DevTableConfig>> list(@Parameter(description = "查询参数") DevTableConfigQueryDto queryDto) {
+    public List<DevTableConfig> list(@Parameter(description = "查询参数") DevTableConfigQueryDto queryDto) {
         List<DevTableConfig> list = devTableConfigService.listWithQuery(queryDto);
-        return Result.success(list);
+        return list;
     }
 
     /**
@@ -138,9 +138,9 @@ public class DevTableConfigController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出开发工具表配置表数据")
-    public Result<List<DevTableConfig>> export(@Parameter(description = "查询参数") DevTableConfigQueryDto queryDto) {
+    public List<DevTableConfig> export(@Parameter(description = "查询参数") DevTableConfigQueryDto queryDto) {
         List<DevTableConfig> data = devTableConfigService.exportData(queryDto);
-        return Result.success(data);
+        return data;
     }
 
     /**
@@ -151,9 +151,9 @@ public class DevTableConfigController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计开发工具表配置表数量")
-    public Result<Long> count(@Parameter(description = "查询参数") DevTableConfigQueryDto queryDto) {
+    public Long count(@Parameter(description = "查询参数") DevTableConfigQueryDto queryDto) {
         long count = devTableConfigService.countWithQuery(queryDto);
-        return Result.success(count);
+        return count;
     }
 
     /**
@@ -164,10 +164,10 @@ public class DevTableConfigController {
      */
     @PostMapping("/generate-default/{tableName}")
     @Operation(summary = "根据表名生成默认配置", description = "根据数据库表结构自动生成推荐的表配置和字段配置")
-    public Result<DevTableConfig> generateDefaultConfig(
+    public DevTableConfig generateDefaultConfig(
             @PathVariable @Parameter(description = "表名") String tableName) {
         DevTableConfig result = devTableConfigService.generateDefaultConfig(tableName);
-        return Result.success(result);
+        return result;
     }
 
 

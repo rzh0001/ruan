@@ -3,9 +3,11 @@ package com.ruanzh.sys.controller;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysLoginLog;
 import com.ruanzh.sys.service.SysLoginLogService;
-import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
+import com.ruanzh.base.BaseController;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,7 +29,7 @@ import jakarta.validation.Valid;
 @Tag(name = "登录日志表管理接口")
 @RequestMapping("/api/sysLoginLog")
 @RequiredArgsConstructor
-public class SysLoginLogController {
+public class SysLoginLogController extends BaseController {
 
     private final SysLoginLogService sysLoginLogService;
 
@@ -35,13 +37,13 @@ public class SysLoginLogController {
      * 创建登录日志表
      *
      * @param createDto 登录日志表创建参数
-     * @return 创建结果
+     * @return 创建的登录日志表
      */
     @PostMapping
     @Operation(summary = "创建登录日志表")
-    public Result<Boolean> add(@Valid @RequestBody @Parameter(description = "登录日志表创建参数") SysLoginLogCreateDto createDto) {
-        boolean success = sysLoginLogService.save(createDto.toEntity());
-        return success ? Result.success(true) : Result.error("创建失败");
+    public SysLoginLog create(@Valid @RequestBody @Parameter(description = "登录日志表创建参数") SysLoginLogCreateDto createDto) {
+        SysLoginLog sysLoginLog = createDto.toEntity();
+        return sysLoginLogService.createEntity(sysLoginLog);
     }
 
     /**
@@ -52,9 +54,8 @@ public class SysLoginLogController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除登录日志表")
-    public Result<Boolean> remove(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
-        boolean success = sysLoginLogService.removeById(id);
-        return success ? Result.success(true) : Result.error("删除失败");
+    public boolean remove(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
+        return sysLoginLogService.deleteEntity(id);
     }
 
     /**
@@ -65,39 +66,35 @@ public class SysLoginLogController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除登录日志表")
-    public Result<Boolean> removeBatch(@RequestBody @Parameter(description = "登录日志表ID列表") List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return Result.error("请选择要删除的数据");
-        }
-        boolean success = sysLoginLogService.removeByIds(ids);
-        return success ? Result.success(true) : Result.error("批量删除失败");
+    public boolean removeBatch(@RequestBody @Parameter(description = "登录日志表ID列表") List<Long> ids) {
+        return sysLoginLogService.batchDeleteEntity(ids);
     }
 
     /**
      * 更新登录日志表信息
      *
      * @param updateDto 登录日志表更新参数
-     * @return 更新结果
+     * @return 更新后的登录日志表
      */
     @PutMapping
     @Operation(summary = "更新登录日志表信息")
-    public Result<Boolean> update(@Valid @RequestBody @Parameter(description = "登录日志表更新参数") SysLoginLogUpdateDto updateDto) {
-
-        boolean success = sysLoginLogService.updateById(updateDto.toEntity());
-        return success ? Result.success(true) : Result.error("更新失败");
+    public SysLoginLog update(@Valid @RequestBody @Parameter(description = "登录日志表更新参数") SysLoginLogUpdateDto updateDto) {
+        SysLoginLog existingSysLoginLog = sysLoginLogService.getEntityById(updateDto.id());
+        SysLoginLog sysLoginLog = updateDto.toEntity(existingSysLoginLog);
+        return sysLoginLogService.updateEntity(sysLoginLog);
     }
 
     /**
-     * 获取登录日志表列表
+     * 分页查询登录日志表列表
      *
      * @param queryDto 查询参数
-     * @return 登录日志表列表
+     * @return 分页结果
      */
-    @GetMapping
-    @Operation(summary = "获取登录日志表列表")
-    public Result<List<SysLoginLog>> list(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
-        List<SysLoginLog> list = sysLoginLogService.list();
-        return Result.success(list);
+    @GetMapping("/page")
+    @Operation(summary = "分页查询登录日志表列表")
+    public Page<SysLoginLog> page(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
+        Page<SysLoginLog> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        return sysLoginLogService.pageWithQuery(page, queryDto);
     }
 
     /**
@@ -108,23 +105,46 @@ public class SysLoginLogController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取登录日志表详情")
-    public Result<SysLoginLog> getInfo(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
-        SysLoginLog entity = sysLoginLogService.getById(id);
-        return entity != null ? Result.success(entity) : Result.error("数据不存在");
+    public SysLoginLog getInfo(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
+        return sysLoginLogService.getEntityById(id);
     }
 
     /**
-     * 分页查询登录日志表列表
+     * 获取登录日志表列表（不分页）
      *
-     * @param page 分页对象
      * @param queryDto 查询参数
-     * @return 分页结果
+     * @return 登录日志表列表
      */
-    @GetMapping("/page")
-    @Operation(summary = "分页查询登录日志表列表")
-    public Result<Page<SysLoginLog>> page(@Parameter(description = "分页信息") Page<SysLoginLog> page, @Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
-        Page<SysLoginLog> pageResult = sysLoginLogService.page(page);
-        return Result.success(pageResult);
+    @GetMapping("/list")
+    @Operation(summary = "获取登录日志表列表")
+    public List<SysLoginLog> list(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
+        return sysLoginLogService.listWithQuery(queryDto);
+    }
+
+    /**
+     * 导出登录日志表数据
+     *
+     * @param queryDto 查询参数
+     * @return 导出的数据列表
+     */
+    @GetMapping("/export")
+    @Operation(summary = "导出登录日志表数据")
+    @SaCheckPermission("loginLog:export")
+    public List<SysLoginLog> export(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
+        return sysLoginLogService.exportData(queryDto);
+    }
+
+    /**
+     * 统计登录日志表数量
+     *
+     * @param queryDto 查询参数
+     * @return 统计数量
+     */
+    @GetMapping("/count")
+    @Operation(summary = "统计登录日志表数量")
+    @SaCheckPermission("loginLog:count")
+    public long count(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
+        return sysLoginLogService.countWithQuery(queryDto);
     }
 
 }

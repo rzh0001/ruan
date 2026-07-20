@@ -70,4 +70,24 @@ public record JobInfoUpdateDto(
         entity.setRemark(remark());
         return entity;
     }
+
+    /**
+     * 转换为实体对象（基于现有实体合并DTO字段）
+     *
+     * @param existing 现有实体（用于保留不更新的字段）
+     * @return JobInfo实体
+     */
+    public JobInfo toEntity(JobInfo existing) {
+        existing.setId(this.id());
+        existing.setJobName(this.jobName());
+        existing.setJobGroup(this.jobGroup());
+        existing.setInvokeTarget(this.invokeTarget());
+        existing.setJobParams(this.jobParams());
+        existing.setCronExpression(this.cronExpression());
+        existing.setMisfirePolicy(this.misfirePolicy());
+        existing.setConcurrent(this.concurrent());
+        existing.setStatus(this.status());
+        existing.setRemark(this.remark());
+        return existing;
+    }
 }

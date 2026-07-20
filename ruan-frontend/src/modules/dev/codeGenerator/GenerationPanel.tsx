@@ -32,7 +32,10 @@ export function GenerationPanel({
           {moduleName && <p>模块: {moduleName}</p>}
           <p>模式: {batchMode ? '批量生成' : '单个生成'}</p>
         </div>
-        <p className="text-gray-600">代码生成功能正在开发中...</p>
+        <div className="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center">
+          <p className="text-gray-400 mb-2">代码生成功能</p>
+          <p className="text-sm text-gray-400">依赖后端代码生成器接口，待对接</p>
+        </div>
       </div>
     </div>
   )

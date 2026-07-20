@@ -130,7 +130,7 @@ export function SysMenuListPanel({
     setBatchDeleteDialogOpen,
     handleBatchDelete,
     confirmBatchDelete
-  } = useTableActions<SysMenu>()
+  } = useTableActions()
 
   // CRUD 操作
   const deleteMutation = useDeleteSysMenu()
@@ -256,13 +256,13 @@ export function SysMenuListPanel({
       <div className="px-2 pb-4 shrink-0" style={{ paddingTop: selectedNodeId ? '0' : '8px' }}>
         <SearchForm
           fields={searchFields}
-          initialValues={queryParams}
+          initialValues={queryParams as Record<string, string | number | undefined>}
           onSearch={handleParamsUpdate}
           onReset={() => {
             // 重置时只保留分页参数
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams).pageSize,
+              pageSize: Number((queryParams).pageSize) || 10,
               ...(selectedNodeId && { parentId: selectedNodeId })
             }
             handleParamsUpdate(resetParams) // 使用 handleParamsUpdate 确保触发刷新
@@ -308,8 +308,8 @@ export function SysMenuListPanel({
           {/* 分页组件 */}
           <div className="mt-4">
             <Pagination
-              current={(queryParams).pageNum || 1}
-              pageSize={(queryParams).pageSize || 10}
+              current={Number((queryParams).pageNum) || 1}
+              pageSize={Number((queryParams).pageSize) || 10}
               total={total}
               onPageChange={(pageNum: number) => 
                 handleParamsUpdate({ pageNum })

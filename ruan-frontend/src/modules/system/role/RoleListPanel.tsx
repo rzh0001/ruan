@@ -310,13 +310,13 @@ export function RoleListPanel({
       <div className="flex items-center justify-between gap-4 mb-4">
         <SearchForm
           fields={searchFields}
-          initialValues={queryParams}
+          initialValues={queryParams as Record<string, string | number | undefined>}
           onSearch={handleParamsUpdate}
           onReset={() => {
             // 重置时只保留分页参数和parentId（如果有选中的角色）
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams).pageSize,
+              pageSize: Number((queryParams).pageSize) || 10,
               ...(selectedRoleId && { parentId: selectedRoleId })
             }
             handleParamsUpdate(resetParams)
@@ -361,8 +361,8 @@ export function RoleListPanel({
       {/* 分页 */}
       <div className="mt-4 flex-shrink-0">
         <Pagination
-          current={(queryParams).pageNum || 1}
-          pageSize={(queryParams).pageSize || 10}
+          current={Number((queryParams).pageNum) || 1}
+          pageSize={Number((queryParams).pageSize) || 10}
           total={total}
           onPageChange={(pageNum: number) => 
             handleParamsUpdate({ pageNum })

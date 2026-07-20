@@ -190,13 +190,13 @@ export function SysPositionListPanel({
       <div className="px-2 pb-4 shrink-0" style={{ paddingTop: '8px' }}>
         <SearchForm
           fields={searchFields}
-          initialValues={queryParams}
+          initialValues={queryParams as Record<string, string | number | undefined>}
           onSearch={handleParamsUpdate}
           onReset={() => {
             // 重置时只保留分页参数
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams).pageSize,
+              pageSize: Number((queryParams).pageSize) || 10,
             }
             handleParamsUpdate(resetParams)
           }}
@@ -241,8 +241,8 @@ export function SysPositionListPanel({
           {/* 分页组件 */}
           <div className="mt-4">
             <Pagination
-              current={(queryParams).pageNum || 1}
-              pageSize={(queryParams).pageSize || 10}
+              current={Number((queryParams).pageNum) || 1}
+              pageSize={Number((queryParams).pageSize) || 10}
               total={total}
               onPageChange={(pageNum: number) => 
                 handleParamsUpdate({ pageNum })

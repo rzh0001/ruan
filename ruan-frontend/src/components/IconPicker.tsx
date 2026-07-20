@@ -165,7 +165,7 @@ export function IconPicker({
 
   // 获取图标组件
   const getIconComponent = (iconName: string) => {
-    const IconComponent = (LucideIcons as Record<string, React.ComponentType<{ className?: string }> | undefined>)[iconName]
+    const IconComponent = (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }> | undefined>)[iconName]
     return IconComponent ? <IconComponent className="h-5 w-5" /> : null
   }
 

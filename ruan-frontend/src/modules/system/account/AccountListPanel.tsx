@@ -341,8 +341,8 @@ export function AccountListPanel({
       case 'activationExpired':
       case 'activationDate':
         // 日期时间字段格式化
-        const dateValue = (record as Record<string, unknown>)[columnKey]
-        return dateValue ? new Date(dateValue).toLocaleString() : '-'
+        const dateValue = (record as unknown as Record<string, unknown>)[columnKey]
+        return dateValue ? new Date(dateValue as string | number | Date).toLocaleString() : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -410,13 +410,13 @@ export function AccountListPanel({
       <div className="mb-4">
         <SearchForm
           fields={searchFields}
-          initialValues={queryParams}
+          initialValues={queryParams as Record<string, string | number | undefined>}
           onSearch={handleParamsUpdate}
           onReset={() => {
             // 重置时只保留分页参数和parentId（如果有选中的账户）
             const resetParams = {
               pageNum: 1,
-              pageSize: (queryParams).pageSize,
+              pageSize: Number((queryParams).pageSize) || 10,
               ...(selectedAccountId && { parentId: selectedAccountId })
             }
             handleParamsUpdate(resetParams)
@@ -461,8 +461,8 @@ export function AccountListPanel({
       {/* 分页 */}
       <div className="mt-4 flex-shrink-0">
         <Pagination
-          current={(queryParams).pageNum || 1}
-          pageSize={(queryParams).pageSize || 10}
+          current={Number((queryParams).pageNum) || 1}
+          pageSize={Number((queryParams).pageSize) || 10}
           total={total}
           onPageChange={(pageNum: number) => 
             handleParamsUpdate({ pageNum })

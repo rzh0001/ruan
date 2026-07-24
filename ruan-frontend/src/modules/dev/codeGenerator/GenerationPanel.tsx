@@ -11,6 +11,8 @@ interface GenerationPanelProps {
   moduleName?: string
   /** 批量模式 */
   batchMode: boolean
+  /** 生成完成回调 */
+  onGenerationComplete?: (result: any) => void
 }
 
 /**

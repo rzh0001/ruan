@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
@@ -56,7 +56,18 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
 
   // 构建文件树（智能合并目录）
   const buildFileTree = (files: GeneratedFile[]): FileTreeNode[] => {
-    const root: Record<string, FileTreeNode & { children?: Record<string, unknown>; fullPath?: string }> = {}
+    // 树构建阶段使用的中间类型（children 用 Record 做嵌套，而非数组）
+    interface InternalNode {
+      name: string
+      path: string
+      type: 'file' | 'folder'
+      children?: Record<string, InternalNode>
+      file?: GeneratedFile
+      level: number
+      fullPath?: string
+    }
+
+    const root: Record<string, InternalNode> = {}
 
     files.forEach(file => {
       const pathParts = file.filePath.split(/[/\\]/).filter(p => p)
@@ -84,10 +95,8 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       })
     })
 
-    type FileTreeMap = Record<string, FileTreeNode & { children?: FileTreeMap; fullPath?: string }>
-
     // 转换为数组并排序，同时智能合并目录
-    const convertToArray = (obj: FileTreeMap, level: number = 0, parentPath: string = ''): FileTreeNode[] => {
+    const convertToArray = (obj: Record<string, InternalNode>, level: number = 0, parentPath: string = ''): FileTreeNode[] => {
       return Object.values(obj)
         .map(node => {
           let currentNode = node
@@ -173,7 +182,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
   }
 
   // 加载预览数据
-  const loadPreview = React.useCallback(async (forceReload = false) => {
+  const loadPreview = useCallback(async (forceReload = false) => {
     if (!configId) {
       setError('缺少配置ID参数')
       return
@@ -369,7 +378,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
   }
 
   // 渲染文件树节点（使用树形线条）
-  const renderTreeNode = (nodes: FileTreeNode[], isLast: boolean[] = []): React.ReactNode => {
+  const renderTreeNode = (nodes: FileTreeNode[], isLast: boolean[] = []): ReactNode => {
     return nodes.map((node, index) => {
       const isLastNode = index === nodes.length - 1
       const newIsLast = [...isLast, isLastNode]

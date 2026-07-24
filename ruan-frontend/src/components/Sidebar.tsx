@@ -71,6 +71,13 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
     }
   }, [currentPath, menuTree, getInitialExpandedItems])
 
+  // 鼠标悬停时预加载目标页面
+  const prefetchMenu = (menu: SysMenuTreeVO) => {
+    if (menu.path) {
+      router.prefetch(menu.path)
+    }
+  }
+
   const toggleExpanded = (menuName: string) => {
     setExpandedItems(prev => 
       prev.includes(menuName) 
@@ -123,6 +130,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
                 <button
                   key={child.id}
                   onClick={() => handleMenuClick(child)}
+                  onMouseEnter={() => prefetchMenu(child)}
                   className={cn(
                     'w-full flex items-center justify-center px-3 py-2 text-sm font-medium rounded-md transition-colors mb-1',
                     isActive(child.path)
@@ -147,6 +155,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
         <button
           key={menu.id}
           onClick={() => handleMenuClick(menu)}
+          onMouseEnter={() => prefetchMenu(menu)}
           className={cn(
             'w-full flex items-center justify-center px-3 py-2 text-sm font-medium rounded-md transition-colors mb-1',
             isItemActive
@@ -180,7 +189,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
           >
             <div className="flex items-center">
               <IconComponent className="mr-3 h-4 w-4 shrink-0" />
-              <span>{menu.menuName}</span>
+              <span className="whitespace-nowrap">{menu.menuName}</span>
             </div>
             {isExpanded ? (
               <ChevronDown className="h-4 w-4 shrink-0" />
@@ -201,6 +210,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
       <button
         key={menu.id}
         onClick={() => handleMenuClick(menu)}
+        onMouseEnter={() => prefetchMenu(menu)}
         className={cn(
           'w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors text-left',
           level > 0 ? 'pl-6' : '',
@@ -210,7 +220,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
         )}
       >
         <IconComponent className="mr-3 h-4 w-4 shrink-0" />
-        <span className="flex-1">{menu.menuName}</span>
+        <span className="flex-1 whitespace-nowrap">{menu.menuName}</span>
       </button>
     )
   }

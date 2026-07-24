@@ -18,7 +18,7 @@ export function useNavigationMenu() {
     staleTime: 5 * 60 * 1000, // 5分钟内不重新请求（菜单数据相对稳定）
     gcTime: 10 * 60 * 1000, // 10分钟后清除缓存
     refetchOnWindowFocus: false, // 窗口聚焦时不重新请求（避免频繁请求）
-    refetchOnMount: true, // 组件挂载时重新请求（确保刷新页面时获取最新数据）
+    refetchOnMount: false, // 页面切换时不重新请求（菜单数据在 staleTime 内稳定）
     refetchOnReconnect: true, // 网络重连时重新请求
     retry: 3, // 失败重试3次（菜单数据很重要）
     retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000), // 指数退避

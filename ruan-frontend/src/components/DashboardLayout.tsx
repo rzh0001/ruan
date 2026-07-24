@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import dynamic from 'next/dynamic'
 import { usePathname, useRouter } from 'next/navigation'
 import { Menu, X, User, LogOut, Settings, ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -16,10 +17,12 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useTabSync } from '@/hooks/useTabSync'
 import { useNavigationMenu, getMenuBreadcrumb } from '@/hooks/useNavigationMenu'
-import { Sidebar } from '@/components/Sidebar'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Breadcrumb } from '@/components/Breadcrumb'
-import { TabBar } from '@/components/TabBar'
+
+// 动态导入 Sidebar 和 TabBar，减少首屏 JS 体积
+const Sidebar = dynamic(() => import('@/components/Sidebar').then(mod => mod.Sidebar), { ssr: false })
+const TabBar = dynamic(() => import('@/components/TabBar').then(mod => mod.TabBar), { ssr: false })
 
 interface DashboardLayoutProps {
   children: React.ReactNode

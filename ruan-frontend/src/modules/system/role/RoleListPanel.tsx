@@ -15,7 +15,10 @@ import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
 import { useSelection } from '@/hooks/useSelection'
 import { useTableActions } from '@/hooks/useTableActions'
-import { DataTable, type TableColumn } from '@/components/DataTable'
+import dynamic from 'next/dynamic'
+import type { DataTable as DataTableComponent, TableColumn } from '@/components/DataTable'
+
+const DataTable = dynamic(() => import('@/components/DataTable').then(m => m.DataTable), { ssr: false }) as typeof DataTableComponent
 import { ActionMenu } from '@/components/ActionMenu'
 import { StatusBadge, commonStatusOptions } from '@/components/StatusBadge'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'

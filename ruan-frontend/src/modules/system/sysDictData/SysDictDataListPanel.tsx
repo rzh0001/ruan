@@ -6,7 +6,10 @@ import { Button } from '@/components/ui/button'
 import { useSysDictDataTableData, useDeleteSysDictData, useBatchDeleteSysDictDatas } from './sysDictData.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
-import { DataTable, type TableColumn } from '@/components/DataTable'
+import dynamic from 'next/dynamic'
+import type { DataTable as DataTableComponent, TableColumn } from '@/components/DataTable'
+
+const DataTable = dynamic(() => import('@/components/DataTable').then(m => m.DataTable), { ssr: false }) as typeof DataTableComponent
 import { ActionMenu } from '@/components/ActionMenu'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/components/ColumnControl'

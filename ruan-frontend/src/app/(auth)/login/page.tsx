@@ -2,8 +2,10 @@
 
 import { useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { LoginForm } from '@/components/LoginForm'
+import dynamic from 'next/dynamic'
 import { useAuthStore } from '@/stores/auth'
+
+const LoginForm = dynamic(() => import('@/components/LoginForm').then(mod => mod.LoginForm), { ssr: false })
 
 function LoginPageContent() {
   const router = useRouter()

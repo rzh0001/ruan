@@ -14,7 +14,7 @@ VALUES (2, '普通用户', 'user', '普通用户，拥有基本访问权限', 2,
 
 -- 管理员账户 (密码: admin123，使用 BCrypt 加密)
 INSERT IGNORE INTO sys_account (id, login_name, password, account_type, nickname, email, status, remark, real_name)
-VALUES (1, 'admin', '$2b$10$434ijQk7xgaxUBFSMGYA9uA32YMtn3.OFrRGzGH.UDPNF8cCdqM0S',
+VALUES (1, 'admin', '$2a$10$434ijQk7xgaxUBFSMGYA9uA32YMtn3.OFrRGzGH.UDPNF8cCdqM0S',
         1, 'Admin', 'admin@ruanzh.com', 1, '超级管理员账户', '系统管理员');
 
 -- 关联管理员账户与超级管理员角色

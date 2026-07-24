@@ -47,8 +47,8 @@
         <jbcrypt.version>0.4</jbcrypt.version>
         <caffeine.version>3.2.0</caffeine.version>
 
-        <!-- 网络库版�?- 解决Java 25兼容性问�?-->
-        <netty.version>4.1.129.Final</netty.version>
+        <!-- 网络库版本 - 由 Spring Boot BOM 管理 -->
+        <!-- Spring Boot 4.1.0 默认 Netty 4.2.15.Final，与 Lettuce 兼容 -->
 
         <!-- Maven插件版本 -->
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
@@ -201,6 +201,16 @@
             <version>${jbcrypt.version}</version>
         </dependency>
 
+        <!-- Flyway 数据库迁移 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
     </dependencies>
 
     <dependencyManagement>
@@ -209,15 +219,6 @@
                 <groupId>com.mybatis-flex</groupId>
                 <artifactId>mybatis-flex-dependencies</artifactId>
                 <version>${mybatis-flex.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-
-            <!-- 覆盖Spring Boot管理的Netty版本，解决Java 25兼容性问�?-->
-            <dependency>
-                <groupId>io.netty</groupId>
-                <artifactId>netty-bom</artifactId>
-                <version>${netty.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

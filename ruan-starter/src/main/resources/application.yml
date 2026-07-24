@@ -23,7 +23,7 @@ spring:
   application:
     name: ruan
   profiles:
-    active: test
+    active: dev
   autoconfigure:
     exclude:
       # Spring Boot 4.1.0 Bug: QuartzAutoConfiguration$JdbcStoreTypeConfiguration 引用了被移除的 DatabaseInitializationDependencyConfigurer
@@ -44,6 +44,19 @@ spring:
   #      write-dates-as-timestamps: false
   #    property-naming-strategy: com.fasterxml.jackson.databind.PropertyNamingStrategy.SnakeCaseStrategy
 
+
+  flyway:
+    enabled: true
+    # 对于已有数据库的环境，自动 baseline
+    # baseline-version=0 确保 V1 在任意环境都会执行（CREATE TABLE IF NOT EXISTS 保证幂等）
+    baseline-on-migrate: true
+    baseline-version: 0
+    # 迁移脚本位置
+    locations: classpath:db/migration
+    # 编码
+    encoding: UTF-8
+    # 禁止清理（生产环境安全）
+    clean-disabled: true
 
   cache:
     type: caffeine

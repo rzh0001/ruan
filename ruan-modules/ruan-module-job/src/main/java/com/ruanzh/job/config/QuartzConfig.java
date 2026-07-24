@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.quartz.autoconfigure.QuartzProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -38,6 +39,7 @@ public class QuartzConfig {
      * 不需要额外配置自定义 JobFactory。
      */
     @Bean
+    @DependsOn("flyway")
     public SchedulerFactoryBean quartzScheduler() {
         SchedulerFactoryBean factory = new SchedulerFactoryBean();
 

@@ -69,7 +69,7 @@ const DataTableHeader = memo(function DataTableHeader({
         {visibleColumns.map(column => (
           <TableHead 
             key={column.key} 
-            className="py-2 px-3"
+            className="py-2 px-3 whitespace-nowrap"
             style={{ 
               width: column.width,
               textAlign: column.align || 'left'

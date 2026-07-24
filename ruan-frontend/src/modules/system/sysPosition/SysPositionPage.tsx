@@ -1,105 +1,45 @@
 'use client'
 
-import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import dynamic from 'next/dynamic'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
 import { SysPositionListPanel } from './SysPositionListPanel'
-import { SysPositionForm } from './SysPositionForm'
+
+const SysPositionForm = dynamic(() => import('./SysPositionForm').then(m => m.SysPositionForm), { ssr: false })
 import { useCreateSysPosition, useUpdateSysPosition, useDeleteSysPosition} from './sysPosition.hooks'
 import { sysPositionApi } from './sysPosition.api'
-import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
-import { toast } from 'sonner'
+import { useCrudPage } from '@/hooks/useCrudPage'
 import type { SysPosition, SysPositionCreateDto, SysPositionUpdateDto } from './sysPosition.types'
 
 export function SysPositionPage() {
-  const queryClient = useQueryClient()
-  
-  // 表单状态
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<SysPosition | null>(null)
-
   // CRUD 操作
   const createMutation = useCreateSysPosition()
   const updateMutation = useUpdateSysPosition()
   const deleteMutation = useDeleteSysPosition()
 
-  // 打开创建对话框
-  const openCreateDialog = () => {
-    setEditingItem(null)
-    setIsFormOpen(true)
-  }
-
-  // 打开编辑对话框
-  const openEditDialog = (item: SysPosition) => {
-    setEditingItem(item)
-    setIsFormOpen(true)
-  }
-
-  // 处理表单提交
-  const handleFormSubmit = async (data: SysPositionCreateDto | SysPositionUpdateDto) => {
-    try {
-      if (editingItem) {
-        await updateMutation.mutateAsync(data as SysPositionUpdateDto)
-      } else {
-        await createMutation.mutateAsync(data as SysPositionCreateDto)
-      }
-      setIsFormOpen(false)
-      setEditingItem(null)
-    } catch (error) {
-      console.error('创建/更新职位表失败:', error)
+  // 统一 CRUD 页面逻辑
+  const {
+    isFormOpen, setIsFormOpen, editingItem,
+    deleteDialog,
+    openCreateDialog, openEditDialog,
+    handleFormSubmit, handleDelete, confirmDelete, isSubmitting,
+    handleRefresh, handleImport, handleExport,
+  } = useCrudPage<SysPosition, SysPositionCreateDto, SysPositionUpdateDto>(
+    { create: createMutation, update: updateMutation, del: deleteMutation },
+    {
+      entityName: '职位表',
+      queryKey: 'sysPosition',
+      exportApi: () => sysPositionApi.export({}),
     }
-  }
-
-  // 删除确认对话框状态
-  const deleteDialog = useDeleteConfirmDialog<SysPosition>()
-
-  // 处理删除
-  const handleDelete = async (item: SysPosition) => {
-    deleteDialog.openDialog(item)
-  }
-
-  // 确认删除
-  const confirmDelete = async () => {
-    if (deleteDialog.target) {
-      try {
-        await deleteMutation.mutateAsync(deleteDialog.target.id)
-        deleteDialog.closeDialog()
-      } catch (error) {
-        console.error('删除职位表失败:', error)
-      }
-    }
-  }
-
-  // 刷新数据
-  const handleRefresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['sysPosition'] })
-  }
-
-  // 导出功能
-  const handleExport = async () => {
-    try {
-      const response = await sysPositionApi.export({})
-      const filename = generateTimestampFilename('职位表数据', 'xlsx')
-      downloadExcel(response.data, filename)
-      toast.success('导出成功')
-    } catch {
-      toast.error('导出失败')
-    }
-  }
-
-  // 导入功能（依赖后端接口实现）
-  const handleImport = async () => {
-    toast.info('导入功能开发中...')
-  }
+  )
 
   return (
     <div className="h-full flex flex-col bg-white">
       {/* 页面标题和操作栏 */}
       <div className="flex items-center justify-between mb-6 bg-white">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">职位表管理</h1>
+          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">职位表管理</h1>
         </div>
         
         <ActionButtons
@@ -137,7 +77,7 @@ export function SysPositionPage() {
             initialData={editingItem || undefined}
             onSubmit={handleFormSubmit}
             onCancel={() => setIsFormOpen(false)}
-            loading={createMutation.isPending || updateMutation.isPending}
+            loading={isSubmitting}
           />
         </DialogContent>
       </Dialog>

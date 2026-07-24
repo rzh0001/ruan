@@ -1,106 +1,45 @@
 'use client'
 
-import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
 import { RoleListPanel } from '@/modules/system/role/RoleListPanel'
-import { RoleForm } from './RoleForm'
+
+const RoleForm = dynamic(() => import('./RoleForm').then(m => m.RoleForm), { ssr: false })
 import { useCreateRole, useUpdateRole, useDeleteRole} from './role.hooks'
 import { roleApi } from './role.api'
-import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
-import { toast } from 'sonner'
+import { useCrudPage } from '@/hooks/useCrudPage'
 import type { SysRole, RoleCreateDto, RoleUpdateDto } from './role.types'
 
 export function RolePage() {
-  
-  // 表单状态
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<SysRole | null>(null)
-
   // CRUD 操作
   const createMutation = useCreateRole()
   const updateMutation = useUpdateRole()
   const deleteMutation = useDeleteRole()
 
-  // 打开创建对话框
-  const openCreateDialog = () => {
-    setEditingItem(null)
-    setIsFormOpen(true)
-  }
-
-  // 打开编辑对话框
-  const openEditDialog = (role: SysRole) => {
-    setEditingItem(role)
-    setIsFormOpen(true)
-  }
-
-  // 处理表单提交
-  const handleFormSubmit = async (data: RoleCreateDto | RoleUpdateDto) => {
-    try {
-      if (editingItem) {
-        await updateMutation.mutateAsync(data as RoleUpdateDto)
-      } else {
-        await createMutation.mutateAsync(data as RoleCreateDto)
-      }
-      setIsFormOpen(false)
-      setEditingItem(null)
-    } catch {
-      // 错误已在hooks中处理
+  // 统一 CRUD 页面逻辑
+  const {
+    isFormOpen, setIsFormOpen, editingItem,
+    deleteDialog,
+    openCreateDialog, openEditDialog,
+    handleFormSubmit, handleDelete, confirmDelete, isSubmitting,
+    handleRefresh, handleImport, handleExport,
+  } = useCrudPage<SysRole, RoleCreateDto, RoleUpdateDto>(
+    { create: createMutation, update: updateMutation, del: deleteMutation },
+    {
+      entityName: '角色',
+      queryKey: 'role',
+      exportApi: () => roleApi.export({}),
     }
-  }
-
-  // 删除确认对话框状态
-  const deleteDialog = useDeleteConfirmDialog<SysRole>()
-
-  // 处理删除
-  const handleDelete = async (role: SysRole) => {
-    deleteDialog.openDialog(role)
-  }
-
-  // 确认删除
-  const confirmDelete = async () => {
-    if (deleteDialog.target) {
-      try {
-        await deleteMutation.mutateAsync(deleteDialog.target.id)
-        deleteDialog.closeDialog()
-      } catch {
-        // 错误已在hooks中处理
-      }
-    }
-  }
-
-  // 刷新数据
-  const handleRefresh = () => {
-    // TODO: 刷新列表数据
-    console.log('刷新角色数据')
-  }
-
-  // 导出功能
-  const handleExport = async () => {
-    try {
-      const response = await roleApi.export({})
-      const filename = generateTimestampFilename('角色数据', 'xlsx')
-      downloadExcel(response.data, filename)
-      toast.success('导出成功')
-    } catch {
-      toast.error('导出失败')
-    }
-  }
-
-  // 导入功能（占位）
-  const handleImport = async () => {
-    // TODO: 实现导入功能
-    console.log('导入角色数据')
-    toast.info('导入功能开发中...')
-  }
+  )
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col bg-white">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 bg-white">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">角色管理</h1>
+          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">角色管理</h1>
         </div>
         
         <ActionButtons
@@ -114,13 +53,15 @@ export function RolePage() {
       </div>
 
       {/* 主要内容区域 */}
-      <div className="flex-1 min-h-0">
+      <div className="flex-1 min-h-0 bg-white">
+        <div className="bg-white">
         {/* CRUD模式：只显示列表面板 */}
-        <RoleListPanel
-          onEdit={openEditDialog}
-          onDelete={handleDelete}
-          onAdd={openCreateDialog}
-        />
+          <RoleListPanel
+            onEdit={openEditDialog}
+            onDelete={handleDelete}
+            onAdd={openCreateDialog}
+          />
+        </div>
       </div>
 
       {/* 表单对话框 */}
@@ -136,7 +77,7 @@ export function RolePage() {
             initialData={editingItem || undefined}
             onSubmit={handleFormSubmit}
             onCancel={() => setIsFormOpen(false)}
-            loading={createMutation.isPending || updateMutation.isPending}
+            loading={isSubmitting}
           />
         </DialogContent>
       </Dialog>

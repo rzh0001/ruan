@@ -1,105 +1,45 @@
 'use client'
 
-import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import dynamic from 'next/dynamic'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
 import { SysDictListPanel } from './SysDictListPanel'
-import { SysDictForm } from './SysDictForm'
+
+const SysDictForm = dynamic(() => import('./SysDictForm').then(m => m.SysDictForm), { ssr: false })
 import { useCreateSysDict, useUpdateSysDict, useDeleteSysDict} from './sysDict.hooks'
 import { sysDictApi } from './sysDict.api'
-import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
-import { toast } from 'sonner'
+import { useCrudPage } from '@/hooks/useCrudPage'
 import type { SysDict, SysDictCreateDto, SysDictUpdateDto } from './sysDict.types'
 
 export function SysDictPage() {
-  const queryClient = useQueryClient()
-  
-  // 表单状态
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<SysDict | null>(null)
-
   // CRUD 操作
   const createMutation = useCreateSysDict()
   const updateMutation = useUpdateSysDict()
   const deleteMutation = useDeleteSysDict()
 
-  // 打开创建对话框
-  const openCreateDialog = () => {
-    setEditingItem(null)
-    setIsFormOpen(true)
-  }
-
-  // 打开编辑对话框
-  const openEditDialog = (item: SysDict) => {
-    setEditingItem(item)
-    setIsFormOpen(true)
-  }
-
-  // 处理表单提交
-  const handleFormSubmit = async (data: SysDictCreateDto | SysDictUpdateDto) => {
-    try {
-      if (editingItem) {
-        await updateMutation.mutateAsync(data as SysDictUpdateDto)
-      } else {
-        await createMutation.mutateAsync(data as SysDictCreateDto)
-      }
-      setIsFormOpen(false)
-      setEditingItem(null)
-    } catch (error) {
-      console.error('创建/更新字典表失败:', error)
+  // 统一 CRUD 页面逻辑
+  const {
+    isFormOpen, setIsFormOpen, editingItem,
+    deleteDialog,
+    openCreateDialog, openEditDialog,
+    handleFormSubmit, handleDelete, confirmDelete, isSubmitting,
+    handleRefresh, handleImport, handleExport,
+  } = useCrudPage<SysDict, SysDictCreateDto, SysDictUpdateDto>(
+    { create: createMutation, update: updateMutation, del: deleteMutation },
+    {
+      entityName: '字典表',
+      queryKey: 'sysDict',
+      exportApi: () => sysDictApi.export({}),
     }
-  }
-
-  // 删除确认对话框状态
-  const deleteDialog = useDeleteConfirmDialog<SysDict>()
-
-  // 处理删除
-  const handleDelete = async (item: SysDict) => {
-    deleteDialog.openDialog(item)
-  }
-
-  // 确认删除
-  const confirmDelete = async () => {
-    if (deleteDialog.target) {
-      try {
-        await deleteMutation.mutateAsync(deleteDialog.target.id)
-        deleteDialog.closeDialog()
-      } catch (error) {
-        console.error('删除字典表失败:', error)
-      }
-    }
-  }
-
-  // 刷新数据
-  const handleRefresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['sysDict'] })
-  }
-
-  // 导出功能
-  const handleExport = async () => {
-    try {
-      const response = await sysDictApi.export({})
-      const filename = generateTimestampFilename('字典表数据', 'xlsx')
-      downloadExcel(response.data, filename)
-      toast.success('导出成功')
-    } catch {
-      toast.error('导出失败')
-    }
-  }
-
-  // 导入功能（依赖后端接口实现）
-  const handleImport = async () => {
-    toast.info('导入功能开发中...')
-  }
+  )
 
   return (
     <div className="h-full flex flex-col bg-white">
       {/* 页面标题和操作栏 */}
       <div className="flex items-center justify-between mb-6 bg-white">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">字典表管理</h1>
+          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">字典表管理</h1>
         </div>
         
         <ActionButtons
@@ -137,7 +77,7 @@ export function SysDictPage() {
             initialData={editingItem || undefined}
             onSubmit={handleFormSubmit}
             onCancel={() => setIsFormOpen(false)}
-            loading={createMutation.isPending || updateMutation.isPending}
+            loading={isSubmitting}
           />
         </DialogContent>
       </Dialog>

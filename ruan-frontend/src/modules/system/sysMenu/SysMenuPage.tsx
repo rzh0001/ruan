@@ -1,28 +1,24 @@
 'use client'
 
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import dynamic from 'next/dynamic'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
 import { SysMenuTreePanel } from './SysMenuTreePanel'
 import { SysMenuListPanel } from './SysMenuListPanel'
-import { SysMenuForm } from './SysMenuForm'
+
+const SysMenuForm = dynamic(() => import('./SysMenuForm').then(m => m.SysMenuForm), { ssr: false })
 import { useCreateSysMenu, useUpdateSysMenu, useDeleteSysMenu, useSysMenuTree } from './sysMenu.hooks'
 import { sysMenuApi } from './sysMenu.api'
-import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
-import { toast } from 'sonner'
+import { useCrudPage } from '@/hooks/useCrudPage'
 import type { SysMenu, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
 
 export function SysMenuPage() {
-  const queryClient = useQueryClient()
-  
   // 选中的节点（用于右侧列表过滤）
   const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null)
   
-  // 表单状态
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<SysMenu | null>(null)
+  // 树形结构的父节点ID
   const [parentId, setParentId] = useState<number | undefined>(undefined)
 
   // CRUD 操作
@@ -33,90 +29,35 @@ export function SysMenuPage() {
   // 获取树形数据（用于传递给表单组件，避免重复请求）
   const { data: treeData } = useSysMenuTree()
 
+  // 统一 CRUD 页面逻辑
+  const crud = useCrudPage<SysMenu, SysMenuCreateDto, SysMenuUpdateDto>(
+    { create: createMutation, update: updateMutation, del: deleteMutation },
+    {
+      entityName: '菜单',
+      beforeCreate: (data) => ({
+        ...data,
+        parentId: data.parentId !== undefined ? data.parentId : (parentId || 0),
+      } as SysMenuCreateDto),
+      queryKey: [['sysMenu'], ['sysMenu', 'tree']],
+      exportApi: () => sysMenuApi.export({}),
+    }
+  )
+
   // 处理树形节点选择
   const handleTreeNodeSelect = (nodeId: number | null) => {
     setSelectedNodeId(nodeId)
   }
 
-  // 打开创建对话框
+  // 打开创建对话框（支持传入父节点ID）
   const openCreateDialog = (parentNodeId?: number) => {
     setParentId(parentNodeId)
-    setEditingItem(null)
-    setIsFormOpen(true)
+    crud.openCreateDialog()
   }
 
   // 打开编辑对话框
   const openEditDialog = (item: SysMenu) => {
-    setEditingItem(item)
     setParentId(undefined)
-    setIsFormOpen(true)
-  }
-
-  // 处理表单提交
-  const handleFormSubmit = async (data: SysMenuCreateDto | SysMenuUpdateDto) => {
-    try {
-      if (editingItem) {
-        await updateMutation.mutateAsync(data as SysMenuUpdateDto)
-      } else {
-        // 创建模式：使用表单中用户选择的parentId，如果没有选择则使用预设值
-        const createData = { 
-          ...data, 
-          parentId: data.parentId !== undefined ? data.parentId : (parentId || 0) 
-        } as SysMenuCreateDto
-        await createMutation.mutateAsync(createData)
-      }
-      setIsFormOpen(false)
-      setEditingItem(null)
-      setParentId(undefined)
-    } catch {
-      // 错误已在hooks中处理
-    }
-  }
-
-  // 删除确认对话框状态
-  const deleteDialog = useDeleteConfirmDialog<SysMenu>()
-
-  // 处理删除
-  const handleDelete = async (item: SysMenu) => {
-    deleteDialog.openDialog(item)
-  }
-
-  // 确认删除
-  const confirmDelete = async () => {
-    if (deleteDialog.target) {
-      try {
-        await deleteMutation.mutateAsync(deleteDialog.target.id)
-        deleteDialog.closeDialog()
-      } catch {
-        // 错误已在hooks中处理
-      }
-    }
-  }
-
-  // 刷新数据
-  const handleRefresh = () => {
-    // 使用 queryClient 来刷新相关的查询
-    // invalidateQueries 会标记查询为过期，触发重新获取
-    queryClient.invalidateQueries({ queryKey: ['sysMenu'] })
-  }
-
-  // 导出功能
-  const handleExport = async () => {
-    try {
-      const response = await sysMenuApi.export({})
-      const filename = generateTimestampFilename('菜单表数据', 'xlsx')
-      downloadExcel(response.data, filename)
-      toast.success('导出成功')
-    } catch {
-      toast.error('导出失败')
-    }
-  }
-
-  // 导入功能（占位）
-  const handleImport = async () => {
-    // TODO: 实现导入功能
-    console.log('导入菜单表数据')
-    toast.info('导入功能开发中...')
+    crud.openEditDialog(item)
   }
 
   return (
@@ -124,14 +65,14 @@ export function SysMenuPage() {
       {/* 页面标题和操作栏 */}
       <div className="flex items-center justify-between mb-6 bg-white">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">菜单表管理</h1>
+          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">菜单表管理</h1>
         </div>
         
         <ActionButtons
           onAdd={() => openCreateDialog(0)}
-          onRefresh={handleRefresh}
-          onExport={handleExport}
-          onImport={handleImport}
+          onRefresh={crud.handleRefresh}
+          onExport={crud.handleExport}
+          onImport={crud.handleImport}
           showImport={true}
           showExport={true}
         />
@@ -149,7 +90,7 @@ export function SysMenuPage() {
                 onNodeSelect={handleTreeNodeSelect}
                 onAdd={openCreateDialog}
                 onEdit={openEditDialog}
-                onDelete={handleDelete}
+                onDelete={crud.handleDelete}
               />
             </div>
           </div>
@@ -159,7 +100,7 @@ export function SysMenuPage() {
             <SysMenuListPanel
               selectedNodeId={selectedNodeId}
               onEdit={openEditDialog}
-              onDelete={handleDelete}
+              onDelete={crud.handleDelete}
               onAdd={openCreateDialog}
               onClearSelection={() => setSelectedNodeId(null)}
             />
@@ -168,31 +109,31 @@ export function SysMenuPage() {
       </div>
 
       {/* 表单对话框 */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+      <Dialog open={crud.isFormOpen} onOpenChange={crud.setIsFormOpen}>
         <DialogContent width="80%" className="max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>
-              {editingItem ? '编辑菜单表' : '新增菜单表'}
+              {crud.editingItem ? '编辑菜单表' : '新增菜单表'}
             </DialogTitle>
           </DialogHeader>
           
           <SysMenuForm
-            initialData={editingItem || undefined}
+            initialData={crud.editingItem || undefined}
             parentId={parentId} // 传递预设的父节点ID
             treeData={treeData} // 传递树形数据，避免重复请求
-            onSubmit={handleFormSubmit}
-            onCancel={() => setIsFormOpen(false)}
-            loading={createMutation.isPending || updateMutation.isPending}
+            onSubmit={crud.handleFormSubmit}
+            onCancel={() => crud.setIsFormOpen(false)}
+            loading={crud.isSubmitting}
           />
         </DialogContent>
       </Dialog>
 
       {/* 删除确认对话框 */}
       <DeleteConfirmDialog
-        open={deleteDialog.open}
-        onOpenChange={deleteDialog.setOpen}
-        target={deleteDialog.target}
-        onConfirm={confirmDelete}
+        open={crud.deleteDialog.open}
+        onOpenChange={crud.deleteDialog.setOpen}
+        target={crud.deleteDialog.target}
+        onConfirm={crud.confirmDelete}
         loading={deleteMutation.isPending}
         getRecordName={(item: SysMenu) => `ID: ${item?.id}`}
       />

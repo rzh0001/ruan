@@ -1,106 +1,57 @@
 'use client'
 
-import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
 import { AccountListPanel } from '@/modules/system/account/AccountListPanel'
-import { AccountForm } from './AccountForm'
+
+const AccountForm = dynamic(() => import('./AccountForm').then(m => m.AccountForm), { ssr: false })
 import { useCreateAccount, useUpdateAccount, useDeleteAccount} from './account.hooks'
 import { accountApi } from './account.api'
-import { downloadExcel, generateTimestampFilename } from '@/utils/import-export'
-import { toast } from 'sonner'
+import { useCrudPage } from '@/hooks/useCrudPage'
 import type { SysAccount, AccountCreateDto, AccountUpdateDto } from './account.types'
 
 export function AccountPage() {
-  
-  // 表单状态
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<SysAccount | null>(null)
-
   // CRUD 操作
   const createMutation = useCreateAccount()
   const updateMutation = useUpdateAccount()
   const deleteMutation = useDeleteAccount()
 
-  // 打开创建对话框
-  const openCreateDialog = () => {
-    setEditingItem(null)
-    setIsFormOpen(true)
-  }
-
-  // 打开编辑对话框
-  const openEditDialog = (account: SysAccount) => {
-    setEditingItem(account)
-    setIsFormOpen(true)
-  }
-
-  // 处理表单提交
-  const handleFormSubmit = async (data: AccountCreateDto | AccountUpdateDto) => {
-    try {
-      if (editingItem) {
-        await updateMutation.mutateAsync(data as AccountUpdateDto)
-      } else {
-        await createMutation.mutateAsync(data as AccountCreateDto)
-      }
-      setIsFormOpen(false)
-      setEditingItem(null)
-    } catch {
-      // 错误已在hooks中处理
+  // 统一 CRUD 页面逻辑
+  const {
+    isFormOpen,
+    setIsFormOpen,
+    editingItem,
+    deleteDialog,
+    openCreateDialog,
+    openEditDialog,
+    handleFormSubmit,
+    handleDelete,
+    confirmDelete,
+    isSubmitting,
+    handleRefresh,
+    handleImport,
+    handleExport,
+  } = useCrudPage<SysAccount, AccountCreateDto, AccountUpdateDto>(
+    {
+      create: createMutation,
+      update: updateMutation,
+      del: deleteMutation,
+    },
+    {
+      entityName: '账户',
+      queryKey: 'account',
+      exportApi: () => accountApi.export({}),
     }
-  }
-
-  // 删除确认对话框状态
-  const deleteDialog = useDeleteConfirmDialog<SysAccount>()
-
-  // 处理删除
-  const handleDelete = async (account: SysAccount) => {
-    deleteDialog.openDialog(account)
-  }
-
-  // 确认删除
-  const confirmDelete = async () => {
-    if (deleteDialog.target) {
-      try {
-        await deleteMutation.mutateAsync(deleteDialog.target.id)
-        deleteDialog.closeDialog()
-      } catch {
-        // 错误已在hooks中处理
-      }
-    }
-  }
-
-  // 刷新数据
-  const handleRefresh = () => {
-    // TODO: 刷新列表数据
-    console.log('刷新账户数据')
-  }
-
-  // 导出功能
-  const handleExport = async () => {
-    try {
-      const response = await accountApi.export({})
-      const filename = generateTimestampFilename('账户数据', 'xlsx')
-      downloadExcel(response.data, filename)
-      toast.success('导出成功')
-    } catch {
-      toast.error('导出失败')
-    }
-  }
-
-  // 导入功能（占位）
-  const handleImport = async () => {
-    // TODO: 实现导入功能
-    console.log('导入账户数据')
-    toast.info('导入功能开发中...')
-  }
+  )
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col bg-white">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 bg-white">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">账户管理</h1>
+          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">账户管理</h1>
         </div>
         
         <ActionButtons
@@ -114,13 +65,15 @@ export function AccountPage() {
       </div>
 
       {/* 主要内容区域 */}
-      <div className="flex-1 min-h-0">
+      <div className="flex-1 min-h-0 bg-white">
+        <div className="bg-white">
         {/* CRUD模式：只显示列表面板 */}
-        <AccountListPanel
-          onEdit={openEditDialog}
-          onDelete={handleDelete}
-          onAdd={openCreateDialog}
-        />
+          <AccountListPanel
+            onEdit={openEditDialog}
+            onDelete={handleDelete}
+            onAdd={openCreateDialog}
+          />
+        </div>
       </div>
 
       {/* 表单对话框 */}
@@ -137,7 +90,7 @@ export function AccountPage() {
             initialData={editingItem || undefined}
             onSubmit={handleFormSubmit}
             onCancel={() => setIsFormOpen(false)}
-            loading={createMutation.isPending || updateMutation.isPending}
+            loading={isSubmitting}
           />
         </DialogContent>
       </Dialog>

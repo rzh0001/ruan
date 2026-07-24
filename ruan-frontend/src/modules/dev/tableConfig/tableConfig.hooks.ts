@@ -8,14 +8,20 @@ import type {
   TableConfigUpdateDto,
   ColumnConfigQueryDto,
   ColumnConfigCreateDto,
-  ColumnConfigUpdateDto
+  ColumnConfigUpdateDto,
 } from './tableConfig.types'
 import { toast } from 'sonner'
 import { defaultQueryConfig } from '@/utils/query-utils'
+import {
+  useCreateMutation,
+  useUpdateMutation,
+  useDeleteMutation,
+  useBatchDeleteMutation,
+  useImportMutation,
+} from '@/hooks/useCrudMutations'
 
-/**
- * 开发工具表配置列表数据管理 - 使用React Query
- */
+// ─── 表配置 Hooks ──────────────────────────────────
+
 export function useTableConfigTableData(queryParams: TableConfigQueryDto) {
   return useQuery({
     queryKey: ['tableConfig', queryParams],
@@ -24,9 +30,6 @@ export function useTableConfigTableData(queryParams: TableConfigQueryDto) {
   })
 }
 
-/**
- * 获取单个表配置详情
- */
 export function useGetTableConfig(id: number, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['tableConfig', id],
@@ -36,106 +39,23 @@ export function useGetTableConfig(id: number, options?: { enabled?: boolean }) {
   })
 }
 
-/**
- * 创建开发工具表配置
- */
-export function useCreateTableConfig() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (data: TableConfigCreateDto) => tableConfigApi.create(data),
-    onSuccess: () => {
-      toast.success('创建开发工具表配置成功')
-      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '创建开发工具表配置失败')
-    },
-  })
-}
+export const useCreateTableConfig = () =>
+  useCreateMutation<TableConfigCreateDto>('tableConfig', '开发工具表配置', tableConfigApi.create)
 
-/**
- * 更新开发工具表配置
- */
-export function useUpdateTableConfig() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (data: TableConfigUpdateDto) => tableConfigApi.update(data),
-    onSuccess: () => {
-      toast.success('更新开发工具表配置成功')
-      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '更新开发工具表配置失败')
-    },
-  })
-}
+export const useUpdateTableConfig = () =>
+  useUpdateMutation<TableConfigUpdateDto>('tableConfig', '开发工具表配置', tableConfigApi.update)
 
-/**
- * 删除开发工具表配置
- */
-export function useDeleteTableConfig() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (id: number) => tableConfigApi.delete(id),
-    onSuccess: () => {
-      toast.success('删除开发工具表配置成功')
-      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '删除开发工具表配置失败')
-    },
-  })
-}
+export const useDeleteTableConfig = () =>
+  useDeleteMutation('tableConfig', '开发工具表配置', tableConfigApi.delete)
 
-/**
- * 批量删除开发工具表配置
- */
-export function useBatchDeleteTableConfigs() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (ids: number[]) => tableConfigApi.batchDelete(ids),
-    onSuccess: (_, variables) => {
-      toast.success(`成功删除 ${variables.length} 个开发工具表配置`)
-      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '批量删除失败')
-    },
-  })
-}
+export const useBatchDeleteTableConfigs = () =>
+  useBatchDeleteMutation('tableConfig', '开发工具表配置', tableConfigApi.batchDelete)
 
-/**
- * 导入开发工具表配置
- */
-export function useImportTableConfigs() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (file: File) => tableConfigApi.import(file),
-    onSuccess: (result) => {
-      const data = result.data
-      if (data.failCount > 0) {
-        toast.warning(`导入完成：成功 ${data.successCount} 条，失败 ${data.failCount} 条`)
-      } else {
-        toast.success(`导入成功：${data.successCount} 条数据`)
-      }
-      queryClient.invalidateQueries({ queryKey: ['tableConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '导入失败')
-    },
-  })
-}
+export const useImportTableConfigs = () =>
+  useImportMutation('tableConfig', tableConfigApi.import)
 
-// ==================== 字段配置相关 Hooks ====================
+// ─── 字段配置 Hooks ────────────────────────────────
 
-/**
- * 开发工具字段配置列表数据管理 - 使用React Query（全部数据，不分页）
- */
 export function useColumnConfigTableData(queryParams: ColumnConfigQueryDto) {
   return useQuery({
     queryKey: ['columnConfig', queryParams],
@@ -144,104 +64,23 @@ export function useColumnConfigTableData(queryParams: ColumnConfigQueryDto) {
   })
 }
 
-/**
- * 创建开发工具字段配置
- */
-export function useCreateColumnConfig() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (data: ColumnConfigCreateDto) => columnConfigApi.create(data),
-    onSuccess: () => {
-      toast.success('创建开发工具字段配置成功')
-      queryClient.invalidateQueries({ queryKey: ['columnConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '创建开发工具字段配置失败')
-    },
-  })
-}
+export const useCreateColumnConfig = () =>
+  useCreateMutation<ColumnConfigCreateDto>('columnConfig', '开发工具字段配置', columnConfigApi.create)
 
-/**
- * 更新开发工具字段配置
- */
-export function useUpdateColumnConfig() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (data: ColumnConfigUpdateDto) => columnConfigApi.update(data),
-    onSuccess: () => {
-      toast.success('更新开发工具字段配置成功')
-      queryClient.invalidateQueries({ queryKey: ['columnConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '更新开发工具字段配置失败')
-    },
-  })
-}
+export const useUpdateColumnConfig = () =>
+  useUpdateMutation<ColumnConfigUpdateDto>('columnConfig', '开发工具字段配置', columnConfigApi.update)
 
-/**
- * 删除开发工具字段配置
- */
-export function useDeleteColumnConfig() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (id: number) => columnConfigApi.delete(id),
-    onSuccess: () => {
-      toast.success('删除开发工具字段配置成功')
-      queryClient.invalidateQueries({ queryKey: ['columnConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '删除开发工具字段配置失败')
-    },
-  })
-}
+export const useDeleteColumnConfig = () =>
+  useDeleteMutation('columnConfig', '开发工具字段配置', columnConfigApi.delete)
 
-/**
- * 批量删除开发工具字段配置
- */
-export function useBatchDeleteColumnConfigs() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (ids: number[]) => columnConfigApi.batchDelete(ids),
-    onSuccess: (_, variables) => {
-      toast.success(`成功删除 ${variables.length} 个开发工具字段配置`)
-      queryClient.invalidateQueries({ queryKey: ['columnConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '批量删除失败')
-    },
-  })
-}
+export const useBatchDeleteColumnConfigs = () =>
+  useBatchDeleteMutation('columnConfig', '开发工具字段配置', columnConfigApi.batchDelete)
 
-/**
- * 导入开发工具字段配置
- */
-export function useImportColumnConfigs() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (file: File) => columnConfigApi.import(file),
-    onSuccess: (result) => {
-      const data = result.data
-      if (data.failCount > 0) {
-        toast.warning(`导入完成：成功 ${data.successCount} 条，失败 ${data.failCount} 条`)
-      } else {
-        toast.success(`导入成功：${data.successCount} 条数据`)
-      }
-      queryClient.invalidateQueries({ queryKey: ['columnConfig'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '导入失败')
-    },
-  })
-}
+export const useImportColumnConfigs = () =>
+  useImportMutation('columnConfig', columnConfigApi.import)
 
-/**
- * 获取可用的数据库表列表（用于表选择器）
- */
+// ─── 数据库元数据 Hooks ────────────────────────────
+
 export function useAvailableTables() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['database', 'tables'],
@@ -249,16 +88,16 @@ export function useAvailableTables() {
     ...defaultQueryConfig,
   })
   
+  // API 返回 string[]，映射为 TableSelectOption[]
+  const availableTables: Array<{ tableName: string }> = (data?.data || []).map((name: string) => ({ tableName: name }))
+  
   return {
-    availableTables: data?.data || [],
+    availableTables,
     loading: isLoading,
     error
   }
 }
 
-/**
- * 获取指定表的字段信息（用于子表关联字段选择）
- */
 export function useTableColumns(tableName: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['database', 'table-columns', tableName],
@@ -268,9 +107,6 @@ export function useTableColumns(tableName: string, options?: { enabled?: boolean
   })
 }
 
-/**
- * 生成默认表配置
- */
 export function useGenerateDefaultConfig() {
   const queryClient = useQueryClient()
   

@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
 import { useTableConfigTableData, useDeleteTableConfig, useBatchDeleteTableConfigs } from './tableConfig.hooks'
-import { SearchForm, type SearchField } from '@/components/SearchForm'
+import { SearchForm, type SearchField, type SearchValue } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
 import { DataTable, type TableColumn } from '@/components/DataTable'
 import { ActionMenu } from '@/components/ActionMenu'
@@ -290,13 +290,13 @@ export function TableConfigListPanel({
       <div className="flex items-center justify-between gap-4 mb-4">
         <SearchForm
           fields={searchFields}
-          initialValues={queryParams as unknown as Record<string, unknown>}
+          initialValues={queryParams as unknown as Record<string, SearchValue>}
           onSearch={handleParamsUpdate}
           onReset={() => {
             // 重置时只保留分页参数和parentId（如果有选中的开发工具表配置）
-            const resetParams: Record<string, unknown> = {
+            const resetParams: Record<string, SearchValue> = {
               pageNum: 1,
-              pageSize: Number((queryParams as unknown as Record<string, unknown>).pageSize) || 10,
+              pageSize: Number((queryParams as Record<string, SearchValue>).pageSize) || 10,
               ...(selectedTableConfigId && { parentId: selectedTableConfigId })
             }
             handleParamsUpdate(resetParams)

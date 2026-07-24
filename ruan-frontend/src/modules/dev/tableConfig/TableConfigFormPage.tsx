@@ -44,8 +44,11 @@ export function TableConfigFormPage() {
       toast.success('表配置创建成功')
       
       // 保存表配置ID，用于字段配置
-      if (result.data && typeof result.data === 'object' && 'id' in result.data) {
-        setTableConfigId((result.data as { id: number }).id)
+      if (result && typeof result === 'object' && 'data' in result) {
+        const resData = (result as { data: unknown }).data
+        if (resData && typeof resData === 'object' && 'id' in resData) {
+          setTableConfigId((resData as { id: number }).id)
+        }
       }
     } catch {
       // 错误已在hooks中处理

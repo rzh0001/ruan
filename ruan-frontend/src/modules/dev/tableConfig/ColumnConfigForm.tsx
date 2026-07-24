@@ -3,7 +3,7 @@
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useEffect, forwardRef, useImperativeHandle } from 'react'
+import { useEffect, forwardRef, useImperativeHandle, useRef } from 'react'
 import { Form } from '@/components/ui/form'
 import { TextField, NumberField, SelectField } from '@/components/form'
 import { DictCodeField } from '@/components/form'
@@ -14,7 +14,7 @@ import {
   COLUMN_TYPE_OPTIONS, 
   YES_NO_OPTIONS 
 } from './tableConfig.constants'
-import type { DevColumnConfig } from './tableConfig.types'
+import type { DevColumnConfig, ColumnConfigCreateDto, ColumnConfigUpdateDto } from './tableConfig.types'
 
 // 表单验证Schema
 const columnConfigSchema = z.object({
@@ -52,6 +52,10 @@ interface ColumnConfigFormProps {
   loading?: boolean
   /** 表名，用于快速添加字典 */
   tableName?: string
+  /** 提交回调 */
+  onSubmit?: (data: ColumnConfigCreateDto | ColumnConfigUpdateDto) => void
+  /** 取消回调 */
+  onCancel?: () => void
   /** 表单引用回调 */
   onFormRef?: (ref: { getValues: () => ColumnConfigFormData } | null) => void
 }
@@ -134,7 +138,7 @@ export const ColumnConfigForm = forwardRef<
   }), [form])
 
   // 通知父组件表单引用 - 简化版本，避免循环
-  const hasNotifiedRef = React.useRef(false)
+  const hasNotifiedRef = useRef(false)
   useEffect(() => {
     if (onFormRef && !hasNotifiedRef.current) {
       const formRef = { getValues: () => form.getValues() }

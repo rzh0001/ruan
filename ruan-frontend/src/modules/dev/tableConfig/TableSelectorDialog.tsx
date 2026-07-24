@@ -8,7 +8,6 @@ import { Badge } from '@/components/ui/badge'
 import { Search, Database } from 'lucide-react'
 import { DataTable } from '@/components/DataTable'
 import { useAvailableTables } from './tableConfig.hooks'
-import type { TableInfo } from './tableConfig.types'
 import type { TableColumn } from '@/components/DataTable'
 
 interface TableSelectorDialogProps {
@@ -52,8 +51,7 @@ export function TableSelectorDialog({
     if (searchTerm) {
       const term = searchTerm.toLowerCase()
       filtered = filtered.filter(table =>
-        table.tableName.toLowerCase().includes(term) ||
-        (table.tableComment && table.tableComment.toLowerCase().includes(term))
+        table.tableName.toLowerCase().includes(term)
       )
     }
 
@@ -81,7 +79,7 @@ export function TableSelectorDialog({
     }
   }, [availableTables])
 
-  const handleTableClick = (table: TableInfo) => {
+  const handleTableClick = (table: { tableName: string }) => {
     console.log('表被选择:', table.tableName)
     onTableSelect(table.tableName)
     onOpenChange(false)
@@ -105,12 +103,9 @@ export function TableSelectorDialog({
 
   const columns: TableColumn[] = [
     { key: 'tableName', label: '表名', visible: true },
-    { key: 'tableComment', label: '表注释', visible: true },
-    { key: 'tableType', label: '表类型', visible: true },
-    { key: 'schemaName', label: '数据库', visible: true },
   ]
 
-  const renderCell = (item: TableInfo, columnKey: string) => {
+  const renderCell = (item: { tableName: string }, columnKey: string) => {
     switch (columnKey) {
       case 'tableName':
         return (
@@ -126,18 +121,12 @@ export function TableSelectorDialog({
             </Badge>
           </div>
         )
-      case 'tableComment':
-        return <div className="text-gray-600">{item.tableComment || '-'}</div>
-      case 'tableType':
-        return item.tableType
-      case 'schemaName':
-        return item.schemaName
       default:
         return null
     }
   }
 
-  const renderActions = (item: TableInfo) => (
+  const renderActions = (item: { tableName: string }) => (
     <Button
       variant="ghost"
       size="sm"
@@ -211,7 +200,7 @@ export function TableSelectorDialog({
               columns={columns}
               data={filteredTables}
               loading={tablesLoading}
-              getRowId={(item: TableInfo) => filteredTables.indexOf(item)}
+              getRowId={(item: { tableName: string }) => filteredTables.indexOf(item)}
               renderCell={renderCell}
               renderActions={renderActions}
               showSelection={false}

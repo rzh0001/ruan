@@ -72,14 +72,17 @@ export function TableConfigWithGeneration() {
       toast.success('表配置创建成功')
       
       // 保存表配置ID，用于字段配置
-      if (result.data && typeof result.data === 'object' && 'id' in result.data) {
-        const newConfigId = (result.data as { id: number }).id
-        setTableConfigId(newConfigId)
-        
-        // 更新URL参数
-        const newUrl = new URL(window.location.href)
-        newUrl.searchParams.set('configId', newConfigId.toString())
-        window.history.replaceState({}, '', newUrl.toString())
+      if (result && typeof result === 'object' && 'data' in result) {
+        const resData = (result as { data: unknown }).data
+        if (resData && typeof resData === 'object' && 'id' in resData) {
+          const newConfigId = (resData as { id: number }).id
+          setTableConfigId(newConfigId)
+          
+          // 更新URL参数
+          const newUrl = new URL(window.location.href)
+          newUrl.searchParams.set('configId', newConfigId.toString())
+          window.history.replaceState({}, '', newUrl.toString())
+        }
       }
     } catch {
       // 错误已在hooks中处理

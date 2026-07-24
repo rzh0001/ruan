@@ -77,13 +77,10 @@ export function TableConfigForm({
   // 获取可用表列表
   const { availableTables, loading: loadingTables } = useAvailableTables()
   
-  // 转换为表选择选项
+  // 转换为表选择选项（API 只返回表名）
   const tableOptions: TableSelectOption[] = useMemo(() => {
     return availableTables.map((table) => ({
       tableName: table.tableName,
-      tableComment: table.tableComment,
-      tableType: table.tableType,
-      schemaName: table.schemaName
     }))
   }, [availableTables])
   

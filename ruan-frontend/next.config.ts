@@ -12,6 +12,20 @@ const nextConfig: NextConfig = {
     },
   },
   
+  // 生产环境重定向测试路由
+  async redirects() {
+    if (process.env.NODE_ENV === 'production') {
+      return [
+        {
+          source: '/test/:path*',
+          destination: '/',
+          permanent: false,
+        },
+      ]
+    }
+    return []
+  },
+
   // API代理配置 - 解决跨域问题的最佳实践
   async rewrites() {
     return [

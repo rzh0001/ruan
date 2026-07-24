@@ -1,10 +1,15 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+import dynamic from 'next/dynamic'
 import { Toaster } from 'sonner'
 import { useState } from 'react'
 import { ErrorBoundary } from './ErrorBoundary'
+
+const ReactQueryDevtools = dynamic(
+  () => import('@tanstack/react-query-devtools').then(mod => mod.ReactQueryDevtools),
+  { ssr: false }
+)
 
 interface ProvidersProps {
   children: React.ReactNode

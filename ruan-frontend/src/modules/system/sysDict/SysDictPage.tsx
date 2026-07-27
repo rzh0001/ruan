@@ -1,10 +1,12 @@
-'use client'
+﻿'use client'
 
 import dynamic from 'next/dynamic'
+import { useRouter } from 'next/navigation'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
 import { SysDictListPanel } from './SysDictListPanel'
+import { useTabsStore } from '@/stores/tabs'
 
 const SysDictForm = dynamic(() => import('./SysDictForm').then(m => m.SysDictForm), { ssr: false })
 import { useCreateSysDict, useUpdateSysDict, useDeleteSysDict} from './sysDict.hooks'
@@ -13,6 +15,9 @@ import { useCrudPage } from '@/hooks/useCrudPage'
 import type { SysDict, SysDictCreateDto, SysDictUpdateDto } from './sysDict.types'
 
 export function SysDictPage() {
+  const router = useRouter()
+  const { addTab } = useTabsStore()
+
   // CRUD 操作
   const createMutation = useCreateSysDict()
   const updateMutation = useUpdateSysDict()
@@ -34,12 +39,23 @@ export function SysDictPage() {
     }
   )
 
+  // 打开字典数据管理 Tab 页
+  const openMaintainTab = (item: SysDict) => {
+    const href = `/system/sysDict/data?dictCode=${encodeURIComponent(item.dictCode)}&dictName=${encodeURIComponent(item.dictName)}`
+    addTab({
+      title: `${item.dictName} - 字典数据`,
+      href,
+      closable: true,
+    })
+    router.push(href)
+  }
+
   return (
-    <div className="h-full flex flex-col bg-white">
+    <div className="h-full flex flex-col">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6 bg-white">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">字典表管理</h1>
+          <h1 className="text-2xl font-bold text-foreground whitespace-nowrap">字典表管理</h1>
         </div>
         
         <ActionButtons
@@ -53,13 +69,14 @@ export function SysDictPage() {
       </div>
 
       {/* 主要内容区域 - 白色背景 */}
-      <div className="flex-1 min-h-0 bg-white">
+      <div className="flex-1 min-h-0 p-4">
         {/* 非树形结构：只显示列表面板 */}
-        <div className="bg-white">
+        <div className="bg-card">
           <SysDictListPanel
             onEdit={openEditDialog}
             onDelete={handleDelete}
             onAdd={openCreateDialog}
+            onMaintain={openMaintainTab}
           />
         </div>
       </div>

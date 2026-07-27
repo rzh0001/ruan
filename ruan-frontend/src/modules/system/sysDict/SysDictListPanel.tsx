@@ -6,11 +6,13 @@ import { toast } from 'sonner'
 import { useSysDictTableData, useDeleteSysDict, useBatchDeleteSysDicts } from './sysDict.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
+import { formatDateTime } from '@/modules/commons/utils/date-utils'
 import dynamic from 'next/dynamic'
 import type { DataTable as DataTableComponent, TableColumn } from '@/components/DataTable'
 
 const DataTable = dynamic(() => import('@/components/DataTable').then(m => m.DataTable), { ssr: false }) as typeof DataTableComponent
 import { ActionMenu } from '@/components/ActionMenu'
+import { Database } from 'lucide-react'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
@@ -24,11 +26,13 @@ interface SysDictListPanelProps {
   onEdit?: (item: SysDict) => void
   onDelete?: (item: SysDict) => void
   onAdd?: () => void
+  onMaintain?: (item: SysDict) => void
 }
 
 export function SysDictListPanel({ 
   onEdit, 
   onDelete,
+  onMaintain,
 }: SysDictListPanelProps) {
   // 构建搜索字段配置（动态加载字典选项）
   const searchFields: SearchField[] = React.useMemo(() => [
@@ -142,9 +146,9 @@ export function SysDictListPanel({
   const renderCell = (record: SysDict, columnKey: string) => {
     switch (columnKey) {
       case 'created':
-        return record.created ? new Date(record.created).toLocaleString() : '-'
+        return record.created ? formatDateTime(record.created) : '-'
       case 'updated':
-        return record.updated ? new Date(record.updated).toLocaleString() : '-'
+        return record.updated ? formatDateTime(record.updated) : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -156,12 +160,20 @@ export function SysDictListPanel({
       record={record}
       onEdit={() => openEditDialog(record)}
       onDelete={() => handleDelete(record)}
+      customActions={[
+        ...(onMaintain ? [{
+          key: 'maintain',
+          label: '维护',
+          icon: <Database className="h-4 w-4" />,
+          onClick: () => onMaintain(record),
+        }] : []),
+      ]}
     />
   )
 
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-white">
+    <div className="h-full flex flex-col overflow-hidden bg-card">
 
       {/* 搜索表单 */}
       <div className="px-2 pb-4 shrink-0" style={{ paddingTop: '8px' }}>

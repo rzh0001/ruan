@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useSysDictDataTableData, useDeleteSysDictData, useBatchDeleteSysDictDatas } from './sysDictData.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
+import { formatDateTime } from '@/modules/commons/utils/date-utils'
 import dynamic from 'next/dynamic'
 import type { DataTable as DataTableComponent, TableColumn } from '@/components/DataTable'
 
@@ -17,33 +18,38 @@ import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import { useForceRefresh } from '@/hooks/useForceRefresh'
 import { useParamsUpdate } from '@/hooks/useParamsUpdate'
-import { useTreeNodeSelection } from '@/hooks/useTreeNodeSelection'
 import { useSelection } from '@/hooks/useSelection'
 import { useTableActions } from '@/hooks/useTableActions'
+import { useQuery } from '@tanstack/react-query'
+import { sysDictApi } from '@/modules/system/sysDict/sysDict.api'
 
 import type { SysDictData } from './sysDictData.types'
 
 interface SysDictDataListPanelProps {
-  selectedNodeId?: number | null
+  selectedDictCode?: string | null
   onEdit?: (item: SysDictData) => void
   onDelete?: (item: SysDictData) => void
-  onAdd?: (parentId?: number) => void
+  onAdd?: () => void
   onClearSelection?: () => void
+  /** 是否显示过滤状态提示条（在独立页面中可隐藏，因为上下文已清晰） */
+  showFilterBanner?: boolean
 }
 
 export function SysDictDataListPanel({ 
-  selectedNodeId, 
+  selectedDictCode, 
   onEdit, 
   onDelete,
-  onClearSelection
+  onAdd,
+  onClearSelection,
+  showFilterBanner = true,
 }: SysDictDataListPanelProps) {
-  // 构建搜索字段配置（动态加载字典选项）
+  // 构建搜索字段配置
   const searchFields: SearchField[] = React.useMemo(() => [
     {
-      key: 'dictCode',
-      label: '字典标识',
+      key: 'dictLabel',
+      label: '数据标签',
       type: 'text',
-      placeholder: '请输入字典标识',
+      placeholder: '请输入数据标签',
     },
   ], [])
 
@@ -69,8 +75,25 @@ export function SysDictDataListPanel({
   // 参数更新处理
   const { handleParamsUpdate, handleSystemParamsUpdate } = useParamsUpdate(updateParams, forceRefresh)
 
-  // 树节点选择处理
-  useTreeNodeSelection(selectedNodeId, handleSystemParamsUpdate, 'parentId')
+  // 获取选中字典的名称（用于显示过滤状态）
+  const { data: selectedDict } = useQuery({
+    queryKey: ['sysDict', 'byCode', selectedDictCode],
+    queryFn: async () => {
+      if (!selectedDictCode) return null
+      const res = await sysDictApi.getList({ dictCode: selectedDictCode, pageNum: 1, pageSize: 1 })
+      return res.data?.records?.[0] || null
+    },
+    enabled: !!selectedDictCode,
+  })
+
+  // 当 selectedDictCode 变化时，更新查询参数
+  React.useEffect(() => {
+    if (selectedDictCode) {
+      handleSystemParamsUpdate({ pageNum: 1, dictCode: selectedDictCode })
+    } else {
+      handleSystemParamsUpdate({ pageNum: 1, dictCode: undefined })
+    }
+  }, [selectedDictCode])
 
   // 表格数据管理 - 使用React Query
   const {
@@ -126,6 +149,12 @@ export function SysDictDataListPanel({
     }
   }
 
+  const openCreateDialog = () => {
+    if (onAdd) {
+      onAdd()
+    }
+  }
+
   const handleDelete = async (record: SysDictData) => {
     if (onDelete) {
       onDelete(record)
@@ -160,9 +189,19 @@ export function SysDictDataListPanel({
   const renderCell = (record: SysDictData, columnKey: string) => {
     switch (columnKey) {
       case 'created':
-        return record.created ? new Date(record.created).toLocaleString() : '-'
+        return record.created ? formatDateTime(record.created) : '-'
       case 'updated':
-        return record.updated ? new Date(record.updated).toLocaleString() : '-'
+        return record.updated ? formatDateTime(record.updated) : '-'
+      case 'tagColor':
+        return record.tagColor ? (
+          <div className="flex items-center gap-2">
+            <span
+              className="inline-block w-4 h-4 rounded-full border border-border shrink-0"
+              style={{ backgroundColor: record.tagColor }}
+            />
+            <span className="text-muted-foreground">{record.tagColor}</span>
+          </div>
+        ) : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -177,36 +216,32 @@ export function SysDictDataListPanel({
     />
   )
 
-  // 获取当前选中节点的名称（用于显示过滤状态）
-  const getSelectedNodeName = () => {
-    if (!selectedNodeId || !data) return null
-    
-    const selectedNode = data.find((item: SysDictData) => item.id === selectedNodeId)
-    return selectedNode ? `ID: ${selectedNode.id}` : `ID: ${selectedNodeId}`
+  // 获取当前选中字典的名称（用于显示过滤状态）
+  const getSelectedDictName = () => {
+    if (!selectedDictCode) return null
+    return selectedDict ? `${selectedDict.dictName}（${selectedDict.dictCode}）` : selectedDictCode
   }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-white">
+    <div className="h-full flex flex-col overflow-hidden bg-card">
       {/* 过滤状态提示 */}
-      {selectedNodeId && (
+      {showFilterBanner && selectedDictCode && (
         <div className="px-2 pt-2 shrink-0">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+          <div className="bg-primary/5 border border-primary/20 p-3 mb-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-blue-800">
-                  当前查看：{getSelectedNodeName()} 下的子项
+                <span className="text-sm font-medium text-primary">
+                  当前查看：{getSelectedDictName()}
                 </span>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  // 清除过滤，显示所有数据（不强制刷新，让缓存处理）
-                  handleSystemParamsUpdate({ pageNum: 1, parentId: undefined })
-                  // 通知父组件清除选择状态
+                  handleSystemParamsUpdate({ pageNum: 1, dictCode: undefined })
                   onClearSelection?.()
                 }}
-                className="text-blue-600 hover:text-blue-800"
+                className="text-primary hover:text-primary/80"
               >
                 显示所有数据
               </Button>
@@ -216,19 +251,18 @@ export function SysDictDataListPanel({
       )}
 
       {/* 搜索表单 */}
-      <div className="px-2 pb-4 shrink-0" style={{ paddingTop: selectedNodeId ? '0' : '8px' }}>
+      <div className="px-2 pb-4 shrink-0" style={{ paddingTop: selectedDictCode ? '0' : '8px' }}>
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}
           onSearch={handleParamsUpdate}
           onReset={() => {
-            // 重置时只保留分页参数
             const resetParams = {
               pageNum: 1,
               pageSize: Number((queryParams).pageSize) || 10,
-              ...(selectedNodeId && { parentId: selectedNodeId })
+              ...(selectedDictCode && { dictCode: selectedDictCode })
             }
-            handleParamsUpdate(resetParams) // 使用 handleParamsUpdate 确保触发刷新
+            handleParamsUpdate(resetParams)
           }}
           loading={false}
           defaultVisibleCount={4}

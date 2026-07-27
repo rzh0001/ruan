@@ -1,11 +1,11 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ActionButtons } from '@/components/ActionButtons'
-import { SysDictDataTreePanel } from './SysDictDataTreePanel'
+import { SysDictSelector } from './SysDictSelector'
 import { SysDictDataListPanel } from './SysDictDataListPanel'
 
 const SysDictDataForm = dynamic(() => import('./SysDictDataForm').then(m => m.SysDictDataForm), { ssr: false })
@@ -15,11 +15,11 @@ import { useCrudPage } from '@/hooks/useCrudPage'
 import type { SysDictData, SysDictDataCreateDto, SysDictDataUpdateDto } from './sysDictData.types'
 
 export function SysDictDataPage() {
-  // 选中的节点（用于右侧列表过滤）
-  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null)
-  
-  // 树形结构的父节点ID
-  const [parentId, setParentId] = useState<number | undefined>(undefined)
+  // 选中的字典标识（用于右侧列表过滤）
+  const [selectedDictCode, setSelectedDictCode] = useState<string | null>(null)
+
+  // 表单中预填的字典标识
+  const [formDictCode, setFormDictCode] = useState<string>('')
 
   // CRUD 操作
   const createMutation = useCreateSysDictData()
@@ -33,40 +33,40 @@ export function SysDictDataPage() {
       entityName: '字典数据',
       beforeCreate: (data) => ({
         ...data,
-        parentId: data.parentId !== undefined ? data.parentId : (parentId || 0),
+        dictCode: data.dictCode || formDictCode,
       } as SysDictDataCreateDto),
       queryKey: [['sysDictData'], ['sysDictData', 'tree']],
       exportApi: () => sysDictDataApi.export({}),
     }
   )
 
-  // 处理树形节点选择
-  const handleTreeNodeSelect = (nodeId: number | null) => {
-    setSelectedNodeId(nodeId)
+  // 处理字典选择
+  const handleDictSelect = (dictCode: string | null) => {
+    setSelectedDictCode(dictCode)
   }
 
-  // 打开创建对话框（支持传入父节点ID）
-  const openCreateDialog = (parentNodeId?: number) => {
-    setParentId(parentNodeId)
+  // 打开创建对话框
+  const openCreateDialog = () => {
+    setFormDictCode(selectedDictCode || '')
     crud.openCreateDialog()
   }
 
   // 打开编辑对话框
   const openEditDialog = (item: SysDictData) => {
-    setParentId(undefined)
+    setFormDictCode(item.dictCode)
     crud.openEditDialog(item)
   }
 
   return (
-    <div className="h-full flex flex-col bg-white">
+    <div className="h-full flex flex-col bg-card">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6 bg-white">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">字典数据表管理</h1>
+          <h1 className="text-2xl font-bold text-foreground whitespace-nowrap">字典数据表管理</h1>
         </div>
         
         <ActionButtons
-          onAdd={() => openCreateDialog(0)}
+          onAdd={openCreateDialog}
           onRefresh={crud.handleRefresh}
           onExport={crud.handleExport}
           onImport={crud.handleImport}
@@ -75,31 +75,27 @@ export function SysDictDataPage() {
         />
       </div>
 
-      {/* 主要内容区域 - 白色背景 */}
-      <div className="flex-1 min-h-0 bg-white">
-        {/* 树形结构：左右布局 */}
-        <div className="h-full flex gap-6 bg-white">
-          {/* 左侧树形面板 - 固定宽度，使用表格样式 */}
+      {/* 主要内容区域 */}
+      <div className="flex-1 min-h-0 p-4">
+        <div className="h-full flex gap-6">
+          {/* 左侧字典列表面板 */}
           <div className="w-64 shrink-0">
-            <div className="h-full rounded-lg bg-white overflow-hidden">
-              <SysDictDataTreePanel
-                selectedNodeId={selectedNodeId}
-                onNodeSelect={handleTreeNodeSelect}
-                onAdd={openCreateDialog}
-                onEdit={openEditDialog}
-                onDelete={crud.handleDelete}
+            <div className="h-full overflow-hidden border border-border">
+              <SysDictSelector
+                selectedDictCode={selectedDictCode}
+                onSelect={handleDictSelect}
               />
             </div>
           </div>
 
-          {/* 右侧列表面板 - 自适应宽度，但不超出容器 */}
-          <div className="flex-1 min-h-0 min-w-0 overflow-hidden bg-white">
+          {/* 右侧数据列表面板 */}
+          <div className="flex-1 min-h-0 min-w-0 overflow-hidden p-4">
             <SysDictDataListPanel
-              selectedNodeId={selectedNodeId}
+              selectedDictCode={selectedDictCode}
               onEdit={openEditDialog}
               onDelete={crud.handleDelete}
               onAdd={openCreateDialog}
-              onClearSelection={() => setSelectedNodeId(null)}
+              onClearSelection={() => setSelectedDictCode(null)}
             />
           </div>
         </div>
@@ -116,7 +112,7 @@ export function SysDictDataPage() {
           
           <SysDictDataForm
             initialData={crud.editingItem || undefined}
-            parentId={parentId} // 传递预设的父节点ID
+            initialDictCode={formDictCode}
             onSubmit={crud.handleFormSubmit}
             onCancel={() => crud.setIsFormOpen(false)}
             loading={crud.isSubmitting}

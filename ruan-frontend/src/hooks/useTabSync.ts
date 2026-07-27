@@ -31,6 +31,15 @@ export function useTabSync() {
         const expectedTabId = `table-config-edit-${configId}`
         existingTab = tabs.find(tab => tab.id === expectedTabId)
       }
+    } else if (!existingTab && pathname === '/system/sysDict/data') {
+      if (typeof window !== 'undefined') {
+        const searchParams = new URLSearchParams(window.location.search)
+        const dictCode = searchParams.get('dictCode')
+        if (dictCode) {
+          const expectedTabId = `sysDict-data-${dictCode}`
+          existingTab = tabs.find(tab => tab.id === expectedTabId)
+        }
+      }
     }
     
     // 只有当找到对应的标签页，且当前没有活跃标签页或活跃标签页不匹配时，才激活

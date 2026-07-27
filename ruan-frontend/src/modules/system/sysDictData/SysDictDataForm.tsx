@@ -7,6 +7,8 @@ import { useMemo } from 'react'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { TextField, NumberField, SelectClearField } from '@/components/form'
+import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import { useSysDictDataTree } from './sysDictData.hooks'
 import type { SysDictDataTreeVO } from './sysDictData.types'
 import type { SysDictData, SysDictDataCreateDto, SysDictDataUpdateDto } from './sysDictData.types'
@@ -26,13 +28,13 @@ type SysDictDataFormData = z.infer<typeof sysDictDataSchema>
 
 interface SysDictDataFormProps {
   initialData?: SysDictData
-  parentId?: number // 预设的父节点ID，用于添加子项时自动带入上级节点
+  initialDictCode?: string // 预设的字典标识，用于新增时自动带入
   onSubmit: (data: SysDictDataCreateDto | SysDictDataUpdateDto) => void
   onCancel?: () => void
   loading?: boolean
 }
 
-export function SysDictDataForm({ initialData, parentId, onSubmit, onCancel, loading }: SysDictDataFormProps) {
+export function SysDictDataForm({ initialData, initialDictCode, onSubmit, onCancel, loading }: SysDictDataFormProps) {
   // 获取树形数据
   const { data: treeData = [], isLoading: treeLoading } = useSysDictDataTree()
 
@@ -61,10 +63,10 @@ export function SysDictDataForm({ initialData, parentId, onSubmit, onCancel, loa
   const form = useForm<SysDictDataFormData>({
     resolver: zodResolver(sysDictDataSchema),
     defaultValues: {
-      dictCode: initialData?.dictCode ?? '',
+      dictCode: initialData?.dictCode ?? initialDictCode ?? '',
       dictLabel: initialData?.dictLabel ?? '',
       dictValue: initialData?.dictValue ?? '',
-      parentId: initialData?.parentId ?? parentId ?? 0,
+      parentId: initialData?.parentId ?? 0,
       sortOrder: initialData?.sortOrder ?? 0,
       tagColor: initialData?.tagColor ?? '',
       remark: initialData?.remark ?? '',
@@ -130,12 +132,41 @@ export function SysDictDataForm({ initialData, parentId, onSubmit, onCancel, loa
               placeholder="请输入显示顺序"
               disabled={loading}
             />
-            <TextField
+            <FormField
               control={form.control}
               name="tagColor"
-              label="标签颜色"
-              placeholder="请输入标签颜色"
-              disabled={loading}
+              render={({ field }) => (
+                <FormItem>
+                  <div className="flex items-center gap-4">
+                    <label className="text-center text-sm font-medium w-24 shrink-0 flex items-center justify-center">
+                      标签颜色
+                    </label>
+                    <div className="flex-1 flex items-center gap-2">
+                      <span className="text-red-500 w-3 text-center shrink-0" />
+                      <div className="flex-1 flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={field.value || '#1890ff'}
+                          onChange={(e) => field.onChange(e.target.value)}
+                          className="h-9 w-12 rounded-md border border-input bg-background px-0.5 cursor-pointer shrink-0"
+                          disabled={loading}
+                        />
+                        <FormControl>
+                          <Input
+                            placeholder="#1890ff"
+                            disabled={loading}
+                            className="w-full"
+                            {...field}
+                          />
+                        </FormControl>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="ml-28">
+                    <FormMessage />
+                  </div>
+                </FormItem>
+              )}
             />
             <TextField
               control={form.control}
@@ -146,7 +177,7 @@ export function SysDictDataForm({ initialData, parentId, onSubmit, onCancel, loa
             />
           </div>
 
-          <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+          <div className="flex justify-end space-x-3 pt-6 border-t border-border">
             {onCancel && (
               <Button type="button" variant="outline" onClick={onCancel} disabled={loading} size="lg">
                 取消

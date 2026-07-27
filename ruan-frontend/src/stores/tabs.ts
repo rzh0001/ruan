@@ -80,6 +80,10 @@ export const useTabsStore = create<TabsState>()(
         } else if (tabData.href.startsWith('/dev/tableConfig/edit/')) {
           const configId = tabData.href.split('/').pop()?.split('?')[0] // 移除查询参数
           tabId = `table-config-edit-${configId || 'unknown'}`
+        } else if (tabData.href.startsWith('/system/sysDict/data')) {
+          const urlParams = new URLSearchParams(tabData.href.split('?')[1] || '')
+          const dictCode = urlParams.get('dictCode')
+          tabId = `sysDict-data-${dictCode || 'unknown'}`
         } else {
           // 对于普通路径，直接使用路径作为ID（不包含时间戳）
           tabId = generateTabId(tabData.href)

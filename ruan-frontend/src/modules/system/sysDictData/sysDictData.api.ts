@@ -2,6 +2,7 @@ import { apiClient } from '@/lib/client'
 import type { Page } from '@/types/api'
 import type {
   SysDictData,
+  SysDictDataTreeVO,
   SysDictDataCreateDto,
   SysDictDataUpdateDto,
   SysDictDataQueryDto,
@@ -22,7 +23,7 @@ export const sysDictDataApi = {
    * 获取字典数据表树形数据
    */
   getTree: () => 
-    apiClient.get<SysDictData[]>('/api/system/sysDictData/tree'),
+    apiClient.get<SysDictDataTreeVO[]>('/api/system/sysDictData/tree'),
   
   /**
    * 根据ID查询字典数据表详情

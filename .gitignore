@@ -24,6 +24,11 @@ application-me.yml
 .env*.local
 
 # =============================
+# Uploaded files (运行时用户数据，非源码)
+# =============================
+uploads/
+
+# =============================
 # IDE
 # =============================
 ### IntelliJ IDEA ###
@@ -92,3 +97,9 @@ coverage/
 luceneKnowledge
 startup.err
 ruan-frontend/lint-report.txt
+
+# =============================
+# 本地工具 / 工作记忆（非项目源码）
+# =============================
+.workbuddy/
+api_recoder/

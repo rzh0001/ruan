@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3070",
+    "dev": "next dev --port 5000",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -52,7 +52,6 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
-    "baseline-browser-mapping": "^2.9.19",
     "eslint": "^9",
     "eslint-config-next": "16.0.10",
     "jest": "^30.2.0",
@@ -64,7 +63,6 @@
   "overrides": {
     "glob": "^10.0.0",
     "inflight": "npm:@isaacs/inflight@^1.0.1",
-    "baseline-browser-mapping": "^2.9.19",
     "browserslist": "^4.28.1"
   }
 }

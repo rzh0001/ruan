@@ -46,6 +46,7 @@
         <expressly.version>5.0.0</expressly.version>
         <jbcrypt.version>0.4</jbcrypt.version>
         <caffeine.version>3.2.0</caffeine.version>
+        <poi.version>5.4.0</poi.version>
 
         <!-- 网络库版本 - 由 Spring Boot BOM 管理 -->
         <!-- Spring Boot 4.1.0 默认 Netty 4.2.15.Final，与 Lettuce 兼容 -->
@@ -201,6 +202,13 @@
             <version>${jbcrypt.version}</version>
         </dependency>
 
+        <!-- Apache POI for Excel导出 -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
+
         <!-- Flyway 数据库迁移 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -236,6 +244,11 @@
             <dependency>
                 <groupId>com.ruanzh</groupId>
                 <artifactId>ruan-module-dev</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.ruanzh</groupId>
+                <artifactId>ruan-module-file</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>

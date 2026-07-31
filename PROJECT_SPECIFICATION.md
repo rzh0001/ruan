@@ -8,56 +8,71 @@
 - **Artifact ID**: ruan
 - **版本**: 1.0
 - **包管理**: Maven
-- **Java 版本**: 25
-- **Spring Boot 版本**: 3.5.7
+- **Java 版本**: 25（LTS）
+- **Spring Boot 版本**: 4.1.0
 
 ### 1.2 项目架构
 本项目采用多模块 Maven 架构，分为以下模块：
 
 ```
-ruan (父模块)
+ruan (父模块, packaging=pom)
 ├── ruan-commons (公共模块)
-│   └── 提供通用工具类、基础配置、Web配置等
+│   └── 通用工具类、BaseEntity/BaseMapper、Web 配置、全局异常处理、统一响应 Result<T>
 ├── ruan-modules (业务模块)
-│   ├── ruan-module-system (系统管理模块)
-│   ├── ruan-module-generator (代码生成模块)
-│   └── ruan-module-message (消息模块)
+│   ├── ruan-module-system    系统管理 / RBAC（账户、角色、菜单、权限、部门、字典、配置、数据权限、职位、登录日志）
+│   ├── ruan-module-dev       代码生成器（表/字段配置 + Enjoy 模板，可生成后端 CRUD/树形/母子表与前端子页面）
+│   ├── ruan-module-file      文件管理（上传、分享、公开访问）
+│   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）
+│   └── ruan-module-message   消息（邮件，Enjoy 模板；含 Mock 实现）
 └── ruan-starter (启动模块)
-    └── 应用程序启动入口
+    └── 应用程序启动入口 (MainApplication) + Flyway 迁移脚本 (V1–V7)
 ```
 
-## 2. 技术栈
+## 2. 技术栈（与 pom.xml / 代码实际状态对齐，最后更新 2026-07-27）
 
 ### 2.1 核心框架
-- **Spring Boot**: 3.5.7
-- **Spring Web**: Web 应用开发
-- **Spring AOP**: 面向切面编程
-- **Spring Data Redis**: Redis 集成
+- **Spring Boot**: 4.1.0（基于 Spring Framework 7 / Tomcat 11 / Jackson 3，jakarta 体系）
+- **Spring Web / Spring AOP**: Web 应用与切面
+- **Spring Data Redis**: Redis 集成（Sa-Token 会话存储）
+- **Spring JDBC / Spring Cache**: 数据访问与缓存抽象（Caffeine 实现）
+- **Spring Mail**: 邮件发送
+- **Flyway**: 数据库版本迁移（V1–V7，classpath:db/migration）
 
 ### 2.2 持久层
-- **MyBatis-Flex**: 1.11.3 (ORM 框架)
+- **MyBatis-Flex**: 1.11.6（ORM，含 APT 注解处理器）
 - **HikariCP**: 数据库连接池
-- **MySQL Connector**: 9.4.0
+- **MySQL Connector/J**: 9.5.0
+- **Quartz**: 2.5.2（定时任务，JDBC 集群存储，QRTZ_ 表）
 
 ### 2.3 安全认证
-- **Sa-Token**: 1.44.0 (权限认证框架)
-- **Sa-Token Redis**: Redis 会话存储
+- **Sa-Token**: 1.45.0（权限认证，spring-boot4-starter + redis-template 存储）
+- **jBCrypt**: 0.4（密码加密）
 
-### 2.4 工具库
-- **Lombok**: 1.18.42 (简化 Java 代码)
+### 2.4 缓存
+- **Caffeine**: 3.2.0（本地缓存，spec: maximumSize=10000,expireAfterWrite=600s）
 
-- **Hutool**: 5.8.41 (Java 工具类库)
-- **Guava**: 33.5.0-jre (Google 核心库)
+### 2.5 工具库
+- **Lombok**: 1.18.42
+- **Hutool**: 5.8.41
+- **Guava**: 33.5.0-jre
+- **Enjoy**: 5.1.3（模板引擎：邮件模板 + 代码生成模板）
+- **Apache POI**: 5.4.0（Excel 导入导出）
 
-### 2.5 验证与文档
-- **Jakarta Validation**: 3.0.2 (Bean 验证 API)
-- **Hibernate Validator**: 8.0.1.Final (验证实现)
-- **SpringDoc OpenAPI**: 2.8.14 (API 文档)
+### 2.6 验证与文档
+- **Jakarta Validation**: 3.0.2
+- **Hibernate Validator**: 8.0.1.Final
+- **SpringDoc OpenAPI**: 3.0.2（API 文档，/v3/api-docs、/swagger-ui.html）
 
-### 2.6 其他
-- **Jackson**: JSON 序列化/反序列化
-- **Enjoy**: 5.1.3 (模板引擎)
-- **Spring Boot Mail**: 邮件发送
+### 2.7 其他
+- **Jackson 3**: JSON 序列化（Spring Boot 4.1 默认）
+- **MySQL 8.0 / Redis 7**: 由 docker-compose 提供
+
+### 2.8 已知问题与 workaround
+- **Spring Boot 4.1.0 Quartz bug**：`QuartzAutoConfiguration` 引用了已被移除的
+  `DatabaseInitializationDependencyConfigurer`，已在 `application.yml` 中手动 exclude，
+  升级 Spring Boot 后需复查是否可移除。
+- **test 环境 Redis 故意不可用**：`application-test.yml` 将 Redis host 指向错误主机以验证
+  降级路径，属预期行为，非缺陷。
 
 ## 3. 编码规范
 
@@ -390,5 +405,5 @@ java -jar ruan-starter/target/ruan-starter-1.0.jar --spring.profiles.active=prod
 ---
 
 **文档版本**: 1.0  
-**最后更新**: 2025-11-26  
+**最后更新**: 2026-07-27  
 **维护者**: ruanzh

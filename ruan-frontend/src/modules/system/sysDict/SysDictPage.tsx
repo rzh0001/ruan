@@ -68,17 +68,14 @@ export function SysDictPage() {
         />
       </div>
 
-      {/* 主要内容区域 - 白色背景 */}
+      {/* 主要内容区域 */}
       <div className="flex-1 min-h-0 p-4">
-        {/* 非树形结构：只显示列表面板 */}
-        <div className="bg-card">
-          <SysDictListPanel
-            onEdit={openEditDialog}
-            onDelete={handleDelete}
-            onAdd={openCreateDialog}
-            onMaintain={openMaintainTab}
-          />
-        </div>
+        <SysDictListPanel
+          onEdit={openEditDialog}
+          onDelete={handleDelete}
+          onAdd={openCreateDialog}
+          onMaintain={openMaintainTab}
+        />
       </div>
 
       {/* 表单对话框 */}

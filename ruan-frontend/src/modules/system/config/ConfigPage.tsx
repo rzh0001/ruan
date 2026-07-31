@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import dynamic from 'next/dynamic'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -35,11 +35,11 @@ export function ConfigPage() {
   )
 
   return (
-    <div className="h-full flex flex-col bg-white">
+    <div className="h-full flex flex-col">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6 bg-white">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">系统配置管理</h1>
+          <h1 className="text-2xl font-bold text-foreground whitespace-nowrap">系统配置管理</h1>
         </div>
         
         <ActionButtons
@@ -53,15 +53,12 @@ export function ConfigPage() {
       </div>
 
       {/* 主要内容区域 */}
-      <div className="flex-1 min-h-0 bg-white">
-        <div className="bg-white">
-        {/* CRUD模式：只显示列表面板 */}
-          <ConfigListPanel
-            onEdit={openEditDialog}
-            onDelete={handleDelete}
-            onAdd={openCreateDialog}
-          />
-        </div>
+      <div className="flex-1 min-h-0 p-4">
+        <ConfigListPanel
+          onEdit={openEditDialog}
+          onDelete={handleDelete}
+          onAdd={openCreateDialog}
+        />
       </div>
 
       {/* 表单对话框 */}

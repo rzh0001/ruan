@@ -47,7 +47,7 @@ export function SysDictDataManagePage({ dictCode, dictName }: SysDictDataManageP
   )
 
   return (
-    <div className="h-full flex flex-col bg-card">
+    <div className="h-full flex flex-col">
       {/* 页面标题和操作栏 */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div className="flex items-center gap-3">
@@ -78,7 +78,6 @@ export function SysDictDataManagePage({ dictCode, dictName }: SysDictDataManageP
 
       {/* 数据列表面板 */}
       <div className="flex-1 min-h-0 p-4">
-        <div className="h-full">
           <SysDictDataListPanel
             selectedDictCode={dictCode}
             onEdit={crud.openEditDialog}
@@ -86,7 +85,6 @@ export function SysDictDataManagePage({ dictCode, dictName }: SysDictDataManageP
             onAdd={() => crud.openCreateDialog()}
             showFilterBanner={false}
           />
-        </div>
       </div>
 
       {/* 表单对话框 */}

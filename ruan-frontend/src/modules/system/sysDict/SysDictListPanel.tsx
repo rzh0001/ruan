@@ -173,10 +173,10 @@ export function SysDictListPanel({
 
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-card">
+    <div className="h-full flex flex-col">
 
       {/* 搜索表单 */}
-      <div className="px-2 pb-4 shrink-0" style={{ paddingTop: '8px' }}>
+      <div className="mb-4 shrink-0">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}
@@ -210,38 +210,36 @@ export function SysDictListPanel({
         />
       </div>
 
-      {/* 数据表格容器 - 使用auto模式，无内部垂直滚动 */}
+      {/* 数据表格 */}
       <div className="flex-1 overflow-y-auto">
-        <div className="px-2 pb-2">
-          <DataTable
-            data={data || []}
-            columns={visibleColumns}
-            loading={loading}
-            error={error}
-            selectedIds={selectedIds}
-            onSelectAll={selectAll}
-            onSelectOne={selectOne}
-            getRowId={(record) => record.id}
-            renderCell={renderCell}
-            renderActions={renderActions}
-            scrollMode="auto"
-          />
-          
-          {/* 分页组件 */}
-          <div className="mt-4">
-            <Pagination
-              current={Number((queryParams).pageNum) || 1}
-              pageSize={Number((queryParams).pageSize) || 10}
-              total={total}
-              onPageChange={(pageNum: number) => 
-                handleParamsUpdate({ pageNum })
-              }
-              onPageSizeChange={(pageSize: number) => 
-                handleParamsUpdate({ pageNum: 1, pageSize })
-              }
-            />
-          </div>
-        </div>
+        <DataTable
+          data={data || []}
+          columns={visibleColumns}
+          loading={loading}
+          error={error}
+          selectedIds={selectedIds}
+          onSelectAll={selectAll}
+          onSelectOne={selectOne}
+          getRowId={(record) => record.id}
+          renderCell={renderCell}
+          renderActions={renderActions}
+          scrollMode="auto"
+        />
+      </div>
+
+      {/* 分页 */}
+      <div className="mt-4 flex-shrink-0">
+        <Pagination
+          current={Number((queryParams).pageNum) || 1}
+          pageSize={Number((queryParams).pageSize) || 10}
+          total={total}
+          onPageChange={(pageNum: number) => 
+            handleParamsUpdate({ pageNum })
+          }
+          onPageSizeChange={(pageSize: number) => 
+            handleParamsUpdate({ pageNum: 1, pageSize })
+          }
+        />
       </div>
 
       {/* 批量操作 */}

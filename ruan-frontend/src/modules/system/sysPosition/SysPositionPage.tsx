@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import dynamic from 'next/dynamic'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -35,11 +35,11 @@ export function SysPositionPage() {
   )
 
   return (
-    <div className="h-full flex flex-col bg-white">
+    <div className="h-full flex flex-col">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6 bg-white">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">职位表管理</h1>
+          <h1 className="text-2xl font-bold text-foreground whitespace-nowrap">职位表管理</h1>
         </div>
         
         <ActionButtons
@@ -53,15 +53,12 @@ export function SysPositionPage() {
       </div>
 
       {/* 主要内容区域 - 白色背景 */}
-      <div className="flex-1 min-h-0 bg-white">
-        {/* 非树形结构：只显示列表面板 */}
-        <div className="bg-white">
-          <SysPositionListPanel
-            onEdit={openEditDialog}
-            onDelete={handleDelete}
-            onAdd={openCreateDialog}
-          />
-        </div>
+      <div className="flex-1 min-h-0 p-4">
+        <SysPositionListPanel
+          onEdit={openEditDialog}
+          onDelete={handleDelete}
+          onAdd={openCreateDialog}
+        />
       </div>
 
       {/* 表单对话框 */}

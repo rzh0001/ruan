@@ -90,6 +90,7 @@ export function SysMenuPage() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="搜索菜单名称/编码..."
+            allowClear
             className="h-8 w-64 pl-8"
           />
         </div>

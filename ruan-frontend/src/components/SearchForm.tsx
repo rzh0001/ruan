@@ -132,6 +132,7 @@ export function SearchForm({
           <Input
             key={field.key}
             type="number"
+            allowClear
             placeholder={field.placeholder || field.label}
             value={value !== undefined && value !== null ? value.toString() : ''}
             onChange={(e) => 
@@ -149,6 +150,7 @@ export function SearchForm({
         return (
           <Input
             key={field.key}
+            allowClear
             placeholder={field.placeholder || field.label}
             value={value !== undefined && value !== null ? value.toString() : ''}
             onChange={(e) => 

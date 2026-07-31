@@ -11,7 +11,12 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Redis工具类
  * <p>
- * Redis 不可用时（如未启动），所有方法自动返回空值/默认值，不影响应用启动。
+ * Redis 不可用时（如未启动、连接失败），所有方法自动返回空值/默认值，不影响应用启动。
+ *
+ * <p><b>注意：</b>字段类型使用 {@code RedisTemplate<Object, Object>} 而非 {@code <String, Object>}，
+ * 因为 Spring Boot 自动配置产出的 {@code redisTemplate} bean 类型为 {@code RedisTemplate<Object, Object>}，
+ * 泛型不变匹配；若写成 {@code <String, Object>} 会因泛型不匹配导致 {@code ObjectProvider.getIfAvailable()}
+ * 永远返回 null，使本工具类被错误地判定为"Redis 已禁用"。
  *
  * @author ruanzh
  * @since 1.0
@@ -20,13 +25,17 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class RedisUtil {
 
-    private final RedisTemplate<String, Object> redisTemplate;
+    private final RedisTemplate<Object, Object> redisTemplate;
 
-    public RedisUtil(ObjectProvider<RedisTemplate<String, Object>> redisTemplateProvider) {
+    public RedisUtil(ObjectProvider<RedisTemplate<Object, Object>> redisTemplateProvider) {
         this.redisTemplate = redisTemplateProvider.getIfAvailable();
         if (this.redisTemplate == null) {
             log.warn("RedisTemplate not available - Redis is disabled, all Redis operations will return defaults");
         }
+    }
+
+    private boolean unavailable() {
+        return redisTemplate == null;
     }
 
     // ============================= common =============================
@@ -36,6 +45,9 @@ public class RedisUtil {
      */
     public boolean expire(String key,
                           long time) {
+        if (unavailable()) {
+            return false;
+        }
         try {
             if (time > 0) {
                 redisTemplate.expire(key, Duration.ofSeconds(time));
@@ -51,15 +63,26 @@ public class RedisUtil {
      * 根据 key 获取过期时间
      */
     public long getExpire(String key) {
-        return redisTemplate.getExpire(key, TimeUnit.SECONDS);
+        if (unavailable()) {
+            return -1;
+        }
+        try {
+            return redisTemplate.getExpire(key, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            log.error("Redis getExpire error, key={}", key, e);
+            return -1;
+        }
     }
 
     /**
      * 判断 key 是否存在
      */
     public boolean hasKey(String key) {
+        if (unavailable()) {
+            return false;
+        }
         try {
-            return redisTemplate.hasKey(key);
+            return Boolean.TRUE.equals(redisTemplate.hasKey(key));
         } catch (Exception e) {
             log.error("Redis hasKey error, key={}", key, e);
             return false;
@@ -70,8 +93,11 @@ public class RedisUtil {
      * 删除缓存
      */
     public boolean delete(String key) {
+        if (unavailable()) {
+            return false;
+        }
         try {
-            return redisTemplate.delete(key);
+            return Boolean.TRUE.equals(redisTemplate.delete(key));
         } catch (Exception e) {
             log.error("Redis delete error, key={}", key, e);
             return false;
@@ -84,7 +110,15 @@ public class RedisUtil {
      * 普通缓存获取
      */
     public Object get(String key) {
-        return key == null ? null : redisTemplate.opsForValue().get(key);
+        if (unavailable()) {
+            return null;
+        }
+        try {
+            return key == null ? null : redisTemplate.opsForValue().get(key);
+        } catch (Exception e) {
+            log.error("Redis get error, key={}", key, e);
+            return null;
+        }
     }
 
     /**
@@ -92,11 +126,14 @@ public class RedisUtil {
      */
     public boolean set(String key,
                        Object value) {
+        if (unavailable()) {
+            return false;
+        }
         try {
             redisTemplate.opsForValue().set(key, value);
             return true;
         } catch (Exception e) {
-            log.error("Redis set error, key={}", key, e);
+            log.error("Redis set error, key={}, value={}", key, value, e);
             return false;
         }
     }
@@ -107,6 +144,9 @@ public class RedisUtil {
     public boolean set(String key,
                        Object value,
                        long time) {
+        if (unavailable()) {
+            return false;
+        }
         try {
             if (time > 0) {
                 redisTemplate.opsForValue().set(key, value, time, TimeUnit.SECONDS);
@@ -131,11 +171,11 @@ public class RedisUtil {
     public boolean setIfAbsent(String key,
                                Object value,
                                long time) {
+        if (unavailable()) {
+            log.warn("Redis unavailable, setIfAbsent returns false for key={}", key);
+            return false;
+        }
         try {
-            if (redisTemplate == null) {
-                log.warn("Redis unavailable, setIfAbsent returns false for key={}", key);
-                return false;
-            }
             Boolean result = redisTemplate.opsForValue().setIfAbsent(key, value, Duration.ofSeconds(time));
             return Boolean.TRUE.equals(result);
         } catch (Exception e) {
@@ -148,12 +188,23 @@ public class RedisUtil {
 
     public Object hget(String key,
                        String item) {
-        return redisTemplate.opsForHash().get(key, item);
+        if (unavailable()) {
+            return null;
+        }
+        try {
+            return redisTemplate.opsForHash().get(key, item);
+        } catch (Exception e) {
+            log.error("Redis hget error, key={}, item={}", key, item, e);
+            return null;
+        }
     }
 
     public boolean hset(String key,
                         String item,
                         Object value) {
+        if (unavailable()) {
+            return false;
+        }
         try {
             redisTemplate.opsForHash().put(key, item, value);
             return true;

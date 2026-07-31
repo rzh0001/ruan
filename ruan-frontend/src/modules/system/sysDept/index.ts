@@ -1,6 +1,4 @@
 export * from './sysDept.types'
-export * from './sysDept.api'
-export * from './sysDept.hooks'
 export * from './SysDeptForm'
 export * from './SysDeptListPanel'
 export * from './SysDeptTreePanel'

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { Control, FieldPath, FieldValues } from 'react-hook-form'
 import {
@@ -108,7 +108,7 @@ export function SelectClearField<T extends FieldValues>({
                         
                         {/* 空数据提示 */}
                         {options.length === 0 && !loading && (
-                          <SelectClearItem value="__empty__" disabled className="text-gray-400">
+                          <SelectClearItem value="__empty__" disabled className="text-muted-foreground/60">
                             {emptyText}
                           </SelectClearItem>
                         )}

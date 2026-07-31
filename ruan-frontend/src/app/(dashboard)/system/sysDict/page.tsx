@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { SysDictPage } from '@/modules/system/sysDict'
+import { SysDictPage } from '@/modules/system/sysDict/SysDictPage'
 
 export default function SysDictPageRoute() {
   return (

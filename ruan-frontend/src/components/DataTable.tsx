@@ -53,10 +53,10 @@ const DataTableHeader = memo(function DataTableHeader({
   
   return (
     <TableHeader>
-      <TableRow className="h-10">
+      <TableRow>
         {/* 选择列 */}
         {showSelection && (
-          <TableHead className="w-12 pl-6 py-2">
+          <TableHead className="w-12 pl-6 py-1.5">
             <Checkbox
               checked={isAllSelected}
               onCheckedChange={onSelectAll}
@@ -69,7 +69,7 @@ const DataTableHeader = memo(function DataTableHeader({
         {visibleColumns.map(column => (
           <TableHead 
             key={column.key} 
-            className="py-2 px-3 whitespace-nowrap"
+            className="py-1.5 px-3 whitespace-nowrap"
             style={{ 
               width: column.width,
               textAlign: column.align || 'left'
@@ -81,7 +81,7 @@ const DataTableHeader = memo(function DataTableHeader({
         
         {/* 操作列 - 固定在右侧 */}
         {showActions && (
-          <TableHead className="text-center py-2 sticky right-0 bg-white border-l shadow-lg z-10 w-16 whitespace-nowrap">
+          <TableHead className="text-center py-1.5 sticky right-0 bg-card border-l shadow-sm z-10 w-16 whitespace-nowrap">
             操作
           </TableHead>
         )}
@@ -162,20 +162,20 @@ export function DataTable<T>({
     : "overflow-x-auto relative"
 
   return (
-    <div className="border rounded-lg bg-white overflow-hidden relative">
+    <div className="border bg-card relative">
       {/* 加载遮罩 */}
       {loading && (
-        <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-20">
+        <div className="absolute inset-0 bg-card/75 flex items-center justify-center z-20">
           <div className="flex items-center space-x-2">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-            <span className="text-gray-600">{loadingText}</span>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+            <span className="text-muted-foreground">{loadingText}</span>
           </div>
         </div>
       )}
       
       {/* 表格容器 - 根据滚动模式调整样式 */}
       <div className={containerClassName}>
-        <Table className="[&_tr]:h-12 w-full">
+        <Table className="w-full">
           <DataTableHeader
             columns={columns}
             showSelection={showSelection}
@@ -199,10 +199,10 @@ export function DataTable<T>({
               {data.map((item) => {
                 const rowId = getRowId(item)
                 return (
-                  <TableRow key={rowId} className="h-12 hover:bg-gray-50">
+                  <TableRow key={rowId} className="h-8 hover:bg-muted/50">
                     {/* 选择列 */}
                     {showSelection && (
-                      <TableCell className="pl-6 py-2 w-12">
+                      <TableCell className="pl-6 py-1.5 w-12">
                         <Checkbox
                           checked={selectedIds.includes(rowId)}
                           onCheckedChange={(checked) => onSelectOne?.(rowId, checked as boolean)}
@@ -219,7 +219,7 @@ export function DataTable<T>({
                           width: column.width,
                           minWidth: column.width || '100px'
                         }}
-                        className="py-2 px-3 whitespace-nowrap overflow-hidden text-ellipsis"
+                        className="py-1.5 px-3 whitespace-nowrap overflow-hidden text-ellipsis"
                         title={String(renderCell(item, column.key))}
                       >
                         {renderCell(item, column.key)}
@@ -228,7 +228,7 @@ export function DataTable<T>({
                     
                     {/* 操作列 - 固定在右侧 */}
                     {showActions && (
-                      <TableCell className="text-center py-2 sticky right-0 bg-white border-l shadow-lg z-10 w-16 whitespace-nowrap h-12">
+                      <TableCell className="text-center sticky right-0 bg-card border-l shadow-sm z-10 w-16 whitespace-nowrap">
                         {renderActions?.(item)}
                       </TableCell>
                     )}

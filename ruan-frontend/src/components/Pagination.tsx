@@ -77,8 +77,8 @@ export function Pagination({
   // 没有数据时也显示完整的分页器结构
   if (total === 0) {
     return (
-      <div className="flex items-center justify-between py-1 bg-white">
-        <div className="flex items-center space-x-4 text-sm text-gray-700">
+      <div className="flex items-center justify-between py-1 bg-card">
+        <div className="flex items-center space-x-4 text-sm text-muted-foreground">
           <span>共 0 条记录</span>
           
           {showSizeChanger && onPageSizeChange && (
@@ -158,8 +158,8 @@ export function Pagination({
   // 如果只有一页，也显示分页按钮（但禁用状态）
   if (totalPages <= 1 && total > 0) {
     return (
-      <div className="flex items-center justify-between py-4 bg-white">
-        <div className="flex items-center space-x-4 text-sm text-gray-700">
+      <div className="flex items-center justify-between py-4 bg-card">
+        <div className="flex items-center space-x-4 text-sm text-muted-foreground">
           <span>
             显示第 {startRecord} 到 {endRecord} 条，共 {total} 条记录
           </span>
@@ -242,8 +242,8 @@ export function Pagination({
   }
 
   return (
-    <div className="flex items-center justify-between py-4 bg-white">
-      <div className="flex items-center space-x-4 text-sm text-gray-700">
+    <div className="flex items-center justify-between py-4 bg-card">
+      <div className="flex items-center space-x-4 text-sm text-muted-foreground">
         <span>
           显示第 {startRecord} 到 {endRecord} 条，共 {total} 条记录
         </span>
@@ -297,7 +297,7 @@ export function Pagination({
           {getPageNumbers().map((page, index) => (
             <div key={index}>
               {page === '...' ? (
-                <span className="px-3 py-1 text-gray-500">...</span>
+                <span className="px-3 py-1 text-muted-foreground">...</span>
               ) : (
                 <Button
                   variant={current === page ? "default" : "outline"}

@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { RolePage } from '@/modules/system/role'
+import { RolePage } from '@/modules/system/role/RolePage'
 
 export default function RolePageRoute() {
   return (

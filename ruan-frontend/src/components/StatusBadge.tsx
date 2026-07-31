@@ -17,11 +17,11 @@ interface StatusBadgeProps {
 }
 
 const variantStyles = {
-  success: 'bg-green-100 text-green-800',
-  danger: 'bg-red-100 text-red-800',
-  warning: 'bg-yellow-100 text-yellow-800',
-  info: 'bg-blue-100 text-blue-800',
-  default: 'bg-gray-100 text-gray-800',
+  success: 'bg-chart-3/10 text-green-600',
+  danger: 'bg-destructive/10 text-destructive',
+  warning: 'bg-yellow-500/10 text-yellow-600',
+  info: 'bg-primary/10 text-primary',
+  default: 'bg-muted text-muted-foreground',
 }
 
 export function StatusBadge({ status, options, defaultLabel = '未知' }: StatusBadgeProps) {
@@ -30,7 +30,7 @@ export function StatusBadge({ status, options, defaultLabel = '未知' }: Status
   const variant = option?.variant || 'default'
   
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${variantStyles[variant]}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 text-xs font-medium ${variantStyles[variant]}`}>
       {label}
     </span>
   )

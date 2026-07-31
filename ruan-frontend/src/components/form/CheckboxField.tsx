@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { Control, FieldPath, FieldValues } from 'react-hook-form'
 import {
@@ -52,7 +52,7 @@ export function CheckboxField<T extends FieldValues>({
               {label}
             </FormLabel>
             {description && (
-              <p className="text-xs text-gray-500">{description}</p>
+              <p className="text-xs text-muted-foreground">{description}</p>
             )}
             <FormMessage />
           </div>

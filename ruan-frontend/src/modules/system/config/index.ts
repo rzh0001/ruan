@@ -1,6 +1,4 @@
 export * from './config.types'
-export * from './config.api'
-export * from './config.hooks'
 export * from './ConfigForm'
 export * from './ConfigPage'
 export * from './ConfigListPanel'

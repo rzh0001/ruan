@@ -124,11 +124,11 @@ export function ImageUpload({
       {/* 上传区域 */}
       <div
         className={cn(
-          'relative border-2 border-dashed rounded-lg p-6 transition-colors cursor-pointer',
-          isDragging && 'border-blue-500 bg-blue-50',
-          !isDragging && 'border-gray-300 hover:border-gray-400',
+          'relative border-2 border-dashed p-6 transition-colors cursor-pointer',
+          isDragging && 'border-primary bg-primary/5',
+          !isDragging && 'border-border hover:border-foreground/30',
           disabled && 'opacity-50 cursor-not-allowed',
-          value && 'border-solid border-gray-200'
+          value && 'border-solid border-border'
         )}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -143,7 +143,7 @@ export function ImageUpload({
               alt="上传的图片"
               width={400}
               height={200}
-              className="max-w-full max-h-48 mx-auto rounded-lg object-contain"
+              className="max-w-full max-h-48 mx-auto object-contain"
               unoptimized
             />
             {!disabled && (
@@ -166,18 +166,18 @@ export function ImageUpload({
           <div className="text-center">
             <div className="mx-auto mb-4">
               {isUploading ? (
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
               ) : (
-                <ImageIcon className="h-12 w-12 text-gray-400 mx-auto" />
+                <ImageIcon className="h-12 w-12 text-muted-foreground/60 mx-auto" />
               )}
             </div>
-            <div className="text-sm text-gray-600">
+            <div className="text-sm text-muted-foreground">
               {isUploading ? (
                 <p>上传中...</p>
               ) : (
                 <>
                   <p className="font-medium">{placeholder}</p>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     支持拖拽上传，文件大小不超过 {maxSize}MB
                   </p>
                 </>

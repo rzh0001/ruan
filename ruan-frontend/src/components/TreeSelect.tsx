@@ -102,7 +102,7 @@ export function TreeSelect({
             <Button
               variant="ghost"
               size="sm"
-              className="h-4 w-4 p-0 hover:bg-gray-100 rounded-sm"
+              className="h-4 w-4 p-0 hover:bg-muted"
               onClick={(e) => toggleExpanded(item.value, e)}
               type="button"
             >
@@ -168,10 +168,10 @@ export function TreeSelect({
             {allowClear && selectedLabel && (
               <button
                 type="button"
-                className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-sm flex items-center justify-center mr-1"
+                className="h-4 w-4 p-0 hover:bg-muted opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center mr-1"
                 onClick={handleClear}
               >
-                <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+                <X className="h-3 w-3 text-muted-foreground/60 hover:text-muted-foreground" />
               </button>
             )}
             {/* 下拉箭头 - 始终显示 */}

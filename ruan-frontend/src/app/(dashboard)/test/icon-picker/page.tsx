@@ -80,7 +80,7 @@ export default function IconPickerTestPage() {
                   <h4 className="font-medium">不同颜色</h4>
                   <div className="flex items-center gap-6">
                     <div className="flex flex-col items-center gap-2">
-                      <div className="text-gray-500">
+                      <div className="text-muted-foreground">
                         {getIconComponent(selectedIcon, 24)}
                       </div>
                       <span className="text-xs text-muted-foreground">默认</span>
@@ -109,7 +109,7 @@ export default function IconPickerTestPage() {
                 {/* 代码示例 */}
                 <div className="space-y-4">
                   <h4 className="font-medium">使用代码</h4>
-                  <div className="bg-muted p-3 rounded-md">
+                  <div className="bg-muted p-3">
                     <code className="text-sm">
 {`import { ${selectedIcon} } from 'lucide-react'
 

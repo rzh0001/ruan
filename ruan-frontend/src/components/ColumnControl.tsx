@@ -43,8 +43,8 @@ export function ColumnControl({ columns, onColumnChange }: ColumnControlProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Settings className="h-4 w-4 mr-2" />
+        <Button variant="outline">
+          <Settings className="h-4 w-4" />
           列设置
         </Button>
       </DropdownMenuTrigger>
@@ -59,7 +59,7 @@ export function ColumnControl({ columns, onColumnChange }: ColumnControlProps) {
           }}
           className="cursor-pointer"
         >
-          <Eye className="h-4 w-4 mr-2" />
+          <Eye className="h-4 w-4" />
           全选
         </DropdownMenuItem>
         
@@ -70,7 +70,7 @@ export function ColumnControl({ columns, onColumnChange }: ColumnControlProps) {
           }}
           className="cursor-pointer"
         >
-          <EyeOff className="h-4 w-4 mr-2" />
+          <EyeOff className="h-4 w-4" />
           全不选
         </DropdownMenuItem>
         
@@ -88,7 +88,7 @@ export function ColumnControl({ columns, onColumnChange }: ColumnControlProps) {
             <div className="flex items-center w-full">
               <div className="w-4 h-4 mr-2 flex items-center justify-center">
                 {column.visible && (
-                  <Check className="h-4 w-4 text-blue-600" />
+                  <Check className="h-4 w-4 text-primary" />
                 )}
               </div>
               {column.label}

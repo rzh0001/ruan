@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -58,11 +58,11 @@ export function SysDeptPage() {
   }
 
   return (
-    <div className="h-full flex flex-col bg-white">
+    <div className="h-full flex flex-col">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between mb-6 bg-white">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap">部门表管理</h1>
+          <h1 className="text-2xl font-bold text-foreground whitespace-nowrap">部门表管理</h1>
         </div>
         
         <ActionButtons
@@ -76,12 +76,12 @@ export function SysDeptPage() {
       </div>
 
       {/* 主要内容区域 - 白色背景 */}
-      <div className="flex-1 min-h-0 bg-white">
+      <div className="flex-1 min-h-0 p-4">
         {/* 树形结构：左右布局 */}
-        <div className="h-full flex gap-6 bg-white">
+        <div className="h-full flex gap-6">
           {/* 左侧树形面板 - 固定宽度，使用表格样式 */}
           <div className="w-64 shrink-0">
-            <div className="h-full rounded-lg bg-white overflow-hidden">
+            <div className="h-full overflow-hidden">
               <SysDeptTreePanel
                 selectedNodeId={selectedNodeId}
                 onNodeSelect={handleTreeNodeSelect}
@@ -93,7 +93,7 @@ export function SysDeptPage() {
           </div>
 
           {/* 右侧列表面板 - 自适应宽度，但不超出容器 */}
-          <div className="flex-1 min-h-0 min-w-0 overflow-hidden bg-white">
+          <div className="flex-1 min-h-0 min-w-0 overflow-hidden p-4">
             <SysDeptListPanel
               selectedNodeId={selectedNodeId}
               onEdit={openEditDialog}

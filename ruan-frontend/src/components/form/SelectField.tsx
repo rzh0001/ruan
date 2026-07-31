@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { Control, FieldPath, FieldValues } from 'react-hook-form'
 import {
@@ -84,7 +84,7 @@ export function SelectField<T extends FieldValues>({
                       {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
                       {allowClear && field.value !== null && field.value !== undefined && field.value !== '' && String(field.value).trim() !== '' && (
                         <div
-                          className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1 cursor-pointer rounded flex items-center justify-center"
+                          className="h-4 w-4 p-0 hover:bg-muted opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1 cursor-pointer rounded flex items-center justify-center"
                           onMouseDown={(e) => {
                             e.preventDefault()
                             e.stopPropagation()
@@ -95,7 +95,7 @@ export function SelectField<T extends FieldValues>({
                             field.onChange("")
                           }}
                         >
-                          <X className="h-3 w-3 text-gray-400 hover:text-gray-600 pointer-events-none" />
+                          <X className="h-3 w-3 text-muted-foreground/60 hover:text-muted-foreground pointer-events-none" />
                         </div>
                       )}
                       {/* 下拉箭头 - 始终显示 */}
@@ -116,7 +116,7 @@ export function SelectField<T extends FieldValues>({
                     
                     {/* 空数据提示 */}
                     {options.length === 0 && !loading && (
-                      <SelectItem value="__empty__" disabled className="text-gray-400">
+                      <SelectItem value="__empty__" disabled className="text-muted-foreground/60">
                         {emptyText}
                       </SelectItem>
                     )}

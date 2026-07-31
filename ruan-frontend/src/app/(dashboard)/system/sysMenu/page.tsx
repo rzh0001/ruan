@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { SysMenuPage } from '@/modules/system/sysMenu'
+import { SysMenuPage } from '@/modules/system/sysMenu/SysMenuPage'
 
 export default function SysMenuPageRoute() {
   return (

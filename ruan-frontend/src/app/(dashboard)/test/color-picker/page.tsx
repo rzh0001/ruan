@@ -111,7 +111,7 @@ export default function ColorPickerTestPage() {
           <CardContent className="space-y-6">
             {/* 颜色预览卡片 */}
             <div 
-              className="p-6 rounded-lg border-2 transition-all duration-300"
+              className="p-6 border-2 transition-all duration-300"
               style={{ 
                 backgroundColor: watchedValues.backgroundColor || '#FFFFFF',
                 color: watchedValues.textColor || '#000000',
@@ -175,9 +175,9 @@ export default function ColorPickerTestPage() {
 
             {/* 提交结果显示 */}
             {submittedData && (
-              <div className="mt-6 p-4 bg-green-50 rounded-lg border border-green-200">
-                <h4 className="font-medium text-green-800 mb-2">提交成功！</h4>
-                <pre className="text-sm text-green-700 overflow-auto">
+              <div className="mt-6 p-4 bg-chart-3/10 border border-chart-3/30">
+                <h4 className="font-medium text-green-600 mb-2">提交成功！</h4>
+                <pre className="text-sm text-green-600/80 overflow-auto">
                   {JSON.stringify(submittedData, null, 2)}
                 </pre>
               </div>

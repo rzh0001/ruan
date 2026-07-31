@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -55,8 +55,8 @@ export function TableConfigWithGeneration() {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">参数错误</h2>
-          <p className="text-gray-600 mb-4">缺少表名参数</p>
+          <h2 className="text-xl font-semibold text-foreground mb-2">参数错误</h2>
+          <p className="text-muted-foreground mb-4">缺少表名参数</p>
           <Button onClick={() => router.push('/dev/tableConfig')}>
             返回表配置管理
           </Button>
@@ -132,7 +132,7 @@ export function TableConfigWithGeneration() {
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">加载配置中...</p>
+          <p className="text-muted-foreground">加载配置中...</p>
         </div>
       </div>
     )
@@ -141,10 +141,10 @@ export function TableConfigWithGeneration() {
   return (
     <div className="h-full flex flex-col">
       {/* 页面头部 */}
-      <div className="shrink-0 border-b bg-white p-4">
+      <div className="shrink-0 border-b bg-card p-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center space-x-2">
+            <h1 className="text-2xl font-bold text-foreground flex items-center space-x-2">
               <Database className="h-6 w-6" />
               <span>表配置与代码生成</span>
             </h1>
@@ -176,7 +176,7 @@ export function TableConfigWithGeneration() {
       {/* 主要内容 */}
       <div className="flex-1 overflow-hidden">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
-          <div className="shrink-0 border-b bg-white px-4">
+          <div className="shrink-0 border-b bg-card px-4">
             <TabsList className="grid w-full max-w-md grid-cols-3">
               <TabsTrigger value="config" className="flex items-center space-x-2">
                 <Settings className="h-4 w-4" />
@@ -202,8 +202,8 @@ export function TableConfigWithGeneration() {
             <TabsContent value="config" className="h-full overflow-y-auto">
               <div className="p-6">
                 <div className="mb-6">
-                  <h2 className="text-lg font-semibold text-gray-900 mb-2">基础表配置</h2>
-                  <p className="text-sm text-gray-600">
+                  <h2 className="text-lg font-semibold text-foreground mb-2">基础表配置</h2>
+                  <p className="text-sm text-muted-foreground">
                     配置表的基本信息和生成规则
                   </p>
                 </div>
@@ -224,8 +224,8 @@ export function TableConfigWithGeneration() {
                 <div className="mb-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-lg font-semibold text-gray-900 mb-2">字段配置</h2>
-                      <p className="text-sm text-gray-600">配置每个字段的生成规则和属性</p>
+                      <h2 className="text-lg font-semibold text-foreground mb-2">字段配置</h2>
+                      <p className="text-sm text-muted-foreground">配置每个字段的生成规则和属性</p>
                     </div>
                     
                     {tableConfigId && (
@@ -252,10 +252,10 @@ export function TableConfigWithGeneration() {
                   <div className="flex items-center justify-center py-12">
                     <div className="text-center">
                       <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Plus className="h-8 w-8 text-gray-400" />
+                        <Plus className="h-8 w-8 text-muted-foreground/60" />
                       </div>
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">暂无字段配置</h3>
-                      <p className="text-gray-600 mb-4">请先保存表配置，然后添加字段配置</p>
+                      <h3 className="text-lg font-medium text-foreground mb-2">暂无字段配置</h3>
+                      <p className="text-muted-foreground mb-4">请先保存表配置，然后添加字段配置</p>
                     </div>
                   </div>
                 )}
@@ -277,11 +277,11 @@ export function TableConfigWithGeneration() {
                   <div className="flex items-center justify-center py-12">
                     <div className="text-center">
                       <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
-                      <p className="text-gray-600 mb-4">
+                      <h3 className="text-lg font-medium text-foreground mb-2">配置未完成</h3>
+                      <p className="text-muted-foreground mb-4">
                         请先完成表配置和字段配置，然后才能进行代码生成
                       </p>
-                      <div className="space-y-2 text-sm text-gray-500">
+                      <div className="space-y-2 text-sm text-muted-foreground">
                         <div className="flex items-center justify-center space-x-2">
                           {tableConfigId ? (
                             <CheckCircle className="h-4 w-4 text-green-600" />

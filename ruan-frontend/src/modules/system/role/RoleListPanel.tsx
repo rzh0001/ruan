@@ -13,6 +13,7 @@ import { toast } from 'sonner'
 import { useRoleTableData, useCreateRole, useUpdateRole, useDeleteRole, useBatchDeleteRoles } from './role.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
+import { formatDateTime } from '@/modules/commons/utils/date-utils'
 import { useSelection } from '@/hooks/useSelection'
 import { useTableActions } from '@/hooks/useTableActions'
 import dynamic from 'next/dynamic'
@@ -243,9 +244,9 @@ export function RoleListPanel({
           />
         )
       case 'created':
-        return record.created ? new Date(record.created).toLocaleString() : '-'
+        return record.created ? formatDateTime(record.created) : '-'
       case 'updated':
-        return record.updated ? new Date(record.updated).toLocaleString() : '-'
+        return record.updated ? formatDateTime(record.updated) : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -285,10 +286,10 @@ export function RoleListPanel({
     <div className="h-full flex flex-col">
       {/* 过滤状态提示 */}
       {selectedRoleId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+        <div className="bg-primary/5 border border-primary/20 p-3 mb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-blue-800">
+              <span className="text-sm font-medium text-primary">
                 当前查看：{getSelectedRoleName()} 下的子角色
               </span>
             </div>
@@ -301,7 +302,7 @@ export function RoleListPanel({
                 // 通知父组件清除选择状态
                 onClearSelection?.()
               }}
-              className="text-blue-600 hover:text-blue-800"
+              className="text-primary hover:text-primary/80"
             >
               显示所有角色
             </Button>
@@ -309,8 +310,8 @@ export function RoleListPanel({
         </div>
       )}
 
-      {/* 搜索表单和列控制 */}
-      <div className="flex items-center justify-between gap-4 mb-4">
+      {/* 搜索表单 */}
+      <div className="mb-4">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}
@@ -325,24 +326,23 @@ export function RoleListPanel({
             handleParamsUpdate(resetParams)
           }}
           loading={false}
+          extraButtons={
+            <ColumnControl
+              columns={visibleColumns.map(col => ({
+                key: col.key,
+                label: col.label,
+                visible: col.visible
+              }))}
+              onColumnChange={(updatedColumns) => {
+                const newVisibleColumns = visibleColumns.map(col => {
+                  const updated = updatedColumns.find(c => c.key === col.key)
+                  return updated ? { ...col, visible: updated.visible } : col
+                })
+                setVisibleColumns(newVisibleColumns)
+              }}
+            />
+          }
         />
-        
-        <div className="flex items-center gap-2">
-          <ColumnControl
-            columns={visibleColumns.map(col => ({
-              key: col.key,
-              label: col.label,
-              visible: col.visible
-            }))}
-            onColumnChange={(updatedColumns) => {
-              const newVisibleColumns = visibleColumns.map(col => {
-                const updated = updatedColumns.find(c => c.key === col.key)
-                return updated ? { ...col, visible: updated.visible } : col
-              })
-              setVisibleColumns(newVisibleColumns)
-            }}
-          />
-        </div>
       </div>
 
       {/* 数据表格 */}
@@ -414,44 +414,44 @@ export function RoleListPanel({
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">角色ID</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">角色ID</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.id || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">角色名称</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">角色名称</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.roleName || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">角色编码</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">角色编码</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.roleCode || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">角色描述</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">角色描述</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.description || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">数据权限范围</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">数据权限范围</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.dataScope || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">状态</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">状态</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.status === 1 ? '正常' : '停用'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">显示顺序</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">显示顺序</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.sortOrder || '-'}
                   </p>
                 </div>

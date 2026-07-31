@@ -26,6 +26,7 @@ import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import { DictLabel } from '@/components/DictLabel'
+import { formatDateTime } from '@/modules/commons/utils/date-utils'
 
 import { AccountForm } from './AccountForm'
 import type { SysAccount, AccountCreateDto, AccountUpdateDto } from './account.types'
@@ -338,14 +339,14 @@ export function AccountListPanel({
         // 密码字段不显示明文，只显示占位符
         return '●●●●●●'
       case 'created':
-        return record.created ? new Date(record.created).toLocaleString() : '-'
+        return record.created ? formatDateTime(record.created) : '-'
       case 'updated':
-        return record.updated ? new Date(record.updated).toLocaleString() : '-'
+        return record.updated ? formatDateTime(record.updated) : '-'
       case 'activationExpired':
       case 'activationDate':
         // 日期时间字段格式化
         const dateValue = (record as unknown as Record<string, unknown>)[columnKey]
-        return dateValue ? new Date(dateValue as string | number | Date).toLocaleString() : '-'
+        return dateValue ? formatDateTime(dateValue) : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -385,10 +386,10 @@ export function AccountListPanel({
     <div className="h-full flex flex-col">
       {/* 过滤状态提示 */}
       {selectedAccountId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+        <div className="bg-primary/5 border border-primary/20 p-3 mb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-blue-800">
+              <span className="text-sm font-medium text-primary">
                 当前查看：{getSelectedAccountName()} 下的子账户
               </span>
             </div>
@@ -401,7 +402,7 @@ export function AccountListPanel({
                 // 通知父组件清除选择状态
                 onClearSelection?.()
               }}
-              className="text-blue-600 hover:text-blue-800"
+              className="text-primary hover:text-primary/80"
             >
               显示所有账户
             </Button>
@@ -515,109 +516,109 @@ export function AccountListPanel({
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">主键</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">主键</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.id || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">登录账号</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">登录账号</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.loginName || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">密码</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">密码</label>
+                  <p className="mt-1 text-sm text-foreground">
                     ●●●●●●
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">账户类型</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">账户类型</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.accountType || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">昵称</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">昵称</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.nickname || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">手机电话</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">手机电话</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.mobile || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">邮件</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">邮件</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.email || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">账户头像</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">账户头像</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.avatar || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">数据权限类型</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">数据权限类型</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.dataScope || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">数据状态</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">数据状态</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.status === 1 ? '正常' : '停用'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">备注</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">备注</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.remark || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">激活链接</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">激活链接</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.activationToken || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">过期时间</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">过期时间</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.activationExpired || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">激活时间</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">激活时间</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.activationDate || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">所属部门ID</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">所属部门ID</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.deptId || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">职位ID</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">职位ID</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.positionId || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">真实姓名</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">真实姓名</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.realName || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">是否部门主管</label>
+                  <label className="text-sm font-medium text-muted-foreground">是否部门主管</label>
                   <div className="mt-1">
                     <DictLabel 
                       dictCode="YES_NO" 

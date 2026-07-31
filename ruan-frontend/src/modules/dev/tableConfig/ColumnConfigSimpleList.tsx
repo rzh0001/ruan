@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -164,7 +164,7 @@ export function ColumnConfigSimpleList({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <div className="text-sm text-gray-600">共 {data.length} 个字段配置</div>
+        <div className="text-sm text-muted-foreground">共 {data.length} 个字段配置</div>
         <ColumnControl
           columns={visibleColumns.map(col => ({
             key: col.key,

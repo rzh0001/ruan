@@ -215,7 +215,7 @@ export function IconPicker({
               <div
                 role="button"
                 tabIndex={0}
-                className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-sm flex items-center justify-center mr-1 cursor-pointer"
+                className="h-4 w-4 p-0 hover:bg-muted opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center mr-1 cursor-pointer"
                 onClick={handleClear}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -224,7 +224,7 @@ export function IconPicker({
                   }
                 }}
               >
-                <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+                <X className="h-3 w-3 text-muted-foreground/60 hover:text-muted-foreground" />
               </div>
             )}
             {/* 搜索图标 - 始终显示 */}

@@ -1,0 +1,320 @@
+'use client'
+
+import { useState, useEffect, useMemo } from 'react'
+import { useParams } from 'next/navigation'
+import { publicShareApi } from '@/modules/file/file.api'
+import type { ShareFileVO } from '@/modules/file/file.types'
+import { formatDateOnly } from '@/modules/commons/utils/date-utils'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Download, File, Image, FileText, Loader2, AlertCircle,
+  Lock, Globe, Clock, ArrowDownToLine, Video, Music, FileCode,
+} from 'lucide-react'
+
+const MAX_TEXT_PREVIEW_SIZE = 5 * 1024 * 1024 // 5MB
+
+/** 可预览的文本类 MIME 集合 */
+const TEXT_MIMES = new Set([
+  'application/json',
+  'application/javascript',
+  'application/typescript',
+  'application/xml',
+  'application/x-yaml',
+  'application/x-sh',
+  'application/x-javascript',
+])
+
+export default function SharePreviewPage() {
+  const params = useParams()
+  const shareCode = params.shareCode as string
+
+  const [fileInfo, setFileInfo] = useState<ShareFileVO | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [password, setPassword] = useState('')
+  const [verified, setVerified] = useState(false)
+  const [verifyError, setVerifyError] = useState<string | null>(null)
+  const [verifying, setVerifying] = useState(false)
+  const [textContent, setTextContent] = useState<string | null>(null)
+  const [textLoading, setTextLoading] = useState(false)
+
+  useEffect(() => {
+    if (!shareCode) return
+
+    setLoading(true)
+    setError(null)
+
+    publicShareApi.getInfo(shareCode)
+      .then(res => {
+        setFileInfo(res.data)
+        // 公开分享直接可预览，密码保护的需要用户输入密码
+        // shareType == null（旧数据/缺省）按公开处理
+        if (res.data.shareType === 1 || res.data.shareType == null) {
+          setVerified(true)
+        }
+      })
+      .catch(() => {
+        setError('文件不存在或分享已失效')
+      })
+      .finally(() => setLoading(false))
+  }, [shareCode])
+
+  /** 密码验证 */
+  const handleVerify = async () => {
+    if (!password.trim()) return
+    setVerifying(true)
+    setVerifyError(null)
+
+    try {
+      // 调用 info 接口验证密码（后端会校验密码）
+      await publicShareApi.getInfo(shareCode, password.trim())
+      setVerified(true)
+    } catch {
+      setVerifyError('密码错误，请重试')
+    } finally {
+      setVerifying(false)
+    }
+  }
+
+  const mime = fileInfo?.mimeType ?? ''
+  const isImage = mime.startsWith('image/')
+  const isPdf = mime === 'application/pdf'
+  const isVideo = mime.startsWith('video/')
+  const isAudio = mime.startsWith('audio/')
+  const isText = mime.startsWith('text/') || TEXT_MIMES.has(mime)
+  const previewSupported = isImage || isPdf || isVideo || isAudio || isText
+  const needsPassword = fileInfo?.shareType === 2 && !verified
+
+  const pwParam = useMemo(() => {
+    if (fileInfo?.shareType === 2 && verified && password.trim()) {
+      return `?password=${encodeURIComponent(password.trim())}`
+    }
+    return ''
+  }, [fileInfo?.shareType, verified, password])
+
+  const previewUrl = `/api/public/file-share/share/${shareCode}/preview${pwParam}`
+  const downloadUrl = `/api/public/file-share/share/${shareCode}/download${pwParam}`
+
+  /** 文本文件预览：校验通过的文本文件才 fetch */
+  useEffect(() => {
+    if (!verified || !fileInfo || !isText) {
+      setTextContent(null)
+      return
+    }
+    if (fileInfo.fileSize > MAX_TEXT_PREVIEW_SIZE) {
+      setTextContent(null)
+      return
+    }
+    setTextLoading(true)
+    fetch(previewUrl)
+      .then(res => {
+        if (!res.ok) throw new Error()
+        return res.text()
+      })
+      .then(text => setTextContent(text))
+      .catch(() => setTextContent('（无法加载文件内容）'))
+      .finally(() => setTextLoading(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verified, fileInfo, isText, previewUrl])
+
+  const formatSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-muted/30 to-background">
+      {/* 简易顶栏 */}
+      <header className="border-b bg-background/80 backdrop-blur-sm">
+        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-2">
+          <File className="h-5 w-5 text-primary" />
+          <span className="font-semibold">文件分享</span>
+        </div>
+      </header>
+
+      <main className="max-w-3xl mx-auto px-4 py-8">
+        {loading && (
+          <div className="flex flex-col items-center justify-center py-24 gap-3">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <p className="text-muted-foreground text-sm">加载中...</p>
+          </div>
+        )}
+
+        {error && !loading && (
+          <div className="flex flex-col items-center justify-center py-24 gap-4">
+            <AlertCircle className="h-12 w-12 text-destructive/60" />
+            <p className="text-destructive font-medium">{error}</p>
+            <p className="text-sm text-muted-foreground">分享链接可能已过期或已撤销</p>
+          </div>
+        )}
+
+        {fileInfo && !loading && (
+          <div className="space-y-6">
+            {/* 文件信息卡片 */}
+            <div className="bg-card border rounded-xl p-6 shadow-sm">
+              <div className="flex items-start gap-4">
+                <div className="p-3 bg-primary/10 rounded-lg shrink-0">
+                  {isImage ? (
+                    <Image className="h-8 w-8 text-primary" />
+                  ) : isPdf ? (
+                    <FileText className="h-8 w-8 text-red-500" />
+                  ) : isVideo ? (
+                    <Video className="h-8 w-8 text-blue-500" />
+                  ) : isAudio ? (
+                    <Music className="h-8 w-8 text-purple-500" />
+                  ) : isText ? (
+                    <FileCode className="h-8 w-8 text-amber-500" />
+                  ) : (
+                    <File className="h-8 w-8 text-muted-foreground" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h1 className="text-lg font-semibold truncate">{fileInfo.fileName}</h1>
+                  <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
+                    <span>{formatSize(fileInfo.fileSize)}</span>
+                    <span>·</span>
+                    <span>{fileInfo.extension?.toUpperCase() || '未知'}</span>
+                  </div>
+                  {/* 分享信息 */}
+                  <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-muted-foreground">
+                    {fileInfo.shareType === 1 ? (
+                      <span className="flex items-center gap-1"><Globe className="h-3 w-3 text-green-500" />公开分享</span>
+                    ) : (
+                      <span className="flex items-center gap-1"><Lock className="h-3 w-3 text-yellow-500" />密码保护</span>
+                    )}
+                    {fileInfo.sharerNickname && (
+                      <span className="flex items-center gap-1">分享人：{fileInfo.sharerNickname}</span>
+                    )}
+                    {fileInfo.expireAt && (
+                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{formatDateOnly(fileInfo.expireAt)} 过期</span>
+                    )}
+                    {fileInfo.downloadLimit > 0 && (
+                      <span className="flex items-center gap-1"><ArrowDownToLine className="h-3 w-3" />下载 {fileInfo.downloadCount}/{fileInfo.downloadLimit} 次</span>
+                    )}
+                  </div>
+                  {fileInfo.remark && (
+                    <div className="mt-2 text-xs text-muted-foreground/80 bg-muted/40 px-2.5 py-1.5 rounded-md">
+                      📝 {fileInfo.remark}
+                    </div>
+                  )}
+                </div>
+                <a href={downloadUrl} download={!needsPassword}>
+                  <Button className="shrink-0 gap-2" disabled={needsPassword}>
+                    <Download className="h-4 w-4" />
+                    下载文件
+                  </Button>
+                </a>
+              </div>
+            </div>
+
+            {/* 密码验证 */}
+            {needsPassword && (
+              <div className="bg-card border rounded-xl p-6 shadow-sm">
+                <div className="flex flex-col gap-3">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    <Lock className="h-4 w-4 text-yellow-500" />
+                    此文件受密码保护，请输入访问密码
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      type="password"
+                      placeholder="请输入访问密码"
+                      value={password}
+                      onChange={e => { setPassword(e.target.value); setVerifyError(null) }}
+                      onKeyDown={e => { if (e.key === 'Enter') handleVerify() }}
+                      className="max-w-xs"
+                    />
+                    <Button onClick={handleVerify} disabled={!password.trim() || verifying}>
+                      {verifying ? '验证中...' : '验证'}
+                    </Button>
+                  </div>
+                  {verifyError && (
+                    <p className="text-xs text-destructive">{verifyError}</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 预览区域 */}
+            {verified && previewSupported && (
+              <div className="bg-card border rounded-xl p-2 shadow-sm">
+                {isImage && (
+                  <div className="flex items-center justify-center p-4 bg-muted/20 rounded-lg min-h-[300px]">
+                    <img
+                      src={previewUrl}
+                      alt={fileInfo.fileName}
+                      className="max-w-full max-h-[65vh] object-contain rounded-lg"
+                    />
+                  </div>
+                )}
+                {isPdf && (
+                  <iframe
+                    src={previewUrl}
+                    className="w-full h-[70vh] rounded-lg"
+                    title={fileInfo.fileName}
+                  />
+                )}
+                {isVideo && (
+                  <div className="flex items-center justify-center bg-muted/20 rounded-lg min-h-[200px]">
+                    <video
+                      controls
+                      className="max-w-full max-h-[70vh] rounded-lg"
+                      style={{ maxWidth: '100%' }}
+                    >
+                      <source src={previewUrl} type={mime} />
+                      您的浏览器不支持视频播放
+                    </video>
+                  </div>
+                )}
+                {isAudio && (
+                  <div className="flex flex-col items-center justify-center p-8 bg-muted/20 rounded-lg gap-4">
+                    <Music className="h-12 w-12 text-muted-foreground/60" />
+                    <audio
+                      controls
+                      className="w-full max-w-md"
+                    >
+                      <source src={previewUrl} type={mime} />
+                      您的浏览器不支持音频播放
+                    </audio>
+                  </div>
+                )}
+                {isText && (
+                  <div className="bg-muted/20 rounded-lg overflow-auto max-h-[70vh]">
+                    {fileInfo.fileSize > MAX_TEXT_PREVIEW_SIZE ? (
+                      <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-3">
+                        <FileCode className="h-12 w-12 opacity-40" />
+                        <p className="text-sm">文件过大，无法在线预览</p>
+                        <p className="text-xs">文件超过 5MB，请下载后查看</p>
+                      </div>
+                    ) : textLoading ? (
+                      <div className="flex items-center justify-center py-12">
+                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                      </div>
+                    ) : (
+                      <pre className="p-4 text-sm font-mono whitespace-pre-wrap break-all">
+                        <code>{textContent}</code>
+                      </pre>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 不支持的预览类型 */}
+            {verified && !previewSupported && (
+              <div className="bg-card border rounded-xl p-8 shadow-sm">
+                <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                  <File className="h-12 w-12 opacity-40" />
+                  <p>该文件类型不支持在线预览</p>
+                  <p className="text-sm">请点击上方按钮下载文件</p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}

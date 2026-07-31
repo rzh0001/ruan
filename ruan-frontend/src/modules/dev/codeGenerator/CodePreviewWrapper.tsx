@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -374,7 +374,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       return { icon: <FileText className="h-3.5 w-3.5 text-green-600" />, color: 'text-green-600' }
     }
     
-    return { icon: <FileText className="h-3.5 w-3.5 text-gray-600" />, color: 'text-gray-600' }
+    return { icon: <FileText className="h-3.5 w-3.5 text-muted-foreground" />, color: 'text-muted-foreground' }
   }
 
   // 渲染文件树节点（使用树形线条）
@@ -388,12 +388,12 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
         <div key={node.path}>
           <div
             className={`flex items-center py-0.5 px-1 rounded font-mono transition-colors ${
-              node.type === 'file' ? 'cursor-pointer hover:bg-gray-100' : ''
+              node.type === 'file' ? 'cursor-pointer hover:bg-muted' : ''
             } ${isSelected ? 'bg-blue-50 border-l-2 border-blue-500' : ''}`}
             onClick={() => node.file && setSelectedFile(node.file)}
           >
             {/* 绘制树形线条 */}
-            <span className="flex items-center text-gray-400 select-none text-xs leading-none">
+            <span className="flex items-center text-muted-foreground/60 select-none text-xs leading-none">
               {isLast.map((last, i) => (
                 <span key={i} className="inline-block w-3">
                   {last ? ' ' : '│'}
@@ -413,7 +413,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
             ) : (
               <span className="flex items-center gap-1.5 text-xs ml-0.5">
                 {getFileTypeInfo(node.name).icon}
-                <span className={`break-all ${isSelected ? 'text-blue-700 font-medium' : 'text-gray-700'}`}>
+                <span className={`break-all ${isSelected ? 'text-blue-700 font-medium' : 'text-muted-foreground'}`}>
                   {node.name}
                 </span>
               </span>
@@ -459,8 +459,8 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 mx-auto mb-4 text-red-500" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">加载失败</h3>
-          <p className="text-gray-600 mb-4">{error}</p>
+          <h3 className="text-lg font-medium text-foreground mb-2">加载失败</h3>
+          <p className="text-muted-foreground mb-4">{error}</p>
           <Button onClick={() => loadPreview(true)}>
             <RefreshCw className="h-4 w-4 mr-2" />
             重试
@@ -475,7 +475,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
-          <p className="text-gray-600">加载代码预览中...</p>
+          <p className="text-muted-foreground">加载代码预览中...</p>
         </div>
       </div>
     )
@@ -485,9 +485,9 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
-          <Code className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">暂无预览数据</h3>
-          <p className="text-gray-600 mb-4">点击下方按钮生成代码预览</p>
+          <Code className="h-12 w-12 mx-auto mb-4 text-muted-foreground/60" />
+          <h3 className="text-lg font-medium text-foreground mb-2">暂无预览数据</h3>
+          <p className="text-muted-foreground mb-4">点击下方按钮生成代码预览</p>
           <Button onClick={() => loadPreview()}>
             <Play className="h-4 w-4 mr-2" />
             生成预览
@@ -500,11 +500,11 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
   return (
     <div className="h-full flex flex-col">
       {/* 工具栏 */}
-      <div className="shrink-0 border-b bg-white p-3">
+      <div className="shrink-0 border-b bg-card p-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">代码预览</h2>
-            <p className="text-sm text-gray-600">
+            <h2 className="text-base font-semibold text-foreground">代码预览</h2>
+            <p className="text-sm text-muted-foreground">
               {tableName && `表: ${tableName} | `}
               共 {previewData.length} 个文件
             </p>
@@ -526,7 +526,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
       {/* 主要内容 */}
       <div className="flex-1 flex overflow-hidden">
         {/* 左侧文件树 */}
-        <div className="w-96 border-r border-gray-200 bg-gray-50 flex flex-col">
+        <div className="w-96 border-r border-border bg-muted/50 flex flex-col">
           <ScrollArea className="flex-1">
             <div className="p-3">
               {renderTreeNode(fileTree)}
@@ -535,19 +535,19 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
         </div>
 
         {/* 右侧代码内容 */}
-        <div className="flex-1 flex flex-col bg-white min-h-0">
+        <div className="flex-1 flex flex-col bg-card min-h-0">
           {selectedFile ? (
             <>
               {/* 代码头部 - 压缩版 */}
-              <div className="shrink-0 px-3 py-1.5 border-b border-gray-200 bg-gray-50/50">
+              <div className="shrink-0 px-3 py-1.5 border-b border-border bg-muted/50/50">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     {getFileTypeInfo(selectedFile.fileName).icon}
-                    <span className="text-xs font-medium text-gray-700">
+                    <span className="text-xs font-medium text-muted-foreground">
                       {selectedFile.fileName}
                     </span>
-                    <span className="text-xs text-gray-400">•</span>
-                    <span className="text-xs text-gray-500 font-mono">
+                    <span className="text-xs text-muted-foreground/60">•</span>
+                    <span className="text-xs text-muted-foreground font-mono">
                       {selectedFile.filePath}
                     </span>
                   </div>
@@ -590,7 +590,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
             </>
           ) : (
             <div className="flex-1 flex items-center justify-center">
-              <div className="text-center text-gray-500">
+              <div className="text-center text-muted-foreground">
                 <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p className="text-lg font-medium mb-2">请从左侧选择一个文件</p>
               </div>

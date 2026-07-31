@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { ConfigPage } from '@/modules/system/config'
+import { ConfigPage } from '@/modules/system/config/ConfigPage'
 
 export default function ConfigPageRoute() {
   return (

@@ -1,0 +1,84 @@
+/* ========================================
+   Cyber Theme — 霓虹赛博朋克
+   Inspired by shadcn Cyberpunk + Blade Runner
+   ======================================== */
+
+[data-theme="cyber"] {
+  --radius: 0.25rem;
+
+  --background: oklch(0.97 0.01 290);
+  --foreground: oklch(0.08 0.02 290);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.08 0.02 290);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.08 0.02 290);
+
+  --primary: oklch(0.55 0.25 330);
+  --primary-foreground: oklch(0.98 0 0);
+
+  --secondary: oklch(0.75 0.15 190);
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.92 0.02 290);
+  --muted-foreground: oklch(0.5 0.05 290);
+  --accent: oklch(0.75 0.15 190);
+  --accent-foreground: oklch(0.98 0 0);
+
+  --destructive: oklch(0.6 0.24 30);
+  --border: oklch(0.86 0.03 290);
+  --input: oklch(0.86 0.03 290);
+  --ring: oklch(0.55 0.25 330);
+
+  --chart-1: oklch(0.55 0.25 330);
+  --chart-2: oklch(0.6 0.2 190);
+  --chart-3: oklch(0.5 0.2 60);
+  --chart-4: oklch(0.7 0.15 140);
+  --chart-5: oklch(0.45 0.2 290);
+
+  --sidebar: oklch(0.98 0.005 290);
+  --sidebar-foreground: oklch(0.08 0.02 290);
+  --sidebar-primary: oklch(0.55 0.25 330);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.92 0.02 290);
+  --sidebar-accent-foreground: oklch(0.08 0.02 290);
+  --sidebar-border: oklch(0.86 0.03 290);
+  --sidebar-ring: oklch(0.55 0.25 330);
+}
+
+[data-theme="cyber"].dark {
+  --background: oklch(0.06 0.015 280);
+  --foreground: oklch(0.92 0.01 280);
+  --card: oklch(0.08 0.015 280);
+  --card-foreground: oklch(0.92 0.01 280);
+  --popover: oklch(0.08 0.015 280);
+  --popover-foreground: oklch(0.92 0.01 280);
+
+  --primary: oklch(0.65 0.26 330);
+  --primary-foreground: oklch(0.98 0 0);
+
+  --secondary: oklch(0.55 0.18 190);
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.12 0.02 280);
+  --muted-foreground: oklch(0.55 0.06 280);
+  --accent: oklch(0.55 0.18 190);
+  --accent-foreground: oklch(0.98 0 0);
+
+  --destructive: oklch(0.65 0.22 30);
+  --border: oklch(0.2 0.04 280 / 80%);
+  --input: oklch(0.2 0.04 280 / 80%);
+  --ring: oklch(0.65 0.26 330);
+
+  --chart-1: oklch(0.65 0.26 330);
+  --chart-2: oklch(0.6 0.2 190);
+  --chart-3: oklch(0.55 0.18 60);
+  --chart-4: oklch(0.7 0.15 140);
+  --chart-5: oklch(0.5 0.18 290);
+
+  --sidebar: oklch(0.04 0.01 280);
+  --sidebar-foreground: oklch(0.92 0.01 280);
+  --sidebar-primary: oklch(0.65 0.26 330);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.12 0.02 280);
+  --sidebar-accent-foreground: oklch(0.92 0.01 280);
+  --sidebar-border: oklch(0.2 0.04 280 / 80%);
+  --sidebar-ring: oklch(0.65 0.26 330);
+}

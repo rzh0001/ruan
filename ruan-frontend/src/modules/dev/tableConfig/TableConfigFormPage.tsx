@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -27,8 +27,8 @@ export function TableConfigFormPage() {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">参数错误</h2>
-          <p className="text-gray-600 mb-4">缺少表名参数</p>
+          <h2 className="text-xl font-semibold text-foreground mb-2">参数错误</h2>
+          <p className="text-muted-foreground mb-4">缺少表名参数</p>
           <Button onClick={() => router.push('/dev/tableConfig')}>
             返回表配置管理
           </Button>
@@ -85,7 +85,7 @@ export function TableConfigFormPage() {
       {/* 主要内容区域 - 上下分布 */}
       <div className="flex-1 overflow-hidden flex flex-col">
         {/* 上半部分：表配置表单 */}
-        <div className="shrink-0 border-b bg-white">
+        <div className="shrink-0 border-b bg-card">
           <div className="p-1">
             <TableConfigForm
               initialData={undefined}
@@ -98,11 +98,11 @@ export function TableConfigFormPage() {
         </div>
 
         {/* 下半部分：字段配置列表 */}
-        <div className="flex-1 overflow-hidden flex flex-col bg-gray-50">
-          <div className="p-1 pb-4 bg-white border-b">
+        <div className="flex-1 overflow-hidden flex flex-col bg-muted/50">
+          <div className="p-1 pb-4 bg-card border-b">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
                   <div className="w-1 h-6 bg-green-500 rounded"></div>
                   字段配置列表
                 </h2>
@@ -129,13 +129,13 @@ export function TableConfigFormPage() {
                 onAdd={handleColumnAdd}
               />
             ) : (
-              <div className="h-full flex items-center justify-center bg-gray-50">
+              <div className="h-full flex items-center justify-center bg-muted/50">
                 <div className="text-center">
                   <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Plus className="h-8 w-8 text-gray-400" />
+                    <Plus className="h-8 w-8 text-muted-foreground/60" />
                   </div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">暂无字段配置</h3>
-                  <p className="text-gray-600 mb-4">请先保存表配置，然后添加字段配置</p>
+                  <h3 className="text-lg font-medium text-foreground mb-2">暂无字段配置</h3>
+                  <p className="text-muted-foreground mb-4">请先保存表配置，然后添加字段配置</p>
                 </div>
               </div>
             )}

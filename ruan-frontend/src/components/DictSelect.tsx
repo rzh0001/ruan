@@ -134,7 +134,7 @@ export const DictSelect = React.memo(function DictSelect({
         
         {/* 空数据提示 */}
         {(!dictItems || dictItems.length === 0) && (
-          <SelectClearItem value="__empty__" disabled className="text-gray-400">
+          <SelectClearItem value="__empty__" disabled className="text-muted-foreground/60">
             暂无数据
           </SelectClearItem>
         )}
@@ -242,7 +242,7 @@ export const DictMultiSelect = React.memo(function DictMultiSelect({
               key={item.dictValue} 
               value={item.dictValue}
               onSelect={() => handleValueChange(item.dictValue)}
-              className={isSelected ? 'bg-blue-50' : ''}
+              className={isSelected ? 'bg-primary/5' : ''}
             >
               <div className="flex items-center gap-2">
                 <input
@@ -258,7 +258,7 @@ export const DictMultiSelect = React.memo(function DictMultiSelect({
         })}
         
         {(!dictItems || dictItems.length === 0) && (
-          <SelectClearItem value="__empty__" disabled className="text-gray-400">
+          <SelectClearItem value="__empty__" disabled className="text-muted-foreground/60">
             暂无数据
           </SelectClearItem>
         )}

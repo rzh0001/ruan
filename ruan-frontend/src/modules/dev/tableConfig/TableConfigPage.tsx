@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -127,7 +127,7 @@ export function TableConfigPage() {
       {/* 页面标题和操作栏 */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">开发工具表配置管理</h1>
+          <h1 className="text-2xl font-bold text-foreground">开发工具表配置管理</h1>
         </div>
         
         <ActionButtons

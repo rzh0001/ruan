@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { AccountPage } from '@/modules/system/account'
+import { AccountPage } from '@/modules/system/account/AccountPage'
 
 export default function AccountPageRoute() {
   return (

@@ -90,7 +90,7 @@ export function TabBar({ className }: TabBarProps) {
   }
 
   return (
-    <div className={cn('modern-tab-container flex items-center bg-gray-50 dark:bg-gray-900 px-2 border-b border-gray-200 dark:border-gray-700', className)}>
+    <div className={cn('modern-tab-container flex items-center bg-muted/30 px-2 border-b border-border', className)}>
       {/* Tab列表 */}
       <div className="flex-1 flex items-center overflow-x-auto scrollbar-hide">
         <div className="flex items-center min-w-max">
@@ -102,10 +102,10 @@ export function TabBar({ className }: TabBarProps) {
                 key={tab.id}
                 className={cn(
                   'modern-tab group relative flex items-center cursor-pointer transition-all duration-200 min-w-0',
-                  'h-10 px-4 mx-0.5 select-none rounded-t-lg border-b-2',
+                  'h-10 px-4 mx-0.5 select-none border-b-2',
                   isActive
-                    ? 'bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 border-blue-500 dark:border-blue-400 shadow-sm'
-                    : 'bg-transparent text-gray-600 dark:text-gray-400 border-transparent hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200',
+                    ? 'bg-card text-primary border-primary'
+                    : 'bg-transparent text-muted-foreground border-transparent hover:bg-muted hover:text-foreground',
                 )}
                 style={{
                   minWidth: '120px',
@@ -117,7 +117,7 @@ export function TabBar({ className }: TabBarProps) {
                 <div className="flex items-center min-w-0 w-full relative z-10">
                   <span className={cn(
                     'text-sm font-medium truncate flex-1',
-                    isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400'
+                    isActive ? 'text-primary' : 'text-muted-foreground'
                   )}>
                     {tab.title}
                   </span>
@@ -125,10 +125,10 @@ export function TabBar({ className }: TabBarProps) {
                   {tab.closable && (
                     <button
                       className={cn(
-                        'close-button ml-2 p-1 rounded-full transition-all duration-200 shrink-0',
+                        'close-button ml-2 p-1 transition-all duration-200 shrink-0',
                         'opacity-0 group-hover:opacity-100',
                         isActive && 'opacity-60 hover:opacity-100',
-                        'hover:bg-gray-200 dark:hover:bg-gray-600'
+                        'hover:bg-muted/80'
                       )}
                       onClick={(e) => handleTabClose(e, tab.id)}
                     >
@@ -149,10 +149,10 @@ export function TabBar({ className }: TabBarProps) {
             <Button 
               variant="ghost" 
               size="sm" 
-              className="h-8 w-8 p-0 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+              className="h-8 w-8 p-0 hover:bg-muted/80 transition-colors"
               title="标签页选项"
             >
-              <MoreHorizontal className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+              <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
@@ -169,7 +169,7 @@ export function TabBar({ className }: TabBarProps) {
               关闭所有标签页
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <div className="px-2 py-1 text-xs text-gray-500 dark:text-gray-400">
+            <div className="px-2 py-1 text-xs text-muted-foreground">
               共 {tabs.length} 个标签页
             </div>
           </DropdownMenuContent>

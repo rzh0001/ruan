@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useSearchParams, useParams } from 'next/navigation'
@@ -83,8 +83,8 @@ export function TableConfigTabbedPage() {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">参数错误</h2>
-          <p className="text-gray-600 mb-4">缺少表名参数或配置ID</p>
+          <h2 className="text-xl font-semibold text-foreground mb-2">参数错误</h2>
+          <p className="text-muted-foreground mb-4">缺少表名参数或配置ID</p>
           <Button onClick={() => router.push('/dev/tableConfig')}>
             返回表配置管理
           </Button>
@@ -181,7 +181,7 @@ export function TableConfigTabbedPage() {
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">加载配置中...</p>
+          <p className="text-muted-foreground">加载配置中...</p>
         </div>
       </div>
     )
@@ -190,11 +190,11 @@ export function TableConfigTabbedPage() {
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
       {/* 页面头部 */}
-      <div className="shrink-0 border-b bg-white p-3">
+      <div className="shrink-0 border-b bg-card p-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <div>
-              <h1 className="text-xl font-bold text-gray-900 flex items-center space-x-2">
+              <h1 className="text-xl font-bold text-foreground flex items-center space-x-2">
                 <Database className="h-5 w-5" />
                 <span>{effectiveTableName}</span>
               </h1>
@@ -262,7 +262,7 @@ export function TableConfigTabbedPage() {
                 <div className="flex items-center justify-center py-12">
                   <div className="text-center">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">加载配置数据中...</p>
+                    <p className="text-muted-foreground">加载配置数据中...</p>
                   </div>
                 </div>
               ) : (
@@ -290,10 +290,10 @@ export function TableConfigTabbedPage() {
                   <div className="h-full flex items-center justify-center">
                     <div className="text-center">
                       <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <AlertCircle className="h-8 w-8 text-gray-400" />
+                        <AlertCircle className="h-8 w-8 text-muted-foreground/60" />
                       </div>
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">请先保存表配置</h3>
-                      <p className="text-gray-600 mb-4">保存表配置后才能添加字段配置</p>
+                      <h3 className="text-lg font-medium text-foreground mb-2">请先保存表配置</h3>
+                      <p className="text-muted-foreground mb-4">保存表配置后才能添加字段配置</p>
                     </div>
                   </div>
                 )}
@@ -316,10 +316,10 @@ export function TableConfigTabbedPage() {
                 <div className="flex items-center justify-center py-12">
                   <div className="text-center">
                     <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <AlertCircle className="h-8 w-8 text-gray-400" />
+                      <AlertCircle className="h-8 w-8 text-muted-foreground/60" />
                     </div>
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">请先保存表配置</h3>
-                    <p className="text-gray-600 mb-4">保存表配置后才能创建菜单</p>
+                    <h3 className="text-lg font-medium text-foreground mb-2">请先保存表配置</h3>
+                    <p className="text-muted-foreground mb-4">保存表配置后才能创建菜单</p>
                   </div>
                 </div>
               )}
@@ -338,11 +338,11 @@ export function TableConfigTabbedPage() {
                 <div className="flex items-center justify-center py-12">
                   <div className="text-center">
                     <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
-                    <p className="text-gray-600 mb-4">
+                    <h3 className="text-lg font-medium text-foreground mb-2">配置未完成</h3>
+                    <p className="text-muted-foreground mb-4">
                       请先完成表配置和字段配置，然后才能预览代码
                     </p>
-                    <div className="space-y-2 text-sm text-gray-500">
+                    <div className="space-y-2 text-sm text-muted-foreground">
                       <div className="flex items-center justify-center space-x-2">
                         {tableConfigId ? (
                           <CheckCircle className="h-4 w-4 text-green-600" />
@@ -379,11 +379,11 @@ export function TableConfigTabbedPage() {
                 <div className="flex items-center justify-center py-12">
                   <div className="text-center">
                     <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">配置未完成</h3>
-                    <p className="text-gray-600 mb-4">
+                    <h3 className="text-lg font-medium text-foreground mb-2">配置未完成</h3>
+                    <p className="text-muted-foreground mb-4">
                       请先完成表配置和字段配置，然后才能进行代码生成
                     </p>
-                    <div className="space-y-2 text-sm text-gray-500">
+                    <div className="space-y-2 text-sm text-muted-foreground">
                       <div className="flex items-center justify-center space-x-2">
                         {tableConfigId ? (
                           <CheckCircle className="h-4 w-4 text-green-600" />

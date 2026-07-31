@@ -59,18 +59,18 @@ const ResizableHandle = React.forwardRef<HTMLDivElement, ResizableHandleProps>(
       <div
         ref={ref}
         className={cn(
-          'relative flex w-2 items-center justify-center bg-gray-200 hover:bg-gray-300 transition-colors cursor-col-resize flex-shrink-0',
+          'relative flex w-2 items-center justify-center bg-border hover:bg-border/80 transition-colors cursor-col-resize flex-shrink-0',
           'after:absolute after:inset-y-0 after:left-1/2 after:w-4 after:-translate-x-1/2',
-          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 focus-visible:ring-offset-1',
+          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1',
           className
         )}
         {...props}
       >
-        <div className="z-10 flex h-8 w-1 items-center justify-center rounded-sm bg-gray-400">
+        <div className="z-10 flex h-8 w-1 items-center justify-center bg-muted-foreground/20">
           <div className="flex flex-col space-y-0.5">
-            <div className="w-0.5 h-0.5 bg-gray-600 rounded-full"></div>
-            <div className="w-0.5 h-0.5 bg-gray-600 rounded-full"></div>
-            <div className="w-0.5 h-0.5 bg-gray-600 rounded-full"></div>
+            <div className="w-0.5 h-0.5 bg-muted-foreground/50"></div>
+            <div className="w-0.5 h-0.5 bg-muted-foreground/50"></div>
+            <div className="w-0.5 h-0.5 bg-muted-foreground/50"></div>
           </div>
         </div>
       </div>

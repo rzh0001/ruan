@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -53,8 +53,8 @@ export function TableConfigEditPage() {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">参数错误</h2>
-          <p className="text-gray-600 mb-4">缺少配置ID参数</p>
+          <h2 className="text-xl font-semibold text-foreground mb-2">参数错误</h2>
+          <p className="text-muted-foreground mb-4">缺少配置ID参数</p>
           <Button onClick={() => router.push('/dev/tableConfig')}>
             返回表配置管理
           </Button>
@@ -69,7 +69,7 @@ export function TableConfigEditPage() {
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">加载中...</p>
+          <p className="text-muted-foreground">加载中...</p>
         </div>
       </div>
     )
@@ -80,8 +80,8 @@ export function TableConfigEditPage() {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">加载失败</h2>
-          <p className="text-gray-600 mb-4">无法加载表配置数据</p>
+          <h2 className="text-xl font-semibold text-foreground mb-2">加载失败</h2>
+          <p className="text-muted-foreground mb-4">无法加载表配置数据</p>
           <Button onClick={() => router.push('/dev/tableConfig')}>
             返回表配置管理
           </Button>
@@ -128,7 +128,7 @@ export function TableConfigEditPage() {
   return (
     <div className="min-h-full flex flex-col">
       {/* 页面头部 */}
-      <div className="flex items-center justify-between p-1  bg-white shrink-0">
+      <div className="flex items-center justify-between p-1  bg-card shrink-0">
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
@@ -140,8 +140,8 @@ export function TableConfigEditPage() {
             返回
           </Button>
           <div>
-            <p className="text-sm text-gray-600 mt-1">
-              编辑 <code className="bg-gray-100 px-2 py-1 rounded text-sm font-mono">{tableConfig.tableName}</code> 的配置
+            <p className="text-sm text-muted-foreground mt-1">
+              编辑 <code className="bg-muted px-2 py-1 rounded text-sm font-mono">{tableConfig.tableName}</code> 的配置
             </p>
           </div>
         </div>
@@ -154,7 +154,7 @@ export function TableConfigEditPage() {
       {/* 主要内容区域 - 自然流动布局 */}
       <div className="flex-1">
         {/* 表配置表单 */}
-        <div className="bg-white">
+        <div className="bg-card">
           <div className="p-2">
             
             <TableConfigForm
@@ -167,11 +167,11 @@ export function TableConfigEditPage() {
         </div>
 
         {/* 字段配置列表 */}
-        <div className="bg-gray-50">
-          <div className="p-2 pb-4 bg-white">
+        <div className="bg-muted/50">
+          <div className="p-2 pb-4 bg-card">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
                   <div className="w-1 h-6 bg-green-500 rounded"></div>
                   字段配置列表
                 </h2>

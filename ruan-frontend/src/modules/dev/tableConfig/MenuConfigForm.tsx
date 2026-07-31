@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -183,7 +183,7 @@ export function MenuConfigForm({
       {menuTreeLoading && (
         <div className="flex items-center justify-center py-4">
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-          <span className="ml-2 text-sm text-gray-600">加载菜单数据中...</span>
+          <span className="ml-2 text-sm text-muted-foreground">加载菜单数据中...</span>
         </div>
       )}
 

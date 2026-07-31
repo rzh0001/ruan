@@ -29,8 +29,8 @@ export function DataState({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="flex items-center space-x-2 text-gray-500">
-          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+        <div className="flex items-center space-x-2 text-muted-foreground">
+          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary"></div>
           <span>{loadingText}</span>
         </div>
       </div>
@@ -40,13 +40,13 @@ export function DataState({
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-12 space-y-4">
-        <div className="text-red-600 flex items-center space-x-2">
+        <div className="text-destructive flex items-center space-x-2">
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span className="font-medium">数据加载失败</span>
         </div>
-        <div className="text-sm text-gray-500 text-center max-w-md">
+        <div className="text-sm text-muted-foreground text-center max-w-md">
           {error.message}
         </div>
         {onRetry && (
@@ -65,14 +65,14 @@ export function DataState({
   if (empty) {
     return (
       <div className="flex flex-col items-center justify-center py-12 space-y-3">
-        <div className="text-gray-400">
+        <div className="text-muted-foreground/60">
           {emptyIcon || (
             <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2 2v-5m16 0h-2M4 13h2m13-8l-4 4m0 0l-4-4m4 4V3" />
             </svg>
           )}
         </div>
-        <div className="text-gray-500 text-center">
+        <div className="text-muted-foreground text-center">
           <div className="font-medium">{emptyText}</div>
         </div>
       </div>

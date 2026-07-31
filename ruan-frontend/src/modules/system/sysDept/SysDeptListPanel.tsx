@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useSysDeptTableData, useDeleteSysDept, useBatchDeleteSysDepts } from './sysDept.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
+import { formatDateTime } from '@/modules/commons/utils/date-utils'
 import dynamic from 'next/dynamic'
 import type { DataTable as DataTableComponent, TableColumn } from '@/components/DataTable'
 
@@ -194,9 +195,9 @@ export function SysDeptListPanel({
           />
         )
       case 'created':
-        return record.created ? new Date(record.created).toLocaleString() : '-'
+        return record.created ? formatDateTime(record.created) : '-'
       case 'updated':
-        return record.updated ? new Date(record.updated).toLocaleString() : '-'
+        return record.updated ? formatDateTime(record.updated) : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -220,14 +221,14 @@ export function SysDeptListPanel({
   }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-white">
+    <div className="h-full flex flex-col">
       {/* 过滤状态提示 */}
       {selectedNodeId && (
-        <div className="px-2 pt-2 shrink-0">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+        <div className="shrink-0">
+          <div className="bg-primary/5 border border-primary/20 p-3 mb-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-blue-800">
+                <span className="text-sm font-medium text-primary">
                   当前查看：{getSelectedNodeName()} 下的子项
                 </span>
               </div>
@@ -235,12 +236,10 @@ export function SysDeptListPanel({
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  // 清除过滤，显示所有数据（不强制刷新，让缓存处理）
                   handleSystemParamsUpdate({ pageNum: 1, parentId: undefined })
-                  // 通知父组件清除选择状态
                   onClearSelection?.()
                 }}
-                className="text-blue-600 hover:text-blue-800"
+                className="text-primary hover:text-primary/80"
               >
                 显示所有数据
               </Button>
@@ -250,7 +249,7 @@ export function SysDeptListPanel({
       )}
 
       {/* 搜索表单 */}
-      <div className="px-2 pb-4 shrink-0" style={{ paddingTop: selectedNodeId ? '0' : '8px' }}>
+      <div className="mb-4 shrink-0">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}
@@ -285,38 +284,36 @@ export function SysDeptListPanel({
         />
       </div>
 
-      {/* 数据表格容器 - 使用auto模式，无内部垂直滚动 */}
+      {/* 数据表格 */}
       <div className="flex-1 overflow-y-auto">
-        <div className="px-2 pb-2">
-          <DataTable
-            data={data || []}
-            columns={visibleColumns}
-            loading={loading}
-            error={error}
-            selectedIds={selectedIds}
-            onSelectAll={handleSelectAll}
-            onSelectOne={handleSelectOne}
-            getRowId={(record) => record.id}
-            renderCell={renderCell}
-            renderActions={renderActions}
-            scrollMode="auto"
-          />
-          
-          {/* 分页组件 */}
-          <div className="mt-4">
-            <Pagination
-              current={Number((queryParams).pageNum) || 1}
-              pageSize={Number((queryParams).pageSize) || 10}
-              total={total}
-              onPageChange={(pageNum: number) => 
-                handleParamsUpdate({ pageNum })
-              }
-              onPageSizeChange={(pageSize: number) => 
-                handleParamsUpdate({ pageNum: 1, pageSize })
-              }
-            />
-          </div>
-        </div>
+        <DataTable
+          data={data || []}
+          columns={visibleColumns}
+          loading={loading}
+          error={error}
+          selectedIds={selectedIds}
+          onSelectAll={handleSelectAll}
+          onSelectOne={handleSelectOne}
+          getRowId={(record) => record.id}
+          renderCell={renderCell}
+          renderActions={renderActions}
+          scrollMode="auto"
+        />
+      </div>
+
+      {/* 分页 */}
+      <div className="mt-4 flex-shrink-0">
+        <Pagination
+          current={Number((queryParams).pageNum) || 1}
+          pageSize={Number((queryParams).pageSize) || 10}
+          total={total}
+          onPageChange={(pageNum: number) => 
+            handleParamsUpdate({ pageNum })
+          }
+          onPageSizeChange={(pageSize: number) => 
+            handleParamsUpdate({ pageNum: 1, pageSize })
+          }
+        />
       </div>
 
       {/* 批量操作 */}

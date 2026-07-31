@@ -13,6 +13,7 @@ import { toast } from 'sonner'
 import { useConfigTableData, useCreateConfig, useUpdateConfig, useDeleteConfig, useBatchDeleteConfigs } from './config.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
+import { formatDateTime } from '@/modules/commons/utils/date-utils'
 import dynamic from 'next/dynamic'
 import type { DataTable as DataTableComponent, TableColumn } from '@/components/DataTable'
 
@@ -218,9 +219,9 @@ export function ConfigListPanel({
   const renderCell = (record: SysConfig, columnKey: string) => {
     switch (columnKey) {
       case 'created':
-        return record.created ? new Date(record.created).toLocaleString() : '-'
+        return record.created ? formatDateTime(record.created) : '-'
       case 'updated':
-        return record.updated ? new Date(record.updated).toLocaleString() : '-'
+        return record.updated ? formatDateTime(record.updated) : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')
     }
@@ -250,8 +251,8 @@ export function ConfigListPanel({
 
   return (
     <div className="h-full flex flex-col">
-      {/* 搜索表单和列控制 */}
-      <div className="flex items-center justify-between gap-4 mb-4">
+      {/* 搜索表单 */}
+      <div className="mb-4">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}
@@ -265,26 +266,27 @@ export function ConfigListPanel({
             handleParamsUpdate(resetParams)
           }}
           loading={false}
+          extraButtons={
+            <ColumnControl
+              columns={visibleColumns.map(col => ({
+                key: col.key,
+                label: col.label,
+                visible: col.visible
+              }))}
+              onColumnChange={(updatedColumns) => {
+                const newVisibleColumns = visibleColumns.map(col => {
+                  const updated = updatedColumns.find(c => c.key === col.key)
+                  return updated ? { ...col, visible: updated.visible } : col
+                })
+                setVisibleColumns(newVisibleColumns)
+              }}
+            />
+          }
         />
-        
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 mt-3">
           <Button onClick={openCreateDialog}>
             新增配置
           </Button>
-          <ColumnControl
-            columns={visibleColumns.map(col => ({
-              key: col.key,
-              label: col.label,
-              visible: col.visible
-            }))}
-            onColumnChange={(updatedColumns) => {
-              const newVisibleColumns = visibleColumns.map(col => {
-                const updated = updatedColumns.find(c => c.key === col.key)
-                return updated ? { ...col, visible: updated.visible } : col
-              })
-              setVisibleColumns(newVisibleColumns)
-            }}
-          />
         </div>
       </div>
 
@@ -357,38 +359,38 @@ export function ConfigListPanel({
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">主键ID</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">主键ID</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.id || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">模块</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">模块</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.module || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">配置组</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">配置组</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.group || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">键</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">键</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.code || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">值</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">值</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.value || '-'}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">描述</label>
-                  <p className="mt-1 text-sm text-gray-900">
+                  <label className="text-sm font-medium text-muted-foreground">描述</label>
+                  <p className="mt-1 text-sm text-foreground">
                     {detailItem.remark || '-'}
                   </p>
                 </div>

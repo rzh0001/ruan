@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { SysDeptPage } from '@/modules/system/sysDept'
+import { SysDeptPage } from '@/modules/system/sysDept/SysDeptPage'
 
 export default function SysDeptPageRoute() {
   return (

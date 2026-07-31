@@ -97,7 +97,7 @@ export function TreeSelect({
         <div
           key={item.value}
           className={cn(
-            "flex items-center gap-2 px-2 py-1.5 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground rounded-sm",
+            "flex items-center gap-2 px-2 py-1.5 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground",
             item.disabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
             isSelected && "bg-accent text-accent-foreground"
           )}
@@ -168,7 +168,7 @@ export function TreeSelect({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-4 w-4 p-0 hover:bg-muted rounded-full"
+                className="h-4 w-4 p-0 hover:bg-muted"
                 onClick={handleClear}
                 type="button"
               >

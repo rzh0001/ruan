@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { ReactNode } from 'react'
 import { MoreHorizontal, Edit, Trash2, Eye } from 'lucide-react'
@@ -59,7 +59,7 @@ export function ActionMenu<T>({
     defaultActions.push({
       key: 'view',
       label: '查看详情',
-      icon: <Eye className="mr-2 h-4 w-4" />,
+      icon: <Eye className="h-4 w-4" />,
       onClick: () => onView(record),
     })
   }
@@ -68,7 +68,7 @@ export function ActionMenu<T>({
     defaultActions.push({
       key: 'edit',
       label: '编辑',
-      icon: <Edit className="mr-2 h-4 w-4" />,
+      icon: <Edit className="h-4 w-4" />,
       onClick: () => onEdit(record),
     })
   }
@@ -77,7 +77,7 @@ export function ActionMenu<T>({
     defaultActions.push({
       key: 'delete',
       label: '删除',
-      icon: <Trash2 className="mr-2 h-4 w-4" />,
+      icon: <Trash2 className="h-4 w-4" />,
       onClick: () => onDelete(record),
       danger: true,
     })
@@ -97,7 +97,7 @@ export function ActionMenu<T>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-8 w-8 p-0">
+        <Button variant="ghost" className="h-7 w-7 p-0">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>

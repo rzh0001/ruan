@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -156,9 +156,9 @@ export const ColumnConfigForm = forwardRef<
         <div className="space-y-4">
           {/* 数据库配置 */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
-              <div className="w-1 h-4 bg-blue-500 rounded-full shrink-0"></div>
-              <h3 className="text-sm font-medium text-gray-900">数据库配置</h3>
+            <div className="flex items-center gap-2 pb-1 border-b border-border">
+              <div className="w-1 h-4 bg-primary/50 rounded-full shrink-0"></div>
+              <h3 className="text-sm font-medium text-foreground">数据库配置</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <TextField
@@ -215,9 +215,9 @@ export const ColumnConfigForm = forwardRef<
 
           {/* Java字段配置 */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
+            <div className="flex items-center gap-2 pb-1 border-b border-border">
               <div className="w-1 h-4 bg-green-500 rounded-full shrink-0"></div>
-              <h3 className="text-sm font-medium text-gray-900">Java配置</h3>
+              <h3 className="text-sm font-medium text-foreground">Java配置</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <TextField
@@ -266,9 +266,9 @@ export const ColumnConfigForm = forwardRef<
 
           {/* 表单配置 */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
+            <div className="flex items-center gap-2 pb-1 border-b border-border">
               <div className="w-1 h-4 bg-purple-500 rounded-full shrink-0"></div>
-              <h3 className="text-sm font-medium text-gray-900">表单配置</h3>
+              <h3 className="text-sm font-medium text-foreground">表单配置</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <SelectField
@@ -320,9 +320,9 @@ export const ColumnConfigForm = forwardRef<
 
           {/* 查询配置 */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
+            <div className="flex items-center gap-2 pb-1 border-b border-border">
               <div className="w-1 h-4 bg-orange-500 rounded-full shrink-0"></div>
-              <h3 className="text-sm font-medium text-gray-900">查询配置</h3>
+              <h3 className="text-sm font-medium text-foreground">查询配置</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <SelectField
@@ -347,9 +347,9 @@ export const ColumnConfigForm = forwardRef<
 
           {/* 列表显示配置 */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 pb-1 border-b border-gray-200">
+            <div className="flex items-center gap-2 pb-1 border-b border-border">
               <div className="w-1 h-4 bg-red-500 rounded-full shrink-0"></div>
-              <h3 className="text-sm font-medium text-gray-900">列表配置</h3>
+              <h3 className="text-sm font-medium text-foreground">列表配置</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-3">
               <SelectField

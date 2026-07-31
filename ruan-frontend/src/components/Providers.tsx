@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { Toaster } from 'sonner'
 import { useState } from 'react'
 import { ErrorBoundary } from './ErrorBoundary'
+import { ThemeProvider } from './ThemeProvider'
 
 const ReactQueryDevtools = dynamic(
   () => import('@tanstack/react-query-devtools').then(mod => mod.ReactQueryDevtools),
@@ -38,20 +39,21 @@ export function Providers({ children }: ProvidersProps) {
 
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        {children}
-        {/* Toast 通知组件 */}
-        <Toaster 
-          position="top-center"
-          richColors
-          closeButton
-          duration={3000}
-          className="toast-center"
-        />
-        {process.env.NODE_ENV === 'development' && (
-          <ReactQueryDevtools initialIsOpen={false} />
-        )}
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          {children}
+          <Toaster 
+            position="top-center"
+            richColors
+            closeButton
+            duration={3000}
+            className="toast-center"
+          />
+          {process.env.NODE_ENV === 'development' && (
+            <ReactQueryDevtools initialIsOpen={false} />
+          )}
+        </QueryClientProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   )
 }

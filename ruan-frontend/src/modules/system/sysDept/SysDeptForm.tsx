@@ -180,7 +180,7 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
             />
           </div>
 
-          <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+          <div className="flex justify-end space-x-3 pt-6 border-t border-border">
             {onCancel && (
               <Button type="button" variant="outline" onClick={onCancel} disabled={loading} size="lg">
                 取消

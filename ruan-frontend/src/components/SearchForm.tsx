@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useState } from 'react'
 import { Search, RotateCcw, ChevronsDown, ChevronsUp } from 'lucide-react'
@@ -109,8 +109,8 @@ export function SearchForm({
               setValues(prev => ({ ...prev, [field.key]: newValue || undefined }))
             }
           >
-            <SelectClearTrigger 
-              className="bg-white" 
+              <SelectClearTrigger 
+              className="bg-card" 
               style={{ width: defaultWidth }}
               hasValue={Boolean(value !== undefined && value !== null && value !== '')}
               onClear={() => setValues(prev => ({ ...prev, [field.key]: undefined }))}
@@ -140,7 +140,7 @@ export function SearchForm({
                 [field.key]: e.target.value === '' ? undefined : Number(e.target.value) 
               }))
             }
-            className="bg-white"
+            className="bg-card"
             style={{ width: defaultWidth }}
           />
         )
@@ -154,7 +154,7 @@ export function SearchForm({
             onChange={(e) => 
               setValues(prev => ({ ...prev, [field.key]: e.target.value || undefined }))
             }
-            className="bg-white"
+            className="bg-card"
             style={{ width: defaultWidth }}
           />
         )
@@ -170,26 +170,25 @@ export function SearchForm({
       </div>
       
       {/* 下方：操作按钮区域 */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Button type="submit" disabled={loading}>
-            <Search className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <Search className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             {loading ? '查询中...' : '搜索'}
           </Button>
           
           {hasValues && (
             <Button type="button" variant="outline" onClick={handleReset} disabled={loading}>
-              <RotateCcw className="mr-2 h-4 w-4" />
+              <RotateCcw className="h-4 w-4" />
               重置
             </Button>
           )}
           
-          {/* 展开/收起按钮 - 放在按钮区域 */}
+          {/* 展开/收起按钮 */}
           {shouldShowCollapse && (
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => setIsExpanded(!isExpanded)}
               className="px-2"
               title={isExpanded ? '收起更多条件' : `展开更多条件 (${fields.length - defaultVisibleCount} 个)`}
@@ -203,7 +202,7 @@ export function SearchForm({
           )}
         </div>
         
-        {/* 右侧额外按钮区域 */}
+        {/* 额外按钮 - 在右上方 */}
         {extraButtons && (
           <div className="flex items-center gap-2">
             {extraButtons}

@@ -123,8 +123,9 @@ export function useCrudPage<T extends { id: number }, TCreate, TUpdate>(
       const filename = generateTimestampFilename(`${options?.entityName ?? ''}数据`, 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
-    } catch {
-      toast.error('导出失败')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '未知错误'
+      toast.error(`导出失败: ${message}`)
     }
   }, [options?.exportApi, options?.entityName])
 

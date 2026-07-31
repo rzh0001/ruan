@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { Control, FieldPath, FieldValues } from 'react-hook-form'
 import {
@@ -133,7 +133,7 @@ export function DictClearField<T extends FieldValues>({
                         
                         {/* 空数据提示 */}
                         {(!dictItems || dictItems.length === 0) && !loading && (
-                          <SelectClearItem value="__empty__" disabled className="text-gray-400">
+                          <SelectClearItem value="__empty__" disabled className="text-muted-foreground/60">
                             暂无数据
                           </SelectClearItem>
                         )}
@@ -141,7 +141,7 @@ export function DictClearField<T extends FieldValues>({
                     </SelectClear>
                   </FormControl>
                   {description && (
-                    <p className="text-xs text-gray-500 mt-1">{description}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{description}</p>
                   )}
                 </div>
               </div>

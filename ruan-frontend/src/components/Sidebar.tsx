@@ -99,7 +99,8 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
   }
 
   const isActive = (path: string) => {
-    return currentPath === path || currentPath.startsWith(path + '/')
+    // 只做精确匹配，避免 /file 匹配到 /file/config 的问题
+    return currentPath === path
   }
 
   const isParentActive = (children: SysMenuTreeVO[]) => {
@@ -132,10 +133,10 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
                   onClick={() => handleMenuClick(child)}
                   onMouseEnter={() => prefetchMenu(child)}
                   className={cn(
-                    'w-full flex items-center justify-center px-3 py-2 text-sm font-medium rounded-md transition-colors mb-1',
+                    'w-full flex items-center justify-center px-3 py-2 text-sm font-medium mb-1',
                     isActive(child.path)
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'text-gray-700 hover:bg-gray-100'
+                      ? 'text-primary bg-primary/10'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                   )}
                   title={child.menuName}
                 >
@@ -157,10 +158,10 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
           onClick={() => handleMenuClick(menu)}
           onMouseEnter={() => prefetchMenu(menu)}
           className={cn(
-            'w-full flex items-center justify-center px-3 py-2 text-sm font-medium rounded-md transition-colors mb-1',
+            'w-full flex items-center justify-center px-3 py-2 text-sm font-medium mb-1',
             isItemActive
-              ? 'bg-blue-100 text-blue-700'
-              : 'text-gray-700 hover:bg-gray-100'
+              ? 'text-primary bg-primary/10'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted'
           )}
           title={menu.menuName}
         >
@@ -181,10 +182,10 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
           <button
             onClick={() => toggleExpanded(menu.menuName)}
             className={cn(
-              'w-full flex items-center justify-between px-3 py-2 text-left text-sm font-medium rounded-md transition-colors',
+              'w-full flex items-center justify-between px-3 py-2 text-left text-sm font-medium',
               isParentItemActive 
-                ? 'bg-blue-50 text-blue-700' 
-                : 'text-gray-700 hover:bg-gray-100'
+                ? 'text-primary bg-primary/5' 
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
             )}
           >
             <div className="flex items-center">
@@ -212,11 +213,11 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
         onClick={() => handleMenuClick(menu)}
         onMouseEnter={() => prefetchMenu(menu)}
         className={cn(
-          'w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors text-left',
-          level > 0 ? 'pl-6' : '',
+          'w-full flex items-center px-3 py-2 text-sm font-medium text-left border-l-2',
+          level > 0 ? 'pl-6' : 'pl-3',
           isItemActive
-            ? 'bg-blue-100 text-blue-700'
-            : 'text-gray-700 hover:bg-gray-100'
+            ? 'border-primary text-primary bg-primary/5'
+            : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
         )}
       >
         <IconComponent className="mr-3 h-4 w-4 shrink-0" />
@@ -242,7 +243,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
       <nav className="flex-1 px-3 py-4">
         <div className="text-center text-red-500 text-sm">
           <p>菜单加载失败</p>
-          <p className="text-xs text-gray-500 mt-1">请刷新页面重试</p>
+          <p className="text-xs text-muted-foreground mt-1">请刷新页面重试</p>
         </div>
       </nav>
     )
@@ -252,7 +253,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
   if (!menuTree || menuTree.length === 0) {
     return (
       <nav className="flex-1 px-3 py-4">
-        <div className="text-center text-gray-500 text-sm">
+        <div className="text-center text-muted-foreground text-sm">
           <p>暂无菜单数据</p>
         </div>
       </nav>

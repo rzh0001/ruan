@@ -127,7 +127,7 @@ export function Combobox({
       {hasValue && allowClear && (
         <button
           type="button"
-          className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-4 h-4 cursor-pointer hover:bg-accent hover:text-accent-foreground rounded-sm transition-colors z-10"
+          className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-4 h-4 cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors z-10"
           onClick={handleClear}
           onMouseDown={(e) => e.preventDefault()}
           title="清除选择"

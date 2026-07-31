@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -152,9 +152,9 @@ export function TableConfigForm({
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
           {/* 基础信息 */}
           <div className="space-y-4">
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
-              <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
-              <h3 className="text-lg font-semibold text-gray-900">基础信息</h3>
+            <div className="flex items-center gap-3 pb-2 border-b border-border">
+              <div className="w-1 h-6 bg-primary/50 rounded-full"></div>
+              <h3 className="text-lg font-semibold text-foreground">基础信息</h3>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-6 gap-y-4">
               <TextField
@@ -219,20 +219,20 @@ export function TableConfigForm({
           {/* 树形结构配置 - 只有选择了树形结构才显示 */}
           {isTreeMode && (
             <div className="space-y-4">
-              <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+              <div className="flex items-center gap-3 pb-2 border-b border-border">
                 <div className="w-1 h-6 bg-orange-500 rounded-full"></div>
-                <h3 className="text-lg font-semibold text-gray-900">树形结构配置</h3>
-                <span className="text-xs text-gray-500 bg-orange-50 px-2 py-1 rounded">仅树形结构需要配置</span>
+                <h3 className="text-lg font-semibold text-foreground">树形结构配置</h3>
+                <span className="text-xs text-muted-foreground bg-orange-50 px-2 py-1 rounded">仅树形结构需要配置</span>
               </div>
               
               {loadingFields ? (
                 <div className="text-center py-4">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto mb-2"></div>
-                  <p className="text-sm text-gray-500">加载字段数据中...</p>
+                  <p className="text-sm text-muted-foreground">加载字段数据中...</p>
                 </div>
               ) : fieldOptions.length === 0 ? (
                 <div className="text-center py-4">
-                  <p className="text-sm text-gray-500">暂无字段配置数据，请先配置字段信息</p>
+                  <p className="text-sm text-muted-foreground">暂无字段配置数据，请先配置字段信息</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-6 gap-y-4">
@@ -276,23 +276,23 @@ export function TableConfigForm({
           {/* 母子表模式配置 - 只有选择了母子表模式才显示 */}
           {isParentChildMode && (
             <div className="space-y-4">
-              <div className="flex items-center gap-3 pb-2 border-b border-gray-200">
+              <div className="flex items-center gap-3 pb-2 border-b border-border">
                 <div className="w-1 h-6 bg-purple-500 rounded-full"></div>
-                <h3 className="text-lg font-semibold text-gray-900">母子表模式配置</h3>
-                <span className="text-xs text-gray-500 bg-purple-50 px-2 py-1 rounded">仅母子表模式需要配置</span>
+                <h3 className="text-lg font-semibold text-foreground">母子表模式配置</h3>
+                <span className="text-xs text-muted-foreground bg-purple-50 px-2 py-1 rounded">仅母子表模式需要配置</span>
               </div>
               
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-6 gap-y-4">
                 {loadingFields ? (
                   <div className="flex items-center justify-center py-8">
-                    <div className="flex items-center gap-2 text-gray-500">
+                    <div className="flex items-center gap-2 text-muted-foreground">
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
                       <span className="text-sm">加载母表字段数据中...</span>
                     </div>
                   </div>
                 ) : fieldOptions.length === 0 ? (
                   <div className="flex items-center justify-center py-8">
-                    <p className="text-sm text-gray-500">暂无母表字段配置数据，请先配置字段信息</p>
+                    <p className="text-sm text-muted-foreground">暂无母表字段配置数据，请先配置字段信息</p>
                   </div>
                 ) : (
                   <SelectClearField
@@ -320,18 +320,18 @@ export function TableConfigForm({
 
                 {loadingChildTableFields ? (
                   <div className="flex items-center justify-center py-8">
-                    <div className="flex items-center gap-2 text-gray-500">
+                    <div className="flex items-center gap-2 text-muted-foreground">
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
                       <span className="text-sm">加载子表字段数据中...</span>
                     </div>
                   </div>
                 ) : !childTableName ? (
                   <div className="flex items-center justify-center py-8">
-                    <p className="text-sm text-gray-500">请先选择子表</p>
+                    <p className="text-sm text-muted-foreground">请先选择子表</p>
                   </div>
                 ) : childFieldOptions.length === 0 ? (
                   <div className="flex items-center justify-center py-8">
-                    <p className="text-sm text-gray-500">子表暂无字段数据</p>
+                    <p className="text-sm text-muted-foreground">子表暂无字段数据</p>
                   </div>
                 ) : (
                   <SelectClearField
@@ -349,7 +349,7 @@ export function TableConfigForm({
             </div>
           )}
 
-          <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+          <div className="flex justify-end space-x-3 pt-6 border-t border-border">
             <Button type="button" variant="outline" onClick={onCancel} disabled={loading} size="lg">
               取消
             </Button>

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useMemo } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -91,7 +91,7 @@ export function TableSelectorDialog({
     const name = tableName.toLowerCase()
     if (name.startsWith('sys_')) return 'bg-red-100 text-red-800'
     if (name.startsWith('dev_')) return 'bg-green-100 text-green-800'
-    return 'bg-blue-100 text-blue-800'
+    return 'bg-primary/10 text-primary'
   }
 
   const getTableTypeLabel = (tableName: string) => {
@@ -110,7 +110,7 @@ export function TableSelectorDialog({
       case 'tableName':
         return (
           <div className="flex items-center gap-2">
-            <code className="text-sm font-mono bg-gray-100 px-2 py-1 rounded">
+            <code className="text-sm font-mono bg-muted px-2 py-1 rounded">
               {item.tableName}
             </code>
             <Badge
@@ -153,7 +153,7 @@ export function TableSelectorDialog({
         <div className="space-y-4">
           {/* 搜索框 */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
             <Input
               placeholder="搜索表名或注释..."
               value={searchTerm}
@@ -210,7 +210,7 @@ export function TableSelectorDialog({
 
           {/* 底部统计信息 */}
           {filteredTables.length > 0 && (
-            <div className="text-sm text-gray-500 text-center pt-2 border-t">
+            <div className="text-sm text-muted-foreground text-center pt-2 border-t">
               显示 {filteredTables.length} 个表，点击选择按钮将自动生成默认配置
             </div>
           )}

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
@@ -415,7 +415,7 @@ export function CodeGeneratorConfigDialog({
           <DialogTitle>
             代码生成配置
             {tableConfig && (
-              <span className="text-sm font-normal text-gray-600 ml-2">
+              <span className="text-sm font-normal text-muted-foreground ml-2">
                 - {tableConfig.tableName}
               </span>
             )}
@@ -426,7 +426,7 @@ export function CodeGeneratorConfigDialog({
           <div className="flex items-center justify-center h-64">
             <div className="text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600">加载配置中...</p>
+              <p className="text-muted-foreground">加载配置中...</p>
             </div>
           </div>
         ) : (
@@ -434,12 +434,12 @@ export function CodeGeneratorConfigDialog({
             <form onSubmit={form.handleSubmit(handleGenerate)} className="space-y-8">
               {/* 代码生成选项 */}
               <div className="space-y-6">
-                <h3 className="text-lg font-medium text-gray-900">代码生成选项</h3>
+                <h3 className="text-lg font-medium text-foreground">代码生成选项</h3>
                 
                 {/* 后端代码生成选项 */}
                 <div className="space-y-4">
                   <div className="flex items-center gap-4 pb-2 border-b">
-                    <h4 className="text-md font-medium text-gray-700">后端代码</h4>
+                    <h4 className="text-md font-medium text-muted-foreground">后端代码</h4>
                     <CheckboxField
                       control={form.control}
                       name="genBackend"
@@ -482,7 +482,7 @@ export function CodeGeneratorConfigDialog({
                 {/* 前端代码生成选项 */}
                 <div className="space-y-4">
                   <div className="flex items-center gap-4 pb-2 border-b">
-                    <h4 className="text-md font-medium text-gray-700">前端代码</h4>
+                    <h4 className="text-md font-medium text-muted-foreground">前端代码</h4>
                     <CheckboxField
                       control={form.control}
                       name="genFrontend"
@@ -525,7 +525,7 @@ export function CodeGeneratorConfigDialog({
 
               {/* 基本信息配置 */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900">基本信息</h3>
+                <h3 className="text-lg font-medium text-foreground">基本信息</h3>
                 <div className='grid grid-cols-2'>
                   <TextField
                     control={form.control}
@@ -539,7 +539,7 @@ export function CodeGeneratorConfigDialog({
               </div>
               {/* 后端配置 */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900">后端配置</h3>
+                <h3 className="text-lg font-medium text-foreground">后端配置</h3>
                 <div className="grid grid-cols-2 space-y-4">
                   <TextField
                     control={form.control}
@@ -601,7 +601,7 @@ export function CodeGeneratorConfigDialog({
 
               {/* 前端配置 */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900">前端配置</h3>
+                <h3 className="text-lg font-medium text-foreground">前端配置</h3>
                 <div className='grid grid-cols-2'>
                   <TextField
                     control={form.control}

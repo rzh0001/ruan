@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useRef } from 'react'
 import { Upload, FileDown, X, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
@@ -190,12 +190,12 @@ export function ImportDialog({
           <div className="space-y-4 py-4">
             {/* 下载模板按钮 */}
             {onDownloadTemplate && (
-              <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20">
                 <div className="flex items-center gap-2">
-                  <FileDown className="h-5 w-5 text-blue-600" />
+                  <FileDown className="h-5 w-5 text-primary" />
                   <div>
-                    <p className="text-sm font-medium text-blue-900">下载 {templateName}</p>
-                    <p className="text-xs text-blue-700">请先下载模板，按照模板格式填写数据</p>
+                    <p className="text-sm font-medium text-primary">下载 {templateName}</p>
+                    <p className="text-xs text-primary/70">请先下载模板，按照模板格式填写数据</p>
                   </div>
                 </div>
                 <Button
@@ -206,12 +206,12 @@ export function ImportDialog({
                 >
                   {downloadingTemplate ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       下载中...
                     </>
                   ) : (
                     <>
-                      <FileDown className="mr-2 h-4 w-4" />
+                      <FileDown className="h-4 w-4" />
                       下载模板
                     </>
                   )}
@@ -226,23 +226,23 @@ export function ImportDialog({
               {!selectedFile ? (
                 <div
                   onClick={handleSelectFile}
-                  className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-colors"
+                  className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-border cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors"
                 >
-                  <Upload className="h-10 w-10 text-gray-400 mb-2" />
-                  <p className="text-sm text-gray-600 mb-1">点击选择文件或拖拽文件到此处</p>
-                  <p className="text-xs text-gray-500">支持 .xlsx 和 .xls 格式，最大 10MB</p>
+                  <Upload className="h-10 w-10 text-muted-foreground/60 mb-2" />
+                  <p className="text-sm text-muted-foreground mb-1">点击选择文件或拖拽文件到此处</p>
+                  <p className="text-xs text-muted-foreground">支持 .xlsx 和 .xls 格式，最大 10MB</p>
                 </div>
               ) : (
-                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="flex items-center justify-between p-4 bg-muted/50 border border-border">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className="flex-shrink-0 w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <div className="flex-shrink-0 w-10 h-10 bg-chart-3/10 flex items-center justify-center">
                       <FileDown className="h-5 w-5 text-green-600" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">
+                      <p className="text-sm font-medium text-foreground truncate">
                         {selectedFile.name}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-muted-foreground">
                         {formatFileSize(selectedFile.size)}
                       </p>
                     </div>
@@ -265,7 +265,7 @@ export function ImportDialog({
             {uploading && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600">上传进度</span>
+                  <span className="text-muted-foreground">上传进度</span>
                   <span className="font-medium">{uploadProgress}%</span>
                 </div>
                 <Progress value={uploadProgress} className="h-2" />
@@ -276,24 +276,24 @@ export function ImportDialog({
             {result && (
               <div className="space-y-2">
                 {result.successCount > 0 && (
-                  <Alert className="border-green-200 bg-green-50">
+                  <Alert className="border-chart-3/30 bg-chart-3/10">
                     <CheckCircle2 className="h-4 w-4 text-green-600" />
-                    <AlertDescription className="text-green-800">
+                    <AlertDescription className="text-green-700">
                       成功导入 {result.successCount} 条记录
                     </AlertDescription>
                   </Alert>
                 )}
 
                 {result.failCount > 0 && (
-                  <Alert className="border-red-200 bg-red-50">
-                    <AlertCircle className="h-4 w-4 text-red-600" />
-                    <AlertDescription className="text-red-800">
+                  <Alert className="border-destructive/30 bg-destructive/10">
+                    <AlertCircle className="h-4 w-4 text-destructive" />
+                    <AlertDescription className="text-destructive">
                       <div className="space-y-1">
                         <p>导入失败 {result.failCount} 条记录</p>
                         {result.errors && result.errors.length > 0 && (
                           <ul className="text-xs space-y-1 mt-2 max-h-32 overflow-y-auto">
                             {result.errors.map((error, index) => (
-                              <li key={index} className="text-red-700">• {error}</li>
+                              <li key={index} className="text-destructive/80">• {error}</li>
                             ))}
                           </ul>
                         )}
@@ -321,12 +321,12 @@ export function ImportDialog({
               >
                 {uploading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     导入中...
                   </>
                 ) : (
                   <>
-                    <Upload className="mr-2 h-4 w-4" />
+                    <Upload className="h-4 w-4" />
                     开始导入
                   </>
                 )}

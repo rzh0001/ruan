@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -125,7 +125,7 @@ export function LoginForm() {
             />
 
             {error && (
-              <div className="text-sm text-red-600 bg-red-50 p-3 rounded-md">
+              <div className="text-sm text-destructive bg-destructive/10 p-3">
                 {error}
               </div>
             )}
@@ -139,7 +139,7 @@ export function LoginForm() {
                 <ButtonLoading text="登录中..." />
               ) : (
                 <>
-                  <LogIn className="mr-2 h-4 w-4" />
+                  <LogIn className="h-4 w-4" />
                   登录
                 </>
               )}

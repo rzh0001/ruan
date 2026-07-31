@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -19,6 +19,7 @@ import { useTabSync } from '@/hooks/useTabSync'
 import { useNavigationMenu, getMenuBreadcrumb } from '@/hooks/useNavigationMenu'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Breadcrumb } from '@/components/Breadcrumb'
+import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 
 // 动态导入 Sidebar 和 TabBar，减少首屏 JS 体积
 const Sidebar = dynamic(() => import('@/components/Sidebar').then(mod => mod.Sidebar), { ssr: false })
@@ -68,18 +69,18 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
 
   return (
-    <div className="h-screen flex bg-gray-50">
+    <div className="h-screen flex bg-background">
       {/* 移动端侧边栏遮罩 */}
       {mobileSidebarOpen && (
         <div 
-          className="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           onClick={() => setMobileSidebarOpen(false)}
         />
       )}
       
       {/* 侧边栏 - 固定宽度 */}
       <div className={`
-        fixed inset-y-0 left-0 z-50 bg-white shadow-lg transform transition-all duration-300 ease-in-out
+        fixed inset-y-0 left-0 z-50 bg-card border-r border-border transform transition-all duration-300 ease-in-out
         lg:translate-x-0 lg:static lg:inset-0
         ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         ${sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'}
@@ -87,15 +88,15 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       `}>
         <div className="flex flex-col h-full">
           {/* Logo区域 */}
-          <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
-            <div className={`flex items-center transition-all duration-300 ${sidebarCollapsed ? 'lg:justify-center lg:w-full' : ''}`}>
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shrink-0">
-                <span className="text-white font-bold text-sm">R</span>
+          <div className="flex items-center justify-between h-14 px-4 border-b border-border">
+            <div className={`flex items-center ${sidebarCollapsed ? 'lg:justify-center lg:w-full' : ''}`}>
+              <div className="w-8 h-8 bg-primary flex items-center justify-center shrink-0">
+                <span className="text-primary-foreground font-bold text-sm">R</span>
               </div>
               {!sidebarCollapsed && (
-                <span className="ml-2 text-lg font-semibold text-gray-900 lg:block hidden">Ruan Admin</span>
+                <span className="ml-2 text-base font-semibold text-foreground lg:block hidden">Ruan Admin</span>
               )}
-              <span className="ml-2 text-lg font-semibold text-gray-900 lg:hidden">Ruan Admin</span>
+              <span className="ml-2 text-base font-semibold text-foreground lg:hidden">Ruan Admin</span>
             </div>
             
             {/* 移动端关闭按钮 */}
@@ -119,7 +120,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 variant="ghost"
                 size="sm"
                 onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                className="bg-white shadow-md hover:shadow-lg border border-gray-200"
+                className="bg-card border border-border hover:bg-muted"
               >
                 {sidebarCollapsed ? (
                   <ChevronRight className="h-4 w-4" />
@@ -135,8 +136,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* 主内容区域 - 响应式宽度，不超出视口 */}
       <div className="flex-1 flex flex-col overflow-hidden w-full max-w-full">
         {/* 顶部导航栏 */}
-        <header className="bg-white shadow-sm border-b border-gray-200">
-          <div className="flex items-center justify-between h-16 px-4">
+        <header className="bg-card border-b border-border">
+          <div className="flex items-center justify-between h-14 px-4">
             <div className="flex items-center">
               <Button
                 variant="ghost"
@@ -151,6 +152,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               <Breadcrumb items={getBreadcrumbItems()} />
             </div>
             
+            {/* 主题切换 */}
+            <ThemeSwitcher />
+
             {/* 用户菜单 */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -161,12 +165,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem>
-                  <Settings className="mr-2 h-4 w-4" />
+                  <Settings className="h-4 w-4" />
                   <span>个人设置</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
-                  <LogOut className="mr-2 h-4 w-4" />
+                  <LogOut className="h-4 w-4" />
                   <span>退出登录</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -174,11 +178,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
         </header>
 
-        {/* Tab栏 */}
-        <TabBar />
+        {/* Tab栏 - 固定高度容器防止 SSR 阶段布局偏移 */}
+        <div className="min-h-10">
+          <TabBar />
+        </div>
 
         {/* 页面内容 */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-white p-4 w-full">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 w-full">
           <div className="h-full w-full">
             <ErrorBoundary>
               {children}

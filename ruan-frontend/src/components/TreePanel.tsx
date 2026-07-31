@@ -111,9 +111,9 @@ function TreeNodeComponent<T extends TreeNode>({
     <div>
       <div
         className={cn(
-          'flex items-center gap-1 py-2 px-3 cursor-pointer transition-colors border-b border-gray-100',
-          'hover:bg-gray-50',
-          isSelected && 'bg-blue-50 border-l-2 border-blue-500',
+          'flex items-center gap-1 py-2 px-3 cursor-pointer transition-colors border-b border-border/50',
+          'hover:bg-muted/50',
+          isSelected && 'bg-primary/5 border-l-2 border-primary',
           nodeClassName
         )}
         style={{ paddingLeft: `${level * 16 + 12}px` }}
@@ -128,9 +128,9 @@ function TreeNodeComponent<T extends TreeNode>({
         >
           {hasChildren ? (
             isExpanded ? (
-              <ChevronDown className="w-3 h-3 text-gray-500" />
+              <ChevronDown className="w-3 h-3 text-muted-foreground" />
             ) : (
-              <ChevronRight className="w-3 h-3 text-gray-500" />
+              <ChevronRight className="w-3 h-3 text-muted-foreground" />
             )
           ) : (
             <div className="w-3 h-3" />
@@ -149,7 +149,7 @@ function TreeNodeComponent<T extends TreeNode>({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 w-6 p-0 hover:bg-green-100"
+                className="h-6 w-6 p-0 hover:bg-chart-3/10"
                 onClick={handleAdd}
                 title="添加子项"
               >
@@ -160,22 +160,22 @@ function TreeNodeComponent<T extends TreeNode>({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 w-6 p-0 hover:bg-blue-100"
+                className="h-6 w-6 p-0 hover:bg-primary/10"
                 onClick={handleEdit}
                 title="编辑"
               >
-                <Edit className="w-3 h-3 text-blue-600" />
+                <Edit className="w-3 h-3 text-primary" />
               </Button>
             )}
             {onDelete && (
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 w-6 p-0 hover:bg-red-100"
+                className="h-6 w-6 p-0 hover:bg-destructive/10"
                 onClick={handleDelete}
                 title="删除"
               >
-                <Trash2 className="w-3 h-3 text-red-600" />
+                <Trash2 className="w-3 h-3 text-destructive" />
               </Button>
             )}
           </div>
@@ -291,7 +291,7 @@ export function TreePanel<T extends TreeNode>({
   // 加载状态
   if (isLoading) {
     return (
-      <div className="p-4 text-center text-gray-500">
+      <div className="p-4 text-center text-muted-foreground">
         {loadingText}
       </div>
     )
@@ -307,10 +307,10 @@ export function TreePanel<T extends TreeNode>({
   }
 
   return (
-    <div className={cn("h-full flex flex-col bg-white", className)}>
+    <div className={cn("h-full flex flex-col bg-card", className)}>
       {/* 搜索框 */}
       {showSearch && (
-        <div className="p-3 border-b border-gray-200">
+        <div className="p-3 border-b border-border">
           <Input
             placeholder={searchPlaceholder}
             value={searchTerm}
@@ -321,7 +321,7 @@ export function TreePanel<T extends TreeNode>({
       )}
 
       {/* 操作按钮 */}
-      <div className="p-2 border-b border-gray-200 flex gap-2">
+      <div className="p-2 border-b border-border flex gap-2">
         <Button
           variant="ghost"
           size="sm"
@@ -343,7 +343,7 @@ export function TreePanel<T extends TreeNode>({
             variant="ghost"
             size="sm"
             onClick={() => onAdd(0)}
-            className="text-xs text-green-600 hover:text-green-700"
+            className="text-xs text-green-600 hover:text-green-500"
           >
             <Plus className="w-3 h-3 mr-1" />
             根节点
@@ -373,7 +373,7 @@ export function TreePanel<T extends TreeNode>({
               />
             ))
           ) : (
-            <div className="text-center text-gray-500 py-8">
+            <div className="text-center text-muted-foreground py-8">
               {searchTerm ? '没有找到匹配的数据' : emptyText}
             </div>
           )}

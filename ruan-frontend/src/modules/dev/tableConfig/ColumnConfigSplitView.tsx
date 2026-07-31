@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
@@ -145,28 +145,28 @@ export function ColumnConfigSplitView({
     } else if (hasFormConfig || hasQueryConfig || hasListConfig) {
       return { status: 'partial', label: '部分配置', color: 'bg-yellow-100 text-yellow-800' }
     } else {
-      return { status: 'none', label: '未配置', color: 'bg-gray-100 text-gray-600' }
+      return { status: 'none', label: '未配置', color: 'bg-muted text-muted-foreground' }
     }
   }
 
   // 获取字段类型图标
   const getColumnTypeIcon = (column: DevColumnConfig) => {
     if (column.isPrimaryKey === 1) {
-      return <div className="w-2 h-2 bg-blue-500 rounded-full" title="主键" />
+      return <div className="w-2 h-2 bg-primary/50 rounded-full" title="主键" />
     }
     return <div className="w-2 h-2 bg-gray-300 rounded-full" />
   }
 
   return (
-    <div className="h-full flex bg-white rounded-lg overflow-hidden gap-4 ">
+    <div className="h-full flex bg-card rounded-lg overflow-hidden gap-4 ">
       {/* 左侧字段列表 */}
-      <div className="w-64 border rounded-lg flex flex-col bg-gray-50">
+      <div className="w-64 border rounded-lg flex flex-col bg-muted/50">
         {/* 搜索和过滤 */}
         <div className="p-3 border-b space-y-2">
         
           
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
             <Input
               placeholder="搜索字段名..."
               value={searchTerm}
@@ -184,8 +184,8 @@ export function ColumnConfigSplitView({
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
               </div>
             ) : filteredData.length === 0 ? (
-              <div className="text-center py-6 text-gray-500">
-                <Database className="h-6 w-6 mx-auto mb-2 text-gray-300" />
+              <div className="text-center py-6 text-muted-foreground">
+                <Database className="h-6 w-6 mx-auto mb-2 text-muted-foreground/30" />
                 <p className="text-sm">
                   {searchTerm ? '没有匹配的字段' : '暂无字段数据'}
                 </p>
@@ -206,8 +206,8 @@ export function ColumnConfigSplitView({
                       className={`
                         px-2 py-1 rounded cursor-pointer transition-all duration-200 flex items-center justify-between
                         ${isSelected 
-                          ? 'bg-blue-100 text-blue-900 border border-blue-200' 
-                          : 'hover:bg-white text-gray-700'
+                          ? 'bg-primary/10 text-primary border border-primary/20' 
+                          : 'hover:bg-card text-muted-foreground'
                         }
                       `}
                     >
@@ -224,7 +224,7 @@ export function ColumnConfigSplitView({
                           status.status === 'partial' ? 'bg-yellow-500' : 'bg-gray-300'
                         }`} />
                         {isSelected && (
-                          <ChevronRight className="h-3 w-3 text-blue-600" />
+                          <ChevronRight className="h-3 w-3 text-primary" />
                         )}
                       </div>
                     </div>
@@ -237,19 +237,19 @@ export function ColumnConfigSplitView({
       </div>
 
       {/* 右侧详细配置 */}
-      <div className="flex-1 flex flex-col border rounded-lg bg-white">
+      <div className="flex-1 flex flex-col border rounded-lg bg-card">
         {effectiveSelectedColumn ? (
           <>
             {/* 字段信息头部 */}
-            <div className="p-3 border-b bg-gray-50">
+            <div className="p-3 border-b bg-muted/50">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-semibold text-gray-900 flex items-center space-x-2">
+                  <h3 className="font-semibold text-foreground flex items-center space-x-2">
                     <Settings className="h-4 w-4" />
                     <span>{effectiveSelectedColumn.columnName}</span>
                     <span>{effectiveSelectedColumn.columnComment}</span>
                     {effectiveSelectedColumn.isPrimaryKey === 1 && (
-                      <Badge variant="default" className="bg-blue-600">主键</Badge>
+                      <Badge variant="default" className="bg-primary">主键</Badge>
                     )}
                   </h3>
                 </div>
@@ -315,13 +315,13 @@ export function ColumnConfigSplitView({
         ) : (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
-              <Settings className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">选择字段进行配置</h3>
-              <p className="text-gray-600 mb-4">
+              <Settings className="h-12 w-12 mx-auto mb-4 text-muted-foreground/30" />
+              <h3 className="text-lg font-medium text-foreground mb-2">选择字段进行配置</h3>
+              <p className="text-muted-foreground mb-4">
                 从左侧列表中选择一个字段来查看和编辑其配置
               </p>
               {data.length === 0 && (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   请先在表配置中添加字段
                 </p>
               )}

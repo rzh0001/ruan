@@ -54,7 +54,7 @@ export default function ComponentsShowcasePage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">组件展示</h1>
-          <p className="text-gray-600 mt-2">展示项目中的各种UI组件和使用示例</p>
+          <p className="text-muted-foreground mt-2">展示项目中的各种UI组件和使用示例</p>
         </div>
         <Badge variant="outline" className="text-sm">
           开发工具
@@ -89,7 +89,7 @@ export default function ComponentsShowcasePage() {
                   <SelectItem value="option3">选项3</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 当前值: &quot;{basicValue}&quot; | 始终显示下拉箭头
               </p>
             </div>
@@ -114,7 +114,7 @@ export default function ComponentsShowcasePage() {
                   <SelectClearItem value="option3">选项3</SelectClearItem>
                 </SelectClearContent>
               </SelectClear>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 当前值: &quot;{clearableValue}&quot; | 
                 {clearableValue ? ' 显示清空按钮 (CircleX)' : ' 显示下拉箭头'}
               </p>
@@ -160,7 +160,7 @@ export default function ComponentsShowcasePage() {
                 valueType="number"
                 allowClear={true}
               />
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 当前值: {dictSelect1Value ?? 'undefined'} (类型: {typeof dictSelect1Value})
               </p>
             </div>
@@ -180,7 +180,7 @@ export default function ComponentsShowcasePage() {
                 valueType="string"
                 allowClear={true}
               />
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 当前值: &quot;{dictSelect2Value || ''}&quot; (类型: {typeof dictSelect2Value})
               </p>
             </div>
@@ -398,20 +398,20 @@ export default function ComponentsShowcasePage() {
         <CardContent>
           <div className="space-y-4">
             <div>
-              <h4 className="font-medium text-green-600 mb-2">组件特性对比：</h4>
+              <h4 className="font-medium text-green-500 mb-2">组件特性对比：</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 border rounded-lg">
+                <div className="p-4 border">
                   <h5 className="font-medium mb-2">原始 Select</h5>
-                  <ul className="text-sm space-y-1 text-gray-600">
+                  <ul className="text-sm space-y-1 text-muted-foreground">
                     <li>• 标准的下拉选择功能</li>
                     <li>• 始终显示下拉箭头</li>
                     <li>• 无清空功能</li>
                     <li>• 适用于不需要清空的场景</li>
                   </ul>
                 </div>
-                <div className="p-4 border rounded-lg bg-blue-50">
+                <div className="p-4 border bg-primary/5">
                   <h5 className="font-medium mb-2">SelectClear</h5>
-                  <ul className="text-sm space-y-1 text-gray-600">
+                  <ul className="text-sm space-y-1 text-muted-foreground">
                     <li>• 智能图标切换</li>
                     <li>• 无值时显示下拉箭头</li>
                     <li>• 有值时显示清空按钮</li>
@@ -422,7 +422,7 @@ export default function ComponentsShowcasePage() {
             </div>
 
             <div>
-              <h4 className="font-medium text-blue-600 mb-2">测试步骤：</h4>
+              <h4 className="font-medium text-primary mb-2">测试步骤：</h4>
               <ol className="list-decimal list-inside space-y-1 text-sm">
                 <li>使用&quot;设置值&quot;按钮给组件设置值</li>
                 <li>观察图标变化（下拉箭头 ↔ 清空按钮）</li>
@@ -433,7 +433,7 @@ export default function ComponentsShowcasePage() {
             </div>
 
             <div>
-              <h4 className="font-medium text-purple-600 mb-2">开发建议：</h4>
+              <h4 className="font-medium text-purple-500 mb-2">开发建议：</h4>
               <ul className="list-disc list-inside space-y-1 text-sm">
                 <li>需要清空功能时使用 SelectClear</li>
                 <li>必填字段设置 allowClear={false}</li>

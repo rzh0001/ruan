@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { SysPositionPage } from '@/modules/system/sysPosition'
+import { SysPositionPage } from '@/modules/system/sysPosition/SysPositionPage'
 
 export default function SysPositionPageRoute() {
   return (

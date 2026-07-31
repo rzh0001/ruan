@@ -1,6 +1,4 @@
 export * from './sysDictData.types'
-export * from './sysDictData.api'
-export * from './sysDictData.hooks'
 export * from './SysDictDataForm'
 export * from './SysDictDataListPanel'
 export * from './SysDictDataTreePanel'

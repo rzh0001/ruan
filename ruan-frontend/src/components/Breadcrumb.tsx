@@ -14,26 +14,26 @@ interface BreadcrumbProps {
 
 export function Breadcrumb({ items }: BreadcrumbProps) {
   return (
-    <nav className="flex items-center space-x-1 text-sm text-gray-600">
+    <nav className="flex items-center space-x-1 text-sm text-muted-foreground">
       <Link 
         href="/dashboard" 
-        className="flex items-center hover:text-gray-900 transition-colors"
+        className="flex items-center hover:text-foreground transition-colors"
       >
         <Home className="h-4 w-4" />
       </Link>
       
       {items.map((item, index) => (
         <div key={index} className="flex items-center space-x-1">
-          <ChevronRight className="h-4 w-4 text-gray-400" />
+          <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
           {item.href ? (
             <Link 
               href={item.href} 
-              className="hover:text-gray-900 transition-colors"
+              className="hover:text-foreground transition-colors"
             >
               {item.label}
             </Link>
           ) : (
-            <span className="text-gray-900 font-medium">{item.label}</span>
+            <span className="text-foreground font-medium">{item.label}</span>
           )}
         </div>
       ))}

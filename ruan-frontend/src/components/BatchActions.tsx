@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -28,15 +28,15 @@ export function BatchActions({
 
   return (
     <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50">
-      <div className="bg-white border border-gray-200 rounded-lg shadow-lg px-6 py-3 flex items-center gap-4">
-        <span className="text-sm text-gray-600">
+      <div className="bg-card border border-border px-6 py-3 flex items-center gap-4">
+        <span className="text-sm text-muted-foreground">
           已选择 {selectedCount} 项
         </span>
         
         <div className="flex items-center gap-2">
           {onBatchDelete && (
             <Button variant="outline" size="sm" onClick={onBatchDelete}>
-              <Trash2 className="mr-2 h-4 w-4" />
+              <Trash2 className="h-4 w-4" />
               批量删除
             </Button>
           )}

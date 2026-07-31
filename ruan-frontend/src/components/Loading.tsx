@@ -12,8 +12,8 @@ export function Loading({ text = '加载中...', size = 'md' }: LoadingProps) {
 
   return (
     <div className="flex items-center justify-center py-8">
-      <div className="flex items-center space-x-2 text-gray-500">
-        <div className={`animate-spin rounded-full border-b-2 border-blue-600 ${sizeClasses[size]}`}></div>
+      <div className="flex items-center space-x-2 text-muted-foreground">
+        <div className={`animate-spin rounded-full border-b-2 border-primary ${sizeClasses[size]}`}></div>
         <span>{text}</span>
       </div>
     </div>
@@ -23,8 +23,8 @@ export function Loading({ text = '加载中...', size = 'md' }: LoadingProps) {
 export function PageLoading({ text = '页面加载中...' }: { text?: string }) {
   return (
     <div className="flex items-center justify-center min-h-[400px]">
-      <div className="flex items-center space-x-3 text-gray-600">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="flex items-center space-x-3 text-muted-foreground">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         <span className="text-lg">{text}</span>
       </div>
     </div>
@@ -33,8 +33,8 @@ export function PageLoading({ text = '页面加载中...' }: { text?: string }) 
 
 export function InlineLoading({ text = '加载中...' }: { text?: string }) {
   return (
-    <div className="flex items-center space-x-2 text-gray-500">
-      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+    <div className="flex items-center space-x-2 text-muted-foreground">
+      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
       <span className="text-sm">{text}</span>
     </div>
   )
@@ -43,7 +43,7 @@ export function InlineLoading({ text = '加载中...' }: { text?: string }) {
 export function ButtonLoading({ text = '加载中...' }: { text?: string }) {
   return (
     <div className="flex items-center space-x-2">
-      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground"></div>
       <span>{text}</span>
     </div>
   )

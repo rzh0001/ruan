@@ -12,6 +12,7 @@ import {
   Cog,
   FileText,
   Folder,
+  FolderOpen,
   Plus,
   Edit,
   Trash2,
@@ -123,6 +124,7 @@ export const iconMap: Record<string, LucideIcon> = {
   'Cog': Cog,
   'FileText': FileText,
   'Folder': Folder,
+  'FolderOpen': FolderOpen,
   
   // 操作图标
   'Plus': Plus,

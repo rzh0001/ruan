@@ -108,6 +108,20 @@ apiClient.interceptors.response.use(
       handleUnauthorized()
     }
     
+    // 尝试从 Blob 响应体中提取文本内容
+    const extractBlobMessage = async (data: unknown): Promise<string | null> => {
+      if (data instanceof Blob && data.type.includes('json')) {
+        try {
+          const text = await data.text()
+          const parsed = JSON.parse(text)
+          return parsed.message || parsed.msg || null
+        } catch {
+          return null
+        }
+      }
+      return null
+    }
+    
     // 增强错误对象
     interface EnhancedError extends Error {
       code?: number
@@ -115,20 +129,43 @@ apiClient.interceptors.response.use(
       response?: unknown
     }
     
+    // 优先从 response.data 中提取消息；如果是 Blob 则尝试解析
+    let errorMessage = error.response?.data?.message || error.message
+    if (!errorMessage && error.response?.data instanceof Blob) {
+      // 同步 fallback：先标记，异步解析在下面单独处理
+      errorMessage = '网络错误'
+    }
+    
     const enhancedError: EnhancedError = new Error(
-      error.response?.data?.message || error.message || '网络错误'
+      errorMessage || '网络错误'
     )
     enhancedError.code = error.response?.data?.code
     enhancedError.status = error.response?.status
     enhancedError.response = error.response
     
-    console.error('API Error:', {
-      url: error.config?.url,
-      method: error.config?.method,
-      status: error.response?.status,
-      message: enhancedError.message,
-      data: error.response?.data
-    })
+    // 异步解析 Blob 中的详细错误信息（不阻塞 await）
+    if (error.response?.data instanceof Blob) {
+      extractBlobMessage(error.response.data).then((blobMsg) => {
+        if (blobMsg) {
+          console.warn('API Error (extracted from blob):', blobMsg)
+        }
+      })
+    }
+    
+    // 只记录有值的属性，避免输出空对象
+    const logInfo: Record<string, unknown> = {}
+    if (error.config?.url) logInfo.url = error.config.url
+    if (error.config?.method) logInfo.method = error.config.method
+    if (error.response?.status) logInfo.status = error.response.status
+    if (enhancedError.message) logInfo.message = enhancedError.message
+    if (error.response?.data && !(error.response.data instanceof Blob)) logInfo.data = error.response.data
+    
+    if (Object.keys(logInfo).length > 0) {
+      console.error('API Error:', logInfo)
+    } else {
+      // 实在提取不到信息时，打印原始 error 以便调试
+      console.error('API Error (raw):', error)
+    }
     
     return Promise.reject(enhancedError)
   }

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { Plus, RefreshCw, Download, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -32,28 +32,28 @@ export function ActionButtons({
     <div className="flex items-center gap-2">
       {onAdd && (
         <Button onClick={onAdd}>
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus className="h-4 w-4" />
           新增
         </Button>
       )}
       
       {onRefresh && (
         <Button variant="outline" onClick={onRefresh} disabled={loading}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           刷新
         </Button>
       )}
       
       {showImport && onImport && (
         <Button variant="outline" onClick={onImport}>
-          <Upload className="mr-2 h-4 w-4" />
+          <Upload className="h-4 w-4" />
           导入
         </Button>
       )}
       
       {showExport && onExport && (
         <Button variant="outline" onClick={onExport}>
-          <Download className="mr-2 h-4 w-4" />
+          <Download className="h-4 w-4" />
           导出
         </Button>
       )}

@@ -70,9 +70,9 @@ export function TableCombobox({
 
   const getTableTypeColor = React.useCallback((tableName: string) => {
     const name = tableName.toLowerCase()
-    if (name.startsWith('sys_')) return 'bg-red-100 text-red-800'
-    if (name.startsWith('dev_')) return 'bg-green-100 text-green-800'
-    return 'bg-blue-100 text-blue-800'
+    if (name.startsWith('sys_')) return 'bg-destructive/10 text-destructive'
+    if (name.startsWith('dev_')) return 'bg-primary/10 text-primary'
+    return 'bg-chart-2/10 text-chart-2'
   }, [])
 
   const getTableTypeLabel = React.useCallback((tableName: string) => {
@@ -95,7 +95,7 @@ export function TableCombobox({
           <span className="flex-1 text-left truncate">
             {selectedOption ? (
               <div className="flex items-center gap-2">
-                <code className="text-sm font-mono bg-gray-100 px-1 py-0.5 rounded">
+                <code className="text-sm font-mono bg-muted px-1 py-0.5">
                   {selectedOption.tableName}
                 </code>
                 <Badge
@@ -114,7 +114,7 @@ export function TableCombobox({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-4 w-4 p-0 hover:bg-gray-200 rounded-full"
+                className="h-4 w-4 p-0 hover:bg-muted"
                 onClick={handleClear}
                 type="button"
               >
@@ -146,7 +146,7 @@ export function TableCombobox({
                   />
                   <div className="flex items-center justify-between w-full min-w-0">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <code className="text-sm font-mono bg-gray-100 px-2 py-1 rounded shrink-0">
+                      <code className="text-sm font-mono bg-muted px-2 py-1 shrink-0">
                         {option.tableName}
                       </code>
                       <Badge
@@ -157,7 +157,7 @@ export function TableCombobox({
                       </Badge>
                     </div>
                     {option.tableComment && (
-                      <span className="text-xs text-gray-500 ml-2 truncate">
+                      <span className="text-xs text-muted-foreground ml-2 truncate">
                         {option.tableComment}
                       </span>
                     )}

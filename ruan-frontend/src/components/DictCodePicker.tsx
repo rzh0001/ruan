@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect } from 'react'
 import { Check, ChevronsUpDown, X, Plus, ExternalLink } from 'lucide-react'
@@ -242,23 +242,23 @@ export function DictCodePicker({
                 {selectedDict ? (
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{selectedDict.dictCode}</span>
-                    <span className="text-gray-500">({selectedDict.dictName})</span>
+                    <span className="text-muted-foreground">({selectedDict.dictName})</span>
                   </div>
                 ) : (
-                  <span className="text-gray-500">{placeholder}</span>
+                  <span className="text-muted-foreground">{placeholder}</span>
                 )}
                 {/* 自定义右侧图标区域 */}
                 <div className="flex items-center">
                   {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
                   {value && (
                     <div
-                      className="h-4 w-4 p-0 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1 cursor-pointer rounded flex items-center justify-center"
+                      className="h-4 w-4 p-0 hover:bg-muted opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1 cursor-pointer flex items-center justify-center"
                       onClick={(e) => {
                         e.stopPropagation()
                         onChange('')
                       }}
                     >
-                      <X className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+                      <X className="h-3 w-3 text-muted-foreground/60 hover:text-muted-foreground" />
                     </div>
                   )}
                   {/* 下拉箭头 - 始终显示 */}
@@ -285,17 +285,17 @@ export function DictCodePicker({
                       >
                         <Check
                           className={cn(
-                            "mr-2 h-4 w-4",
+                            "h-4 w-4",
                             value === dict.dictCode ? "opacity-100" : "opacity-0"
                           )}
                         />
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <span className="font-medium">{dict.dictCode}</span>
-                            <span className="text-sm text-gray-600">({dict.dictName})</span>
+                            <span className="text-sm text-muted-foreground">({dict.dictName})</span>
                           </div>
                           {dict.description && (
-                            <div className="text-xs text-gray-500 mt-1">
+                            <div className="text-xs text-muted-foreground mt-1">
                               {dict.description}
                             </div>
                           )}
@@ -348,7 +348,7 @@ export function DictCodePicker({
             <AlertDialogDescription>
               确认要添加 <strong>{suggestedCode}</strong> 字典吗？
               <br />
-              <span className="text-sm text-gray-600 mt-2 block">
+                     <span className="text-sm text-muted-foreground mt-2 block">
                 字典编码：{suggestedCode}
                 <br />
                 字典名称：{suggestedName}

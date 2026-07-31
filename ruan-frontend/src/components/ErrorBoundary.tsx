@@ -41,13 +41,13 @@ export class ErrorBoundary extends Component<Props, State> {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <h2 className="text-xl font-semibold text-gray-900">页面出现错误</h2>
-            <p className="text-gray-600 max-w-md">
+            <h2 className="text-xl font-semibold text-foreground">页面出现错误</h2>
+            <p className="text-muted-foreground max-w-md">
               抱歉，页面加载时出现了问题。请尝试刷新页面或联系技术支持。
             </p>
             {this.state.error && (
-              <details className="text-left bg-gray-50 p-4 rounded-lg mt-4">
-                <summary className="cursor-pointer text-sm font-medium text-gray-700">
+              <details className="text-left bg-muted/50 p-4 mt-4">
+                <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
                   错误详情
                 </summary>
                 <pre className="mt-2 text-xs text-red-600 whitespace-pre-wrap">

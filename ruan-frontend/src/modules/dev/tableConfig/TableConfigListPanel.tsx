@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useState, useCallback } from 'react'
 import {
@@ -18,6 +18,7 @@ import { ActionMenu } from '@/components/ActionMenu'
 import { DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
+import { formatDateTime } from '@/modules/commons/utils/date-utils'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 
 import type { DevTableConfig, TableConfigQueryDto } from './tableConfig.types'
@@ -220,9 +221,9 @@ export function TableConfigListPanel({
   const renderCell = (record: DevTableConfig, columnKey: string) => {
     switch (columnKey) {
       case 'created':
-        return record.created ? new Date(record.created).toLocaleString() : '-'
+        return record.created ? formatDateTime(record.created) : '-'
       case 'updated':
-        return record.updated ? new Date(record.updated).toLocaleString() : '-'
+        return record.updated ? formatDateTime(record.updated) : '-'
       default:
         const value = (record as unknown as Record<string, unknown>)[columnKey]
         return String(value || '-')
@@ -262,10 +263,10 @@ export function TableConfigListPanel({
     <div className="h-full flex flex-col">
       {/* 过滤状态提示 */}
       {selectedTableConfigId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+        <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 mb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-blue-800">
+              <span className="text-sm font-medium text-primary">
                 当前查看：{getSelectedTableConfigName()} 下的子开发工具表配置
               </span>
             </div>
@@ -278,7 +279,7 @@ export function TableConfigListPanel({
                 // 通知父组件清除选择状态
                 onClearSelection?.()
               }}
-              className="text-blue-600 hover:text-blue-800"
+              className="text-primary hover:text-primary"
             >
               显示所有开发工具表配置
             </Button>
@@ -374,7 +375,7 @@ export function TableConfigListPanel({
             </DialogHeader>
             
             <div className="p-4">
-              <p className="text-gray-500">表单组件待实现</p>
+              <p className="text-muted-foreground">表单组件待实现</p>
             </div>
           </DialogContent>
         </Dialog>

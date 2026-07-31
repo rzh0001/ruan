@@ -104,7 +104,7 @@ export function TabBar({ className }: TabBarProps) {
                   'modern-tab group relative flex items-center cursor-pointer transition-all duration-200 min-w-0',
                   'h-10 px-4 mx-0.5 select-none border-b-2',
                   isActive
-                    ? 'bg-card text-primary border-primary'
+                    ? 'bg-card text-foreground font-medium border-primary shadow-[inset_0_1px_0_0_var(--border)]'
                     : 'bg-transparent text-muted-foreground border-transparent hover:bg-muted hover:text-foreground',
                 )}
                 style={{
@@ -117,7 +117,7 @@ export function TabBar({ className }: TabBarProps) {
                 <div className="flex items-center min-w-0 w-full relative z-10">
                   <span className={cn(
                     'text-sm font-medium truncate flex-1',
-                    isActive ? 'text-primary' : 'text-muted-foreground'
+                    isActive ? 'text-foreground' : 'text-muted-foreground'
                   )}>
                     {tab.title}
                   </span>

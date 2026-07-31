@@ -31,6 +31,10 @@
         </dependency>
         <dependency>
             <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-file</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-message</artifactId>
         </dependency>
         <dependency>

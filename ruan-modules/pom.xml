@@ -13,6 +13,7 @@
     <modules>
         <module>ruan-module-system</module>
         <module>ruan-module-dev</module>
+        <module>ruan-module-file</module>
         <module>ruan-module-message</module>
         <module>ruan-module-job</module>
     </modules>

@@ -1,0 +1,250 @@
+package com.ruanzh.file.controller;
+
+import com.mybatisflex.core.paginate.Page;
+import com.ruanzh.base.BaseController;
+import com.ruanzh.file.entity.SysFile;
+import com.ruanzh.file.entity.SysFileConfig;
+import com.ruanzh.file.entity.SysFileFolder;
+import com.ruanzh.file.entity.SysUserFileShare;
+import com.ruanzh.file.entity.dto.FileMoveDto;
+import com.ruanzh.file.entity.vo.UserFileVO;
+import com.ruanzh.file.entity.dto.FileQueryDto;
+import com.ruanzh.file.entity.dto.FolderCreateDto;
+import com.ruanzh.file.entity.dto.ShareCreateDto;
+import com.ruanzh.file.entity.dto.ShareQueryDto;
+import com.ruanzh.file.entity.vo.FileUploadVO;
+import com.ruanzh.file.entity.vo.ShareListVO;
+import com.ruanzh.file.service.FileService;
+import com.ruanzh.file.service.impl.SysFileConfigServiceImpl;
+import com.ruanzh.file.service.impl.SysFileFolderServiceImpl;
+import com.ruanzh.file.service.impl.SysUserFileShareServiceImpl;
+import com.ruanzh.file.service.impl.SysUserFileServiceImpl;
+import com.ruanzh.web.exception.BusinessException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * 文件存储接口
+ *
+ * @author ruanzh
+ * @since 1.0
+ */
+@RestController
+@RequestMapping("/api/file/sys-file")
+@Tag(name = "文件存储接口")
+@RequiredArgsConstructor
+public class FileController extends BaseController {
+
+    private final FileService fileService;
+    private final SysFileConfigServiceImpl configService;
+    private final SysFileFolderServiceImpl folderService;
+    private final SysUserFileServiceImpl userFileService;
+    private final SysUserFileShareServiceImpl shareService;
+
+    // ==================== 文件上传 ====================
+
+    @PostMapping("/upload")
+    @Operation(summary = "上传文件")
+    @Transactional(rollbackFor = Exception.class)
+    public FileUploadVO upload(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "configId", required = false) Long configId,
+            @RequestParam(value = "folderId", required = false) Long folderId) {
+        FileUploadVO vo = fileService.upload(file, configId);
+        Long userId = getRequiredUserId();
+        userFileService.addUserFile(userId, vo.getFileId(), folderId, vo.getFileName());
+        return vo;
+    }
+
+    @PostMapping("/upload/batch")
+    @Operation(summary = "批量上传文件")
+    public List<FileUploadVO> uploadBatch(
+            @RequestParam("files") List<MultipartFile> files,
+            @RequestParam(value = "configId", required = false) Long configId) {
+        return files.stream()
+                .map(f -> upload(f, configId, null))
+                .toList();
+    }
+
+    // ==================== 文件下载/预览 ====================
+
+    @GetMapping("/{id}/download")
+    @Operation(summary = "下载文件")
+    public void download(@PathVariable Long id, HttpServletResponse response) {
+        SysFile sysFile = fileService.getFileInfo(id);
+        try (InputStream is = fileService.download(id)) {
+            response.setContentType(sysFile.getMimeType() != null ? sysFile.getMimeType() : "application/octet-stream");
+            response.setHeader("Content-Disposition",
+                    "attachment; filename=\"" + URLEncoder.encode(sysFile.getFileName(), StandardCharsets.UTF_8) + "\"");
+            response.setHeader("Content-Length", String.valueOf(sysFile.getFileSize()));
+            is.transferTo(response.getOutputStream());
+            response.flushBuffer();
+        } catch (Exception e) {
+            throw new BusinessException("文件下载失败");
+        }
+    }
+
+    @GetMapping("/{id}/preview")
+    @Operation(summary = "预览文件")
+    public void preview(@PathVariable Long id, HttpServletResponse response) {
+        SysFile sysFile = fileService.getFileInfo(id);
+        try (InputStream is = fileService.download(id)) {
+            response.setContentType(sysFile.getMimeType() != null
+                    ? sysFile.getMimeType() : "application/octet-stream");
+            response.setHeader("Cache-Control", "public, max-age=3600");
+            is.transferTo(response.getOutputStream());
+            response.flushBuffer();
+        } catch (Exception e) {
+            throw new BusinessException("文件预览失败");
+        }
+    }
+
+    // ==================== 文件信息 ====================
+
+    @GetMapping("/{id}")
+    @Operation(summary = "获取文件详情")
+    public SysFile getInfo(@PathVariable Long id) {
+        return fileService.getFileInfo(id);
+    }
+
+    @GetMapping("/page")
+    @Operation(summary = "分页查询文件列表（管理端）")
+    public Page<SysFile> page(FileQueryDto dto) {
+        return fileService.page(dto);
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除文件")
+    public void delete(@PathVariable Long id) {
+        fileService.deleteFile(id);
+    }
+
+    // ==================== 文件分享 ====================
+
+    @PostMapping("/share")
+    @Operation(summary = "创建分享")
+    public SysUserFileShare createShare(@Valid @RequestBody ShareCreateDto dto) {
+        SysUserFileShare entity = new SysUserFileShare();
+        entity.setFileId(dto.getFileId());
+        entity.setShareType(dto.getShareType());
+        entity.setPassword(dto.getPassword());
+        entity.setExpireAt(dto.getExpireAt());
+        entity.setDownloadLimit(dto.getDownloadLimit());
+        return shareService.createEntity(entity);
+    }
+
+    @DeleteMapping("/share/{shareId}")
+    @Operation(summary = "撤销分享")
+    public boolean revokeShare(@PathVariable Long shareId) {
+        return shareService.deleteEntity(shareId);
+    }
+
+    @GetMapping("/share/list")
+    @Operation(summary = "我的分享列表")
+    public Page<ShareListVO> listShares(ShareQueryDto query) {
+        return shareService.pageMyShares(query);
+    }
+
+    // ==================== 用户文件（我的文件） ====================
+
+    @GetMapping("/user/page")
+    @Operation(summary = "我的文件列表")
+    public Page<UserFileVO> userFilePage(
+            @RequestParam(defaultValue = "1") int pageNum,
+            @RequestParam(defaultValue = "20") int pageSize,
+            @RequestParam(required = false) Long folderId,
+            @RequestParam(required = false) String fileName,
+            @RequestParam(required = false) Boolean isFavorite) {
+        Long userId = getRequiredUserId();
+        Page<UserFileVO> page = userFileService.pageByUser(userId, pageNum, pageSize, folderId, fileName, isFavorite);
+        // 标记已分享的文件
+        List<Long> userFileIds = page.getRecords().stream().map(UserFileVO::getUserFileId).toList();
+        Set<Long> sharedIds = shareService.getSharedUserFileIds(userFileIds);
+        page.getRecords().forEach(vo -> vo.setIsShared(sharedIds.contains(vo.getUserFileId())));
+        return page;
+    }
+
+    @PostMapping("/user/folder")
+    @Operation(summary = "创建文件夹")
+    public SysFileFolder createFolder(@RequestBody FolderCreateDto dto) {
+        Long userId = getRequiredUserId();
+        SysFileFolder entity = new SysFileFolder();
+        entity.setName(dto.getName().trim());
+        entity.setUserId(userId);
+        entity.setParentId(dto.getParentId() != null ? dto.getParentId() : 0L);
+        return folderService.createEntity(entity);
+    }
+
+    @GetMapping("/user/folder/list")
+    @Operation(summary = "我的文件夹列表")
+    public List<SysFileFolder> listFolders() {
+        Long userId = getRequiredUserId();
+        return folderService.listByUser(userId);
+    }
+
+    @PutMapping("/user/rename")
+    @Operation(summary = "重命名文件")
+    public void rename(@RequestParam Long userFileId, @RequestParam String name) {
+        Long userId = getRequiredUserId();
+        userFileService.rename(userFileId, name, userId);
+    }
+
+    @PostMapping("/user/move")
+    @Operation(summary = "移动文件到文件夹")
+    public void move(@RequestBody FileMoveDto dto) {
+        Long userId = getRequiredUserId();
+        userFileService.move(dto, userId);
+    }
+
+    @PostMapping("/user/favorite/{userFileId}")
+    @Operation(summary = "切换收藏")
+    public void toggleFavorite(@PathVariable Long userFileId) {
+        Long userId = getRequiredUserId();
+        userFileService.toggleFavorite(userFileId, userId);
+    }
+
+    @DeleteMapping("/user/{userFileId}")
+    @Operation(summary = "软删除用户文件")
+    public void softDelete(@PathVariable Long userFileId) {
+        Long userId = getRequiredUserId();
+        userFileService.softDelete(userFileId, userId);
+    }
+
+    @PostMapping("/user/batch-delete")
+    @Operation(summary = "批量删除用户文件")
+    public void batchSoftDelete(@RequestBody List<Long> ids) {
+        Long userId = getRequiredUserId();
+        userFileService.batchSoftDelete(ids, userId);
+    }
+
+    // ==================== 存储配置 ====================
+
+    @GetMapping("/config/default")
+    @Operation(summary = "获取默认存储配置")
+    public SysFileConfig getDefaultConfig() {
+        return configService.getById(null);
+    }
+
+    // ==================== 工具方法 ====================
+
+    private Long getRequiredUserId() {
+        Long userId = getCurrentUserId();
+        if (userId == null) {
+            throw new BusinessException("未登录");
+        }
+        return userId;
+    }
+}

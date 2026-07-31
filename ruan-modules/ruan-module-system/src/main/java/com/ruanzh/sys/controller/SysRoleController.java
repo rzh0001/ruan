@@ -12,7 +12,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
+import java.util.Map;
 
+import com.ruanzh.base.util.ExcelExportUtil;
+import jakarta.servlet.http.HttpServletResponse;
 import com.ruanzh.sys.entity.dto.SysRoleCreateDto;
 import com.ruanzh.sys.entity.dto.SysRoleUpdateDto;
 import com.ruanzh.sys.entity.dto.SysRoleQueryDto;
@@ -26,7 +29,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "角色表管理接口")
-@RequestMapping("/api/sysRole")
+@RequestMapping("/api/system/sys-role")
 @RequiredArgsConstructor
 public class SysRoleController {
 
@@ -124,16 +127,25 @@ public class SysRoleController {
     }
 
     /**
-     * 导出角色表数据
+     * 导出角色表数据（Excel）
      *
      * @param queryDto 查询参数
-     * @return 导出的数据列表
      */
     @GetMapping("/export")
     @Operation(summary = "导出角色表数据")
     @SaCheckPermission("role:export")
-    public List<SysRole> export(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
-        return sysRoleService.exportData(queryDto);
+    public void export(@Parameter(description = "查询参数") SysRoleQueryDto queryDto,
+                       HttpServletResponse response) {
+        List<SysRole> list = sysRoleService.exportData(queryDto);
+        ExcelExportUtil.export(list, Map.of(
+            "id", "角色ID",
+            "roleName", "角色名称",
+            "roleCode", "角色编码",
+            "description", "角色描述",
+            "dataScope", "数据权限范围",
+            "status", "状态",
+            "sortOrder", "显示顺序"
+        ), "角色数据", response);
     }
 
     /**

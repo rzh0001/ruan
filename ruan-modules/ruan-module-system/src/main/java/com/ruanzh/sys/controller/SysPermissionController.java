@@ -27,7 +27,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "权限表管理接口")
-@RequestMapping("/api/sysPermission")
+@RequestMapping("/api/system/sys-permission")
 @RequiredArgsConstructor
 public class SysPermissionController extends BaseController {
 

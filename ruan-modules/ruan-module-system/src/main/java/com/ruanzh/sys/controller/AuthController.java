@@ -44,7 +44,7 @@ public class AuthController {
         return authService.login(loginReq);
     }
 
-    @PostMapping("/loginByEmail")
+    @PostMapping("/login-by-email")
     @Operation(summary = "邮箱登录", description = "邮箱验证码登录")
     public LoginRes loginByEmail(@Valid @RequestBody LoginByEmailReq loginReq) {
         log.info("邮箱登录请求: {}", loginReq.getEmail());
@@ -86,7 +86,7 @@ public class AuthController {
         return "登出成功";
     }
 
-    @GetMapping("/accountInfo")
+    @GetMapping("/account-info")
     @Operation(summary = "获取用户信息", description = "获取当前登录用户信息")
     public LoginAccount getUserInfo() {
         // 检查登录状态

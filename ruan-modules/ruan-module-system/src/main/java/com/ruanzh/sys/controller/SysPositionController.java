@@ -13,7 +13,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
+import java.util.Map;
 
+import com.ruanzh.base.util.ExcelExportUtil;
+import jakarta.servlet.http.HttpServletResponse;
 import com.ruanzh.sys.entity.dto.SysPositionCreateDto;
 import com.ruanzh.sys.entity.dto.SysPositionUpdateDto;
 import com.ruanzh.sys.entity.dto.SysPositionQueryDto;
@@ -27,7 +30,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "职位表管理接口")
-@RequestMapping("/api/system/sysPosition")
+@RequestMapping("/api/system/sys-position")
 @RequiredArgsConstructor
 public class SysPositionController extends BaseController {
 
@@ -125,16 +128,24 @@ public class SysPositionController extends BaseController {
     }
 
     /**
-     * 导出职位表数据
+     * 导出职位表数据（Excel）
      *
      * @param queryDto 查询参数
-     * @return 导出的数据列表
      */
     @GetMapping("/export")
     @Operation(summary = "导出职位表数据")
     @SaCheckPermission("position:export")
-    public List<SysPosition> export(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
-        return sysPositionService.exportData(queryDto);
+    public void export(@Parameter(description = "查询参数") SysPositionQueryDto queryDto,
+                       HttpServletResponse response) {
+        List<SysPosition> list = sysPositionService.exportData(queryDto);
+        ExcelExportUtil.export(list, Map.of(
+            "id", "职位ID",
+            "positionName", "职位名称",
+            "positionCode", "职位编码",
+            "positionLevel", "职位级别",
+            "description", "职位描述",
+            "status", "状态"
+        ), "职位数据", response);
     }
 
     /**

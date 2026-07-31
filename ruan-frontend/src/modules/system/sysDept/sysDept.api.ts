@@ -15,49 +15,49 @@ export const sysDeptApi = {
    * 分页查询部门表列表
    */
   getList: (params: SysDeptQueryDto) => 
-    apiClient.get<Page<SysDept>>('/api/system/sysDept/page', { params }),
+    apiClient.get<Page<SysDept>>('/api/system/sys-dept/page', { params }),
   
   /**
    * 获取部门表树形数据
    */
   getTree: () => 
-    apiClient.get<SysDept[]>('/api/system/sysDept/tree'),
+    apiClient.get<SysDept[]>('/api/system/sys-dept/tree'),
   
   /**
    * 根据ID查询部门表详情
    */
   getById: (id: number) => 
-    apiClient.get<SysDept>(`/api/system/sysDept/${id}`),
+    apiClient.get<SysDept>(`/api/system/sys-dept/${id}`),
   
   /**
    * 创建部门表
    */
   create: (data: SysDeptCreateDto) => 
-    apiClient.post<SysDept>('/api/system/sysDept', data),
+    apiClient.post<SysDept>('/api/system/sys-dept', data),
   
   /**
    * 更新部门表
    */
   update: (data: SysDeptUpdateDto) => 
-    apiClient.put<SysDept>('/api/system/sysDept', data),
+    apiClient.put<SysDept>('/api/system/sys-dept', data),
   
   /**
    * 删除部门表
    */
   delete: (id: number) => 
-    apiClient.delete<boolean>(`/api/system/sysDept/${id}`),
+    apiClient.delete<boolean>(`/api/system/sys-dept/${id}`),
   
   /**
    * 批量删除部门表
    */
   batchDelete: (ids: number[]) => 
-    apiClient.delete<boolean>('/api/system/sysDept/batch', { data: ids }),
+    apiClient.delete<boolean>('/api/system/sys-dept/batch', { data: ids }),
 
   /**
    * 导出部门表数据
    */
   export: (params: SysDeptQueryDto) =>
-    apiClient.get('/api/system/sysDept/export', { 
+    apiClient.get('/api/system/sys-dept/export', { 
       params, 
       responseType: 'blob' 
     }),
@@ -69,7 +69,7 @@ export const sysDeptApi = {
     const formData = new FormData()
     formData.append('file', file)
     return apiClient.post<{ successCount: number; failCount: number; errors?: string[] }>(
-      '/api/system/sysDept/import', 
+      '/api/system/sys-dept/import', 
       formData,
       {
         headers: {

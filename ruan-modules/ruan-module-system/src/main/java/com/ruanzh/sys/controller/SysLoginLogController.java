@@ -27,7 +27,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "登录日志表管理接口")
-@RequestMapping("/api/sysLoginLog")
+@RequestMapping("/api/system/sys-login-log")
 @RequiredArgsConstructor
 public class SysLoginLogController extends BaseController {
 

@@ -13,8 +13,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
+import java.util.Map;
 
+import com.ruanzh.base.util.ExcelExportUtil;
 import com.ruanzh.sys.entity.dto.SysAccountCreateDto;
+import jakarta.servlet.http.HttpServletResponse;
 import com.ruanzh.sys.entity.dto.SysAccountUpdateDto;
 import com.ruanzh.sys.entity.dto.SysAccountQueryDto;
 import jakarta.validation.Valid;
@@ -27,7 +30,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "账户管理接口")
-@RequestMapping("/api/sysAccount")
+@RequestMapping("/api/system/sys-account")
 @RequiredArgsConstructor
 public class SysAccountController {
 
@@ -126,16 +129,27 @@ public class SysAccountController {
     }
 
     /**
-     * 导出账户数据
+     * 导出账户数据（Excel）
      *
      * @param queryDto 查询参数
-     * @return 导出的数据列表
      */
     @GetMapping("/export")
     @Operation(summary = "导出账户数据")
     @SaCheckPermission("user:export")
-    public List<SysAccount> export(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
-        return sysAccountService.exportData(queryDto);
+    public void export(@Parameter(description = "查询参数") SysAccountQueryDto queryDto,
+                       HttpServletResponse response) {
+        List<SysAccount> list = sysAccountService.exportData(queryDto);
+        ExcelExportUtil.export(list, Map.of(
+            "id", "账户ID",
+            "loginName", "登录账号",
+            "nickname", "昵称",
+            "realName", "真实姓名",
+            "email", "邮箱",
+            "mobile", "手机号",
+            "accountType", "账户类型",
+            "status", "状态",
+            "remark", "备注"
+        ), "账户数据", response);
     }
 
     /**

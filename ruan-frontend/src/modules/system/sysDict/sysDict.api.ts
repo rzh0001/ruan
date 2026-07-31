@@ -15,43 +15,43 @@ export const sysDictApi = {
    * 分页查询字典表列表
    */
   getList: (params: SysDictQueryDto) => 
-    apiClient.get<Page<SysDict>>('/api/system/sysDict/page', { params }),
+    apiClient.get<Page<SysDict>>('/api/system/sys-dict/page', { params }),
   
   /**
    * 根据ID查询字典表详情
    */
   getById: (id: number) => 
-    apiClient.get<SysDict>(`/api/system/sysDict/${id}`),
+    apiClient.get<SysDict>(`/api/system/sys-dict/${id}`),
   
   /**
    * 创建字典表
    */
   create: (data: SysDictCreateDto) => 
-    apiClient.post<SysDict>('/api/system/sysDict', data),
+    apiClient.post<SysDict>('/api/system/sys-dict', data),
   
   /**
    * 更新字典表
    */
   update: (data: SysDictUpdateDto) => 
-    apiClient.put<SysDict>('/api/system/sysDict', data),
+    apiClient.put<SysDict>('/api/system/sys-dict', data),
   
   /**
    * 删除字典表
    */
   delete: (id: number) => 
-    apiClient.delete<boolean>(`/api/system/sysDict/${id}`),
+    apiClient.delete<boolean>(`/api/system/sys-dict/${id}`),
   
   /**
    * 批量删除字典表
    */
   batchDelete: (ids: number[]) => 
-    apiClient.delete<boolean>('/api/system/sysDict/batch', { data: ids }),
+    apiClient.delete<boolean>('/api/system/sys-dict/batch', { data: ids }),
 
   /**
    * 导出字典表数据
    */
   export: (params: SysDictQueryDto) =>
-    apiClient.get('/api/system/sysDict/export', { 
+    apiClient.get('/api/system/sys-dict/export', { 
       params, 
       responseType: 'blob' 
     }),
@@ -63,7 +63,7 @@ export const sysDictApi = {
     const formData = new FormData()
     formData.append('file', file)
     return apiClient.post<{ successCount: number; failCount: number; errors?: string[] }>(
-      '/api/system/sysDict/import', 
+      '/api/system/sys-dict/import', 
       formData,
       {
         headers: {

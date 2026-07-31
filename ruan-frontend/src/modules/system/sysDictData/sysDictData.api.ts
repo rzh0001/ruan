@@ -17,49 +17,49 @@ export const sysDictDataApi = {
    * 分页查询字典数据表列表
    */
   getList: (params: SysDictDataQueryDto) => 
-    apiClient.get<Page<SysDictData>>('/api/system/sysDictData/page', { params }),
+    apiClient.get<Page<SysDictData>>('/api/system/sys-dict-data/page', { params }),
   
   /**
    * 获取字典数据表树形数据
    */
   getTree: () => 
-    apiClient.get<SysDictDataTreeVO[]>('/api/system/sysDictData/tree'),
+    apiClient.get<SysDictDataTreeVO[]>('/api/system/sys-dict-data/tree'),
   
   /**
    * 根据ID查询字典数据表详情
    */
   getById: (id: number) => 
-    apiClient.get<SysDictData>(`/api/system/sysDictData/${id}`),
+    apiClient.get<SysDictData>(`/api/system/sys-dict-data/${id}`),
   
   /**
    * 创建字典数据表
    */
   create: (data: SysDictDataCreateDto) => 
-    apiClient.post<SysDictData>('/api/system/sysDictData', data),
+    apiClient.post<SysDictData>('/api/system/sys-dict-data', data),
   
   /**
    * 更新字典数据表
    */
   update: (data: SysDictDataUpdateDto) => 
-    apiClient.put<SysDictData>('/api/system/sysDictData', data),
+    apiClient.put<SysDictData>('/api/system/sys-dict-data', data),
   
   /**
    * 删除字典数据表
    */
   delete: (id: number) => 
-    apiClient.delete<boolean>(`/api/system/sysDictData/${id}`),
+    apiClient.delete<boolean>(`/api/system/sys-dict-data/${id}`),
   
   /**
    * 批量删除字典数据表
    */
   batchDelete: (ids: number[]) => 
-    apiClient.delete<boolean>('/api/system/sysDictData/batch', { data: ids }),
+    apiClient.delete<boolean>('/api/system/sys-dict-data/batch', { data: ids }),
 
   /**
    * 导出字典数据表数据
    */
   export: (params: SysDictDataQueryDto) =>
-    apiClient.get('/api/system/sysDictData/export', { 
+    apiClient.get('/api/system/sys-dict-data/export', { 
       params, 
       responseType: 'blob' 
     }),
@@ -71,7 +71,7 @@ export const sysDictDataApi = {
     const formData = new FormData()
     formData.append('file', file)
     return apiClient.post<{ successCount: number; failCount: number; errors?: string[] }>(
-      '/api/system/sysDictData/import', 
+      '/api/system/sys-dict-data/import', 
       formData,
       {
         headers: {
@@ -86,11 +86,11 @@ export const sysDictDataApi = {
    * 用于前端字典选择组件
    */
   getAllDictData: () =>
-    apiClient.get<Record<string, SysDictDataSimple[]>>('/api/system/sysDictData/all/grouped/simple'),
+    apiClient.get<Record<string, SysDictDataSimple[]>>('/api/system/sys-dict-data/all/grouped/simple'),
 
   /**
    * 根据字典编码获取字典数据列表
    */
   getListByDictCode: (dictCode: string) =>
-    apiClient.get<SysDictData[]>(`/api/system/sysDictData/list/${dictCode}`),
+    apiClient.get<SysDictData[]>(`/api/system/sys-dict-data/list/${dictCode}`),
 }

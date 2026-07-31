@@ -13,7 +13,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
+import java.util.Map;
 
+import com.ruanzh.base.util.ExcelExportUtil;
+import jakarta.servlet.http.HttpServletResponse;
 import com.ruanzh.sys.entity.dto.SysMenuCreateDto;
 import com.ruanzh.sys.entity.dto.SysMenuUpdateDto;
 import com.ruanzh.sys.entity.dto.SysMenuQueryDto;
@@ -28,7 +31,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "菜单表管理接口")
-@RequestMapping("/api/system/sysMenu")
+@RequestMapping("/api/system/sys-menu")
 @RequiredArgsConstructor
 public class SysMenuController extends BaseController {
 
@@ -126,16 +129,30 @@ public class SysMenuController extends BaseController {
     }
 
     /**
-     * 导出菜单表数据
+     * 导出菜单表数据（Excel）
      *
      * @param queryDto 查询参数
-     * @return 导出的数据列表
      */
     @GetMapping("/export")
     @Operation(summary = "导出菜单表数据")
     @SaCheckPermission("menu:export")
-    public List<SysMenu> export(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
-        return sysMenuService.exportData(queryDto);
+    public void export(@Parameter(description = "查询参数") SysMenuQueryDto queryDto,
+                       HttpServletResponse response) {
+        List<SysMenu> list = sysMenuService.exportData(queryDto);
+        ExcelExportUtil.export(list, Map.ofEntries(
+            Map.entry("id", "菜单ID"),
+            Map.entry("menuName", "菜单名称"),
+            Map.entry("menuCode", "菜单编码"),
+            Map.entry("parentId", "父菜单ID"),
+            Map.entry("menuType", "菜单类型"),
+            Map.entry("path", "路由路径"),
+            Map.entry("component", "组件路径"),
+            Map.entry("icon", "图标"),
+            Map.entry("title", "菜单标题"),
+            Map.entry("permissionCode", "权限标识"),
+            Map.entry("isHidden", "是否隐藏"),
+            Map.entry("sortOrder", "显示顺序")
+        ), "菜单数据", response);
     }
 
     /**

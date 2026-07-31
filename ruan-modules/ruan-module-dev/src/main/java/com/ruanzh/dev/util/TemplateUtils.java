@@ -291,6 +291,18 @@ public class TemplateUtils {
     }
 
     /**
+     * 驼峰转短横线（kebab-case）
+     * 例如: sysAccountRole → sys-account-role
+     *
+     * @param str 驼峰字符串
+     * @return kebab-case 字符串
+     */
+    public String camelToKebab(String str) {
+        if (str == null || str.isEmpty()) return str;
+        return str.replaceAll("([a-z])([A-Z])", "$1-$2").toLowerCase();
+    }
+
+    /**
      * 判断字符串是否有内容
      *
      * @param str 字符串

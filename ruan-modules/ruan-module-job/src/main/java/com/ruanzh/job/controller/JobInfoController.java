@@ -27,7 +27,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "定时任务调度表管理接口")
-@RequestMapping("/api/jobInfo")
+@RequestMapping("/api/job/job-info")
 @RequiredArgsConstructor
 public class JobInfoController extends BaseController {
 

@@ -25,7 +25,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "角色菜单关联表管理接口")
-@RequestMapping("/api/sysRoleMenu")
+@RequestMapping("/api/system/sys-role-menu")
 @RequiredArgsConstructor
 public class SysRoleMenuController {
 

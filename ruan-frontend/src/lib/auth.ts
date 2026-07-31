@@ -18,7 +18,7 @@ export const authApi = {
    * 邮箱验证码登录
    */
   loginByEmail: (data: LoginByEmailReq) => 
-    apiClient.post<LoginRes>('/api/auth/loginByEmail', data),
+    apiClient.post<LoginRes>('/api/auth/login-by-email', data),
   
   /**
    * 用户注册
@@ -36,7 +36,7 @@ export const authApi = {
    * 获取当前用户信息
    */
   getUserInfo: () => 
-    apiClient.get<LoginAccount>('/api/auth/accountInfo'),
+    apiClient.get<LoginAccount>('/api/auth/account-info'),
   
   /**
    * 检查登录状态

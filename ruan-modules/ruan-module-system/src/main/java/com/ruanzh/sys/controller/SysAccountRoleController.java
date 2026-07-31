@@ -25,7 +25,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "账户角色关联表管理接口")
-@RequestMapping("/api/sysAccountRole")
+@RequestMapping("/api/system/sys-account-role")
 @RequiredArgsConstructor
 public class SysAccountRoleController {
 

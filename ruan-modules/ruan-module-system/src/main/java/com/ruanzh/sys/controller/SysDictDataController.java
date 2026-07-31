@@ -16,6 +16,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 import java.util.Map;
 
+import com.ruanzh.base.util.ExcelExportUtil;
+import jakarta.servlet.http.HttpServletResponse;
 import com.ruanzh.sys.entity.dto.SysDictDataCreateDto;
 import com.ruanzh.sys.entity.dto.SysDictDataUpdateDto;
 import com.ruanzh.sys.entity.dto.SysDictDataQueryDto;
@@ -31,7 +33,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "字典数据表管理接口")
-@RequestMapping("/api/system/sysDictData")
+@RequestMapping("/api/system/sys-dict-data")
 @RequiredArgsConstructor
 public class SysDictDataController extends BaseController {
 
@@ -130,16 +132,26 @@ public class SysDictDataController extends BaseController {
     }
 
     /**
-     * 导出字典数据表数据
+     * 导出字典数据表数据（Excel）
      *
      * @param queryDto 查询参数
-     * @return 导出的数据列表
      */
     @GetMapping("/export")
     @Operation(summary = "导出字典数据表数据")
     @SaCheckPermission("dict_data:export")
-    public List<SysDictData> export(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
-        return sysDictDataService.exportData(queryDto);
+    public void export(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto,
+                       HttpServletResponse response) {
+        List<SysDictData> list = sysDictDataService.exportData(queryDto);
+        ExcelExportUtil.export(list, Map.of(
+            "id", "字典数据ID",
+            "dictCode", "字典标识",
+            "dictLabel", "字典标签",
+            "dictValue", "字典键值",
+            "parentId", "上级ID",
+            "sortOrder", "显示顺序",
+            "tagColor", "标签颜色",
+            "remark", "备注"
+        ), "字典数据明细", response);
     }
 
     /**

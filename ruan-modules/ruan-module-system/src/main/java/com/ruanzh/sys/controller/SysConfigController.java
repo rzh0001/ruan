@@ -12,7 +12,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
+import java.util.Map;
 
+import com.ruanzh.base.util.ExcelExportUtil;
+import jakarta.servlet.http.HttpServletResponse;
 import com.ruanzh.sys.entity.dto.SysConfigCreateDto;
 import com.ruanzh.sys.entity.dto.SysConfigUpdateDto;
 import com.ruanzh.sys.entity.dto.SysConfigQueryDto;
@@ -26,7 +29,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "系统配置表管理接口")
-@RequestMapping("/api/sysConfig")
+@RequestMapping("/api/system/sys-config")
 @RequiredArgsConstructor
 public class SysConfigController {
 
@@ -124,16 +127,24 @@ public class SysConfigController {
     }
 
     /**
-     * 导出系统配置表数据
+     * 导出系统配置表数据（Excel）
      *
      * @param queryDto 查询参数
-     * @return 导出的数据列表
      */
     @GetMapping("/export")
     @Operation(summary = "导出系统配置表数据")
     @SaCheckPermission("config:export")
-    public List<SysConfig> export(@Parameter(description = "查询参数") SysConfigQueryDto queryDto) {
-        return sysConfigService.exportData(queryDto);
+    public void export(@Parameter(description = "查询参数") SysConfigQueryDto queryDto,
+                       HttpServletResponse response) {
+        List<SysConfig> list = sysConfigService.exportData(queryDto);
+        ExcelExportUtil.export(list, Map.of(
+            "id", "配置ID",
+            "module", "模块",
+            "group", "配置组",
+            "code", "键",
+            "value", "值",
+            "remark", "描述"
+        ), "系统配置", response);
     }
 
     /**

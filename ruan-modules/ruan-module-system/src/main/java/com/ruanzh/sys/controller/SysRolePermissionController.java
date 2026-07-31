@@ -25,7 +25,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "角色权限关联表管理接口")
-@RequestMapping("/api/sysRolePermission")
+@RequestMapping("/api/system/sys-role-permission")
 @RequiredArgsConstructor
 public class SysRolePermissionController {
 

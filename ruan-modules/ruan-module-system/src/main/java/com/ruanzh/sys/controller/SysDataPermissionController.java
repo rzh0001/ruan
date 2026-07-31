@@ -25,7 +25,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "数据权限表管理接口")
-@RequestMapping("/api/sysDataPermission")
+@RequestMapping("/api/system/sys-data-permission")
 @RequiredArgsConstructor
 public class SysDataPermissionController {
 

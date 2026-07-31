@@ -13,7 +13,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
+import java.util.Map;
 
+import com.ruanzh.base.util.ExcelExportUtil;
+import jakarta.servlet.http.HttpServletResponse;
 import com.ruanzh.sys.entity.dto.SysDeptCreateDto;
 import com.ruanzh.sys.entity.dto.SysDeptUpdateDto;
 import com.ruanzh.sys.entity.dto.SysDeptQueryDto;
@@ -28,7 +31,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "部门表管理接口")
-@RequestMapping("/api/system/sysDept")
+@RequestMapping("/api/system/sys-dept")
 @RequiredArgsConstructor
 public class SysDeptController extends BaseController {
 
@@ -126,16 +129,29 @@ public class SysDeptController extends BaseController {
     }
 
     /**
-     * 导出部门表数据
+     * 导出部门表数据（Excel）
      *
      * @param queryDto 查询参数
-     * @return 导出的数据列表
      */
     @GetMapping("/export")
     @Operation(summary = "导出部门表数据")
     @SaCheckPermission("dept:export")
-    public List<SysDept> export(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
-        return sysDeptService.exportData(queryDto);
+    public void export(@Parameter(description = "查询参数") SysDeptQueryDto queryDto,
+                       HttpServletResponse response) {
+        List<SysDept> list = sysDeptService.exportData(queryDto);
+        ExcelExportUtil.export(list, Map.ofEntries(
+            Map.entry("id", "部门ID"),
+            Map.entry("deptName", "部门名称"),
+            Map.entry("deptCode", "部门编码"),
+            Map.entry("parentId", "父部门ID"),
+            Map.entry("deptLevel", "部门层级"),
+            Map.entry("deptPath", "部门路径"),
+            Map.entry("leaderAccountId", "主管ID"),
+            Map.entry("phone", "联系电话"),
+            Map.entry("email", "邮箱"),
+            Map.entry("status", "状态"),
+            Map.entry("sortOrder", "显示顺序")
+        ), "部门数据", response);
     }
 
     /**

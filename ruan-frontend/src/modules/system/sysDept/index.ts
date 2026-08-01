@@ -1,5 +1,4 @@
 export * from './sysDept.types'
 export * from './SysDeptForm'
-export * from './SysDeptListPanel'
-export * from './SysDeptTreePanel'
+export * from './SysDeptTreeTable'
 export * from './SysDeptPage'

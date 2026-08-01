@@ -148,9 +148,4 @@ public interface BaseService<T> extends IService<T> {
      * 清除缓存
      */
     void clearCache();
-
-    /**
-     * 刷新缓存
-     */
-    void refreshCache();
 }

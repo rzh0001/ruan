@@ -247,9 +247,4 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
     public void clearCache() {
         // 默认空实现，子类可重写
     }
-
-    @Override
-    public void refreshCache() {
-        clearCache();
-    }
 }

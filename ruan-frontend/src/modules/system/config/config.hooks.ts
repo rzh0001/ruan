@@ -8,7 +8,6 @@ import {
   useUpdateMutation,
   useDeleteMutation,
   useBatchDeleteMutation,
-  useImportMutation,
 } from '@/hooks/useCrudMutations'
 
 export function useConfigTableData(queryParams: ConfigQueryDto, forceRefreshTrigger?: number) {
@@ -29,8 +28,4 @@ export function useDeleteConfig() {
 
 export function useBatchDeleteConfigs() {
   return useBatchDeleteMutation('config', '系统配置', configApi.batchDelete)
-}
-
-export function useImportConfigs() {
-  return useImportMutation('config', configApi.import)
 }

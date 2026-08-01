@@ -5,16 +5,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { TextField, TextareaField, DictSelectField } from '@/components/form'
+import { TextField, TextareaField } from '@/components/form'
 import type { SysConfig, ConfigCreateDto, ConfigUpdateDto } from './config.types'
 
 // 表单验证Schema
 const configSchema = z.object({
-  module: z.string().max(50, '模块长度不能超过50个字符').min(1, '模块不能为空'),
-  group: z.string().max(30, '配置组长度不能超过30个字符').optional(),
-  code: z.string().max(50, '键长度不能超过50个字符').min(1, '键不能为空'),
-  value: z.string().max(100, '值长度不能超过100个字符').min(1, '值不能为空'),
-  remark: z.string().max(200, '描述长度不能超过200个字符').optional(),
+  configName: z.string().max(50, '参数名称长度不能超过50个字符').min(1, '参数名称不能为空'),
+  configKey: z.string().max(50, '参数键名长度不能超过50个字符').min(1, '参数键名不能为空'),
+  configValue: z.string().max(500, '参数键值长度不能超过500个字符').min(1, '参数键值不能为空'),
+  remark: z.string().max(200, '备注长度不能超过200个字符').optional(),
 })
 
 type ConfigFormData = z.infer<typeof configSchema>
@@ -26,19 +25,18 @@ interface ConfigFormProps {
   loading?: boolean
 }
 
-export function ConfigForm({ 
-  initialData, 
-  onSubmit, 
-  onCancel, 
-  loading = false 
+export function ConfigForm({
+  initialData,
+  onSubmit,
+  onCancel,
+  loading = false,
 }: ConfigFormProps) {
   const form = useForm<ConfigFormData>({
     resolver: zodResolver(configSchema),
     defaultValues: {
-      module: initialData?.module || '',
-      group: initialData?.group || '',
-      code: initialData?.code || '',
-      value: initialData?.value || '',
+      configName: initialData?.configName || '',
+      configKey: initialData?.configKey || '',
+      configValue: initialData?.configValue || '',
       remark: initialData?.remark || '',
     },
   })
@@ -60,48 +58,40 @@ export function ConfigForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <DictSelectField
-          control={form.control}
-          name="module"
-          label="模块"
-          required
-          placeholder="请选择模块"
-          dictCode='system_module'
-          disabled={loading}
-        />
-        
         <TextField
           control={form.control}
-          name="group"
-          label="配置组"
-          placeholder="请输入配置组"
+          name="configName"
+          label="参数名称"
+          required
+          placeholder="请输入参数名称"
           disabled={loading}
         />
-        
+
         <TextField
           control={form.control}
-          name="code"
-          label="键"
+          name="configKey"
+          label="参数键名"
           required
-          placeholder="请输入键"
+          placeholder="请输入参数键名，如 sys.account.initPassword"
           disabled={loading}
         />
-        
-        <TextField
+
+        <TextareaField
           control={form.control}
-          name="value"
-          label="值"
+          name="configValue"
+          label="参数键值"
           required
-          placeholder="请输入值"
+          placeholder="请输入参数键值"
+          rows={3}
           disabled={loading}
         />
-        
+
         <TextareaField
           control={form.control}
           name="remark"
-          label="描述"
-          placeholder="请输入描述"
-          rows={3}
+          label="备注"
+          placeholder="请输入备注"
+          rows={2}
           disabled={loading}
         />
 

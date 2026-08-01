@@ -24,12 +24,12 @@ export function ConfigPage() {
     deleteDialog,
     openCreateDialog, openEditDialog,
     handleFormSubmit, handleDelete, confirmDelete, isSubmitting,
-    handleRefresh, handleImport, handleExport,
+    handleRefresh, handleExport,
   } = useCrudPage<SysConfig, ConfigCreateDto, ConfigUpdateDto>(
     { create: createMutation, update: updateMutation, del: deleteMutation },
     {
       entityName: '系统配置',
-      queryKey: 'sysConfig',
+      queryKey: 'config',
       exportApi: () => configApi.export({}),
     }
   )
@@ -46,8 +46,6 @@ export function ConfigPage() {
           onAdd={() => openCreateDialog()}
           onRefresh={handleRefresh}
           onExport={handleExport}
-          onImport={handleImport}
-          showImport={true}
           showExport={true}
         />
       </div>
@@ -57,7 +55,6 @@ export function ConfigPage() {
         <ConfigListPanel
           onEdit={openEditDialog}
           onDelete={handleDelete}
-          onAdd={openCreateDialog}
         />
       </div>
 
@@ -86,7 +83,7 @@ export function ConfigPage() {
         target={deleteDialog.target}
         onConfirm={confirmDelete}
         loading={deleteMutation.isPending}
-        getRecordName={(item: SysConfig) => `${item?.module}-${item?.code}` || `ID: ${item?.id}`}
+        getRecordName={(item: SysConfig) => item?.configName || item?.configKey || `ID: ${item?.id}`}
       />
     </div>
   )

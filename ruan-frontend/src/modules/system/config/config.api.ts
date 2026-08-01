@@ -33,25 +33,4 @@ export const configApi = {
       params,
       responseType: 'blob'
     }),
-
-  // 下载导入模板
-  downloadTemplate: () =>
-    apiClient.get('/api/system/sys-config/template', {
-      responseType: 'blob'
-    }),
-
-  // 导入系统配置数据
-  import: (file: File) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return apiClient.post<{ successCount: number; failCount: number; errors?: string[] }>(
-      '/api/system/sys-config/import',
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      }
-    )
-  },
 }

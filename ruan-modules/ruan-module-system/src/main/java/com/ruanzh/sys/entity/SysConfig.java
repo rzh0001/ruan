@@ -37,33 +37,27 @@ public class SysConfig extends BaseEntity {
     private Long id;
 
     /**
-     * 模块
+     * 参数名称
      */
-    @Schema(description = "模块")
-    private String module;
+    @Schema(description = "参数名称")
+    private String configName;
 
     /**
-     * 配置组
+     * 参数键名
      */
-    @Schema(description = "配置组")
-    private String group;
+    @Schema(description = "参数键名")
+    private String configKey;
 
     /**
-     * 键
+     * 参数键值
      */
-    @Schema(description = "键")
-    private String code;
+    @Schema(description = "参数键值")
+    private String configValue;
 
     /**
-     * 值
+     * 备注
      */
-    @Schema(description = "值")
-    private String value;
-
-    /**
-     * 描述
-     */
-    @Schema(description = "描述")
+    @Schema(description = "备注")
     private String remark;
 
 }

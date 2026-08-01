@@ -139,11 +139,10 @@ public class SysConfigController {
         List<SysConfig> list = sysConfigService.exportData(queryDto);
         ExcelExportUtil.export(list, Map.of(
             "id", "配置ID",
-            "module", "模块",
-            "group", "配置组",
-            "code", "键",
-            "value", "值",
-            "remark", "描述"
+            "configName", "参数名称",
+            "configKey", "参数键名",
+            "configValue", "参数键值",
+            "remark", "备注"
         ), "系统配置", response);
     }
 

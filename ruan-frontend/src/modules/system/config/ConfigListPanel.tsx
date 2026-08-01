@@ -1,16 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { toast } from 'sonner'
 
-import { useConfigTableData, useCreateConfig, useUpdateConfig, useDeleteConfig, useBatchDeleteConfigs } from './config.hooks'
+import { useConfigTableData, useDeleteConfig, useBatchDeleteConfigs } from './config.hooks'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { BatchActions } from '@/components/BatchActions'
 import { formatDateTime } from '@/modules/commons/utils/date-utils'
@@ -26,65 +18,48 @@ import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import { useSelection } from '@/hooks/useSelection'
 import { useTableActions } from '@/hooks/useTableActions'
 
-import { ConfigForm } from './ConfigForm'
-import type { SysConfig, ConfigCreateDto, ConfigUpdateDto } from './config.types'
+import type { SysConfig } from './config.types'
 
 interface ConfigListPanelProps {
   onEdit?: (config: SysConfig) => void
   onDelete?: (config: SysConfig) => void
-  onAdd?: () => void
 }
 
 // 搜索字段配置
 const searchFields: SearchField[] = [
   {
-    key: 'module',
-    label: '模块',
+    key: 'configName',
+    label: '参数名称',
     type: 'text',
-    placeholder: '请输入模块',
+    placeholder: '请输入参数名称',
   },
   {
-    key: 'group',
-    label: '配置组',
+    key: 'configKey',
+    label: '参数键名',
     type: 'text',
-    placeholder: '请输入配置组',
+    placeholder: '请输入参数键名',
   },
   {
-    key: 'code',
-    label: '键',
+    key: 'configValue',
+    label: '参数键值',
     type: 'text',
-    placeholder: '请输入键',
-  },
-  {
-    key: 'value',
-    label: '值',
-    type: 'text',
-    placeholder: '请输入值',
-  },
-  {
-    key: 'remark',
-    label: '描述',
-    type: 'text',
-    placeholder: '请输入描述',
+    placeholder: '请输入参数键值',
   },
 ]
 
 // 表格列配置
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: 'ID', visible: true, width: '80px'},
-  { key: 'module', label: '模块', visible: true, width: ''},
-  { key: 'group', label: '配置组', visible: true, width: ''},
-  { key: 'code', label: '键', visible: true, width: ''},
-  { key: 'value', label: '值', visible: true, width: ''},
-  { key: 'remark', label: '描述', visible: true, width: ''},
+  { key: 'configName', label: '参数名称', visible: true, width: '200px'},
+  { key: 'configKey', label: '参数键名', visible: true, width: '240px'},
+  { key: 'configValue', label: '参数键值', visible: true, width: ''},
+  { key: 'remark', label: '备注', visible: true, width: ''},
+  { key: 'created', label: '创建时间', visible: true, width: '160px'},
 ]
 
-
-
-export function ConfigListPanel({ 
-  onEdit, 
-  onDelete, 
-  onAdd
+export function ConfigListPanel({
+  onEdit,
+  onDelete,
 }: ConfigListPanelProps) {
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
@@ -115,16 +90,10 @@ export function ConfigListPanel({
   } = useSelection(data)
 
   // CRUD 操作
-  const createMutation = useCreateConfig()
-  const updateMutation = useUpdateConfig()
   const deleteMutation = useDeleteConfig()
   const batchDeleteMutation = useBatchDeleteConfigs()
 
-  // 表单状态（仅在没有外部处理时使用）
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<SysConfig | null>(null)
-
-  // 删除确认对话框
+  // 删除确认对话框（onDelete 未传入时的兜底）
   const deleteDialog = useDeleteConfirmDialog<SysConfig>()
 
   // 批量删除操作
@@ -137,54 +106,6 @@ export function ConfigListPanel({
 
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
-
-  // 详情查看状态
-  const [isDetailOpen, setIsDetailOpen] = useState(false)
-  const [detailItem, setDetailItem] = useState<SysConfig | null>(null)
-
-  // CRUD 操作处理
-  const openEditDialog = (record: SysConfig) => {
-    if (onEdit) {
-      onEdit(record)
-    } else {
-      setEditingItem(record)
-      setIsFormOpen(true)
-    }
-  }
-
-  const openCreateDialog = () => {
-    if (onAdd) {
-      onAdd()
-    } else {
-      setEditingItem(null)
-      setIsFormOpen(true)
-    }
-  }
-
-  const openDetailDialog = (record: SysConfig) => {
-    setDetailItem(record)
-    setIsDetailOpen(true)
-  }
-
-  const handleFormSubmit = async (data: ConfigCreateDto | ConfigUpdateDto) => {
-    try {
-      if (editingItem) {
-        await updateMutation.mutateAsync(data as ConfigUpdateDto)
-      } else {
-        await createMutation.mutateAsync(data as ConfigCreateDto)
-      }
-      setIsFormOpen(false)
-      setEditingItem(null)
-      // React Query 会自动刷新数据
-    } catch (error) {
-      console.error('创建/更新系统配置失败:', error)
-    }
-  }
-
-  const handleFormCancel = () => {
-    setIsFormOpen(false)
-    setEditingItem(null)
-  }
 
   const handleDelete = async (record: SysConfig) => {
     if (onDelete) {
@@ -200,7 +121,6 @@ export function ConfigListPanel({
       try {
         await deleteMutation.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
-        // React Query 会自动刷新数据
       } catch (error) {
         console.error('删除系统配置失败:', error)
       }
@@ -231,28 +151,15 @@ export function ConfigListPanel({
   const renderActions = (record: SysConfig) => (
     <ActionMenu
       record={record}
-      onView={() => openDetailDialog(record)}
-      onEdit={() => {
-        if (onEdit) {
-          onEdit(record)
-        } else {
-          openEditDialog(record)
-        }
-      }}
-      onDelete={() => {
-        if (onDelete) {
-          onDelete(record)
-        } else {
-          handleDelete(record)
-        }
-      }}
+      onEdit={() => onEdit?.(record)}
+      onDelete={() => handleDelete(record)}
     />
   )
 
   return (
     <div className="h-full flex flex-col">
       {/* 搜索表单 */}
-      <div className="mb-4">
+      <div className="mb-4 shrink-0">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}
@@ -266,6 +173,7 @@ export function ConfigListPanel({
             handleParamsUpdate(resetParams)
           }}
           loading={false}
+          defaultVisibleCount={3}
           extraButtons={
             <ColumnControl
               columns={visibleColumns.map(col => ({
@@ -283,15 +191,10 @@ export function ConfigListPanel({
             />
           }
         />
-        <div className="flex items-center gap-2 mt-3">
-          <Button onClick={openCreateDialog}>
-            新增配置
-          </Button>
-        </div>
       </div>
 
       {/* 数据表格 */}
-      <div className="flex-1">
+      <div className="flex-1 overflow-y-auto">
         <DataTable
           data={data || []}
           columns={visibleColumns}
@@ -303,6 +206,7 @@ export function ConfigListPanel({
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={renderActions}
+          scrollMode="auto"
         />
       </div>
 
@@ -312,10 +216,10 @@ export function ConfigListPanel({
           current={Number((queryParams).pageNum) || 1}
           pageSize={Number((queryParams).pageSize) || 10}
           total={total}
-          onPageChange={(pageNum: number) => 
+          onPageChange={(pageNum: number) =>
             handleParamsUpdate({ pageNum })
           }
-          onPageSizeChange={(pageSize: number) => 
+          onPageSizeChange={(pageSize: number) =>
             handleParamsUpdate({ pageNum: 1, pageSize })
           }
         />
@@ -328,95 +232,19 @@ export function ConfigListPanel({
         onClearSelection={clearSelection}
       />
 
-      {/* 表单对话框 - 仅在没有外部处理时显示 */}
-      {!onEdit && !onAdd && (
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>
-                {editingItem ? '编辑系统配置' : '新增系统配置'}
-              </DialogTitle>
-            </DialogHeader>
-            
-            <ConfigForm
-              initialData={editingItem || undefined}
-              onSubmit={handleFormSubmit}
-              onCancel={handleFormCancel}
-              loading={createMutation.isPending || updateMutation.isPending}
-            />
-          </DialogContent>
-        </Dialog>
+      {/* 删除确认对话框 - 仅在没有外部处理时显示 */}
+      {!onDelete && (
+        <DeleteConfirmDialog
+          open={deleteDialog.open}
+          onOpenChange={deleteDialog.setOpen}
+          target={deleteDialog.target}
+          onConfirm={confirmDelete}
+          loading={deleteMutation.isPending}
+          getRecordName={(item: SysConfig) => {
+            return item?.configName || item?.configKey || `ID: ${item?.id}`
+          }}
+        />
       )}
-
-      {/* 详情查看对话框 */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>系统配置详情</DialogTitle>
-          </DialogHeader>
-          
-          {detailItem && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">主键ID</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.id || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">模块</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.module || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">配置组</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.group || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">键</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.code || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">值</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.value || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">描述</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.remark || '-'}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="flex justify-end pt-4">
-                <Button variant="outline" onClick={() => setIsDetailOpen(false)}>
-                  关闭
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* 删除确认对话框 */}
-      <DeleteConfirmDialog
-        open={deleteDialog.open}
-        onOpenChange={deleteDialog.setOpen}
-        target={deleteDialog.target}
-        onConfirm={confirmDelete}
-        loading={deleteMutation.isPending}
-        getRecordName={(item: SysConfig) => {
-          return `${item?.module}-${item?.code}` || `ID: ${item?.id}`
-        }}
-      />
 
       {/* 批量删除确认对话框 */}
       <BatchDeleteConfirmDialog

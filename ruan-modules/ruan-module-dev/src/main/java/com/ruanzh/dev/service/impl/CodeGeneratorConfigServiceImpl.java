@@ -22,11 +22,10 @@ import java.util.Map;
 public class CodeGeneratorConfigServiceImpl implements CodeGeneratorConfigService {
 
     private final SysConfigService sysConfigService;
-    
-    // 配置常量
-    private static final String MODULE = "dev";
-    private static final String GROUP = "code-generator";
-    
+
+    // 配置键名前缀（替代原来的 module/group 两级分类）
+    private static final String KEY_PREFIX = "code-generator.";
+
     public CodeGeneratorConfigServiceImpl(SysConfigService sysConfigService) {
         this.sysConfigService = sysConfigService;
     }
@@ -34,44 +33,50 @@ public class CodeGeneratorConfigServiceImpl implements CodeGeneratorConfigServic
     @Override
     public CodeGeneratorConfig getConfig() {
         log.debug("从数据库获取代码生成器配置");
-        
-        // 获取所有代码生成器配置
-        Map<String, String> configMap = sysConfigService.getConfigMapByModuleAndGroup(MODULE, GROUP);
-        
-        if (configMap.isEmpty()) {
+
+        // 获取全部配置，按前缀筛选代码生成器配置
+        Map<String, String> configMap = sysConfigService.getConfigMap();
+        Map<String, String> filtered = new java.util.HashMap<>();
+        configMap.forEach((key, value) -> {
+            if (key.startsWith(KEY_PREFIX)) {
+                filtered.put(key.substring(KEY_PREFIX.length()), value);
+            }
+        });
+
+        if (filtered.isEmpty()) {
             log.info("数据库中未找到代码生成器配置，返回空配置");
             return CodeGeneratorConfig.createEmpty();
         }
 
         // 构建配置对象（字段名与数据库保持一致）
         return new CodeGeneratorConfig(
-                configMap.getOrDefault("author", ""),
-                configMap.getOrDefault("packageName", ""),
-                configMap.getOrDefault("entityBase", ""),
-                configMap.getOrDefault("backendRootDir", ""),
-                configMap.getOrDefault("entityPath", ""),
-                configMap.getOrDefault("mapperPath", ""),
-                configMap.getOrDefault("servicePath", ""),
-                configMap.getOrDefault("controllerPath", ""),
-                configMap.getOrDefault("frontendRootDir", "")
+                filtered.getOrDefault("author", ""),
+                filtered.getOrDefault("packageName", ""),
+                filtered.getOrDefault("entityBase", ""),
+                filtered.getOrDefault("backendRootDir", ""),
+                filtered.getOrDefault("entityPath", ""),
+                filtered.getOrDefault("mapperPath", ""),
+                filtered.getOrDefault("servicePath", ""),
+                filtered.getOrDefault("controllerPath", ""),
+                filtered.getOrDefault("frontendRootDir", "")
         );
     }
 
     @Override
     public CodeGeneratorConfig updateConfig(CodeGeneratorConfig config) {
         log.info("更新代码生成器配置到数据库");
-        
+
         // 只保存基本配置项，不保存代码生成选项
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "author", config.author(), "代码生成器作者");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "packageName", config.packageName(), "包名");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "entityBase", config.entityBase(), "实体基类");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "backendRootDir", config.backendRootDir(), "后端根目录");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "entityPath", config.entityPath(), "实体类路径");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "mapperPath", config.mapperPath(), "Mapper路径");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "servicePath", config.servicePath(), "Service路径");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "controllerPath", config.controllerPath(), "Controller路径");
-        sysConfigService.saveOrUpdateConfig(MODULE, GROUP, "frontendRootDir", config.frontendRootDir(), "前端根目录");
-        
+        sysConfigService.saveOrUpdateConfig("代码生成器作者", KEY_PREFIX + "author", config.author(), "代码生成器作者");
+        sysConfigService.saveOrUpdateConfig("包名", KEY_PREFIX + "packageName", config.packageName(), "包名");
+        sysConfigService.saveOrUpdateConfig("实体基类", KEY_PREFIX + "entityBase", config.entityBase(), "实体基类");
+        sysConfigService.saveOrUpdateConfig("后端根目录", KEY_PREFIX + "backendRootDir", config.backendRootDir(), "后端根目录");
+        sysConfigService.saveOrUpdateConfig("实体类路径", KEY_PREFIX + "entityPath", config.entityPath(), "实体类路径");
+        sysConfigService.saveOrUpdateConfig("Mapper路径", KEY_PREFIX + "mapperPath", config.mapperPath(), "Mapper路径");
+        sysConfigService.saveOrUpdateConfig("Service路径", KEY_PREFIX + "servicePath", config.servicePath(), "Service路径");
+        sysConfigService.saveOrUpdateConfig("Controller路径", KEY_PREFIX + "controllerPath", config.controllerPath(), "Controller路径");
+        sysConfigService.saveOrUpdateConfig("前端根目录", KEY_PREFIX + "frontendRootDir", config.frontendRootDir(), "前端根目录");
+
         log.info("代码生成器配置更新完成");
         return config;
     }
@@ -79,14 +84,11 @@ public class CodeGeneratorConfigServiceImpl implements CodeGeneratorConfigServic
     @Override
     public CodeGeneratorConfig resetToDefault() {
         log.info("重置代码生成器配置为默认值");
-        
-        // 删除现有配置
-        sysConfigService.deleteConfigsByModuleAndGroup(MODULE, GROUP);
-        
-        // 插入默认配置
+
+        // 覆盖为默认配置
         CodeGeneratorConfig defaultConfig = CodeGeneratorConfig.createDefault();
         updateConfig(defaultConfig);
-        
+
         log.info("代码生成器配置重置完成");
         return defaultConfig;
     }

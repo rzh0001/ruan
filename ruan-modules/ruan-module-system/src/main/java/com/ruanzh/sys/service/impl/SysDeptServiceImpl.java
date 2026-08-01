@@ -8,12 +8,12 @@ import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.beans.factory.annotation.Autowired;
 import java.util.List;
 import static com.ruanzh.sys.entity.table.SysDeptTableDef.SYS_DEPT;
 
@@ -25,13 +25,13 @@ import static com.ruanzh.sys.entity.table.SysDeptTableDef.SYS_DEPT;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> implements SysDeptService {
 
     /**
      * 缓存管理器：写入/删除后手动清空部门树缓存
      */
-    @Autowired(required = false)
-    private CacheManager cacheManager;
+    private final CacheManager cacheManager;
 
     @Override
     public SysDept createCheck(SysDept entity) {
@@ -413,10 +413,6 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
      */
     @Override
     public void clearCache() {
-        if (cacheManager == null) {
-            log.warn("CacheManager 未注入，跳过部门树缓存清理");
-            return;
-        }
         Cache cache = cacheManager.getCache("sys:dept:tree");
         if (cache != null) {
             cache.clear();

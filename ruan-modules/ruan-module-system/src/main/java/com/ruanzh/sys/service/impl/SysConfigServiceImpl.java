@@ -9,10 +9,10 @@ import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 import java.util.Map;
@@ -28,13 +28,13 @@ import static com.ruanzh.sys.entity.table.SysConfigTableDef.SYS_CONFIG;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysConfig> implements SysConfigService {
 
     /**
      * 缓存管理器：写入/删除后手动清空配置缓存
      */
-    @Autowired(required = false)
-    private CacheManager cacheManager;
+    private final CacheManager cacheManager;
 
     /**
      * 创建前检查：校验参数键名唯一性
@@ -157,10 +157,6 @@ public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysCo
      */
     @Override
     public void clearCache() {
-        if (cacheManager == null) {
-            log.warn("CacheManager 未注入，跳过系统配置缓存清理");
-            return;
-        }
         Cache cache = cacheManager.getCache("sys:config");
         if (cache != null) {
             cache.clear();

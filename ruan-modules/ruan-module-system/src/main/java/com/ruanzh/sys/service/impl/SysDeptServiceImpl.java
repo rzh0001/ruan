@@ -10,8 +10,10 @@ import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
-import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.util.List;
 import static com.ruanzh.sys.entity.table.SysDeptTableDef.SYS_DEPT;
 
@@ -25,8 +27,13 @@ import static com.ruanzh.sys.entity.table.SysDeptTableDef.SYS_DEPT;
 @Service
 public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> implements SysDeptService {
 
+    /**
+     * 缓存管理器：写入/删除后手动清空部门树缓存
+     */
+    @Autowired(required = false)
+    private CacheManager cacheManager;
+
     @Override
-    @CacheEvict(value = "sys:dept:tree", key = "'all'")
     public SysDept createCheck(SysDept entity) {
         log.debug("执行部门创建前检查和自动生成: {}", entity);
         
@@ -59,7 +66,6 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
     }
 
     @Override
-    @CacheEvict(value = "sys:dept:tree", key = "'all'")
     public SysDept updateCheck(SysDept entity) {
         log.debug("执行部门更新前检查: {}", entity);
         
@@ -90,20 +96,15 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
     }
 
     @Override
-    @CacheEvict(value = "sys:dept:tree", key = "'all'")
     public SysDept deleteCheck(java.io.Serializable id) {
-        // TODO: 实现删除前的业务检查逻辑
-        // 例如：关联数据检查、权限验证、业务规则验证等
         log.debug("执行删除前检查: id={}", id);
-        
+
         // 检查实体是否存在
         SysDept entity = getById(id);
         if (entity == null) {
             throw new BusinessException(ErrorCode.DATA_NOT_FOUND, "部门表不存在，无法删除，ID: " + id);
         }
-        
-        // TODO: 添加具体的业务检查逻辑
-        
+
         return entity;
     }
 
@@ -403,6 +404,23 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
                 targetParent.getDeptPath().contains(entity.getId().toString())) {
                 throw new BusinessException("不能将部门移动到自己的子部门下");
             }
+        }
+    }
+
+    /**
+     * 清空部门树缓存
+     * 由 BaseServiceImpl 在创建/更新/删除后自动调用，也可手动调用
+     */
+    @Override
+    public void clearCache() {
+        if (cacheManager == null) {
+            log.warn("CacheManager 未注入，跳过部门树缓存清理");
+            return;
+        }
+        Cache cache = cacheManager.getCache("sys:dept:tree");
+        if (cache != null) {
+            cache.clear();
+            log.debug("已清空部门树缓存 sys:dept:tree");
         }
     }
 

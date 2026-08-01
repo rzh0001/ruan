@@ -4,7 +4,9 @@ import com.mybatisflex.core.BaseMapper;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ruanzh.ErrorCode;
 import com.ruanzh.util.QueryUtils;
+import com.ruanzh.web.exception.BusinessException;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -92,6 +94,7 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
             throw new RuntimeException("创建实体失败: " + entity.getClass().getSimpleName());
         }
         createSuccess(checkedEntity);
+        clearCache();
         return checkedEntity;
     }
 
@@ -112,6 +115,7 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
             throw new RuntimeException("更新实体失败: " + entity.getClass().getSimpleName());
         }
         updateSuccess(checkedEntity);
+        clearCache();
         return checkedEntity;
     }
 
@@ -130,14 +134,16 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
         T entity = deleteCheck(id);
         removeById(id);
         deleteSuccess(entity);
+        clearCache();
         return true;
     }
 
     @Override
     public T deleteCheck(Serializable id) {
+        // 默认存在性检查，子类可按需重写添加业务校验
         T entity = getById(id);
         if (entity == null) {
-            throw new RuntimeException("实体不存在，无法删除，ID: " + id);
+            throw new BusinessException(ErrorCode.DATA_NOT_FOUND, getEntityClass().getSimpleName() + "不存在，无法删除，ID: " + id);
         }
         return entity;
     }
@@ -152,6 +158,7 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
         List<T> entities = batchDeleteCheck(ids);
         removeByIds(ids);
         batchDeleteSuccess(entities);
+        clearCache();
         return true;
     }
 

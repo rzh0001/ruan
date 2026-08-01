@@ -9,8 +9,10 @@ import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 import java.util.Map;
@@ -29,10 +31,15 @@ import static com.ruanzh.sys.entity.table.SysConfigTableDef.SYS_CONFIG;
 public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysConfig> implements SysConfigService {
 
     /**
-     * 创建前检查：校验参数键名唯一性，写入后自动失效缓存
+     * 缓存管理器：写入/删除后手动清空配置缓存
+     */
+    @Autowired(required = false)
+    private CacheManager cacheManager;
+
+    /**
+     * 创建前检查：校验参数键名唯一性
      */
     @Override
-    @CacheEvict(value = "sys:config", allEntries = true)
     public SysConfig createCheck(SysConfig entity) {
         log.debug("执行系统配置创建前检查: {}", entity);
 
@@ -49,10 +56,9 @@ public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysCo
     }
 
     /**
-     * 更新前检查：校验参数键名唯一性，写入后自动失效缓存
+     * 更新前检查：校验参数键名唯一性
      */
     @Override
-    @CacheEvict(value = "sys:config", allEntries = true)
     public SysConfig updateCheck(SysConfig entity) {
         log.debug("执行系统配置更新前检查: {}", entity);
 
@@ -75,10 +81,9 @@ public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysCo
     }
 
     /**
-     * 删除前检查，删除后自动失效缓存
+     * 删除前检查
      */
     @Override
-    @CacheEvict(value = "sys:config", allEntries = true)
     public SysConfig deleteCheck(java.io.Serializable id) {
         log.debug("执行删除前检查: id={}", id);
 
@@ -111,7 +116,6 @@ public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysCo
     }
 
     @Override
-    @CacheEvict(value = "sys:config", allEntries = true)
     public void saveOrUpdateConfig(String configName, String configKey, String configValue, String remark) {
         SysConfig existingConfig = getByConfigKey(configKey);
 
@@ -133,6 +137,9 @@ public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysCo
             save(newConfig);
             log.debug("新增配置: configKey={}, configValue={}", configKey, configValue);
         }
+
+        // 写入后清空配置缓存
+        clearCache();
     }
 
     /**
@@ -142,5 +149,22 @@ public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysCo
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SYS_CONFIG.CONFIG_KEY.eq(configKey));
         return getOne(queryWrapper);
+    }
+
+    /**
+     * 清空系统配置缓存
+     * 由 BaseServiceImpl 在创建/更新/删除后自动调用，也可手动调用
+     */
+    @Override
+    public void clearCache() {
+        if (cacheManager == null) {
+            log.warn("CacheManager 未注入，跳过系统配置缓存清理");
+            return;
+        }
+        Cache cache = cacheManager.getCache("sys:config");
+        if (cache != null) {
+            cache.clear();
+            log.debug("已清空系统配置缓存 sys:config");
+        }
     }
 }

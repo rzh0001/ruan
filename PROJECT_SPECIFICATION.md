@@ -365,9 +365,35 @@ java -jar ruan-starter/target/ruan-starter-1.0.jar --spring.profiles.active=prod
 - 使用连接池
 
 ### 12.2 缓存策略
-- 使用 Redis 缓存热点数据
-- 设置合理的过期时间
-- 避免缓存穿透和雪崩
+
+#### 缓存分配规则（决策表）
+
+本项目采用**双级缓存**：**Redis 为主 + Caffeine 本地为辅**，由 `ruan-commons/.../web/config/CacheConfig.java` 统一注册两个 `CacheManager`。
+
+判断一个数据放哪层，核心标准：**是否需要跨实例共享 + 能否容忍短暂不一致 + 是否需要原子/主动失效**。
+
+| 数据 | 载体 | 方式 | 理由 |
+|---|---|---|---|
+| 系统配置 `sys:config` | Caffeine | `@Cacheable(..., cacheManager="caffeineCacheManager")` | 低频改、纯本地读、写后 `clearCache()` 即清，无需跨节点 |
+| 部门树 `sys:dept:tree` | Caffeine | 同上 | 低频变化，本地快读 + 写后清 |
+| Sa-Token 会话 / token / 登录态 | Redis | sa-token-redis-template（框架内置） | 必须跨节点一致、可全局踢下线 |
+| 权限码 `permission:codes:` | Redis | `RedisUtil` 手动 | 用户维、需改权限时 `delete(key)` 主动失效 |
+| 菜单 | Redis | `RedisUtil` 手动 | 需即时失效 |
+| 防重复提交 / 失败锁定计数 | Redis | `RedisUtil.setIfAbsent`（分布式锁语义） | 需原子性 + 跨实例 + 主动失效 |
+
+#### 如何判定新缓存该放哪
+
+- **需要跨实例共享 / 全局踢下线 / 分布式原子操作 / 主动失效**（会话、权限、计数、防重）→ **Redis**。
+- **低频变化、纯本地读、写后清空即可**（配置、字典、聚合树）→ **Caffeine**。
+- Redis 不可用时：Lettuce 惰性连接，仅配置 host 即建工厂，**不阻塞启动**；`RedisUtil` 方法与业务缓存均有降级处理。
+
+#### 通用准则
+- 注解**未显式指定** `cacheManager` 的 `@Cacheable` 默认走 Redis（`@Primary`）。
+- 显式指定 `cacheManager="caffeineCacheManager"` 才走本地 Caffeine。
+- 使用 `RedisUtil` 的手动缓存需自行处理 TTL 与失效；`@Cacheable` 注解缓存由 `CacheManager` 统一管理。
+- 接入新缓存时，参照上表选择载体并在代码注释中标注理由。
+- 设置合理的过期时间（本项目缓存 TTL 默认 10 分钟）。
+- 避免缓存穿透（`getConfigValue` 有默认值兜底）和雪崩。
 
 ### 12.3 代码优化
 - 避免在循环中进行数据库操作

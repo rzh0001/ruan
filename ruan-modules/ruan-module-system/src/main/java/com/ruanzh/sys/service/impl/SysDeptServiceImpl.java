@@ -8,7 +8,7 @@ import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
 import org.springframework.cache.Cache;
@@ -25,13 +25,16 @@ import static com.ruanzh.sys.entity.table.SysDeptTableDef.SYS_DEPT;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> implements SysDeptService {
 
     /**
-     * 缓存管理器：写入/删除后手动清空部门树缓存
+     * 缓存管理器：写入/删除后手动清空部门树缓存（Caffeine 本地缓存）
      */
     private final CacheManager cacheManager;
+
+    public SysDeptServiceImpl(@Qualifier("caffeineCacheManager") CacheManager cacheManager) {
+        this.cacheManager = cacheManager;
+    }
 
     @Override
     public SysDept createCheck(SysDept entity) {
@@ -122,7 +125,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
 
     
     @Override
-    @Cacheable(value = "sys:dept:tree", key = "'all'")
+    @Cacheable(value = "sys:dept:tree", key = "'all'", cacheManager = "caffeineCacheManager")
     public List<SysDeptTreeVO> getTree() {
         // 查询所有数据，按排序字段排序
         QueryWrapper queryWrapper = QueryWrapper.create()

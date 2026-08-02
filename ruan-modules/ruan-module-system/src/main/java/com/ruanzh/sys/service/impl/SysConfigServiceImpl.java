@@ -9,9 +9,9 @@ import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
-import lombok.RequiredArgsConstructor;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.annotation.Cacheable;
 
 import java.util.List;
@@ -28,13 +28,16 @@ import static com.ruanzh.sys.entity.table.SysConfigTableDef.SYS_CONFIG;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysConfig> implements SysConfigService {
 
     /**
-     * 缓存管理器：写入/删除后手动清空配置缓存
+     * 缓存管理器：写入/删除后手动清空配置缓存（Caffeine 本地缓存）
      */
     private final CacheManager cacheManager;
+
+    public SysConfigServiceImpl(@Qualifier("caffeineCacheManager") CacheManager cacheManager) {
+        this.cacheManager = cacheManager;
+    }
 
     /**
      * 创建前检查：校验参数键名唯一性
@@ -102,7 +105,7 @@ public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysCo
     }
 
     @Override
-    @Cacheable(value = "sys:config", key = "#configKey")
+    @Cacheable(value = "sys:config", key = "#configKey", cacheManager = "caffeineCacheManager")
     public String getConfigValue(String configKey, String defaultValue) {
         SysConfig config = getByConfigKey(configKey);
         return config != null ? config.getConfigValue() : defaultValue;

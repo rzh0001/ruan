@@ -9,6 +9,8 @@ import com.ruanzh.constant.Constants;
 import com.ruanzh.sys.SysAccountConstant;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.entity.SysPasswordHistory;
+import com.ruanzh.sys.entity.dto.ChangePasswordReq;
 import com.ruanzh.sys.entity.dto.LoginByEmailReq;
 import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
@@ -20,7 +22,9 @@ import com.ruanzh.sys.event.LoginFailedEvent;
 import com.ruanzh.sys.event.RegisterEvent;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.AuthService;
+import com.ruanzh.sys.service.PasswordPolicyService;
 import com.ruanzh.sys.service.PermissionLoadService;
+import com.ruanzh.sys.service.SysPasswordHistoryService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.PasswordUtil;
@@ -52,9 +56,19 @@ public class AuthServiceImpl implements AuthService {
     private final ApplicationEventPublisher eventPublisher;
     private final IpUtil ipUtil;
     private final PermissionLoadService permissionLoadService;
+    private final PasswordPolicyService passwordPolicyService;
+    private final SysPasswordHistoryService sysPasswordHistoryService;
 
     @Override
     public boolean register(RegisterReq registerReq) {
+
+        // 注册开关：security.register.enabled=false 时关闭自助注册
+        if (!passwordPolicyService.isRegisterEnabled()) {
+            throw new BusinessException(ErrorCode.DATA_INVALID, "注册通道已关闭，请联系管理员创建账户");
+        }
+
+        // 密码强度校验（注册无历史，仅强度规则）
+        passwordPolicyService.validatePassword(registerReq.getPassword());
 
         sysAccountBizService.findByLoginName(registerReq.getLoginName()).ifPresent(account -> {
             throw new BusinessException("账户名已被使用: {}", registerReq.getLoginName());
@@ -69,6 +83,7 @@ public class AuthServiceImpl implements AuthService {
         // 加密密码
         String encryptedPassword = PasswordUtil.encryptPassword(registerReq.getPassword());
         sysAccount.setPassword(encryptedPassword);
+        sysAccount.setPwdUpdateTime(LocalDateTime.now());
         
         // 直接设置为激活状态，用于测试
         sysAccount.setStatus(SysAccountConstant.STATUS_ACTIVATE)
@@ -76,6 +91,9 @@ public class AuthServiceImpl implements AuthService {
                   .setActivationToken(null)
                   .setActivationExpired(null);
         accountMapper.insert(sysAccount);
+
+        // 写入初始密码历史
+        recordPasswordHistory(sysAccount.getId(), encryptedPassword);
 
         // 发布事件
         RegisterEvent event = new RegisterEvent(this, sysAccount);
@@ -142,6 +160,12 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("账户未激活，请先激活账户");
         }
 
+        // 登录成功：补录密码最后修改时间（存量账户回填），并写入本次密码历史
+        if (sysAccount.getPwdUpdateTime() == null) {
+            sysAccount.setPwdUpdateTime(LocalDateTime.now());
+        }
+        recordPasswordHistory(sysAccount.getId(), sysAccount.getPassword());
+
         StpUtil.login(sysAccount.getId());
 
         // 构建完整的登录账户信息（包含权限）
@@ -163,7 +187,104 @@ public class AuthServiceImpl implements AuthService {
     }
 
 
-    
+    /**
+     * 修改当前账户密码：校验旧密码 → 强度+历史校验 → 更新并记录历史。
+     *
+     * @param accountId 账户ID
+     * @param req       改密参数（旧密码、新密码）
+     */
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public void changePassword(Long accountId, ChangePasswordReq req) {
+        SysAccount account = sysAccountService.getById(accountId);
+        if (account == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST, "用户不存在");
+        }
+
+        // 校验旧密码
+        if (!PasswordUtil.verifyPassword(req.getOldPassword(), account.getPassword())) {
+            throw new BusinessException(ErrorCode.DATA_INVALID, "原密码不正确");
+        }
+
+        // 新密码强度 + 历史校验
+        passwordPolicyService.validateNewPassword(accountId, req.getNewPassword());
+
+        // 加密并更新
+        String encrypted = PasswordUtil.encryptPassword(req.getNewPassword());
+        SysAccount update = new SysAccount();
+        update.setId(accountId);
+        update.setPassword(encrypted);
+        update.setPwdUpdateTime(LocalDateTime.now());
+        UpdateChain.of(SysAccount.class)
+                // .from(ACCOUNT)
+                .set(SysAccount::getPassword, encrypted)
+                .set(SysAccount::getPwdUpdateTime, LocalDateTime.now())
+                .where(SysAccount::getId).eq(accountId)
+                .update();
+
+        // 写入历史并清理超出保留数量的旧记录
+        recordPasswordHistory(accountId, encrypted);
+
+        log.info("账户改密成功: accountId={}", accountId);
+    }
+
+    /**
+     * 重置密码（管理员/找回密码场景）：仅强度校验，不校验旧密码。
+     *
+     * @param accountId 账户ID
+     * @param newPassword 新密码
+     */
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public void resetPassword(Long accountId, String newPassword) {
+        if (accountId == null) {
+            throw new BusinessException("账户ID不能为空");
+        }
+        // 强度 + 历史校验
+        passwordPolicyService.validateNewPassword(accountId, newPassword);
+
+        String encrypted = PasswordUtil.encryptPassword(newPassword);
+        UpdateChain.of(SysAccount.class)
+                .set(SysAccount::getPassword, encrypted)
+                .set(SysAccount::getPwdUpdateTime, LocalDateTime.now())
+                .where(SysAccount::getId).eq(accountId)
+                .update();
+
+        recordPasswordHistory(accountId, encrypted);
+        // 重置密码后强制该账户重新登录
+        StpUtil.kickout(accountId);
+
+        log.info("账户密码已重置: accountId={}", accountId);
+    }
+
+    /**
+     * 当前登录用户的密码是否已过期（需强制改密）。
+     */
+    @Override
+    public boolean isPasswordExpired(Long accountId) {
+        SysAccount account = accountId == null ? null
+                : sysAccountService.getById(accountId);
+        return passwordPolicyService.isPasswordExpired(account);
+    }
+
+    /**
+     * 写入一条密码历史，并清理该账户超出保留数量的最旧记录。
+     */
+    private void recordPasswordHistory(Long accountId, String encryptedPassword) {
+        try {
+            SysPasswordHistory history = SysPasswordHistory.builder()
+                    .accountId(accountId)
+                    .password(encryptedPassword)
+                    .build();
+            sysPasswordHistoryService.save(history);
+            sysPasswordHistoryService.pruneHistory(accountId, passwordPolicyService.getPasswordHistoryCount());
+        } catch (Exception e) {
+            // 历史记录失败不阻断登录/改密主流程，仅记日志
+            log.warn("记录密码历史失败: accountId={}", accountId, e);
+        }
+    }
+
+
     @Override
     public boolean activateByLoginName(String loginName) {
         SysAccount account = sysAccountBizService.findByLoginName(loginName)

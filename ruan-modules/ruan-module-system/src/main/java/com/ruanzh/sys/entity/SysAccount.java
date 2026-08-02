@@ -52,6 +52,12 @@ public class SysAccount extends BaseEntity {
     private String password;
 
     /**
+     * 密码最后修改时间（用于密码过期策略 security.password.expire.days）
+     */
+    @Schema(description = "密码最后修改时间")
+    private LocalDateTime pwdUpdateTime;
+
+    /**
      * 账户类型
      */
     @Schema(description = "账户类型")

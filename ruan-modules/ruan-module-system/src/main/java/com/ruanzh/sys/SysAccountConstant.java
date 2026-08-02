@@ -8,15 +8,12 @@ package com.ruanzh.sys;
  */
 public class SysAccountConstant {
 
-    public static final int STATUS_BLOCKED = -1;
+public static final int STATUS_BLOCKED = -1;
     public static final int STATUS_INACTIVATE = 0;
     public static final int STATUS_ACTIVATE = 1;
 
     public static final int ACCOUNT_TYPE_USER = 1;
-    // 密码错误次数
-    public static final int ACCOUNT_PASSWORD_ERROR = 5;
-    public static final int ACCOUNT_BLOCKED_MINUTES = 30;
-    // 激活链接有效时间: /天
+    // 激活链接有效期（天）
     public static final int EXPIRED_DAYS = 1;
 
 }

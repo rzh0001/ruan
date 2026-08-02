@@ -8,6 +8,7 @@ import com.ruanzh.sys.entity.dto.LoginByEmailReq;
 import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
+import com.ruanzh.sys.entity.dto.ChangePasswordReq;
 
 import com.ruanzh.sys.service.AuthService;
 import com.ruanzh.web.exception.BusinessException;
@@ -84,6 +85,33 @@ public class AuthController {
         log.info("用户登出: {}", StpUtil.getLoginIdDefaultNull());
         StpUtil.logout();
         return "登出成功";
+    }
+
+    @PostMapping("/change-password")
+    @Operation(summary = "修改密码", description = "当前登录用户修改自己的密码（需原密码）")
+    public String changePassword(@Valid @RequestBody ChangePasswordReq req) {
+        Long accountId = StpUtil.getLoginIdAsLong();
+        authService.changePassword(accountId, req);
+        return "密码修改成功";
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "重置密码", description = "按账户ID重置密码，仅管理员")
+    @cn.dev33.satoken.annotation.SaCheckRole("admin")
+    public String resetPassword(@RequestParam Long accountId, @RequestParam String newPassword) {
+        authService.resetPassword(accountId, newPassword);
+        return "密码重置成功";
+    }
+
+    @GetMapping("/password-expired")
+    @Operation(summary = "密码是否已过期", description = "当前登录用户密码是否已过期，需强制改密")
+    public boolean passwordExpired() {
+        // 未登录视为未过期（前端只对已登录用户调用）
+        if (!StpUtil.isLogin()) {
+            return false;
+        }
+        Long accountId = StpUtil.getLoginIdAsLong();
+        return authService.isPasswordExpired(accountId);
     }
 
     @GetMapping("/account-info")

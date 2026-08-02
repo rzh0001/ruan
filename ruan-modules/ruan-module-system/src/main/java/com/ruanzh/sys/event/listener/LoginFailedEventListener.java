@@ -6,8 +6,6 @@ import com.ruanzh.message.email.EmailService;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysLoginLog;
 import com.ruanzh.sys.event.LoginFailedEvent;
-import com.ruanzh.sys.service.SysAccountService;
-import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.sys.service.SysConfigService;
 import com.ruanzh.sys.service.SysLoginLogService;
 import com.ruanzh.util.DateTimeFormatterUtil;
@@ -15,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationListener;
 import org.springframework.lang.NonNull;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -45,12 +44,11 @@ public class LoginFailedEventListener implements ApplicationListener<LoginFailed
     private static final String KEY_LOCK_ENABLED = "security.login.fail.lock.enabled";
 
     private final SysLoginLogService sysLoginLogService;
-    private final SysAccountService sysAccountService;
-    private final SysAccountBizService sysAccountBizService;
     private final EmailService emailService;
     private final AppProperties appProperties;
     private final SysConfigService sysConfigService;
 
+    @Async
     @Override
     public void onApplicationEvent(@NonNull LoginFailedEvent event) {
         try {

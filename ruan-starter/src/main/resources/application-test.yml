@@ -37,8 +37,9 @@ spring:
   mail:
     host: smtp.163.com
     port: 465
-    username: ruanchenxi1024@163.com
-    password: ZUf2X397RBJzYpsi
+    username: ${MAIL_USERNAME:}
+    # 通过环境变量 MAIL_PASSWORD 注入
+    password: ${MAIL_PASSWORD:}
     protocol: smtp
     properties:
       mail:

@@ -1,3 +1,5 @@
+package com.ruanzh.sys.service.impl;
+
 import com.mybatisflex.core.query.QueryChain;
 import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.dao.SysPasswordHistoryMapper;

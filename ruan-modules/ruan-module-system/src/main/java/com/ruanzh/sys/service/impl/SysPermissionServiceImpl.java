@@ -6,14 +6,13 @@ import com.ruanzh.sys.entity.SysPermission;
 import com.ruanzh.sys.dao.SysPermissionMapper;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
 import com.ruanzh.sys.service.SysPermissionService;
-import com.ruanzh.util.RedisUtil;
+import com.ruanzh.sys.service.biz.PermissionCacheComponent;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -29,10 +28,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMapper, SysPermission> implements SysPermissionService {
 
-    private static final String PERMISSION_CACHE_PREFIX = "permission:codes:";
-
     private final SysRolePermissionMapper sysRolePermissionMapper;
-    private final RedisUtil redisUtil;
+    private final PermissionCacheComponent permissionCacheComponent;
 
     @Override
     public List<SysPermission> getPermissionsByUserId(Long userId) {
@@ -64,28 +61,7 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
 
     @Override
     public List<String> getUserPermissionCodes(Long userId) {
-        String cacheKey = PERMISSION_CACHE_PREFIX + userId;
-
-        // 1. 尝试从缓存获取
-        Object cached = redisUtil.get(cacheKey);
-        if (cached instanceof List) {
-            log.debug("权限缓存命中: userId={}", userId);
-            // Redis 返回的 List 元素类型在运行时是 String，但泛型擦除导致无法通过编译检查
-            @SuppressWarnings("unchecked")
-            List<String> result = (List<String>) cached;
-            return result;
-        }
-
-        // 2. 缓存未命中，查数据库
-        List<String> permissions = getMapper().selectPermissionCodesByAccountId(userId);
-        if (permissions == null) {
-            permissions = Collections.emptyList();
-        }
-
-        // 3. 写入缓存（10分钟过期）
-        redisUtil.set(cacheKey, permissions, 600);
-        log.debug("权限缓存写入: userId={}, count={}", userId, permissions.size());
-        return permissions;
+        return permissionCacheComponent.getUserPermissionCodes(userId);
     }
 
     @Override
@@ -116,18 +92,8 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
     }
 
     @Override
+    @CacheEvict(cacheNames = "permission:codes", key = "#userId")
     public void refreshUserPermissionCache(Long userId) {
-        clearUserPermissionCache(userId);
-    }
-
-    /**
-     * 清除用户权限缓存
-     *
-     * @param userId 用户ID
-     */
-    private void clearUserPermissionCache(Long userId) {
-        String cacheKey = PERMISSION_CACHE_PREFIX + userId;
-        redisUtil.delete(cacheKey);
         log.debug("权限缓存已清除: userId={}", userId);
     }
 }

@@ -81,3 +81,10 @@ spring:
             txIsolationLevelSerializable: true
             misfireThreshold: 12000
             tablePrefix: QRTZ_
+
+# MyBatis-Flex 扩展配置（顶层独立块）
+# 显式开启下划线转驼峰映射，保证手写 SQL（如 m.* / m.permission_code 等原生列名）
+# 能正确映射到实体驼峰字段（如 SysMenu.permissionCode / BaseEntity.createdBy）。
+mybatis-flex:
+  configuration:
+    mapUnderscoreToCamelCase: true

@@ -16,6 +16,20 @@
         <spring-boot.repackage.skip>false</spring-boot.repackage.skip>
     </properties>
 
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- 避免 repackage 阶段对原 jar 执行 rename（target 目录被外部进程锁定时会失败）。
+                         改用 classifier，可执行 jar 输出为 ruan-starter-1.0-exec.jar，原 jar 保持不变。 -->
+                    <classifier>exec</classifier>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
     <dependencies>
         <dependency>
             <groupId>com.ruanzh</groupId>

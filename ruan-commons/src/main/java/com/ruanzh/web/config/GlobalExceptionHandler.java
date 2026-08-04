@@ -1,6 +1,9 @@
 package com.ruanzh.web.config;
 
 import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.exception.NotRoleException;
+import cn.dev33.satoken.exception.DisableServiceException;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.domain.Result;
 import com.ruanzh.web.exception.BusinessException;
@@ -52,6 +55,39 @@ public class GlobalExceptionHandler {
         };
         
         return Result.error(ErrorCode.UNAUTHORIZED.getCode(), message);
+    }
+
+    /**
+     * 处理无权限异常（@SaCheckPermission 等注解抛出）
+     */
+    @ExceptionHandler(NotPermissionException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Result<Object> handleNotPermission(NotPermissionException e,
+            HttpServletRequest request) {
+        log.warn("无权访问: {} - {}", request.getRequestURI(), e.getMessage());
+        return Result.error(ErrorCode.FORBIDDEN.getCode(), "无操作权限: " + e.getMessage());
+    }
+
+    /**
+     * 处理无角色异常（@SaCheckRole 等注解抛出）
+     */
+    @ExceptionHandler(NotRoleException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Result<Object> handleNotRole(NotRoleException e,
+            HttpServletRequest request) {
+        log.warn("无角色访问: {} - {}", request.getRequestURI(), e.getMessage());
+        return Result.error(ErrorCode.FORBIDDEN.getCode(), "无访问角色: " + e.getMessage());
+    }
+
+    /**
+     * 处理账号封禁异常
+     */
+    @ExceptionHandler(DisableServiceException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Result<Object> handleDisableService(DisableServiceException e,
+            HttpServletRequest request) {
+        log.warn("账号已封禁: {} - {}", request.getRequestURI(), e.getMessage());
+        return Result.error(ErrorCode.FORBIDDEN.getCode(), "账号已被封禁");
     }
 
     /**

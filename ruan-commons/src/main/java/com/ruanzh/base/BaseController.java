@@ -1,12 +1,15 @@
 package com.ruanzh.base;
+import java.util.UUID;
 
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import cn.dev33.satoken.stp.StpUtil;
+import com.ruanzh.util.SaTokenUtils;
 import com.ruanzh.web.domain.Result;
 import lombok.extern.slf4j.Slf4j;
+
 
 /**
  * 控制器基类
@@ -43,11 +46,8 @@ public class BaseController {
      *
      * @return 用户ID，未登录返回null
      */
-    protected Long getCurrentUserId() {
-        if (StpUtil.isLogin()) {
-            return StpUtil.getLoginIdAsLong();
-        }
-        return null;
+    protected UUID getCurrentUserId() {
+        return SaTokenUtils.getLoginIdAsUuid();
     }
 
     /**
@@ -214,7 +214,7 @@ public class BaseController {
      */
     protected void logOperation(String operation,
                                 String details) {
-        Long userId = getCurrentUserId();
+        UUID userId = getCurrentUserId();
         String ip = getClientIp();
         log.info("用户操作 - 用户ID: {}, IP: {}, 操作: {}, 详情: {}",
                 userId, ip, operation, details);

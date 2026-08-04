@@ -12,7 +12,10 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.RedisSerializer;
+import tools.jackson.databind.DefaultTyping;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
+import tools.jackson.databind.jsontype.PolymorphicTypeValidator;
 
 import java.time.Duration;
 
@@ -42,12 +45,29 @@ public class CacheConfig {
      * <p>作为 {@code @Primary}，使所有未显式指定 {@code cacheManager} 的 {@code @Cacheable}
      * 默认落入 Redis，实现「Redis 为主」的缓存策略。值采用 Jackson3 泛型 JSON 序列化，
      * 以携带类型信息可靠地反序列化集合与 DTO；键采用 String 序列化便于运维检索。
+     *
+     * <p><b>类型信息的关键：</b>全局 Spring Boot 注入的 {@code ObjectMapper}
+     * 默认未启用 default typing（为安全），直接传给 {@code GenericJacksonJsonRedisSerializer}
+     * 会导致 {@code @Cacheable} 缓存 {@code List<T>} 反序列化时丢失元素类型、退化为
+     * {@code LinkedHashMap}，进而引发 {@code ClassCastException}。因此此处基于全局 mapper
+     * {@link ObjectMapper#rebuild()}（保留全局 LocalDateTime 模块、时区等配置）复制一份，
+     * 仅对<b>缓存专用</b>的实例启用 default typing，实现集合与 DTO 的类型安全往返。
      */
     @Bean
     @Primary
     public CacheManager redisCacheManager(RedisConnectionFactory connectionFactory, ObjectMapper objectMapper) {
-        // 使用 Jackson3 ObjectMapper，JSON 序列化携带类型信息以安全反序列化集合与 DTO
-        RedisSerializer<Object> valueSerializer = new GenericJacksonJsonRedisSerializer(objectMapper);
+        // 复用全局 ObjectMapper 配置（含 javaTime 模块），仅在此缓存实例上开启 default typing；
+        // validator 显式放行业务 DTO 包与数组，避免 Jackson 反序列化漏洞面
+        PolymorphicTypeValidator validator = BasicPolymorphicTypeValidator.builder()
+                .allowIfSubType("com.ruanzh.")
+                .allowIfSubType("java.util.")
+                .allowIfSubType("java.time.")
+                .allowIfSubTypeIsArray()
+                .build();
+        ObjectMapper cacheMapper = objectMapper.rebuild()
+                .activateDefaultTyping(validator, DefaultTyping.NON_FINAL_AND_ENUMS)
+                .build();
+        RedisSerializer<Object> valueSerializer = new GenericJacksonJsonRedisSerializer(cacheMapper);
 
         RedisCacheConfiguration defaults = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(10))

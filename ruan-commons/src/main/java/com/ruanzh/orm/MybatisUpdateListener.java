@@ -1,10 +1,8 @@
 package com.ruanzh.orm;
 
-import cn.dev33.satoken.exception.NotLoginException;
-import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.annotation.UpdateListener;
 import com.ruanzh.base.BaseEntity;
-import com.ruanzh.context.SystemContext;
+import com.ruanzh.util.SaTokenUtils;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -15,20 +13,13 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class MybatisUpdateListener implements UpdateListener {
+
     @Override
     public void onUpdate(Object o) {
         if (o instanceof BaseEntity entity) {
-            try {
-                if (SystemContext.isTask()) {
-                    entity.setUpdatedBy(-1L);
-                } else {
-                    entity.setUpdatedBy(StpUtil.getLoginIdAsLong());
-                }
-            } catch (NotLoginException e) {
-                // 非 Web 环境或未登录时使用默认值
-                entity.setUpdatedBy(null);
-                log.debug("非登录环境更新数据，updatedBy 设置为 null");
-            }
+            // 登录用户ID（UUID）；未登录/后台任务/异步线程无上下文时为 null。
+            // updated_by 列已设计为可空，故无需哨兵值。
+            entity.setUpdatedBy(SaTokenUtils.getLoginIdAsUuid());
         }
     }
 }

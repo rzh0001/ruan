@@ -1,4 +1,5 @@
 package com.ruanzh.base;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Column;
 import lombok.Data;
@@ -16,7 +17,8 @@ public class BaseEntity {
     /**
      * 创建人
      */
-    private Long createdBy;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID createdBy;
 
     /**
      * 更新时间
@@ -27,7 +29,8 @@ public class BaseEntity {
     /**
      * 更新人
      */
-    private Long updatedBy;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID updatedBy;
 
     /**
      * 乐观锁

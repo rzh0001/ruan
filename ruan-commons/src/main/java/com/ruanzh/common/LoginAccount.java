@@ -1,4 +1,5 @@
 package com.ruanzh.common;
+import java.util.UUID;
 
 import lombok.Data;
 
@@ -8,7 +9,7 @@ import java.util.Set;
 
 @Data
 public class LoginAccount {
-    private Long id;
+    private UUID id;
 
     /**
      * 登录账号
@@ -63,7 +64,7 @@ public class LoginAccount {
     /**
      * 所属部门ID
      */
-    private Long deptId;
+    private UUID deptId;
 
     /**
      * 部门名称
@@ -78,7 +79,7 @@ public class LoginAccount {
     /**
      * 职位ID
      */
-    private Long positionId;
+    private UUID positionId;
 
     /**
      * 职位名称
@@ -108,7 +109,7 @@ public class LoginAccount {
     /**
      * 管辖的部门ID列表（包含本部门及下级部门）
      */
-    private List<Long> managedDeptIds;
+    private List<UUID> managedDeptIds;
 
     /**
      * 用户菜单列表（用于前端菜单渲染）
@@ -192,7 +193,7 @@ public class LoginAccount {
      * @param deptId 部门ID
      * @return 是否可以访问
      */
-    public boolean canAccessDept(Long deptId) {
+    public boolean canAccessDept(UUID deptId) {
         return managedDeptIds != null && managedDeptIds.contains(deptId);
     }
 
@@ -236,7 +237,7 @@ public class LoginAccount {
      *
      * @param deptId 部门ID
      */
-    public void addManagedDeptId(Long deptId) {
+    public void addManagedDeptId(UUID deptId) {
         if (this.managedDeptIds == null) {
             this.managedDeptIds = new java.util.ArrayList<>();
         }

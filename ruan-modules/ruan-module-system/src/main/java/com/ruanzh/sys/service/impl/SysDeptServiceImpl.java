@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysDept;
@@ -53,7 +54,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         
         // 4. 设置默认值
         if (entity.getParentId() == null) {
-            entity.setParentId(0L);
+            entity.setParentId(null);
         }
         if (entity.getStatus() == null) {
             entity.setStatus(1);
@@ -116,6 +117,12 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
      * 如果 childrenPathNeedUpdate 为 true，则递归更新所有子部门的路径和层级
      */
     @Override
+    public void createSuccess(SysDept entity) {
+        // 保存成功后补充完整部门路径（顶级=自身ID，子级=父路径+","+自身ID）
+        updateDeptPathAfterSave(entity);
+    }
+
+    @Override
     public void updateSuccess(SysDept entity) {
         if (entity.isChildrenPathNeedUpdate()) {
             log.info("部门父级已变更，开始递归更新子部门路径: id={}", entity.getId());
@@ -143,28 +150,29 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
     }
 
     @Override
-    public List<SysDept> listByParentId(Long parentId) {
+    public List<SysDept> listByParentId(UUID parentId) {
+        // UUID 改造后顶级部门 parent_id 为 NULL，不再使用 0 哨兵
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
+                .where(parentId != null ? SYS_DEPT.PARENT_ID.eq(parentId) : SYS_DEPT.PARENT_ID.isNull())
                 .orderBy(SYS_DEPT.SORT_ORDER.asc(), SYS_DEPT.ID.asc());
         
         return getMapper().selectListByQuery(queryWrapper);
     }
 
     @Override
-    public boolean existsByNameAndParentId(String deptName, Long parentId) {
+    public boolean existsByNameAndParentId(String deptName, UUID parentId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SYS_DEPT.DEPT_NAME.eq(deptName))
-                .and(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L));
+                .and(parentId != null ? SYS_DEPT.PARENT_ID.eq(parentId) : SYS_DEPT.PARENT_ID.isNull());
         
         return getMapper().selectCountByQuery(queryWrapper) > 0;
     }
 
     @Override
-    public boolean existsByNameAndParentIdExcludeId(String deptName, Long parentId, Long excludeId) {
+    public boolean existsByNameAndParentIdExcludeId(String deptName, UUID parentId, UUID excludeId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SYS_DEPT.DEPT_NAME.eq(deptName))
-                .and(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
+                .and(parentId != null ? SYS_DEPT.PARENT_ID.eq(parentId) : SYS_DEPT.PARENT_ID.isNull())
                 .and(SYS_DEPT.ID.ne(excludeId));
         
         return getMapper().selectCountByQuery(queryWrapper) > 0;
@@ -183,11 +191,11 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
     }
 
     @Override
-    public int getMaxSequenceByParentId(Long parentId, String prefix) {
+    public int getMaxSequenceByParentId(UUID parentId, String prefix) {
         // 使用 SQL 排序 + LIMIT 1 只在数据库层取最大编码，避免全量查询到 Java 层循环
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .select(SYS_DEPT.DEPT_CODE)
-                .where(SYS_DEPT.PARENT_ID.eq(parentId != null ? parentId : 0L))
+                .where(parentId != null ? SYS_DEPT.PARENT_ID.eq(parentId) : SYS_DEPT.PARENT_ID.isNull())
                 .and(SYS_DEPT.DEPT_CODE.like(prefix + "%"))
                 .orderBy(SYS_DEPT.DEPT_CODE.desc())
                 .limit(1);
@@ -211,10 +219,10 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
      * 生成部门编码
      * 规则：父部门编码 + 序号（如：DEPT001, IT001, IT001001）
      */
-    private String generateDeptCode(Long parentId) {
+    private String generateDeptCode(UUID parentId) {
         String prefix;
         
-        if (parentId == null || parentId == 0) {
+        if (parentId == null) {
             // 顶级部门，使用 DEPT 前缀
             prefix = "DEPT";
         } else {
@@ -240,7 +248,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         String currentPath = savedEntity.getDeptPath();
         String finalPath;
         
-        if (savedEntity.getParentId() == null || savedEntity.getParentId() == 0) {
+        if (savedEntity.getParentId() == null) {
             // 顶级部门，路径就是自己的ID
             finalPath = savedEntity.getId().toString();
         } else {
@@ -299,16 +307,20 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         return treeVO;
     }
 
-    private List<SysDeptTreeVO> buildTree(List<SysDeptTreeVO> allRecords, Long parentId) {
+    private List<SysDeptTreeVO> buildTree(List<SysDeptTreeVO> allRecords, UUID parentId) {
         if (allRecords == null || allRecords.isEmpty()) {
             return new java.util.ArrayList<>();
         }
 
-        // 按父ID分组
-        java.util.Map<Long, List<SysDeptTreeVO>> recordMap = allRecords.stream()
+        // UUID 改造后顶级部门 parent_id 为 NULL，Collectors.groupingBy 不接受 null key，
+        // 用固定哨兵替代（键永不与真实 UUID v7 冲突）
+        final UUID nullParentSentinel = UUID.fromString("00000000-0000-0000-0000-000000000001");
+
+        // 按父ID分组（null -> 哨兵）
+        java.util.Map<UUID, List<SysDeptTreeVO>> recordMap = allRecords.stream()
                 .collect(java.util.stream.Collectors.groupingBy(record -> {
-                    Long pid = record.getParentId();
-                    return (pid == null || pid == 0L) ? 0L : pid;
+                    UUID pid = record.getParentId();
+                    return pid != null ? pid : nullParentSentinel;
                 }));
         
         // 为每个节点设置子节点
@@ -324,17 +336,17 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
             return recordMap.getOrDefault(parentId, new java.util.ArrayList<>());
         }
         
-        // 否则返回顶级节点（parentId为0或null的节点）
-        return recordMap.getOrDefault(0L, new java.util.ArrayList<>());
+        // 否则返回顶级节点（UUID 改造后 parentId 为 NULL）
+        return recordMap.getOrDefault(nullParentSentinel, new java.util.ArrayList<>());
     }
 
     /**
      * 生成部门层级和路径
      */
     private void generateDeptLevelAndPath(SysDept dept) {
-        Long parentId = dept.getParentId();
+        UUID parentId = dept.getParentId();
         
-        if (parentId == null || parentId == 0) {
+        if (parentId == null) {
             // 顶级部门
             dept.setDeptLevel(1);
             // 路径在保存后设置为ID本身
@@ -373,7 +385,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         }
 
         // 3. 验证父部门存在性
-        if (entity.getParentId() != null && entity.getParentId() > 0) {
+        if (entity.getParentId() != null) {
             SysDept parentDept = getById(entity.getParentId());
             if (parentDept == null) {
                 throw new BusinessException(ErrorCode.DATA_NOT_FOUND, "父部门不存在，ID: " + entity.getParentId());
@@ -400,7 +412,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         }
 
         // 3. 验证不能将部门移动到自己的子部门下
-        if (entity.getParentId() != null && entity.getParentId() > 0) {
+        if (entity.getParentId() != null) {
             String currentPath = existingDept.getDeptPath();
             SysDept targetParent = getById(entity.getParentId());
             if (targetParent != null && targetParent.getDeptPath() != null &&

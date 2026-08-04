@@ -1,4 +1,5 @@
 package com.ruanzh.util;
+import java.util.UUID;
 
 import com.ruanzh.common.LoginAccount;
 // Removed direct enum dependency to avoid circular dependencies
@@ -93,7 +94,7 @@ public class PermissionUtils {
      * @param dataId 数据ID
      * @return 是否可以访问
      */
-    public static boolean canAccessData(LoginAccount loginAccount, String dataType, Long dataId) {
+    public static boolean canAccessData(LoginAccount loginAccount, String dataType, UUID dataId) {
         if (loginAccount == null || dataType == null || dataId == null) {
             return false;
         }
@@ -129,7 +130,7 @@ public class PermissionUtils {
      * @param loginAccount 登录用户信息
      * @return 部门ID列表
      */
-    public static List<Long> getAccessibleDeptIds(LoginAccount loginAccount) {
+    public static List<UUID> getAccessibleDeptIds(LoginAccount loginAccount) {
         if (loginAccount == null || loginAccount.getManagedDeptIds() == null) {
             return List.of();
         }
@@ -153,7 +154,7 @@ public class PermissionUtils {
      * @param deptId 部门ID
      * @return 是否可以访问
      */
-    public static boolean canAccessDept(LoginAccount loginAccount, Long deptId) {
+    public static boolean canAccessDept(LoginAccount loginAccount, UUID deptId) {
         if (loginAccount == null || deptId == null) {
             return false;
         }
@@ -168,7 +169,7 @@ public class PermissionUtils {
                 return true;
             case 2: // DEPT_AND_CHILD - 本部门及下级部门
             case 3: // DEPT_ONLY - 本部门数据权限
-                List<Long> accessibleDeptIds = getAccessibleDeptIds(loginAccount);
+                List<UUID> accessibleDeptIds = getAccessibleDeptIds(loginAccount);
                 return accessibleDeptIds.contains(deptId);
             case 4: // SELF_ONLY - 仅本人数据权限，只能访问自己所属部门
                 return deptId.equals(loginAccount.getDeptId());

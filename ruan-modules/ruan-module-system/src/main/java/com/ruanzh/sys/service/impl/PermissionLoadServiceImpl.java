@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.UUID;
 
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.sys.entity.SysAccount;
@@ -95,7 +96,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         loginAccount.setPermissions(permissions);
 
         // 加载管辖部门ID列表
-        List<Long> managedDeptIds = loadUserManagedDeptIds(sysAccount.getId());
+        List<UUID> managedDeptIds = loadUserManagedDeptIds(sysAccount.getId());
         loginAccount.setManagedDeptIds(managedDeptIds);
 
         // 加载菜单信息
@@ -112,7 +113,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     }
 
     @Override
-    public LoginAccount reloadUserPermissions(Long userId) {
+    public LoginAccount reloadUserPermissions(UUID userId) {
         SysAccount sysAccount = sysAccountService.getById(userId);
         if (sysAccount == null) {
             return null;
@@ -126,7 +127,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     }
 
     @Override
-    public List<String> loadUserRoles(Long userId) {
+    public List<String> loadUserRoles(UUID userId) {
         try {
             List<SysRole> roles = sysRoleService.getRolesByUserId(userId);
             return roles.stream()
@@ -141,7 +142,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     }
 
     @Override
-    public Set<String> loadUserPermissions(Long userId) {
+    public Set<String> loadUserPermissions(UUID userId) {
         try {
             // 获取用户的菜单权限
             List<String> menuPermissions = sysMenuBizService.getUserPermissions(userId);
@@ -166,7 +167,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     }
 
     @Override
-    public List<Long> loadUserManagedDeptIds(Long userId) {
+    public List<UUID> loadUserManagedDeptIds(UUID userId) {
         try {
             return sysAccountBizService.getUserAccessibleDeptIds(userId);
         } catch (Exception e) {
@@ -176,7 +177,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     }
 
     @Override
-    public List<Object> loadUserMenus(Long userId) {
+    public List<Object> loadUserMenus(UUID userId) {
         try {
             List<SysMenu> menuTree = sysMenuBizService.getUserMenuTree(userId);
             // 转换为前端需要的格式
@@ -188,7 +189,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     }
 
     @Override
-    public void clearUserPermissionCache(Long userId) {
+    public void clearUserPermissionCache(UUID userId) {
         try {
             // 清除各种权限相关缓存
             sysAccountBizService.clearUserPermissionCache(userId);
@@ -202,12 +203,12 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     }
 
     @Override
-    public void clearUsersPermissionCache(List<Long> userIds) {
+    public void clearUsersPermissionCache(List<UUID> userIds) {
         if (userIds == null || userIds.isEmpty()) {
             return;
         }
         
-        for (Long userId : userIds) {
+        for (UUID userId : userIds) {
             clearUserPermissionCache(userId);
         }
         
@@ -227,15 +228,20 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
             return new ArrayList<>();
         }
 
-        // 1. 按 parentId 分组（null 视为 0）
-        Map<Long, List<SysMenu>> childrenMap = menus.stream()
-                .collect(groupingBy(m -> m.getParentId() != null ? m.getParentId() : 0L));
+        // 顶层菜单 parentId 为 null（UUID 改造后不再使用 0 哨兵）。
+        // Collectors.groupingBy 不接受 null key，故用固定哨兵 UUID 替代，
+        // 键永不与真实业务 UUID（UUID v7）冲突。
+        final UUID nullParentSentinel = UUID.fromString("00000000-0000-0000-0000-000000000001");
+
+        // 1. 按 parentId 分组（null -> 哨兵）
+        Map<UUID, List<SysMenu>> childrenMap = menus.stream()
+                .collect(groupingBy(m -> m.getParentId() != null ? m.getParentId() : nullParentSentinel));
 
         // 2. 转换为 Map 并为每个菜单设置子菜单列表
-        Map<Long, Map<String, Object>> menuObjMap = new LinkedHashMap<>();
+        Map<UUID, Map<String, Object>> menuObjMap = new LinkedHashMap<>();
         for (SysMenu menu : menus) {
             Map<String, Object> obj = convertMenuToObject(menu);
-            Long menuId = menu.getId();
+            UUID menuId = menu.getId();
 
             // 查找并设置子菜单
             List<SysMenu> children = childrenMap.get(menuId);
@@ -253,8 +259,8 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
             menuObjMap.put(menuId, obj);
         }
 
-        // 3. 返回根节点（parentId = 0）
-        List<SysMenu> roots = childrenMap.getOrDefault(0L, Collections.emptyList());
+        // 3. 返回根节点（parentId = null 的分组）
+        List<SysMenu> roots = childrenMap.getOrDefault(nullParentSentinel, Collections.emptyList());
         return roots.stream()
                 .map(m -> menuObjMap.get(m.getId()))
                 .filter(Objects::nonNull)

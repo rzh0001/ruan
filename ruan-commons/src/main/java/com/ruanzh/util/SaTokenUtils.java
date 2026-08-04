@@ -1,5 +1,8 @@
 package com.ruanzh.util;
+import java.util.UUID;
 
+import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.SaTokenContextException;
 import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.constant.Constants;
@@ -20,12 +23,27 @@ import java.util.Set;
 @Deprecated
 public class SaTokenUtils {
 
+    /**
+     * 获取当前登录用户ID（UUID）。未登录或无法获取上下文时返回 null。
+     */
+    public static UUID getLoginIdAsUuid() {
+        try {
+            Object id = StpUtil.getLoginId();
+            if (id instanceof UUID u) {
+                return u;
+            }
+            return UUID.fromString(String.valueOf(id));
+        } catch (NotLoginException | SaTokenContextException e) {
+            return null;
+        }
+    }
+
     public static LoginAccount getLoginAccount() {
         return StpUtil.getSession().getModel(Constants.LOGIN_USER_KEY, LoginAccount.class);
     }
 
-    public static Long getLoginAccountId() {
-        return StpUtil.getLoginIdAsLong();
+    public static UUID getLoginAccountId() {
+        return getLoginIdAsUuid();
     }
 
     /**
@@ -113,7 +131,7 @@ public class SaTokenUtils {
      *
      * @return 部门ID列表
      */
-    public static List<Long> getAccessibleDeptIds() {
+    public static List<UUID> getAccessibleDeptIds() {
         if (!StpUtil.isLogin()) {
             return List.of();
         }
@@ -155,7 +173,7 @@ public class SaTokenUtils {
      *
      * @return 部门ID
      */
-    public static Long getDeptId() {
+    public static UUID getDeptId() {
         if (!StpUtil.isLogin()) {
             return null;
         }
@@ -169,11 +187,11 @@ public class SaTokenUtils {
      * @param deptId 部门ID
      * @return 是否可以访问
      */
-    public static boolean canAccessDept(Long deptId) {
+    public static boolean canAccessDept(UUID deptId) {
         if (!StpUtil.isLogin() || deptId == null) {
             return false;
         }
-        List<Long> accessibleDeptIds = getAccessibleDeptIds();
+        List<UUID> accessibleDeptIds = getAccessibleDeptIds();
         return accessibleDeptIds.contains(deptId);
     }
 

@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysDept;
@@ -26,7 +27,7 @@ public interface SysDeptService extends BaseService<SysDept> {
      * @param parentId 父部门ID
      * @return 子部门列表
      */
-    List<SysDept> listByParentId(Long parentId);
+    List<SysDept> listByParentId(UUID parentId);
 
     /**
      * 检查部门名称在同级是否存在
@@ -35,7 +36,7 @@ public interface SysDeptService extends BaseService<SysDept> {
      * @param parentId 父部门ID
      * @return 是否存在
      */
-    boolean existsByNameAndParentId(String deptName, Long parentId);
+    boolean existsByNameAndParentId(String deptName, UUID parentId);
 
     /**
      * 检查部门名称在同级是否存在（排除指定ID）
@@ -45,7 +46,7 @@ public interface SysDeptService extends BaseService<SysDept> {
      * @param excludeId 排除的部门ID
      * @return 是否存在
      */
-    boolean existsByNameAndParentIdExcludeId(String deptName, Long parentId, Long excludeId);
+    boolean existsByNameAndParentIdExcludeId(String deptName, UUID parentId, UUID excludeId);
 
     /**
      * 检查部门编码是否存在
@@ -62,6 +63,6 @@ public interface SysDeptService extends BaseService<SysDept> {
      * @param prefix 编码前缀
      * @return 最大序号
      */
-    int getMaxSequenceByParentId(Long parentId, String prefix);
+    int getMaxSequenceByParentId(UUID parentId, String prefix);
 
 }

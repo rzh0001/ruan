@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysDataPermission;
@@ -22,7 +23,7 @@ public interface SysDataPermissionService extends BaseService<SysDataPermission>
      * @param dataId 数据ID
      * @param permissionType 权限类型
      */
-    void assignDataPermission(Long accountId, String dataType, Long dataId, Integer permissionType);
+    void assignDataPermission(UUID accountId, String dataType, UUID dataId, Integer permissionType);
 
 
 
@@ -33,7 +34,7 @@ public interface SysDataPermissionService extends BaseService<SysDataPermission>
      * @param dataType 数据类型
      * @param dataId 数据ID
      */
-    void revokeDataPermission(Long accountId, String dataType, Long dataId);
+    void revokeDataPermission(UUID accountId, String dataType, UUID dataId);
 
     /**
      * 获取账户数据权限列表
@@ -42,7 +43,7 @@ public interface SysDataPermissionService extends BaseService<SysDataPermission>
      * @param dataType 数据类型
      * @return 数据权限列表
      */
-    List<SysDataPermission> getAccountDataPermissions(Long accountId, String dataType);
+    List<SysDataPermission> getAccountDataPermissions(UUID accountId, String dataType);
 
     /**
      * 批量分配权限
@@ -52,7 +53,7 @@ public interface SysDataPermissionService extends BaseService<SysDataPermission>
      * @param dataId 数据ID
      * @param permissionType 权限类型
      */
-    void batchAssignPermission(List<Long> accountIds, String dataType, Long dataId, Integer permissionType);
+    void batchAssignPermission(List<UUID> accountIds, String dataType, UUID dataId, Integer permissionType);
 
 
 
@@ -64,7 +65,7 @@ public interface SysDataPermissionService extends BaseService<SysDataPermission>
      * @param dataId 数据ID
      * @return 是否有权限
      */
-    boolean hasDataPermission(Long accountId, String dataType, Long dataId);
+    boolean hasDataPermission(UUID accountId, String dataType, UUID dataId);
 
     /**
      * 获取账户可访问的数据ID列表
@@ -73,7 +74,7 @@ public interface SysDataPermissionService extends BaseService<SysDataPermission>
      * @param dataType 数据类型
      * @return 数据ID列表
      */
-    List<Long> getAccessibleDataIds(Long accountId, String dataType);
+    List<UUID> getAccessibleDataIds(UUID accountId, String dataType);
 
 
 
@@ -84,12 +85,12 @@ public interface SysDataPermissionService extends BaseService<SysDataPermission>
      * @param dataId 数据ID
      * @return 权限分配历史
      */
-    List<SysDataPermission> getPermissionHistory(String dataType, Long dataId);
+    List<SysDataPermission> getPermissionHistory(String dataType, UUID dataId);
 
     /**
      * 清理账户所有数据权限
      *
      * @param accountId 账户ID
      */
-    void clearAccountDataPermissions(Long accountId);
+    void clearAccountDataPermissions(UUID accountId);
 }

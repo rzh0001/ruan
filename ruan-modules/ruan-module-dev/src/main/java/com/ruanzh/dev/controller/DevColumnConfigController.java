@@ -1,4 +1,5 @@
 package com.ruanzh.dev.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -47,7 +48,7 @@ public class DevColumnConfigController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除开发工具字段配置表")
-    public Boolean remove(@PathVariable @Parameter(description = "开发工具字段配置表ID") Long id) {
+    public Boolean remove(@PathVariable @Parameter(description = "开发工具字段配置表ID") UUID id) {
         boolean success = devColumnConfigService.deleteEntity(id);
         return success;
     }
@@ -60,7 +61,7 @@ public class DevColumnConfigController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除开发工具字段配置表")
-    public Boolean removeBatch(@RequestBody @Parameter(description = "开发工具字段配置表ID列表") List<Long> ids) {
+    public Boolean removeBatch(@RequestBody @Parameter(description = "开发工具字段配置表ID列表") List<UUID> ids) {
         boolean success = devColumnConfigService.batchDeleteEntity(ids);
         return success;
     }
@@ -109,7 +110,7 @@ public class DevColumnConfigController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取开发工具字段配置表详情")
-    public DevColumnConfig getInfo(@PathVariable @Parameter(description = "开发工具字段配置表ID") Long id) {
+    public DevColumnConfig getInfo(@PathVariable @Parameter(description = "开发工具字段配置表ID") UUID id) {
         DevColumnConfig devColumnConfig = devColumnConfigService.getEntityById(id);
         return devColumnConfig;
     }

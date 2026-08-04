@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -58,7 +59,7 @@ public class SysDeptController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除部门表")
-    public boolean remove(@PathVariable @Parameter(description = "部门表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "部门表ID") UUID id) {
         return sysDeptService.deleteEntity(id);
     }
 
@@ -70,7 +71,7 @@ public class SysDeptController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除部门表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "部门表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "部门表ID列表") List<UUID> ids) {
         return sysDeptService.batchDeleteEntity(ids);
     }
 
@@ -112,7 +113,7 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取部门表详情")
-    public SysDept getInfo(@PathVariable @Parameter(description = "部门表ID") Long id) {
+    public SysDept getInfo(@PathVariable @Parameter(description = "部门表ID") UUID id) {
         return sysDeptService.getEntityById(id);
     }
 

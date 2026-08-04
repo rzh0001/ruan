@@ -1,11 +1,12 @@
 package com.ruanzh.file.entity.dto;
+import java.util.UUID;
 
 import com.ruanzh.file.entity.SysFileConfig;
 import lombok.Data;
 
 @Data
 public class FileConfigUpdateDto {
-    private Long id;
+    private UUID id;
     private String configName;
     private String storageType;
     private Boolean isDefault;

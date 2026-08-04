@@ -1,4 +1,7 @@
 package com.ruanzh.job.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -33,9 +36,10 @@ public class JobLog extends BaseEntity {
     /**
      * 任务日志ID
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "任务日志ID")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 任务名称

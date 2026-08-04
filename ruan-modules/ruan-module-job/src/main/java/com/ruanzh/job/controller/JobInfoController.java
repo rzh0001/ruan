@@ -1,4 +1,5 @@
 package com.ruanzh.job.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -54,7 +55,7 @@ public class JobInfoController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除定时任务调度表")
-    public boolean remove(@PathVariable @Parameter(description = "定时任务调度表ID") Integer id) {
+    public boolean remove(@PathVariable @Parameter(description = "定时任务调度表ID") UUID id) {
         return jobInfoService.deleteEntity(id);
     }
 
@@ -66,7 +67,7 @@ public class JobInfoController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除定时任务调度表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "定时任务调度表ID列表") List<Integer> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "定时任务调度表ID列表") List<UUID> ids) {
         return jobInfoService.batchDeleteEntity(ids);
     }
 
@@ -105,7 +106,7 @@ public class JobInfoController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取定时任务调度表详情")
-    public JobInfo getInfo(@PathVariable @Parameter(description = "定时任务调度表ID") Integer id) {
+    public JobInfo getInfo(@PathVariable @Parameter(description = "定时任务调度表ID") UUID id) {
         return jobInfoService.getEntityById(id);
     }
 

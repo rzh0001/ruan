@@ -1,4 +1,7 @@
 package com.ruanzh.sys.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -32,9 +35,10 @@ public class SysDictData extends BaseEntity {
     /**
      * 字典数据ID
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "字典数据ID")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 字典标识
@@ -58,7 +62,8 @@ public class SysDictData extends BaseEntity {
      * 上级ID：0表示顶级
      */
     @Schema(description = "上级ID：0表示顶级")
-    private Long parentId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID parentId;
 
     /**
      * 显示顺序

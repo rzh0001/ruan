@@ -1,4 +1,7 @@
 package com.ruanzh.sys.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -33,15 +36,17 @@ public class SysLoginLog extends BaseEntity {
     /**
      * 主键
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "主键")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 账号ID
      */
     @Schema(description = "账号ID")
-    private Long accountId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID accountId;
 
     /**
      * 登录账号
@@ -78,17 +83,5 @@ public class SysLoginLog extends BaseEntity {
      */
     @Schema(description = "用户代理")
     private String userAgent;
-
-    /**
-     * 修改时间
-     */
-    @Schema(description = "修改时间")
-    private LocalDateTime modified;
-
-    /**
-     * 修改者
-     */
-    @Schema(description = "修改者")
-    private Long modifiedBy;
 
 }

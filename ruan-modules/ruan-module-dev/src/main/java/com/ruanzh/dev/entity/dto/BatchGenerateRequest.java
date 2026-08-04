@@ -1,4 +1,5 @@
 package com.ruanzh.dev.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -16,7 +17,7 @@ import java.util.List;
 public class BatchGenerateRequest {
 
     @Schema(description = "表配置ID列表", required = true)
-    private List<Long> tableConfigIds;
+    private List<UUID> tableConfigIds;
 
     @Schema(description = "生成选项")
     private GenerationOptions options;

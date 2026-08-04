@@ -1,4 +1,5 @@
 package com.ruanzh.job.util;
+import java.util.UUID;
 
 import cn.hutool.extra.spring.SpringUtil;
 import com.ruanzh.context.SystemContext;
@@ -31,7 +32,7 @@ public abstract class AbstractQuartzJob implements Job {
 
     @Override
     public final void execute(JobExecutionContext context) {
-        Integer jobId = context.getMergedJobDataMap().getInt(ScheduleConstants.TASK_ID);
+        UUID jobId = (UUID) context.getMergedJobDataMap().get(ScheduleConstants.TASK_ID);
         JobInfo job = SpringUtil.getBean(com.ruanzh.job.service.JobInfoService.class).getById(jobId);
 
         log.debug("Quartz任务开始执行: {} - {}", job.getJobName(), getTaskName());

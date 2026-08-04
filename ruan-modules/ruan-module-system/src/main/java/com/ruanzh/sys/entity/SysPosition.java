@@ -1,4 +1,7 @@
 package com.ruanzh.sys.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -32,9 +35,10 @@ public class SysPosition extends BaseEntity {
     /**
      * 职位ID
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "职位ID")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 职位名称

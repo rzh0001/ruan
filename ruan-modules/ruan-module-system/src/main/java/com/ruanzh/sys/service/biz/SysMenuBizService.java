@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.biz;
+import java.util.UUID;
 
 import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
@@ -45,7 +46,7 @@ public class SysMenuBizService {
      * @return 权限列表
      */
     @Cacheable(cacheNames = "menu:permissions", key = "#userId")
-    public List<String> getUserPermissions(Long userId) {
+    public List<String> getUserPermissions(UUID userId) {
         // 通过角色菜单关联查询用户拥有的菜单，提取 permissionCode
         List<SysMenu> menus = sysRoleMapper.selectAccountMenus(userId);
         List<String> permissions = menus.stream()
@@ -70,7 +71,7 @@ public class SysMenuBizService {
      * @return 菜单列表（扁平，由调用方构建树形结构）
      */
     @Cacheable(cacheNames = "menu:tree", key = "#userId")
-    public List<SysMenu> getUserMenuTree(Long userId) {
+    public List<SysMenu> getUserMenuTree(UUID userId) {
         log.debug("菜单树缓存未命中，查询数据库: userId={}", userId);
         return sysRoleMapper.selectAccountMenus(userId);
     }
@@ -83,7 +84,7 @@ public class SysMenuBizService {
      * @param userId 用户ID
      */
     @CacheEvict(cacheNames = { "menu:permissions", "menu:tree" }, key = "#userId")
-    public void refreshUserMenuCache(Long userId) {
+    public void refreshUserMenuCache(UUID userId) {
         log.debug("用户菜单缓存已清除: userId={}", userId);
     }
 
@@ -141,8 +142,8 @@ public class SysMenuBizService {
      */
     private List<SysMenuTreeVO> buildMenuTree(List<SysMenuTreeVO> allMenus) {
         // 按父ID分组
-        Map<Long, List<SysMenuTreeVO>> menuMap = allMenus.stream()
-                .collect(Collectors.groupingBy(menu -> menu.getParentId() == null ? 0L : menu.getParentId()));
+        Map<UUID, List<SysMenuTreeVO>> menuMap = allMenus.stream()
+                .collect(Collectors.groupingBy(menu -> menu.getParentId() == null ? null : menu.getParentId()));
 
         // 为每个菜单设置子菜单
         for (SysMenuTreeVO menu : allMenus) {

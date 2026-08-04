@@ -1,4 +1,5 @@
 package com.ruanzh.job.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -13,7 +14,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record JobInfoVO(
     /* 任务ID */
     @Schema(description = "任务ID")
-    Integer id,
+    UUID id,
     /* 任务名称 */
     @Schema(description = "任务名称")
     String jobName,

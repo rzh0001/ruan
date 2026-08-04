@@ -1,4 +1,7 @@
 package com.ruanzh.sys.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -34,9 +37,10 @@ public class SysAccount extends BaseEntity {
     /**
      * 主键
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "主键")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 登录账号
@@ -127,13 +131,15 @@ public class SysAccount extends BaseEntity {
      * 所属部门ID
      */
     @Schema(description = "所属部门ID")
-    private Long deptId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID deptId;
 
     /**
      * 职位ID
      */
     @Schema(description = "职位ID")
-    private Long positionId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID positionId;
 
     /**
      * 真实姓名

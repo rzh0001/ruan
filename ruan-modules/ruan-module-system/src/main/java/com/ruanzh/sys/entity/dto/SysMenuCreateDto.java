@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -23,7 +24,7 @@ public record SysMenuCreateDto(
     String menuCode,
     
     @Schema(description = "上级菜单")
-    Long parentId,
+    UUID parentId,
     
     @Schema(description = "菜单类型")
     Integer menuType,

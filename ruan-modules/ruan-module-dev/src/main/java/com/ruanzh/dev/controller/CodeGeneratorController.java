@@ -1,4 +1,5 @@
 package com.ruanzh.dev.controller;
+import java.util.UUID;
 
 import com.ruanzh.dev.entity.DevTableConfig;
 import com.ruanzh.dev.entity.dto.BatchGenerateRequest;
@@ -69,7 +70,7 @@ public class CodeGeneratorController {
     @PostMapping("/generate/{tableConfigId}")
     @Operation(summary = "生成代码", description = "根据表配置生成代码文件")
     public GenerationResult generateCode(
-            @PathVariable @Parameter(description = "表配置ID") Long tableConfigId,
+            @PathVariable @Parameter(description = "表配置ID") UUID tableConfigId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
         // 如果没有提供选项，使用默认选项
         if (options == null) {
@@ -210,7 +211,7 @@ public class CodeGeneratorController {
     @PostMapping("/preview/{tableConfigId}")
     @Operation(summary = "预览生成的代码", description = "预览指定表配置的生成代码")
     public Map<String, String> previewCode(
-            @PathVariable @Parameter(description = "表配置ID") Long tableConfigId,
+            @PathVariable @Parameter(description = "表配置ID") UUID tableConfigId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
         // 如果没有提供选项，使用默认选项
         if (options == null) {
@@ -235,7 +236,7 @@ public class CodeGeneratorController {
     @PostMapping("/download/{tableConfigId}")
     @Operation(summary = "下载生成的代码", description = "生成代码并打包为ZIP文件下载")
     public ResponseEntity<ByteArrayResource> downloadCode(
-            @PathVariable @Parameter(description = "表配置ID") Long tableConfigId,
+            @PathVariable @Parameter(description = "表配置ID") UUID tableConfigId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
         
         log.info("开始下载代码，表配置ID: {}", tableConfigId);

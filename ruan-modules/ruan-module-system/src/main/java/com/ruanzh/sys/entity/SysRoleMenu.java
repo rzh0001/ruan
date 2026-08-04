@@ -1,4 +1,7 @@
 package com.ruanzh.sys.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -32,20 +35,23 @@ public class SysRoleMenu extends BaseEntity {
     /**
      * ID
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "ID")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 角色ID
      */
     @Schema(description = "角色ID")
-    private Long roleId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID roleId;
 
     /**
      * 菜单ID
      */
     @Schema(description = "菜单ID")
-    private Long menuId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID menuId;
 
 }

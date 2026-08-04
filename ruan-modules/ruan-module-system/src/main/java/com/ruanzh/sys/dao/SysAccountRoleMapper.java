@@ -1,4 +1,5 @@
 package com.ruanzh.sys.dao;
+import java.util.UUID;
 
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
@@ -25,7 +26,7 @@ public interface SysAccountRoleMapper extends BaseMapper<SysAccountRole> {
      * @return 删除数量
      */
     @Delete("DELETE FROM sys_account_role WHERE account_id = #{accountId}")
-    int deleteByAccountId(@Param("accountId") Long accountId);
+    int deleteByAccountId(@Param("accountId") UUID accountId);
 
     /**
      * 根据账户ID查询角色ID列表
@@ -34,7 +35,7 @@ public interface SysAccountRoleMapper extends BaseMapper<SysAccountRole> {
      * @return 角色ID列表
      */
     @Select("SELECT role_id FROM sys_account_role WHERE account_id = #{accountId}")
-    List<Long> selectRoleIdsByAccountId(@Param("accountId") Long accountId);
+    List<UUID> selectRoleIdsByAccountId(@Param("accountId") UUID accountId);
 
     /**
      * 根据角色ID统计用户数量
@@ -43,7 +44,7 @@ public interface SysAccountRoleMapper extends BaseMapper<SysAccountRole> {
      * @return 用户数量
      */
     @Select("SELECT COUNT(*) FROM sys_account_role WHERE role_id = #{roleId}")
-    int countUsersByRoleId(@Param("roleId") Long roleId);
+    int countUsersByRoleId(@Param("roleId") UUID roleId);
 
     /**
      * 根据角色ID查询用户ID列表
@@ -52,5 +53,5 @@ public interface SysAccountRoleMapper extends BaseMapper<SysAccountRole> {
      * @return 用户ID列表
      */
     @Select("SELECT account_id FROM sys_account_role WHERE role_id = #{roleId}")
-    List<Long> selectAccountIdsByRoleId(@Param("roleId") Long roleId);
+    List<UUID> selectAccountIdsByRoleId(@Param("roleId") UUID roleId);
 }

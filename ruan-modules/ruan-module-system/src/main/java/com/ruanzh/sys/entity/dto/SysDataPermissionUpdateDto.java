@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -18,11 +19,11 @@ public record SysDataPermissionUpdateDto(
         /* ID */
         @NotNull
         @Schema(description = "ID")
-        Long id,
+        UUID id,
         /* 账户ID */
         @NotNull
         @Schema(description = "账户ID")
-        Long accountId,
+        UUID accountId,
         /* 数据类型（如：order, task等） */
         @NotBlank
         @Size(max = 50)
@@ -31,13 +32,13 @@ public record SysDataPermissionUpdateDto(
         /* 数据ID */
         @NotNull
         @Schema(description = "数据ID")
-        Long dataId,
+        UUID dataId,
         /* 权限类型：1查看，2编辑，3删除 */
         @Schema(description = "权限类型：1查看，2编辑，3删除")
         Integer permissionType,
         /* 分配人ID */
         @Schema(description = "分配人ID")
-        Long assignedBy,
+        UUID assignedBy,
         /* 分配时间 */
         @Schema(description = "分配时间")
         LocalDateTime assignedTime,

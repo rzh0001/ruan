@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -13,7 +14,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record SysPositionVO(
     /* 职位ID */
     @Schema(description = "职位ID")
-    Long id,
+    UUID id,
     /* 职位名称 */
     @Schema(description = "职位名称")
     String positionName,

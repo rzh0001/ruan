@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.UUID;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.base.BaseServiceImpl;
@@ -27,7 +28,7 @@ public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermiss
 
     @Override
     @Transactional
-    public void assignDataPermission(Long accountId, String dataType, Long dataId, Integer permissionType) {
+    public void assignDataPermission(UUID accountId, String dataType, UUID dataId, Integer permissionType) {
         // 检查是否已存在相同的权限分配
         QueryWrapper existQuery = QueryWrapper.create()
                 .where(SysDataPermission::getAccountId).eq(accountId)
@@ -61,7 +62,7 @@ public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermiss
 
     @Override
     @Transactional
-    public void revokeDataPermission(Long accountId, String dataType, Long dataId) {
+    public void revokeDataPermission(UUID accountId, String dataType, UUID dataId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SysDataPermission::getAccountId).eq(accountId)
                 .and(SysDataPermission::getDataType).eq(dataType)
@@ -79,7 +80,7 @@ public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermiss
     }
 
     @Override
-    public List<SysDataPermission> getAccountDataPermissions(Long accountId, String dataType) {
+    public List<SysDataPermission> getAccountDataPermissions(UUID accountId, String dataType) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SysDataPermission::getAccountId).eq(accountId)
                 .and(SysDataPermission::getDataType).eq(dataType)
@@ -91,7 +92,7 @@ public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermiss
 
     @Override
     @Transactional
-    public void batchAssignPermission(List<Long> accountIds, String dataType, Long dataId, Integer permissionType) {
+    public void batchAssignPermission(List<UUID> accountIds, String dataType, UUID dataId, Integer permissionType) {
         if (accountIds == null || accountIds.isEmpty()) {
             return;
         }
@@ -117,7 +118,7 @@ public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermiss
     }
 
     @Override
-    public boolean hasDataPermission(Long accountId, String dataType, Long dataId) {
+    public boolean hasDataPermission(UUID accountId, String dataType, UUID dataId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SysDataPermission::getAccountId).eq(accountId)
                 .and(SysDataPermission::getDataType).eq(dataType)
@@ -128,12 +129,12 @@ public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermiss
     }
 
     @Override
-    public List<Long> getAccessibleDataIds(Long accountId, String dataType) {
+    public List<UUID> getAccessibleDataIds(UUID accountId, String dataType) {
         return getMapper().selectAccessibleDataIds(accountId, dataType);
     }
 
     @Override
-    public List<SysDataPermission> getPermissionHistory(String dataType, Long dataId) {
+    public List<SysDataPermission> getPermissionHistory(String dataType, UUID dataId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SysDataPermission::getDataType).eq(dataType)
                 .and(SysDataPermission::getDataId).eq(dataId)
@@ -144,7 +145,7 @@ public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermiss
 
     @Override
     @Transactional
-    public void clearAccountDataPermissions(Long accountId) {
+    public void clearAccountDataPermissions(UUID accountId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(SysDataPermission::getAccountId).eq(accountId)
                 .and(SysDataPermission::getStatus).eq(1);

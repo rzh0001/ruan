@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -15,7 +16,7 @@ public record SysMenuUpdateDto(
     
     @NotNull(message = "ID不能为空")
     @Schema(description = "主键ID")
-    Long id,
+    UUID id,
     
     @NotBlank(message = "菜单名称不能为空")
     @Size(max = 50, message = "菜单名称长度不能超过50个字符")
@@ -27,7 +28,7 @@ public record SysMenuUpdateDto(
     String menuCode,
     
     @Schema(description = "上级菜单")
-    Long parentId,
+    UUID parentId,
     
     @Schema(description = "菜单类型")
     Integer menuType,

@@ -1,4 +1,5 @@
 package com.ruanzh.dev.service;
+import java.util.UUID;
 
 import com.ruanzh.dev.entity.DevColumnConfig;
 import com.ruanzh.dev.entity.DevTableConfig;
@@ -47,7 +48,7 @@ public class CodeGenerationEngine {
      * @param options  生成选项
      * @return 生成结果
      */
-    public GenerationResult generateCode(Long configId, GenerationOptions options) {
+    public GenerationResult generateCode(UUID configId, GenerationOptions options) {
         log.info("开始生成代码，配置ID: {}, 选项: {}", configId, options);
 
         try {
@@ -84,7 +85,7 @@ public class CodeGenerationEngine {
      * @param options  生成选项
      * @return 代码预览内容（文件名 -> 代码内容）
      */
-    public Map<String, String> previewCode(Long configId, GenerationOptions options) {
+    public Map<String, String> previewCode(UUID configId, GenerationOptions options) {
         log.info("开始预览代码，配置ID: {}", configId);
 
         try {
@@ -117,7 +118,7 @@ public class CodeGenerationEngine {
      * @param options  生成选项
      * @return 生成的文件列表（包含文件名、路径和内容）
      */
-    public List<GeneratedFile> previewCodeWithPath(Long configId, GenerationOptions options) {
+    public List<GeneratedFile> previewCodeWithPath(UUID configId, GenerationOptions options) {
         log.info("开始预览代码（包含路径），配置ID: {}", configId);
 
         try {
@@ -144,7 +145,7 @@ public class CodeGenerationEngine {
      * @param options  生成选项
      * @return 生成结果
      */
-    private GenerationResult generateCodeInternal(Long configId, GenerationOptions options) {
+    private GenerationResult generateCodeInternal(UUID configId, GenerationOptions options) {
         log.info("开始生成代码内容，配置ID: {}, 选项: {}", configId, options);
 
         try {

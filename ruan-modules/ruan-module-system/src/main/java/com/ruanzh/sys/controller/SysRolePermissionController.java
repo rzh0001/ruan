@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -53,7 +54,7 @@ public class SysRolePermissionController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除角色权限关联表")
-    public boolean remove(@PathVariable @Parameter(description = "角色权限关联表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "角色权限关联表ID") UUID id) {
         boolean success = sysRolePermissionService.removeById(id);
         if (!success) throw new BusinessException("删除失败");
         return true;
@@ -67,7 +68,7 @@ public class SysRolePermissionController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除角色权限关联表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "角色权限关联表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "角色权限关联表ID列表") List<UUID> ids) {
         if (ids == null || ids.isEmpty()) {
             throw new BusinessException("请选择要删除的数据");
         }
@@ -112,7 +113,7 @@ public class SysRolePermissionController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取角色权限关联表详情")
-    public SysRolePermission getInfo(@PathVariable @Parameter(description = "角色权限关联表ID") Long id) {
+    public SysRolePermission getInfo(@PathVariable @Parameter(description = "角色权限关联表ID") UUID id) {
         SysRolePermission entity = sysRolePermissionService.getById(id);
         if (entity == null) throw new BusinessException("数据不存在");
         return entity;

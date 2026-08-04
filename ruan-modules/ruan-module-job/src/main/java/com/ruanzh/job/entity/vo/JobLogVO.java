@@ -1,4 +1,5 @@
 package com.ruanzh.job.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -14,7 +15,7 @@ import java.time.LocalDateTime;
 public record JobLogVO(
     /* 任务日志ID */
     @Schema(description = "任务日志ID")
-    Long id,
+    UUID id,
     /* 任务名称 */
     @Schema(description = "任务名称")
     String jobName,

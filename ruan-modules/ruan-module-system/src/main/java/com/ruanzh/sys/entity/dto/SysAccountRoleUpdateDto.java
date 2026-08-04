@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -17,16 +18,15 @@ public record SysAccountRoleUpdateDto(
         /* ID */
         @NotNull
         @Schema(description = "ID")
-        Long id,
+        UUID id,
         /* 账户ID */
         @NotNull
         @Schema(description = "账户ID")
-        Long accountId,
+        UUID accountId,
         /* 角色ID */
         @NotNull
         @Schema(description = "角色ID")
-        Long roleId
-) {
+        UUID roleId) {
     public SysAccountRole toEntity() {
         SysAccountRole entity = new SysAccountRole();
         entity.setId(id());

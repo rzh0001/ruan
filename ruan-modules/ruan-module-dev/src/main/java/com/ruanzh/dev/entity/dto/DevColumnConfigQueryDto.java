@@ -1,4 +1,5 @@
 package com.ruanzh.dev.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -14,7 +15,7 @@ import java.math.BigDecimal;
 public record DevColumnConfigQueryDto(
         /* 配置ID */
         @Schema(description = "配置ID")
-        Long configId,
+        UUID configId,
         /* 数据库字段名 */
         @Size(max = 100)
         @Schema(description = "数据库字段名")

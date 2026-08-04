@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.UUID;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.base.BaseServiceImpl;
@@ -32,23 +33,23 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
     private final PermissionCacheComponent permissionCacheComponent;
 
     @Override
-    public List<SysPermission> getPermissionsByUserId(Long userId) {
+    public List<SysPermission> getPermissionsByUserId(UUID userId) {
         return getMapper().selectPermissionsByAccountId(userId);
     }
 
     @Override
-    public List<SysPermission> getPermissionsByRoleId(Long roleId) {
+    public List<SysPermission> getPermissionsByRoleId(UUID roleId) {
         return getMapper().selectPermissionsByRoleId(roleId);
     }
 
     @Override
-    public boolean hasPermission(Long userId, String permissionCode) {
+    public boolean hasPermission(UUID userId, String permissionCode) {
         List<String> userPermissions = getUserPermissionCodes(userId);
         return userPermissions.contains(permissionCode);
     }
 
     @Override
-    public boolean hasAnyPermission(Long userId, List<String> permissionCodes) {
+    public boolean hasAnyPermission(UUID userId, List<String> permissionCodes) {
         if (permissionCodes == null || permissionCodes.isEmpty()) {
             return false;
         }
@@ -60,7 +61,7 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
     }
 
     @Override
-    public List<String> getUserPermissionCodes(Long userId) {
+    public List<String> getUserPermissionCodes(UUID userId) {
         return permissionCacheComponent.getUserPermissionCodes(userId);
     }
 
@@ -75,7 +76,7 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
     }
 
     @Override
-    public boolean canDelete(Long permissionId) {
+    public boolean canDelete(UUID permissionId) {
         // 检查是否有角色使用该权限
         int roleCount = sysRolePermissionMapper.countRolesByPermissionId(permissionId);
         return roleCount == 0;
@@ -83,7 +84,7 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
 
     @Override
     @Transactional
-    public void deletePermissionSafely(Long permissionId) {
+    public void deletePermissionSafely(UUID permissionId) {
         if (!canDelete(permissionId)) {
             throw new BusinessException("权限正在被角色使用，无法删除");
         }
@@ -93,7 +94,7 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
 
     @Override
     @CacheEvict(cacheNames = "permission:codes", key = "#userId")
-    public void refreshUserPermissionCache(Long userId) {
+    public void refreshUserPermissionCache(UUID userId) {
         log.debug("权限缓存已清除: userId={}", userId);
     }
 }

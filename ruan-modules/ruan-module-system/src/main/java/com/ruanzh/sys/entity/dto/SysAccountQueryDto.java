@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -57,10 +58,10 @@ public record SysAccountQueryDto(
         LocalDateTime activationDate,
         /* 所属部门ID */
         @Schema(description = "所属部门ID")
-        Long deptId,
+        UUID deptId,
         /* 职位ID */
         @Schema(description = "职位ID")
-        Long positionId,
+        UUID positionId,
         /* 真实姓名 */
         @Size(max = 50)
         @Schema(description = "真实姓名")

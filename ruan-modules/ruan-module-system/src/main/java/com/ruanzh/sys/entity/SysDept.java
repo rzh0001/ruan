@@ -1,4 +1,7 @@
 package com.ruanzh.sys.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -33,9 +36,10 @@ public class SysDept extends BaseEntity {
     /**
      * 部门ID
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "部门ID")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 部门名称
@@ -47,7 +51,8 @@ public class SysDept extends BaseEntity {
      * 父部门ID：0表示顶级部门
      */
     @Schema(description = "父部门ID：0表示顶级部门")
-    private Long parentId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID parentId;
 
     /**
      * 部门编码
@@ -71,7 +76,8 @@ public class SysDept extends BaseEntity {
      * 部门主管账户ID
      */
     @Schema(description = "部门主管账户ID")
-    private Long leaderAccountId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID leaderAccountId;
 
     /**
      * 联系电话

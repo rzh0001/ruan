@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -26,7 +27,7 @@ public class SysMenuTreeVO {
      * 菜单ID
      */
     @Schema(description = "菜单ID")
-    private Long id;
+    private UUID id;
 
     /**
      * 菜单名称
@@ -44,7 +45,7 @@ public class SysMenuTreeVO {
      * 父菜单ID
      */
     @Schema(description = "父菜单ID")
-    private Long parentId;
+    private UUID parentId;
 
     /**
      * 菜单类型

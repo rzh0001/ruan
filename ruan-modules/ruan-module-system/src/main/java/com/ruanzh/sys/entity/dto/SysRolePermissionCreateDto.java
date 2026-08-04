@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -17,12 +18,11 @@ public record SysRolePermissionCreateDto(
         /* 角色ID */
         @NotNull
         @Schema(description = "角色ID")
-        Long roleId,
+        UUID roleId,
         /* 权限ID */
         @NotNull
         @Schema(description = "权限ID")
-        Long permissionId
-) {
+        UUID permissionId) {
     public SysRolePermission toEntity() {
         SysRolePermission entity = new SysRolePermission();
         entity.setRoleId(roleId());

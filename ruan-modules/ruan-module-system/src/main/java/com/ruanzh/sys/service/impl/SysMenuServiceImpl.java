@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysMenu;
@@ -111,16 +112,15 @@ public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu> 
      * @param parentId 父节点ID，null表示构建完整树
      * @return 树形结构列表
      */
-    private List<SysMenuTreeVO> buildTree(List<SysMenuTreeVO> allRecords, Long parentId) {
+    private List<SysMenuTreeVO> buildTree(List<SysMenuTreeVO> allRecords, UUID parentId) {
         if (allRecords == null || allRecords.isEmpty()) {
             return new java.util.ArrayList<>();
         }
 
         // 按父ID分组
-        java.util.Map<Long, List<SysMenuTreeVO>> recordMap = allRecords.stream()
+        java.util.Map<UUID, List<SysMenuTreeVO>> recordMap = allRecords.stream()
                 .collect(java.util.stream.Collectors.groupingBy(record -> {
-                    Long pid = record.getParentId();
-                    return (pid == null || pid == 0L) ? 0L : pid;
+                    return record.getParentId();
                 }));
         
         // 为每个节点设置子节点

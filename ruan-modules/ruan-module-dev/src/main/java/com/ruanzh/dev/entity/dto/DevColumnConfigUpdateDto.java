@@ -1,4 +1,5 @@
 package com.ruanzh.dev.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -18,11 +19,11 @@ public record DevColumnConfigUpdateDto(
         /* 主键ID */
         @NotNull
         @Schema(description = "主键ID")
-        Long id,
+        UUID id,
         /* 配置ID */
         @NotNull
         @Schema(description = "配置ID")
-        Long configId,
+        UUID configId,
         /* 数据库字段名 */
         @NotBlank
         @Size(max = 100)

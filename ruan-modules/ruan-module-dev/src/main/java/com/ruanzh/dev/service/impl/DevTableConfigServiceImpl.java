@@ -1,4 +1,5 @@
 package com.ruanzh.dev.service.impl;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.dev.dao.DevTableConfigMapper;
@@ -120,7 +121,7 @@ public class DevTableConfigServiceImpl extends BaseServiceImpl<DevTableConfigMap
     /**
      * 生成字段配置列表
      */
-    private List<DevColumnConfig> generateColumnConfigs(Long configId, List<ColumnInfo> columns) {
+    private List<DevColumnConfig> generateColumnConfigs(UUID configId, List<ColumnInfo> columns) {
         List<DevColumnConfig> columnConfigs = new ArrayList<>();
         
         int sortOrder = 1;
@@ -135,7 +136,7 @@ public class DevTableConfigServiceImpl extends BaseServiceImpl<DevTableConfigMap
     /**
      * 生成单个字段配置
      */
-    private DevColumnConfig generateColumnConfig(Long configId, ColumnInfo columnInfo, int sortOrder) {
+    private DevColumnConfig generateColumnConfig(UUID configId, ColumnInfo columnInfo, int sortOrder) {
         DevColumnConfig config = new DevColumnConfig();
         
         // 基础信息

@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.UUID;
 
 import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpUtil;
@@ -195,7 +196,7 @@ public class AuthServiceImpl implements AuthService {
      */
     @Override
     @org.springframework.transaction.annotation.Transactional
-    public void changePassword(Long accountId, ChangePasswordReq req) {
+    public void changePassword(UUID accountId, ChangePasswordReq req) {
         SysAccount account = sysAccountService.getById(accountId);
         if (account == null) {
             throw new BusinessException(ErrorCode.USER_NOT_EXIST, "用户不存在");
@@ -236,7 +237,7 @@ public class AuthServiceImpl implements AuthService {
      */
     @Override
     @org.springframework.transaction.annotation.Transactional
-    public void resetPassword(Long accountId, String newPassword) {
+    public void resetPassword(UUID accountId, String newPassword) {
         if (accountId == null) {
             throw new BusinessException("账户ID不能为空");
         }
@@ -261,7 +262,7 @@ public class AuthServiceImpl implements AuthService {
      * 当前登录用户的密码是否已过期（需强制改密）。
      */
     @Override
-    public boolean isPasswordExpired(Long accountId) {
+    public boolean isPasswordExpired(UUID accountId) {
         SysAccount account = accountId == null ? null
                 : sysAccountService.getById(accountId);
         return passwordPolicyService.isPasswordExpired(account);
@@ -270,7 +271,7 @@ public class AuthServiceImpl implements AuthService {
     /**
      * 写入一条密码历史，并清理该账户超出保留数量的最旧记录。
      */
-    private void recordPasswordHistory(Long accountId, String encryptedPassword) {
+    private void recordPasswordHistory(UUID accountId, String encryptedPassword) {
         try {
             SysPasswordHistory history = SysPasswordHistory.builder()
                     .accountId(accountId)

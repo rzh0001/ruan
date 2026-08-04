@@ -10,6 +10,8 @@ import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.ruanzh.base.BaseEntity;
 
+import java.util.UUID;
+
 #if(withSwagger && swaggerVersion.getName() == "DOC")
 import io.swagger.v3.oas.annotations.media.Schema;
 #end
@@ -64,12 +66,16 @@ public class #(entityClassName) extends BaseEntity {
      */
     #end
     #if(column.isPrimaryKey())
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     #end
     #if(withSwagger && swaggerVersion.getName() == "DOC")
     @Schema(description = "#(column.getComment())")
     #end
+    #if(column.isPrimaryKey())
+    private UUID #(column.getProperty());
+    #else
     private #(column.getPropertySimpleType()) #(column.getProperty());
+    #end
 
     #end
 #end

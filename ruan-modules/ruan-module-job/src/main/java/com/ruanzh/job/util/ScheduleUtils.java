@@ -1,9 +1,11 @@
 package com.ruanzh.job.util;
+import java.util.UUID;
 
 import cn.hutool.extra.spring.SpringUtil;
 import com.ruanzh.job.entity.JobInfo;
 import com.ruanzh.job.factory.TaskFactory;
 import org.quartz.*;
+
 
 /**
  * 定时任务工具类
@@ -26,7 +28,7 @@ public class ScheduleUtils {
     /**
      * 构建任务触发对象
      */
-    public static TriggerKey getTriggerKey(Integer jobId,
+    public static TriggerKey getTriggerKey(UUID jobId,
                                            String jobGroup) {
         return TriggerKey.triggerKey(ScheduleConstants.TASK_CLASS_NAME + jobId, jobGroup);
     }
@@ -34,7 +36,7 @@ public class ScheduleUtils {
     /**
      * 构建任务键对象
      */
-    public static JobKey getJobKey(Integer jobId,
+    public static JobKey getJobKey(UUID jobId,
                                    String jobGroup) {
         return JobKey.jobKey(ScheduleConstants.TASK_CLASS_NAME + jobId, jobGroup);
     }
@@ -46,7 +48,7 @@ public class ScheduleUtils {
                                          JobInfo job) throws SchedulerException {
         Class<? extends Job> jobClass = getQuartzJobClass(job);
         // 构建job信息
-        Integer jobId = job.getId();
+        UUID jobId = job.getId();
         String jobGroup = job.getJobGroup();
         JobDetail jobDetail = JobBuilder.newJob(jobClass).withIdentity(getJobKey(jobId, jobGroup)).build();
 
@@ -99,7 +101,7 @@ public class ScheduleUtils {
      * 暂停任务
      */
     public static void pauseJob(Scheduler scheduler,
-                                Integer jobId,
+                                UUID jobId,
                                 String jobGroup) throws SchedulerException {
         scheduler.pauseJob(getJobKey(jobId, jobGroup));
     }
@@ -108,7 +110,7 @@ public class ScheduleUtils {
      * 恢复任务
      */
     public static void resumeJob(Scheduler scheduler,
-                                 Integer jobId,
+                                 UUID jobId,
                                  String jobGroup) throws SchedulerException {
         scheduler.resumeJob(getJobKey(jobId, jobGroup));
     }
@@ -117,7 +119,7 @@ public class ScheduleUtils {
      * 删除定时任务
      */
     public static void deleteScheduleJob(Scheduler scheduler,
-                                         Integer jobId,
+                                         UUID jobId,
                                          String jobGroup) throws SchedulerException {
         scheduler.deleteJob(getJobKey(jobId, jobGroup));
     }

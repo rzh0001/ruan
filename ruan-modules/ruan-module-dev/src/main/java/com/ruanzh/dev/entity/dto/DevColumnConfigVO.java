@@ -1,4 +1,5 @@
 package com.ruanzh.dev.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
@@ -14,11 +15,11 @@ import java.time.LocalDateTime;
 public record DevColumnConfigVO(
     /** 主键ID */
     @Schema(description = "主键ID")
-    Long id,
+    UUID id,
     
     /** 配置ID */
     @Schema(description = "配置ID")
-    Long configId,
+    UUID configId,
     
     /** 数据库字段名 */
     @Schema(description = "数据库字段名")

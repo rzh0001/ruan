@@ -1,4 +1,5 @@
 package com.ruanzh.dev.service.impl;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
@@ -25,7 +26,7 @@ import static com.ruanzh.dev.entity.table.DevColumnConfigTableDef.DEV_COLUMN_CON
 public class DevColumnConfigServiceImpl extends BaseServiceImpl<DevColumnConfigMapper, DevColumnConfig> implements DevColumnConfigService {
 
     @Override
-    public List<DevColumnConfig> getByConfigId(Long configId) {
+    public List<DevColumnConfig> getByConfigId(UUID configId) {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .where(DEV_COLUMN_CONFIG.CONFIG_ID.eq(configId))
                 .orderBy(DEV_COLUMN_CONFIG.SORT_ORDER.asc(), DEV_COLUMN_CONFIG.ID.asc());

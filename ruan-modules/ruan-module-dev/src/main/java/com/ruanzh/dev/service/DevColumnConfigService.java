@@ -1,4 +1,5 @@
 package com.ruanzh.dev.service;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseService;
 import com.ruanzh.dev.entity.DevColumnConfig;
@@ -19,5 +20,5 @@ public interface DevColumnConfigService extends BaseService<DevColumnConfig> {
      * @param configId 表配置ID
      * @return 字段配置列表
      */
-    List<DevColumnConfig> getByConfigId(Long configId);
+    List<DevColumnConfig> getByConfigId(UUID configId);
 }

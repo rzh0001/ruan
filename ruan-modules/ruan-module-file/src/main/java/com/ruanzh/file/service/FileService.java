@@ -1,4 +1,5 @@
 package com.ruanzh.file.service;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.file.entity.SysFile;
@@ -21,37 +22,37 @@ public interface FileService {
      * @param configId  存储配置 ID（null 则使用默认配置）
      * @return 上传结果
      */
-    FileUploadVO upload(MultipartFile file, Long configId);
+    FileUploadVO upload(MultipartFile file, UUID configId);
 
     /**
      * 上传文件（指定路径）
      */
-    FileUploadVO upload(MultipartFile file, Long configId, String customPath);
+    FileUploadVO upload(MultipartFile file, UUID configId, String customPath);
 
     /**
      * 根据 fileId 下载文件
      */
-    InputStream download(Long fileId);
+    InputStream download(UUID fileId);
 
     /**
      * 根据 fileId 获取文件信息
      */
-    SysFile getFileInfo(Long fileId);
+    SysFile getFileInfo(UUID fileId);
 
     /**
      * 删除文件（减少引用计数，引用为 0 时删除物理文件）
      */
-    void deleteFile(Long fileId);
+    void deleteFile(UUID fileId);
 
     /**
      * 批量删除文件
      */
-    void batchDelete(List<Long> fileIds);
+    void batchDelete(List<UUID> fileIds);
 
     /**
      * 增加引用计数
      */
-    void incrementRef(Long fileId);
+    void incrementRef(UUID fileId);
 
     /**
      * 根据 MD5 查找已存在的文件

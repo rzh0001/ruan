@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysRole;
@@ -18,7 +19,7 @@ public interface SysRoleService extends BaseService<SysRole> {
      * @param userId 用户ID
      * @return 角色列表
      */
-    List<SysRole> getRolesByUserId(Long userId);
+    List<SysRole> getRolesByUserId(UUID userId);
 
     /**
      * 获取用户数据权限范围
@@ -26,6 +27,6 @@ public interface SysRoleService extends BaseService<SysRole> {
      * @param userId 用户ID
      * @return 数据权限范围
      */
-    Integer getUserDataScope(Long userId);
+    Integer getUserDataScope(UUID userId);
 
 }

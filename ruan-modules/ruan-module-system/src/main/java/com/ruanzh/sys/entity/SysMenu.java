@@ -1,4 +1,7 @@
 package com.ruanzh.sys.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -32,9 +35,10 @@ public class SysMenu extends BaseEntity {
     /**
      * 菜单ID
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "菜单ID")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 菜单名称
@@ -52,7 +56,8 @@ public class SysMenu extends BaseEntity {
      * 父菜单ID:0表示顶级菜单
      */
     @Schema(description = "父菜单ID:0表示顶级菜单")
-    private Long parentId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID parentId;
 
     /**
      * 菜单类型：1目录，2菜单，3按钮

@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.biz;
+import java.util.UUID;
 
 import com.ruanzh.sys.dao.SysPermissionMapper;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +42,7 @@ public class PermissionCacheComponent {
      */
     @Nullable
     @Cacheable(cacheNames = "permission:codes", key = "#userId", unless = "#result == null || #result.isEmpty()")
-    public List<String> getUserPermissionCodes(Long userId) {
+    public List<String> getUserPermissionCodes(UUID userId) {
         log.debug("权限缓存未命中，查询数据库: userId={}", userId);
         List<String> permissions = sysPermissionMapper.selectPermissionCodesByAccountId(userId);
         return permissions == null ? Collections.emptyList() : permissions;

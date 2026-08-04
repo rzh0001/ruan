@@ -1,4 +1,5 @@
 package com.ruanzh.file.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.base.BaseController;
@@ -61,10 +62,10 @@ public class FileController extends BaseController {
     @Transactional(rollbackFor = Exception.class)
     public FileUploadVO upload(
             @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "configId", required = false) Long configId,
-            @RequestParam(value = "folderId", required = false) Long folderId) {
+            @RequestParam(value = "configId", required = false) UUID configId,
+            @RequestParam(value = "folderId", required = false) UUID folderId) {
         FileUploadVO vo = fileService.upload(file, configId);
-        Long userId = getRequiredUserId();
+        UUID userId = getRequiredUserId();
         userFileService.addUserFile(userId, vo.getFileId(), folderId, vo.getFileName());
         return vo;
     }
@@ -73,7 +74,7 @@ public class FileController extends BaseController {
     @Operation(summary = "批量上传文件")
     public List<FileUploadVO> uploadBatch(
             @RequestParam("files") List<MultipartFile> files,
-            @RequestParam(value = "configId", required = false) Long configId) {
+            @RequestParam(value = "configId", required = false) UUID configId) {
         return files.stream()
                 .map(f -> upload(f, configId, null))
                 .toList();
@@ -83,7 +84,7 @@ public class FileController extends BaseController {
 
     @GetMapping("/{id}/download")
     @Operation(summary = "下载文件")
-    public void download(@PathVariable Long id, HttpServletResponse response) {
+    public void download(@PathVariable UUID id, HttpServletResponse response) {
         SysFile sysFile = fileService.getFileInfo(id);
         try (InputStream is = fileService.download(id)) {
             response.setContentType(sysFile.getMimeType() != null ? sysFile.getMimeType() : "application/octet-stream");
@@ -99,7 +100,7 @@ public class FileController extends BaseController {
 
     @GetMapping("/{id}/preview")
     @Operation(summary = "预览文件")
-    public void preview(@PathVariable Long id, HttpServletResponse response) {
+    public void preview(@PathVariable UUID id, HttpServletResponse response) {
         SysFile sysFile = fileService.getFileInfo(id);
         try (InputStream is = fileService.download(id)) {
             response.setContentType(sysFile.getMimeType() != null
@@ -116,7 +117,7 @@ public class FileController extends BaseController {
 
     @GetMapping("/{id}")
     @Operation(summary = "获取文件详情")
-    public SysFile getInfo(@PathVariable Long id) {
+    public SysFile getInfo(@PathVariable UUID id) {
         return fileService.getFileInfo(id);
     }
 
@@ -128,7 +129,7 @@ public class FileController extends BaseController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "删除文件")
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable UUID id) {
         fileService.deleteFile(id);
     }
 
@@ -148,7 +149,7 @@ public class FileController extends BaseController {
 
     @DeleteMapping("/share/{shareId}")
     @Operation(summary = "撤销分享")
-    public boolean revokeShare(@PathVariable Long shareId) {
+    public boolean revokeShare(@PathVariable UUID shareId) {
         return shareService.deleteEntity(shareId);
     }
 
@@ -165,14 +166,14 @@ public class FileController extends BaseController {
     public Page<UserFileVO> userFilePage(
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) Long folderId,
+            @RequestParam(required = false) UUID folderId,
             @RequestParam(required = false) String fileName,
             @RequestParam(required = false) Boolean isFavorite) {
-        Long userId = getRequiredUserId();
+        UUID userId = getRequiredUserId();
         Page<UserFileVO> page = userFileService.pageByUser(userId, pageNum, pageSize, folderId, fileName, isFavorite);
         // 标记已分享的文件
-        List<Long> userFileIds = page.getRecords().stream().map(UserFileVO::getUserFileId).toList();
-        Set<Long> sharedIds = shareService.getSharedUserFileIds(userFileIds);
+        List<UUID> userFileIds = page.getRecords().stream().map(UserFileVO::getUserFileId).toList();
+        Set<UUID> sharedIds = shareService.getSharedUserFileIds(userFileIds);
         page.getRecords().forEach(vo -> vo.setIsShared(sharedIds.contains(vo.getUserFileId())));
         return page;
     }
@@ -180,53 +181,53 @@ public class FileController extends BaseController {
     @PostMapping("/user/folder")
     @Operation(summary = "创建文件夹")
     public SysFileFolder createFolder(@RequestBody FolderCreateDto dto) {
-        Long userId = getRequiredUserId();
+        UUID userId = getRequiredUserId();
         SysFileFolder entity = new SysFileFolder();
         entity.setName(dto.getName().trim());
         entity.setUserId(userId);
-        entity.setParentId(dto.getParentId() != null ? dto.getParentId() : 0L);
+        entity.setParentId(dto.getParentId());
         return folderService.createEntity(entity);
     }
 
     @GetMapping("/user/folder/list")
     @Operation(summary = "我的文件夹列表")
     public List<SysFileFolder> listFolders() {
-        Long userId = getRequiredUserId();
+        UUID userId = getRequiredUserId();
         return folderService.listByUser(userId);
     }
 
     @PutMapping("/user/rename")
     @Operation(summary = "重命名文件")
-    public void rename(@RequestParam Long userFileId, @RequestParam String name) {
-        Long userId = getRequiredUserId();
+    public void rename(@RequestParam UUID userFileId, @RequestParam String name) {
+        UUID userId = getRequiredUserId();
         userFileService.rename(userFileId, name, userId);
     }
 
     @PostMapping("/user/move")
     @Operation(summary = "移动文件到文件夹")
     public void move(@RequestBody FileMoveDto dto) {
-        Long userId = getRequiredUserId();
+        UUID userId = getRequiredUserId();
         userFileService.move(dto, userId);
     }
 
     @PostMapping("/user/favorite/{userFileId}")
     @Operation(summary = "切换收藏")
-    public void toggleFavorite(@PathVariable Long userFileId) {
-        Long userId = getRequiredUserId();
+    public void toggleFavorite(@PathVariable UUID userFileId) {
+        UUID userId = getRequiredUserId();
         userFileService.toggleFavorite(userFileId, userId);
     }
 
     @DeleteMapping("/user/{userFileId}")
     @Operation(summary = "软删除用户文件")
-    public void softDelete(@PathVariable Long userFileId) {
-        Long userId = getRequiredUserId();
+    public void softDelete(@PathVariable UUID userFileId) {
+        UUID userId = getRequiredUserId();
         userFileService.softDelete(userFileId, userId);
     }
 
     @PostMapping("/user/batch-delete")
     @Operation(summary = "批量删除用户文件")
-    public void batchSoftDelete(@RequestBody List<Long> ids) {
-        Long userId = getRequiredUserId();
+    public void batchSoftDelete(@RequestBody List<UUID> ids) {
+        UUID userId = getRequiredUserId();
         userFileService.batchSoftDelete(ids, userId);
     }
 
@@ -240,8 +241,8 @@ public class FileController extends BaseController {
 
     // ==================== 工具方法 ====================
 
-    private Long getRequiredUserId() {
-        Long userId = getCurrentUserId();
+    private UUID getRequiredUserId() {
+        UUID userId = getCurrentUserId();
         if (userId == null) {
             throw new BusinessException("未登录");
         }

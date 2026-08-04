@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -14,10 +15,10 @@ import java.time.LocalDateTime;
 public record SysLoginLogVO(
     /* 主键 */
     @Schema(description = "主键")
-    Long id,
+    UUID id,
     /* 账号ID */
     @Schema(description = "账号ID")
-    Long accountId,
+    UUID accountId,
     /* 登录账号 */
     @Schema(description = "登录账号")
     String loginName,
@@ -35,12 +36,6 @@ public record SysLoginLogVO(
     String message,
     /* 用户代理 */
     @Schema(description = "用户代理")
-    String userAgent,
-    /* 修改时间 */
-    @Schema(description = "修改时间")
-    LocalDateTime modified,
-    /* 修改者 */
-    @Schema(description = "修改者")
-    Long modifiedBy
+    String userAgent
 ) {
 }

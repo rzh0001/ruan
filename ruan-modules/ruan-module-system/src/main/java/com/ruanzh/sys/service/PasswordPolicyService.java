@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service;
+import java.util.UUID;
 
 import com.ruanzh.sys.entity.SysAccount;
 
@@ -42,7 +43,7 @@ public interface PasswordPolicyService {
      * @param accountId     账户ID，可为 null（如注册时无历史，跳过历史校验）
      * @param plainPassword 明文新密码
      */
-    void validateNewPassword(Long accountId, String plainPassword);
+    void validateNewPassword(UUID accountId, String plainPassword);
 
     /**
      * 密码是否已过期（需强制改密）。expire.days=0 表示永不过期。

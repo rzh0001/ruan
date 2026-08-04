@@ -1,4 +1,5 @@
 package com.ruanzh.dev.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -53,7 +54,7 @@ public class DevTableConfigController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除开发工具表配置表", description = "根据ID删除表配置，同时删除关联的字段配置")
-    public Boolean remove(@PathVariable @Parameter(description = "开发工具表配置表ID") Long id) {
+    public Boolean remove(@PathVariable @Parameter(description = "开发工具表配置表ID") UUID id) {
         boolean success = devTableConfigService.deleteEntity(id);
         return success;
     }
@@ -66,7 +67,7 @@ public class DevTableConfigController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除开发工具表配置表")
-    public Boolean removeBatch(@RequestBody @Parameter(description = "开发工具表配置表ID列表") List<Long> ids) {
+    public Boolean removeBatch(@RequestBody @Parameter(description = "开发工具表配置表ID列表") List<UUID> ids) {
         boolean success = devTableConfigService.batchDeleteEntity(ids);
         return success;
     }
@@ -112,7 +113,7 @@ public class DevTableConfigController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取开发工具表配置表详情")
-    public DevTableConfig getInfo(@PathVariable @Parameter(description = "开发工具表配置表ID") Long id) {
+    public DevTableConfig getInfo(@PathVariable @Parameter(description = "开发工具表配置表ID") UUID id) {
         DevTableConfig devTableConfig = devTableConfigService.getEntityById(id);
         return devTableConfig;
     }

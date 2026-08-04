@@ -1,4 +1,6 @@
 package com.ruanzh.file.service.impl;
+import com.ruanzh.util.SaTokenUtils;
+import java.util.UUID;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.core.paginate.Page;
@@ -23,7 +25,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -53,7 +54,7 @@ public class SysUserFileShareServiceImpl extends BaseServiceImpl<SysUserFileShar
     public SysUserFileShare createCheck(SysUserFileShare entity) {
         log.debug("执行创建前检查: {}", entity);
 
-        Long userId = StpUtil.getLoginIdAsLong();
+        UUID userId = SaTokenUtils.getLoginIdAsUuid();
         SysUserFile uf = userFileService.getUserFileByFileId(entity.getFileId(), userId);
         if (uf == null) {
             throw new BusinessException(ErrorCode.DATA_NOT_FOUND, "文件记录不存在");
@@ -87,7 +88,7 @@ public class SysUserFileShareServiceImpl extends BaseServiceImpl<SysUserFileShar
             throw new BusinessException(ErrorCode.DATA_NOT_FOUND, "分享不存在，无法删除，ID: " + id);
         }
 
-        Long userId = StpUtil.getLoginIdAsLong();
+        UUID userId = SaTokenUtils.getLoginIdAsUuid();
         userFileService.getOwnedUserFile(entity.getUserFileId(), userId);
 
         return entity;
@@ -107,18 +108,18 @@ public class SysUserFileShareServiceImpl extends BaseServiceImpl<SysUserFileShar
      * 我的分享列表（联表查询文件名等）
      */
     public Page<ShareListVO> pageMyShares(ShareQueryDto query) {
-        Long userId = StpUtil.getLoginIdAsLong();
+        UUID userId = SaTokenUtils.getLoginIdAsUuid();
         QueryWrapper qw = QueryWrapper.create()
                 .where(SYS_USER_FILE_SHARE.CREATED_BY.eq(userId))
                 .orderBy(SYS_USER_FILE_SHARE.ID.desc());
         Page<SysUserFileShare> sharePage = page(new Page<>(query.getPageNum(), query.getPageSize()), qw);
 
         // 批量查询文件信息
-        List<Long> fileIds = sharePage.getRecords().stream()
+        List<UUID> fileIds = sharePage.getRecords().stream()
                 .map(SysUserFileShare::getFileId)
                 .distinct()
                 .toList();
-        Map<Long, SysFile> fileMap = fileIds.isEmpty() ? Map.of()
+        Map<UUID, SysFile> fileMap = fileIds.isEmpty() ? Map.of()
                 : sysFileMapper.selectListByIds(fileIds)
                 .stream().collect(Collectors.toMap(SysFile::getId, Function.identity()));
 
@@ -169,7 +170,7 @@ public class SysUserFileShareServiceImpl extends BaseServiceImpl<SysUserFileShar
      * @param userFileIds 用户文件 ID 列表
      * @return 有活跃分享的 userFileId 集合
      */
-    public Set<Long> getSharedUserFileIds(List<Long> userFileIds) {
+    public Set<UUID> getSharedUserFileIds(List<UUID> userFileIds) {
         if (userFileIds == null || userFileIds.isEmpty()) return Set.of();
         List<SysUserFileShare> shares = list(
                 QueryWrapper.create()

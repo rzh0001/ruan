@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -15,7 +16,7 @@ public record SysDictDataUpdateDto(
     
     @NotNull(message = "ID不能为空")
     @Schema(description = "主键ID")
-    Long id,
+    UUID id,
     
     @NotBlank(message = "字典标识不能为空")
     @Size(max = 100, message = "字典标识长度不能超过100个字符")
@@ -33,7 +34,7 @@ public record SysDictDataUpdateDto(
     String dictValue,
     
     @Schema(description = "上级节点")
-    Long parentId,
+    UUID parentId,
     
     @NotNull(message = "显示顺序不能为空")
     @Schema(description = "显示顺序")

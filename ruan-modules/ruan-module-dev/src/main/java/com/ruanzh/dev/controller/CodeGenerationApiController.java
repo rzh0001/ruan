@@ -1,4 +1,5 @@
 package com.ruanzh.dev.controller;
+import java.util.UUID;
 
 import cn.hutool.core.util.StrUtil;
 import com.ruanzh.dev.entity.dto.GeneratedFile;
@@ -47,7 +48,7 @@ public class CodeGenerationApiController {
     @PostMapping("/preview/{configId}")
     @Operation(summary = "预览生成的代码", description = "预览指定表配置的生成代码，返回文件名和内容的映射")
     public Map<String, String> previewCode(
-            @PathVariable @Parameter(description = "表配置ID") Long configId,
+            @PathVariable @Parameter(description = "表配置ID") UUID configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
 
         log.info("开始预览代码，配置ID: {}", configId);
@@ -69,7 +70,7 @@ public class CodeGenerationApiController {
     @PostMapping("/preview-with-path/{configId}")
     @Operation(summary = "预览生成的代码（包含路径）", description = "预览指定表配置的生成代码，返回包含文件路径的完整信息")
     public List<GeneratedFile> previewCodeWithPath(
-            @PathVariable @Parameter(description = "表配置ID") Long configId,
+            @PathVariable @Parameter(description = "表配置ID") UUID configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
 
         log.info("开始预览代码（包含路径），配置ID: {}", configId);
@@ -91,7 +92,7 @@ public class CodeGenerationApiController {
     @PostMapping("/generate/{configId}")
     @Operation(summary = "生成代码", description = "根据表配置生成代码文件，返回生成结果和文件信息")
     public GenerationResult generateCode(
-            @PathVariable @Parameter(description = "表配置ID") Long configId,
+            @PathVariable @Parameter(description = "表配置ID") UUID configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
 
         log.info("开始生成代码，配置ID: {}", configId);
@@ -118,7 +119,7 @@ public class CodeGenerationApiController {
     @PostMapping("/download/{configId}")
     @Operation(summary = "下载生成的代码", description = "生成代码并打包为ZIP文件下载")
     public ResponseEntity<ByteArrayResource> downloadCode(
-            @PathVariable @Parameter(description = "表配置ID") Long configId,
+            @PathVariable @Parameter(description = "表配置ID") UUID configId,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options,
             HttpServletResponse response) {
 
@@ -147,7 +148,7 @@ public class CodeGenerationApiController {
     @PostMapping("/download/{configId}/file")
     @Operation(summary = "下载单个代码文件", description = "下载指定的单个代码文件")
     public ResponseEntity<ByteArrayResource> downloadSingleFile(
-            @PathVariable @Parameter(description = "表配置ID") Long configId,
+            @PathVariable @Parameter(description = "表配置ID") UUID configId,
             @RequestParam @Parameter(description = "文件名") String fileName,
             @RequestBody(required = false) @Parameter(description = "生成选项") GenerationOptions options) {
 
@@ -186,7 +187,7 @@ public class CodeGenerationApiController {
     @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public Map<String, Object> testTemplateNoAuth() {
         log.info("开始测试模板渲染（无需认证）...");
-        Long configId = 1L;
+        UUID configId = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
         // 测试Entity模板
         log.info("测试Entity模板...");
@@ -246,7 +247,7 @@ public class CodeGenerationApiController {
     @Operation(summary = "测试模板渲染", description = "使用ID=1的配置测试模板渲染功能")
     public Map<String, Object> testTemplate() {
         log.info("开始测试模板渲染...");
-        Long configId = 1L;
+        UUID configId = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
         Map<String, String> entityResult = codeGenerationEngine.previewCode(configId,
                 buildTemplateTestOptions(true, false, false));
@@ -297,7 +298,7 @@ public class CodeGenerationApiController {
     @PostMapping("/download/{configId}/test")
     @Operation(summary = "测试下载生成的代码（无需认证）", description = "测试代码生成和下载功能，无需认证")
     public ResponseEntity<ByteArrayResource> testDownloadCode(
-            @PathVariable @Parameter(description = "表配置ID") Long configId) {
+            @PathVariable @Parameter(description = "表配置ID") UUID configId) {
 
         log.info("开始测试下载代码，配置ID: {}", configId);
         GenerationResult result = codeGenerationEngine.generateCode(configId, GenerationOptions.createDefault());

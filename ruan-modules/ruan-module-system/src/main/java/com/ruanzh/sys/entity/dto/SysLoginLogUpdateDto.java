@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -18,10 +19,10 @@ public record SysLoginLogUpdateDto(
         /* 主键 */
         @NotNull
         @Schema(description = "主键")
-        Long id,
+        UUID id,
         /* 账号ID */
         @Schema(description = "账号ID")
-        Long accountId,
+        UUID accountId,
         /* 登录账号 */
         @NotBlank
         @Size(max = 64)
@@ -45,13 +46,7 @@ public record SysLoginLogUpdateDto(
         /* 用户代理 */
         @Size(max = 500)
         @Schema(description = "用户代理")
-        String userAgent,
-        /* 修改时间 */
-        @Schema(description = "修改时间")
-        LocalDateTime modified,
-        /* 修改者 */
-        @Schema(description = "修改者")
-        Long modifiedBy
+        String userAgent
 ) {
     public SysLoginLog toEntity() {
         SysLoginLog entity = new SysLoginLog();
@@ -63,8 +58,6 @@ public record SysLoginLogUpdateDto(
         entity.setStatus(status());
         entity.setMessage(message());
         entity.setUserAgent(userAgent());
-        entity.setModified(modified());
-        entity.setModifiedBy(modifiedBy());
         return entity;
     }
 
@@ -83,8 +76,6 @@ public record SysLoginLogUpdateDto(
         existing.setStatus(this.status());
         existing.setMessage(this.message());
         existing.setUserAgent(this.userAgent());
-        existing.setModified(this.modified());
-        existing.setModifiedBy(this.modifiedBy());
         return existing;
     }
 }

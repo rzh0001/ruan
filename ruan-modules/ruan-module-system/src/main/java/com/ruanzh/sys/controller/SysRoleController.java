@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -56,7 +57,7 @@ public class SysRoleController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除角色表")
-    public boolean remove(@PathVariable @Parameter(description = "角色表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "角色表ID") UUID id) {
         return sysRoleService.deleteEntity(id);
     }
 
@@ -68,7 +69,7 @@ public class SysRoleController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除角色表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "角色表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "角色表ID列表") List<UUID> ids) {
         return sysRoleService.batchDeleteEntity(ids);
     }
 
@@ -110,7 +111,7 @@ public class SysRoleController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取角色表详情")
-    public SysRole getInfo(@PathVariable @Parameter(description = "角色表ID") Long id) {
+    public SysRole getInfo(@PathVariable @Parameter(description = "角色表ID") UUID id) {
         return sysRoleService.getEntityById(id);
     }
 

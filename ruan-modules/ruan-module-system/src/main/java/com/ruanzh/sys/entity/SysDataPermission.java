@@ -1,4 +1,7 @@
 package com.ruanzh.sys.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -33,15 +36,17 @@ public class SysDataPermission extends BaseEntity {
     /**
      * ID
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "ID")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 账户ID
      */
     @Schema(description = "账户ID")
-    private Long accountId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID accountId;
 
     /**
      * 数据类型（如：order, task等）
@@ -53,7 +58,8 @@ public class SysDataPermission extends BaseEntity {
      * 数据ID
      */
     @Schema(description = "数据ID")
-    private Long dataId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID dataId;
 
     /**
      * 权限类型：1查看，2编辑，3删除
@@ -65,7 +71,8 @@ public class SysDataPermission extends BaseEntity {
      * 分配人ID
      */
     @Schema(description = "分配人ID")
-    private Long assignedBy;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID assignedBy;
 
     /**
      * 分配时间

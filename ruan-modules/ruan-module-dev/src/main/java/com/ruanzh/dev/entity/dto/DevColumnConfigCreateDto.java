@@ -1,4 +1,5 @@
 package com.ruanzh.dev.entity.dto;
+import java.util.UUID;
 
 import com.ruanzh.dev.entity.DevColumnConfig;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,7 +19,7 @@ public record DevColumnConfigCreateDto(
     /** 配置ID */
     @Schema(description = "配置ID")
     @NotNull(message = "配置ID不能为空")
-    Long configId,
+    UUID configId,
     
     /** 数据库字段名 */
     @Schema(description = "数据库字段名")

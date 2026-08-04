@@ -1,4 +1,5 @@
 package com.ruanzh.dev.entity.dto;
+import java.util.UUID;
 
 import com.ruanzh.dev.entity.DevTableConfig;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -19,7 +20,7 @@ public record DevTableConfigUpdateDto(
     /** 主键ID */
     @Schema(description = "主键ID")
     @NotNull(message = "ID不能为空")
-    Long id,
+    UUID id,
     
     /** 表名 */
     @Schema(description = "表名")

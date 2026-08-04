@@ -1,4 +1,5 @@
 package com.ruanzh.file.controller;
+import java.util.UUID;
 
 import com.ruanzh.file.entity.SysFile;
 import com.ruanzh.file.entity.SysUserFileShare;
@@ -37,14 +38,14 @@ public class PublicFileController {
 
     @GetMapping("/{id}/download")
     @Operation(summary = "公开下载文件（免登录）")
-    public void publicDownload(@PathVariable Long id, HttpServletResponse response) {
+    public void publicDownload(@PathVariable UUID id, HttpServletResponse response) {
         SysFile sysFile = getPublicFile(id);
         streamFile(sysFile, response, false);
     }
 
     @GetMapping("/{id}/preview")
     @Operation(summary = "公开预览文件（免登录）")
-    public void publicPreview(@PathVariable Long id, HttpServletResponse response) {
+    public void publicPreview(@PathVariable UUID id, HttpServletResponse response) {
         SysFile sysFile = getPublicFile(id);
         streamFile(sysFile, response, true);
     }
@@ -96,7 +97,7 @@ public class PublicFileController {
 
     // ==================== 内部方法 ====================
 
-    private SysFile getPublicFile(Long id) {
+    private SysFile getPublicFile(UUID id) {
         SysFile sysFile = fileService.getFileInfo(id);
         if (sysFile == null || !Boolean.TRUE.equals(sysFile.getIsPublic())) {
             throw new BusinessException("文件不存在");

@@ -1,4 +1,7 @@
 package com.ruanzh.sys.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -36,15 +39,17 @@ public class SysPasswordHistory extends BaseEntity {
     /**
      * 主键
      */
-    @Id(keyType = KeyType.Auto)
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
     @Schema(description = "主键")
-    private Long id;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /**
      * 账户ID
      */
     @Schema(description = "账户ID")
-    private Long accountId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID accountId;
 
     /**
      * 历史密码（BCrypt 哈希，不存明文）

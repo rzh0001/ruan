@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -13,13 +14,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record SysDeptVO(
     /* 部门ID */
     @Schema(description = "部门ID")
-    Long id,
+    UUID id,
     /* 部门名称 */
     @Schema(description = "部门名称")
     String deptName,
     /* 父部门ID，0表示顶级部门 */
     @Schema(description = "父部门ID，0表示顶级部门")
-    Long parentId,
+    UUID parentId,
     /* 部门编码 */
     @Schema(description = "部门编码")
     String deptCode,
@@ -31,7 +32,7 @@ public record SysDeptVO(
     String deptPath,
     /* 部门主管账户ID */
     @Schema(description = "部门主管账户ID")
-    Long leaderAccountId,
+    UUID leaderAccountId,
     /* 联系电话 */
     @Schema(description = "联系电话")
     String phone,

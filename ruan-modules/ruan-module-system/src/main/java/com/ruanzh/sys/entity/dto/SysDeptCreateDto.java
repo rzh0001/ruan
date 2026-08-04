@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -19,7 +20,7 @@ public record SysDeptCreateDto(
     String deptName,
     
     @Schema(description = "上级部门")
-    Long parentId,
+    UUID parentId,
     
     @Size(max = 50, message = "部门编码长度不能超过50个字符")
     @Schema(description = "部门编码")
@@ -33,7 +34,7 @@ public record SysDeptCreateDto(
     String deptPath,
     
     @Schema(description = "部门主管")
-    Long leaderAccountId,
+    UUID leaderAccountId,
     
     @Size(max = 20, message = "联系电话长度不能超过20个字符")
     @Schema(description = "联系电话")

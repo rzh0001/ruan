@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -17,7 +18,7 @@ public record SysPermissionUpdateDto(
         /* 权限ID */
         @NotNull
         @Schema(description = "权限ID")
-        Long id,
+        UUID id,
         /* 权限名称 */
         @NotBlank
         @Size(max = 50)

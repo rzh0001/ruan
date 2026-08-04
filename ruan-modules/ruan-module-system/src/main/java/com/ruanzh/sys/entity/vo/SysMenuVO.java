@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -13,7 +14,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record SysMenuVO(
     /* 菜单ID */
     @Schema(description = "菜单ID")
-    Long id,
+    UUID id,
     /* 菜单名称 */
     @Schema(description = "菜单名称")
     String menuName,
@@ -22,7 +23,7 @@ public record SysMenuVO(
     String menuCode,
     /* 父菜单ID，0表示顶级菜单 */
     @Schema(description = "父菜单ID，0表示顶级菜单")
-    Long parentId,
+    UUID parentId,
     /* 菜单类型：1目录，2菜单，3按钮 */
     @Schema(description = "菜单类型：1目录，2菜单，3按钮")
     Integer menuType,

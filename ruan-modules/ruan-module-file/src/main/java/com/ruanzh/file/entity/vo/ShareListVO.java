@@ -1,4 +1,5 @@
 package com.ruanzh.file.entity.vo;
+import java.util.UUID;
 
 import lombok.Data;
 
@@ -11,9 +12,9 @@ import java.time.LocalDateTime;
 @Data
 public class ShareListVO {
     /** 分享 ID */
-    private Long id;
+    private UUID id;
     /** 文件 ID */
-    private Long fileId;
+    private UUID fileId;
     /** 文件名称 */
     private String fileName;
     /** 文件大小（字节） */

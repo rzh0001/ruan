@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -13,12 +14,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record SysRoleMenuVO(
     /* ID */
     @Schema(description = "ID")
-    Long id,
+    UUID id,
     /* 角色ID */
     @Schema(description = "角色ID")
-    Long roleId,
+    UUID roleId,
     /* 菜单ID */
     @Schema(description = "菜单ID")
-    Long menuId
-) {
+    UUID menuId) {
 }

@@ -1,4 +1,7 @@
 package com.ruanzh.file.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -15,8 +18,9 @@ import lombok.EqualsAndHashCode;
 @Table("sys_file")
 public class SysFile extends BaseEntity {
 
-    @Id(keyType = KeyType.Auto)
-    private Long id;
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /** 原始文件名 */
     private String fileName;
@@ -37,7 +41,8 @@ public class SysFile extends BaseEntity {
     private String extension;
 
     /** 存储配置 ID */
-    private Long storageConfigId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID storageConfigId;
 
     /** 访问 URL */
     private String url;

@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -54,7 +55,7 @@ public class SysPermissionController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除权限表")
-    public boolean remove(@PathVariable @Parameter(description = "权限表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "权限表ID") UUID id) {
         return sysPermissionService.deleteEntity(id);
     }
 
@@ -66,7 +67,7 @@ public class SysPermissionController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除权限表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "权限表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "权限表ID列表") List<UUID> ids) {
         return sysPermissionService.batchDeleteEntity(ids);
     }
 
@@ -105,7 +106,7 @@ public class SysPermissionController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取权限表详情")
-    public SysPermission getInfo(@PathVariable @Parameter(description = "权限表ID") Long id) {
+    public SysPermission getInfo(@PathVariable @Parameter(description = "权限表ID") UUID id) {
         return sysPermissionService.getEntityById(id);
     }
 

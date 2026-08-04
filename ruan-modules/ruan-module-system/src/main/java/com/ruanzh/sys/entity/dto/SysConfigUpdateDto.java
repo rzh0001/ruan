@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -17,7 +18,7 @@ public record SysConfigUpdateDto(
         /* 主键ID */
         @NotNull
         @Schema(description = "主键ID")
-        Long id,
+        UUID id,
         /* 参数名称 */
         @NotBlank
         @Size(max = 50)

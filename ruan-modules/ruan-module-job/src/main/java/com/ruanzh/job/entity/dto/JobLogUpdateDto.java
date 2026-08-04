@@ -1,4 +1,5 @@
 package com.ruanzh.job.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -18,7 +19,7 @@ public record JobLogUpdateDto(
         /* 任务日志ID */
         @NotNull
         @Schema(description = "任务日志ID")
-        Long id,
+        UUID id,
         /* 任务名称 */
         @NotBlank
         @Size(max = 64)

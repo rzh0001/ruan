@@ -1,4 +1,5 @@
 package com.ruanzh.file.entity.vo;
+import java.util.UUID;
 
 import lombok.Data;
 
@@ -10,11 +11,11 @@ import java.time.LocalDateTime;
 @Data
 public class UserFileVO {
     /** sys_user_file.id */
-    private Long userFileId;
+    private UUID userFileId;
     /** sys_file.id */
-    private Long fileId;
+    private UUID fileId;
     /** 所属文件夹 ID */
-    private Long folderId;
+    private UUID folderId;
     /** 用户侧文件名 */
     private String fileName;
     /** 文件大小 */

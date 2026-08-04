@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -26,7 +27,7 @@ public class SysDictDataTreeVO {
      * 字典数据ID
      */
     @Schema(description = "字典数据ID")
-    private Long id;
+    private UUID id;
 
     /**
      * 字典标识
@@ -50,7 +51,7 @@ public class SysDictDataTreeVO {
      * 上级ID
      */
     @Schema(description = "上级ID")
-    private Long parentId;
+    private UUID parentId;
 
     /**
      * 显示顺序

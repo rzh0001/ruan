@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -29,7 +30,7 @@ public record SysDictDataCreateDto(
     String dictValue,
     
     @Schema(description = "上级节点")
-    Long parentId,
+    UUID parentId,
     
     @NotNull(message = "显示顺序不能为空")
     @Schema(description = "显示顺序")

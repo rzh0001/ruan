@@ -1,4 +1,5 @@
 package com.ruanzh.sys.utils;
+import java.util.UUID;
 
 import com.ruanzh.sys.entity.SysDictData;
 import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
@@ -26,7 +27,7 @@ public class DictUtils {
      * @return 树形结构列表
      */
     public List<SysDictDataTreeVO> buildDictTree(List<SysDictData> dictDataList) {
-        return buildDictTree(dictDataList, 0L);
+        return buildDictTree(dictDataList, null);
     }
 
     /**
@@ -36,7 +37,7 @@ public class DictUtils {
      * @param parentId 父级ID
      * @return 树形结构列表
      */
-    public List<SysDictDataTreeVO> buildDictTree(List<SysDictData> dictDataList, Long parentId) {
+    public List<SysDictDataTreeVO> buildDictTree(List<SysDictData> dictDataList, UUID parentId) {
         List<SysDictDataTreeVO> treeList = new ArrayList<>();
         
         for (SysDictData dictData : dictDataList) {
@@ -103,14 +104,14 @@ public class DictUtils {
      * @param targetId 目标ID
      * @return 父级ID列表（从根到父级）
      */
-    public List<Long> getParentIds(List<SysDictData> dictDataList, Long targetId) {
-        List<Long> parentIds = new ArrayList<>();
+    public List<UUID> getParentIds(List<SysDictData> dictDataList, UUID targetId) {
+        List<UUID> parentIds = new ArrayList<>();
         SysDictData target = dictDataList.stream()
                 .filter(item -> Objects.equals(item.getId(), targetId))
                 .findFirst()
                 .orElse(null);
         
-        if (target != null && target.getParentId() != null && target.getParentId() > 0) {
+        if (target != null && target.getParentId() != null) {
             parentIds.addAll(getParentIds(dictDataList, target.getParentId()));
             parentIds.add(target.getParentId());
         }
@@ -125,8 +126,8 @@ public class DictUtils {
      * @param parentId 父级ID
      * @return 子级ID列表
      */
-    public List<Long> getChildrenIds(List<SysDictData> dictDataList, Long parentId) {
-        List<Long> childrenIds = new ArrayList<>();
+    public List<UUID> getChildrenIds(List<SysDictData> dictDataList, UUID parentId) {
+        List<UUID> childrenIds = new ArrayList<>();
         
         List<SysDictData> children = dictDataList.stream()
                 .filter(item -> Objects.equals(item.getParentId(), parentId))
@@ -148,8 +149,8 @@ public class DictUtils {
      * @param parentId 父级ID
      * @return 是否为循环引用
      */
-    public boolean isCircularReference(List<SysDictData> dictDataList, Long id, Long parentId) {
-        if (parentId == null || parentId == 0) {
+    public boolean isCircularReference(List<SysDictData> dictDataList, UUID id, UUID parentId) {
+        if (parentId == null) {
             return false;
         }
         
@@ -157,7 +158,7 @@ public class DictUtils {
             return true;
         }
         
-        List<Long> childrenIds = getChildrenIds(dictDataList, id);
+        List<UUID> childrenIds = getChildrenIds(dictDataList, id);
         return childrenIds.contains(parentId);
     }
 

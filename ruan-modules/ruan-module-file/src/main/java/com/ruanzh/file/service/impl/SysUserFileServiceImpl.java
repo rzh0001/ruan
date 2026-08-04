@@ -1,4 +1,5 @@
 package com.ruanzh.file.service.impl;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
@@ -38,11 +39,11 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
     /**
      * 用户文件分页列表
      */
-    public Page<UserFileVO> pageByUser(Long userId, int pageNum, int pageSize, Long folderId, String fileName, Boolean isFavorite) {
+    public Page<UserFileVO> pageByUser(UUID userId, int pageNum, int pageSize, UUID folderId, String fileName, Boolean isFavorite) {
         QueryWrapper qw = QueryWrapper.create()
                 .where(SYS_USER_FILE.USER_ID.eq(userId))
                 .and(SYS_USER_FILE.DELETED_AT.isNull());
-        if (folderId != null && folderId > 0) {
+        if (folderId != null) {
             qw.and(SYS_USER_FILE.FOLDER_ID.eq(folderId));
         }
         if (fileName != null && !fileName.isBlank()) {
@@ -77,12 +78,12 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
      * 用户添加文件关联（上传后调用）
      */
     @Transactional(rollbackFor = Exception.class)
-    public SysUserFile addUserFile(Long userId, Long fileId, Long folderId, String fileName) {
+    public SysUserFile addUserFile(UUID userId, UUID fileId, UUID folderId, String fileName) {
         SysFile sysFile = fileService.getFileInfo(fileId);
         SysUserFile uf = new SysUserFile();
         uf.setUserId(userId);
         uf.setFileId(fileId);
-        uf.setFolderId(folderId != null ? folderId : 0L);
+        uf.setFolderId(folderId);
         uf.setFileName(fileName != null ? fileName : sysFile.getFileName());
         uf.setIsFavorite(false);
         save(uf);
@@ -94,10 +95,10 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
      * 移动文件到文件夹
      */
     @Transactional(rollbackFor = Exception.class)
-    public void move(FileMoveDto dto, Long userId) {
-        for (Long fileId : dto.getFileIds()) {
+    public void move(FileMoveDto dto, UUID userId) {
+        for (UUID fileId : dto.getFileIds()) {
             SysUserFile uf = getOwnedUserFile(fileId, userId);
-            uf.setFolderId(dto.getTargetFolderId() != null ? dto.getTargetFolderId() : 0L);
+            uf.setFolderId(dto.getTargetFolderId());
             updateById(uf);
         }
     }
@@ -106,7 +107,7 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
      * 重命名用户文件
      */
     @Transactional(rollbackFor = Exception.class)
-    public void rename(Long userFileId, String newName, Long userId) {
+    public void rename(UUID userFileId, String newName, UUID userId) {
         SysUserFile uf = getOwnedUserFile(userFileId, userId);
         uf.setFileName(newName.trim());
         updateById(uf);
@@ -116,7 +117,7 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
      * 切换收藏
      */
     @Transactional(rollbackFor = Exception.class)
-    public void toggleFavorite(Long userFileId, Long userId) {
+    public void toggleFavorite(UUID userFileId, UUID userId) {
         SysUserFile uf = getOwnedUserFile(userFileId, userId);
         uf.setIsFavorite(!Boolean.TRUE.equals(uf.getIsFavorite()));
         updateById(uf);
@@ -126,7 +127,7 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
      * 软删除用户文件
      */
     @Transactional(rollbackFor = Exception.class)
-    public void softDelete(Long userFileId, Long userId) {
+    public void softDelete(UUID userFileId, UUID userId) {
         SysUserFile uf = getOwnedUserFile(userFileId, userId);
         uf.setDeletedAt(LocalDateTime.now());
         updateById(uf);
@@ -137,13 +138,13 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
      * 批量软删除
      */
     @Transactional(rollbackFor = Exception.class)
-    public void batchSoftDelete(List<Long> userFileIds, Long userId) {
-        for (Long id : userFileIds) {
+    public void batchSoftDelete(List<UUID> userFileIds, UUID userId) {
+        for (UUID id : userFileIds) {
             softDelete(id, userId);
         }
     }
 
-    public SysUserFile getOwnedUserFile(Long userFileId, Long userId) {
+    public SysUserFile getOwnedUserFile(UUID userFileId, UUID userId) {
         SysUserFile uf = getById(userFileId);
         if (uf == null || !uf.getUserId().equals(userId)) {
             throw new BusinessException("文件记录不存在");
@@ -154,7 +155,7 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
     /**
      * 通过文件ID查询用户文件关联
      */
-    public SysUserFile getUserFileByFileId(Long fileId, Long userId) {
+    public SysUserFile getUserFileByFileId(UUID fileId, UUID userId) {
         return getOne(
                 QueryWrapper.create()
                         .where(SYS_USER_FILE.FILE_ID.eq(fileId))

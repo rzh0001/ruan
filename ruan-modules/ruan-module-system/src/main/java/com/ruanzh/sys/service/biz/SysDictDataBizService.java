@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.biz;
+import java.util.UUID;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.SysDictData;
@@ -219,16 +220,15 @@ public class SysDictDataBizService {
     /**
      * 构建树形结构
      */
-    private List<SysDictDataTreeVO> buildTree(List<SysDictDataTreeVO> allRecords, Long parentId) {
+    private List<SysDictDataTreeVO> buildTree(List<SysDictDataTreeVO> allRecords, UUID parentId) {
         if (allRecords == null || allRecords.isEmpty()) {
             return List.of();
         }
 
         // 按父ID分组
-        Map<Long, List<SysDictDataTreeVO>> recordMap = allRecords.stream()
+        Map<UUID, List<SysDictDataTreeVO>> recordMap = allRecords.stream()
                 .collect(Collectors.groupingBy(record -> {
-                    Long pid = record.getParentId();
-                    return (pid == null || pid == 0L) ? 0L : pid;
+                    return record.getParentId();
                 }));
         
         // 为每个节点设置子节点

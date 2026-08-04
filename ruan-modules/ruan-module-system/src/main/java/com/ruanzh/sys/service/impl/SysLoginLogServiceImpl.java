@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.UUID;
 
 import com.mybatisflex.core.query.QueryChain;
 import com.ruanzh.base.BaseServiceImpl;
@@ -25,7 +26,7 @@ public class SysLoginLogServiceImpl extends BaseServiceImpl<LoginLogMapper, SysL
      * 根据账号ID查询列表
      */
     @Override
-    public List<SysLoginLog> listByAccountId(Long accountId,
+    public List<SysLoginLog> listByAccountId(UUID accountId,
                                              Integer limit) {
         QueryChain<SysLoginLog> chain = queryChain().select(SYS_LOGIN_LOG.ALL_COLUMNS)
                                                     .where(SYS_LOGIN_LOG.ACCOUNT_ID.eq(accountId))

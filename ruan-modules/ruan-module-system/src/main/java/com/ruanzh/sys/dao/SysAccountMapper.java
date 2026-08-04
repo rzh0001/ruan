@@ -1,4 +1,5 @@
 package com.ruanzh.sys.dao;
+import java.util.UUID;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -26,7 +27,7 @@ public interface SysAccountMapper extends BaseMapper<SysAccount> {
      * @return 更新行数
      */
     @Update("UPDATE sys_account SET is_dept_leader = #{isLeader} WHERE id = #{accountId}")
-    int updateDeptLeaderFlag(@Param("accountId") Long accountId, @Param("isLeader") boolean isLeader);
+    int updateDeptLeaderFlag(@Param("accountId") UUID accountId, @Param("isLeader") boolean isLeader);
 
     /**
      * 查询账户管辖的部门ID列表
@@ -35,7 +36,7 @@ public interface SysAccountMapper extends BaseMapper<SysAccount> {
      * @return 部门ID列表
      */
     @Select("SELECT d.id FROM sys_dept d WHERE d.leader_account_id = #{accountId} AND d.status = 1")
-    List<Long> selectManagedDeptIds(@Param("accountId") Long accountId);
+    List<UUID> selectManagedDeptIds(@Param("accountId") UUID accountId);
 
     /**
      * 统计部门用户数量
@@ -44,7 +45,7 @@ public interface SysAccountMapper extends BaseMapper<SysAccount> {
      * @return 用户数量
      */
     @Select("SELECT COUNT(*) FROM sys_account WHERE dept_id = #{deptId} AND status = 1")
-    int countUsersByDeptId(@Param("deptId") Long deptId);
+    int countUsersByDeptId(@Param("deptId") UUID deptId);
 
     /**
      * 更新用户密码和状态

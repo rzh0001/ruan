@@ -1,4 +1,7 @@
 package com.ruanzh.file.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -18,17 +21,21 @@ import java.time.LocalDateTime;
 @Table("sys_user_file")
 public class SysUserFile extends BaseEntity {
 
-    @Id(keyType = KeyType.Auto)
-    private Long id;
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /** 用户 ID */
-    private Long userId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID userId;
 
     /** 文件 ID，关联 sys_file.id */
-    private Long fileId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID fileId;
 
     /** 所属文件夹 ID（0=未分类） */
-    private Long folderId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID folderId;
 
     /** 用户侧文件名（可重命名，不影响原始文件名） */
     private String fileName;

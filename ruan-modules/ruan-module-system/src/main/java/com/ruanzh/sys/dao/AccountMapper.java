@@ -1,4 +1,5 @@
 package com.ruanzh.sys.dao;
+import java.util.UUID;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -26,7 +27,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 用户列表
      */
     @Select("SELECT * FROM sys_account WHERE dept_id = #{deptId} AND status = 1")
-    List<SysAccount> selectByDeptId(@Param("deptId") Long deptId);
+    List<SysAccount> selectByDeptId(@Param("deptId") UUID deptId);
 
     /**
      * 根据部门ID列表查询用户列表
@@ -34,7 +35,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @param deptIds 部门ID列表
      * @return 用户列表
      */
-    List<SysAccount> selectByDeptIds(@Param("deptIds") List<Long> deptIds);
+    List<SysAccount> selectByDeptIds(@Param("deptIds") List<UUID> deptIds);
 
     /**
      * 根据账户ID查询账户详细信息（包含部门和职位信息）
@@ -47,7 +48,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
             "LEFT JOIN sys_dept d ON a.dept_id = d.id " +
             "LEFT JOIN sys_position p ON a.position_id = p.id " +
             "WHERE a.id = #{accountId} AND a.status = 1")
-    SysAccount selectUserWithDeptAndPosition(@Param("accountId") Long accountId);
+    SysAccount selectUserWithDeptAndPosition(@Param("accountId") UUID accountId);
 
     /**
      * 根据登录名查询用户（用于登录验证）
@@ -86,7 +87,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
     @Select("SELECT a.* FROM sys_account a " +
             "INNER JOIN sys_account_role ar ON a.id = ar.account_id " +
             "WHERE ar.role_id = #{roleId} AND a.status = 1")
-    List<SysAccount> selectByRoleId(@Param("roleId") Long roleId);
+    List<SysAccount> selectByRoleId(@Param("roleId") UUID roleId);
 
     /**
      * 查询账户管辖的部门ID列表（如果是部门主管）
@@ -95,7 +96,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 部门ID列表
      */
     @Select("SELECT d.id FROM sys_dept d WHERE d.leader_account_id = #{accountId} AND d.status = 1")
-    List<Long> selectManagedDeptIds(@Param("accountId") Long accountId);
+    List<UUID> selectManagedDeptIds(@Param("accountId") UUID accountId);
 
     /**
      * 查询账户管辖的所有下级部门ID列表（递归查询）
@@ -103,7 +104,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @param accountId 账户ID
      * @return 部门ID列表
      */
-    List<Long> selectAllManagedDeptIds(@Param("accountId") Long accountId);
+    List<UUID> selectAllManagedDeptIds(@Param("accountId") UUID accountId);
 
     /**
      * 更新账户最后登录时间
@@ -113,7 +114,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 更新行数
      */
     @Update("UPDATE sys_account SET last_login_time = #{loginTime} WHERE id = #{accountId}")
-    int updateLastLoginTime(@Param("accountId") Long accountId, @Param("loginTime") java.time.LocalDateTime loginTime);
+    int updateLastLoginTime(@Param("accountId") UUID accountId, @Param("loginTime") java.time.LocalDateTime loginTime);
 
     /**
      * 根据职位ID查询用户列表
@@ -122,7 +123,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 用户列表
      */
     @Select("SELECT * FROM sys_account WHERE position_id = #{positionId} AND status = 1")
-    List<SysAccount> selectByPositionId(@Param("positionId") Long positionId);
+    List<SysAccount> selectByPositionId(@Param("positionId") UUID positionId);
 
     /**
      * 查询指定部门及其下级部门的所有用户
@@ -142,7 +143,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 用户数量
      */
     @Select("SELECT COUNT(*) FROM sys_account WHERE dept_id = #{deptId} AND status = 1")
-    int countByDeptId(@Param("deptId") Long deptId);
+    int countByDeptId(@Param("deptId") UUID deptId);
 
     /**
      * 检查登录名是否已存在
@@ -157,7 +158,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
             "AND id != #{excludeId}" +
             "</if>" +
             "</script>")
-    int checkLoginNameExists(@Param("loginName") String loginName, @Param("excludeId") Long excludeId);
+    int checkLoginNameExists(@Param("loginName") String loginName, @Param("excludeId") UUID excludeId);
 
     /**
      * 检查邮箱是否已存在
@@ -172,7 +173,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
             "AND id != #{excludeId}" +
             "</if>" +
             "</script>")
-    int checkEmailExists(@Param("email") String email, @Param("excludeId") Long excludeId);
+    int checkEmailExists(@Param("email") String email, @Param("excludeId") UUID excludeId);
 
     /**
      * 查询所有部门ID列表
@@ -180,7 +181,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 部门ID列表
      */
     @Select("SELECT DISTINCT dept_id FROM sys_account WHERE dept_id IS NOT NULL AND status = 1")
-    List<Long> selectAllDeptIds();
+    List<UUID> selectAllDeptIds();
 
     /**
      * 查询部门及其子部门的ID列表
@@ -189,7 +190,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 部门ID列表
      */
     @Select("SELECT d.id FROM sys_dept d WHERE d.id = #{deptId} OR d.parent_id = #{deptId} AND d.status = 1")
-    List<Long> selectDeptAndChildIds(@Param("deptId") Long deptId);
+    List<UUID> selectDeptAndChildIds(@Param("deptId") UUID deptId);
 
     /**
      * 查询账户详细信息
@@ -202,7 +203,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
             "LEFT JOIN sys_dept d ON a.dept_id = d.id " +
             "LEFT JOIN sys_position p ON a.position_id = p.id " +
             "WHERE a.id = #{accountId}")
-    SysAccount selectUserDetailInfo(@Param("accountId") Long accountId);
+    SysAccount selectUserDetailInfo(@Param("accountId") UUID accountId);
 
     /**
      * 统计部门用户数量
@@ -211,7 +212,7 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 用户数量
      */
     @Select("SELECT COUNT(*) FROM sys_account WHERE dept_id = #{deptId} AND status = 1")
-    int countUsersByDeptId(@Param("deptId") Long deptId);
+    int countUsersByDeptId(@Param("deptId") UUID deptId);
 
     /**
      * 更新部门负责人标识
@@ -221,6 +222,6 @@ public interface AccountMapper extends BaseMapper<SysAccount> {
      * @return 更新行数
      */
     @Update("UPDATE sys_account SET is_dept_leader = #{isLeader} WHERE id = #{userId}")
-    int updateDeptLeaderFlag(@Param("userId") Long userId, @Param("isLeader") boolean isLeader);
+    int updateDeptLeaderFlag(@Param("userId") UUID userId, @Param("isLeader") boolean isLeader);
 
 }

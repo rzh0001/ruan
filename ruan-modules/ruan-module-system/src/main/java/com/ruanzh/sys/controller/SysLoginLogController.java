@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -54,7 +55,7 @@ public class SysLoginLogController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除登录日志表")
-    public boolean remove(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "登录日志表ID") UUID id) {
         return sysLoginLogService.deleteEntity(id);
     }
 
@@ -66,7 +67,7 @@ public class SysLoginLogController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除登录日志表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "登录日志表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "登录日志表ID列表") List<UUID> ids) {
         return sysLoginLogService.batchDeleteEntity(ids);
     }
 
@@ -105,7 +106,7 @@ public class SysLoginLogController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取登录日志表详情")
-    public SysLoginLog getInfo(@PathVariable @Parameter(description = "登录日志表ID") Long id) {
+    public SysLoginLog getInfo(@PathVariable @Parameter(description = "登录日志表ID") UUID id) {
         return sysLoginLogService.getEntityById(id);
     }
 

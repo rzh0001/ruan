@@ -1,4 +1,5 @@
 package com.ruanzh.sys.dao;
+import java.util.UUID;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -67,7 +68,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
             "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1 " +
             "AND p.permission_type = 3")
-    List<SysPermission> selectAccountApiPermissions(@Param("accountId") Long accountId);
+    List<SysPermission> selectAccountApiPermissions(@Param("accountId") UUID accountId);
 
     /**
      * 根据角色ID查询角色关联的权限ID列表
@@ -78,7 +79,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     @Select("SELECT rp.permission_id FROM sys_role_permission rp " +
             "INNER JOIN sys_permission p ON rp.permission_id = p.id " +
             "WHERE rp.role_id = #{roleId} AND p.status = 1")
-    List<Long> selectPermissionIdsByRoleId(@Param("roleId") Long roleId);
+    List<UUID> selectPermissionIdsByRoleId(@Param("roleId") UUID roleId);
 
     /**
      * 查询所有接口权限
@@ -103,7 +104,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
             "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1 " +
             "AND p.resource_url = #{resourceUrl} " +
             "AND (p.request_method = #{requestMethod} OR p.request_method IS NULL OR p.request_method = '')")
-    int checkAccountPermission(@Param("accountId") Long accountId, @Param("resourceUrl") String resourceUrl, @Param("requestMethod") String requestMethod);
+    int checkAccountPermission(@Param("accountId") UUID accountId, @Param("resourceUrl") String resourceUrl, @Param("requestMethod") String requestMethod);
 
     /**
      * 检查权限是否被角色使用
@@ -112,7 +113,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
      * @return 使用该权限的角色数量
      */
     @Select("SELECT COUNT(*) FROM sys_role_permission WHERE permission_id = #{permissionId}")
-    int countRolesByPermissionId(@Param("permissionId") Long permissionId);
+    int countRolesByPermissionId(@Param("permissionId") UUID permissionId);
 
     /**
      * 根据账户ID查询权限列表
@@ -125,7 +126,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
             "INNER JOIN sys_role r ON rp.role_id = r.id " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
             "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1")
-    List<SysPermission> selectPermissionsByAccountId(@Param("accountId") Long accountId);
+    List<SysPermission> selectPermissionsByAccountId(@Param("accountId") UUID accountId);
 
     /**
      * 根据角色ID查询权限列表
@@ -136,7 +137,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
     @Select("SELECT p.* FROM sys_permission p " +
             "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id " +
             "WHERE rp.role_id = #{roleId} AND p.status = 1")
-    List<SysPermission> selectPermissionsByRoleId(@Param("roleId") Long roleId);
+    List<SysPermission> selectPermissionsByRoleId(@Param("roleId") UUID roleId);
 
     /**
      * 根据账户ID查询权限编码列表
@@ -150,6 +151,6 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id " +
             "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1 " +
             "AND p.permission_code IS NOT NULL AND p.permission_code != ''")
-    List<String> selectPermissionCodesByAccountId(@Param("accountId") Long accountId);
+    List<String> selectPermissionCodesByAccountId(@Param("accountId") UUID accountId);
 
 }

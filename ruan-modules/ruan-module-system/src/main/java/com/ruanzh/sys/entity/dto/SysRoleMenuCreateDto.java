@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -17,12 +18,11 @@ public record SysRoleMenuCreateDto(
         /* 角色ID */
         @NotNull
         @Schema(description = "角色ID")
-        Long roleId,
+        UUID roleId,
         /* 菜单ID */
         @NotNull
         @Schema(description = "菜单ID")
-        Long menuId
-) {
+        UUID menuId) {
     public SysRoleMenu toEntity() {
         SysRoleMenu entity = new SysRoleMenu();
         entity.setRoleId(roleId());

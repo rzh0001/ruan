@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -57,7 +58,7 @@ public class SysPositionController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除职位表")
-    public boolean remove(@PathVariable @Parameter(description = "职位表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "职位表ID") UUID id) {
         return sysPositionService.deleteEntity(id);
     }
 
@@ -69,7 +70,7 @@ public class SysPositionController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除职位表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "职位表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "职位表ID列表") List<UUID> ids) {
         return sysPositionService.batchDeleteEntity(ids);
     }
 
@@ -111,7 +112,7 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取职位表详情")
-    public SysPosition getInfo(@PathVariable @Parameter(description = "职位表ID") Long id) {
+    public SysPosition getInfo(@PathVariable @Parameter(description = "职位表ID") UUID id) {
         return sysPositionService.getEntityById(id);
     }
 

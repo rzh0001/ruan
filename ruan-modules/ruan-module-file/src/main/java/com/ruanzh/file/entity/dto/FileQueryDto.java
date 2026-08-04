@@ -1,4 +1,5 @@
 package com.ruanzh.file.entity.dto;
+import java.util.UUID;
 
 import lombok.Data;
 
@@ -9,7 +10,7 @@ public class FileQueryDto {
     private String fileName;
     private String mimeType;
     private String extension;
-    private Long storageConfigId;
+    private UUID storageConfigId;
     private String startDate;
     private String endDate;
 }

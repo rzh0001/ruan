@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysDictData;
@@ -54,16 +55,15 @@ public class SysDictDataServiceImpl extends BaseServiceImpl<SysDictDataMapper, S
         return treeVO;
     }
 
-    private List<SysDictDataTreeVO> buildTree(List<SysDictDataTreeVO> allRecords, Long parentId) {
+    private List<SysDictDataTreeVO> buildTree(List<SysDictDataTreeVO> allRecords, UUID parentId) {
         if (allRecords == null || allRecords.isEmpty()) {
             return new java.util.ArrayList<>();
         }
 
         // 按父ID分组
-        java.util.Map<Long, List<SysDictDataTreeVO>> recordMap = allRecords.stream()
+        java.util.Map<UUID, List<SysDictDataTreeVO>> recordMap = allRecords.stream()
                 .collect(java.util.stream.Collectors.groupingBy(record -> {
-                    Long pid = record.getParentId();
-                    return (pid == null || pid == 0L) ? 0L : pid;
+                    return record.getParentId();
                 }));
         
         // 为每个节点设置子节点

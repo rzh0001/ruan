@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -13,7 +14,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record SysRoleVO(
     /* 角色ID */
     @Schema(description = "角色ID")
-    Long id,
+    UUID id,
     /* 角色名称 */
     @Schema(description = "角色名称")
     String roleName,

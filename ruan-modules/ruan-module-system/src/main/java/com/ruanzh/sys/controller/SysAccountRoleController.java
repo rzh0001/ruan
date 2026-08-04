@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -53,7 +54,7 @@ public class SysAccountRoleController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除账户角色关联表")
-    public boolean remove(@PathVariable @Parameter(description = "账户角色关联表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "账户角色关联表ID") UUID id) {
         boolean success = sysAccountRoleService.removeById(id);
         if (!success) throw new BusinessException("删除失败");
         return true;
@@ -67,7 +68,7 @@ public class SysAccountRoleController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除账户角色关联表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "账户角色关联表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "账户角色关联表ID列表") List<UUID> ids) {
         if (ids == null || ids.isEmpty()) {
             throw new BusinessException("请选择要删除的数据");
         }
@@ -112,7 +113,7 @@ public class SysAccountRoleController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取账户角色关联表详情")
-    public SysAccountRole getInfo(@PathVariable @Parameter(description = "账户角色关联表ID") Long id) {
+    public SysAccountRole getInfo(@PathVariable @Parameter(description = "账户角色关联表ID") UUID id) {
         SysAccountRole entity = sysAccountRoleService.getById(id);
         if (entity == null) throw new BusinessException("数据不存在");
         return entity;

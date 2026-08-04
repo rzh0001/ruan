@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -26,7 +27,7 @@ public class SysDeptTreeVO {
      * 部门ID
      */
     @Schema(description = "部门ID")
-    private Long id;
+    private UUID id;
 
     /**
      * 部门名称
@@ -38,7 +39,7 @@ public class SysDeptTreeVO {
      * 父部门ID
      */
     @Schema(description = "父部门ID")
-    private Long parentId;
+    private UUID parentId;
 
     /**
      * 部门编码
@@ -62,7 +63,7 @@ public class SysDeptTreeVO {
      * 部门主管账户ID
      */
     @Schema(description = "部门主管账户ID")
-    private Long leaderAccountId;
+    private UUID leaderAccountId;
 
     /**
      * 联系电话

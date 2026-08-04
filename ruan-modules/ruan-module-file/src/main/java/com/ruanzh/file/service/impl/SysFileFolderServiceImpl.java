@@ -1,4 +1,5 @@
 package com.ruanzh.file.service.impl;
+import java.util.UUID;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.base.BaseServiceImpl;
@@ -36,7 +37,7 @@ public class SysFileFolderServiceImpl extends BaseServiceImpl<SysFileFolderMappe
             entity.setSortOrder(0);
         }
         if (entity.getParentId() == null) {
-            entity.setParentId(0L);
+            entity.setParentId(null);
         }
         return entity;
     }
@@ -51,7 +52,7 @@ public class SysFileFolderServiceImpl extends BaseServiceImpl<SysFileFolderMappe
         return entity;
     }
 
-    public List<SysFileFolder> listByUser(Long userId) {
+    public List<SysFileFolder> listByUser(UUID userId) {
         return list(
                 QueryWrapper.create()
                         .where(SYS_FILE_FOLDER.USER_ID.eq(userId))
@@ -59,13 +60,13 @@ public class SysFileFolderServiceImpl extends BaseServiceImpl<SysFileFolderMappe
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void rename(Long id, String name, Long userId) {
+    public void rename(UUID id, String name, UUID userId) {
         SysFileFolder folder = getOwnedFolder(id, userId);
         folder.setName(name.trim());
         updateById(folder);
     }
 
-    private SysFileFolder getOwnedFolder(Long id, Long userId) {
+    private SysFileFolder getOwnedFolder(UUID id, UUID userId) {
         SysFileFolder folder = getById(id);
         if (folder == null || !folder.getUserId().equals(userId)) {
             throw new BusinessException("文件夹不存在");

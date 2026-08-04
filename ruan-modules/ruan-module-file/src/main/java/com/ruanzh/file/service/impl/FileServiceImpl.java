@@ -1,4 +1,5 @@
 package com.ruanzh.file.service.impl;
+import java.util.UUID;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.file.entity.SysFile;
@@ -24,7 +25,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -54,13 +54,13 @@ public class FileServiceImpl implements FileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public FileUploadVO upload(MultipartFile file, Long configId) {
+    public FileUploadVO upload(MultipartFile file, UUID configId) {
         return upload(file, configId, null);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public FileUploadVO upload(MultipartFile file, Long configId, String customPath) {
+    public FileUploadVO upload(MultipartFile file, UUID configId, String customPath) {
         if (file.isEmpty()) {
             throw new BusinessException("上传文件不能为空");
         }
@@ -121,7 +121,7 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
-    public InputStream download(Long fileId) {
+    public InputStream download(UUID fileId) {
         SysFile sysFile = getFileInfo(fileId);
         SysFileConfig config = configService.getById(sysFile.getStorageConfigId());
         if (config == null) {
@@ -132,7 +132,7 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
-    public SysFile getFileInfo(Long fileId) {
+    public SysFile getFileInfo(UUID fileId) {
         SysFile sysFile = sysFileMapper.selectOneById(fileId);
         if (sysFile == null) {
             throw new BusinessException("文件不存在");
@@ -142,7 +142,7 @@ public class FileServiceImpl implements FileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteFile(Long fileId) {
+    public void deleteFile(UUID fileId) {
         SysFile sysFile = getFileInfo(fileId);
         int newRef = sysFile.getRefCount() - 1;
         sysFile.setRefCount(Math.max(0, newRef));
@@ -162,13 +162,13 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
-    public void batchDelete(List<Long> fileIds) {
+    public void batchDelete(List<UUID> fileIds) {
         fileIds.forEach(this::deleteFile);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void incrementRef(Long fileId) {
+    public void incrementRef(UUID fileId) {
         SysFile sysFile = sysFileMapper.selectOneById(fileId);
         if (sysFile != null) {
             sysFile.setRefCount(sysFile.getRefCount() + 1);
@@ -219,7 +219,7 @@ public class FileServiceImpl implements FileService {
         return orphans.size();
     }
 
-    private SysFileConfig resolveConfig(Long configId) {
+    private SysFileConfig resolveConfig(UUID configId) {
         if (configId != null) {
             SysFileConfig config = configService.getById(configId);
             if (config != null && config.getStatus() == 1) {

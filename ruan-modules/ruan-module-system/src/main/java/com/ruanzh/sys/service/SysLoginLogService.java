@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysLoginLog;
@@ -14,6 +15,6 @@ import java.util.List;
 public interface SysLoginLogService extends BaseService<SysLoginLog> {
 
 
-    List<SysLoginLog> listByAccountId(Long accountId,
+    List<SysLoginLog> listByAccountId(UUID accountId,
                                       Integer limit);
 }

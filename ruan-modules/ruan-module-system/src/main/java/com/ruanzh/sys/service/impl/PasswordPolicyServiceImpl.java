@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.UUID;
 
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.service.PasswordPolicyService;
@@ -129,7 +130,7 @@ public class PasswordPolicyServiceImpl implements PasswordPolicyService {
      * 校验新密码（强度 + 禁用历史）。
      */
     @Override
-    public void validateNewPassword(Long accountId, String plainPassword) {
+    public void validateNewPassword(UUID accountId, String plainPassword) {
         validatePassword(plainPassword);
 
         int historyCount = getPasswordHistoryCount();

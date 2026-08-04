@@ -1,4 +1,7 @@
 package com.ruanzh.file.entity;
+import com.mybatisflex.annotation.Column;
+import com.ruanzh.base.UuidBinaryTypeHandler;
+import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
@@ -17,14 +20,17 @@ import java.time.LocalDateTime;
 @Table("sys_user_file_share")
 public class SysUserFileShare extends BaseEntity {
 
-    @Id(keyType = KeyType.Auto)
-    private Long id;
+    @Id(keyType = KeyType.Generator, value = "uuidV7")
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID id;
 
     /** 用户文件 ID */
-    private Long userFileId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID userFileId;
 
     /** 文件 ID (冗余，方便公开访问查询) */
-    private Long fileId;
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID fileId;
 
     /** 分享码 */
     private String shareCode;

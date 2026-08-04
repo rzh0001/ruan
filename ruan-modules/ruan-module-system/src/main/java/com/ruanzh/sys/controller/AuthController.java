@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+import com.ruanzh.util.SaTokenUtils;
+import java.util.UUID;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.common.LoginAccount;
@@ -90,7 +92,7 @@ public class AuthController {
     @PostMapping("/change-password")
     @Operation(summary = "修改密码", description = "当前登录用户修改自己的密码（需原密码）")
     public String changePassword(@Valid @RequestBody ChangePasswordReq req) {
-        Long accountId = StpUtil.getLoginIdAsLong();
+        UUID accountId = SaTokenUtils.getLoginIdAsUuid();
         authService.changePassword(accountId, req);
         return "密码修改成功";
     }
@@ -98,7 +100,7 @@ public class AuthController {
     @PostMapping("/reset-password")
     @Operation(summary = "重置密码", description = "按账户ID重置密码，仅管理员")
     @cn.dev33.satoken.annotation.SaCheckRole("admin")
-    public String resetPassword(@RequestParam Long accountId, @RequestParam String newPassword) {
+    public String resetPassword(@RequestParam UUID accountId, @RequestParam String newPassword) {
         authService.resetPassword(accountId, newPassword);
         return "密码重置成功";
     }
@@ -110,7 +112,7 @@ public class AuthController {
         if (!StpUtil.isLogin()) {
             return false;
         }
-        Long accountId = StpUtil.getLoginIdAsLong();
+        UUID accountId = SaTokenUtils.getLoginIdAsUuid();
         return authService.isPasswordExpired(accountId);
     }
 

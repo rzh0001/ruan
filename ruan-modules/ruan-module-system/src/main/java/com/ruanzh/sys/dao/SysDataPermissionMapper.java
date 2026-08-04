@@ -1,4 +1,5 @@
 package com.ruanzh.sys.dao;
+import java.util.UUID;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -26,7 +27,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      */
     @Select("SELECT * FROM sys_data_permission WHERE account_id = #{accountId} AND data_type = #{dataType} " +
             "AND status = 1 ORDER BY assigned_time DESC")
-    List<SysDataPermission> selectByAccountIdAndDataType(@Param("accountId") Long accountId, @Param("dataType") String dataType);
+    List<SysDataPermission> selectByAccountIdAndDataType(@Param("accountId") UUID accountId, @Param("dataType") String dataType);
 
     /**
      * 根据账户ID、数据类型和数据ID查询特定数据权限
@@ -38,7 +39,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      */
     @Select("SELECT * FROM sys_data_permission WHERE account_id = #{accountId} AND data_type = #{dataType} " +
             "AND data_id = #{dataId} AND status = 1")
-    SysDataPermission selectByAccountAndData(@Param("accountId") Long accountId, @Param("dataType") String dataType, @Param("dataId") Long dataId);
+    SysDataPermission selectByAccountAndData(@Param("accountId") UUID accountId, @Param("dataType") String dataType, @Param("dataId") UUID dataId);
 
     /**
      * 根据数据类型和数据ID查询所有有权限的账户
@@ -49,7 +50,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      */
     @Select("SELECT * FROM sys_data_permission WHERE data_type = #{dataType} AND data_id = #{dataId} " +
             "AND status = 1 ORDER BY assigned_time DESC")
-    List<SysDataPermission> selectByDataTypeAndId(@Param("dataType") String dataType, @Param("dataId") Long dataId);
+    List<SysDataPermission> selectByDataTypeAndId(@Param("dataType") String dataType, @Param("dataId") UUID dataId);
 
     /**
      * 根据账户ID查询账户所有有效的数据权限
@@ -59,7 +60,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      */
     @Select("SELECT * FROM sys_data_permission WHERE account_id = #{accountId} " +
             "AND status = 1 ORDER BY data_type ASC, assigned_time DESC")
-    List<SysDataPermission> selectValidByAccountId(@Param("accountId") Long accountId);
+    List<SysDataPermission> selectValidByAccountId(@Param("accountId") UUID accountId);
 
     /**
      * 根据分配人ID查询分配的数据权限列表
@@ -69,7 +70,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      */
     @Select("SELECT * FROM sys_data_permission WHERE assigned_by = #{assignedBy} " +
             "ORDER BY assigned_time DESC")
-    List<SysDataPermission> selectByAssignedBy(@Param("assignedBy") Long assignedBy);
+    List<SysDataPermission> selectByAssignedBy(@Param("assignedBy") UUID assignedBy);
 
 
 
@@ -82,7 +83,7 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      */
     @Select("SELECT DISTINCT data_id FROM sys_data_permission WHERE account_id = #{accountId} " +
             "AND data_type = #{dataType} AND status = 1")
-    List<Long> selectAccessibleDataIds(@Param("accountId") Long accountId, @Param("dataType") String dataType);
+    List<UUID> selectAccessibleDataIds(@Param("accountId") UUID accountId, @Param("dataType") String dataType);
 
     /**
      * 检查账户是否对特定数据有指定类型的权限
@@ -96,8 +97,8 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
     @Select("SELECT COUNT(*) FROM sys_data_permission WHERE account_id = #{accountId} " +
             "AND data_type = #{dataType} AND data_id = #{dataId} " +
             "AND permission_type >= #{permissionType} AND status = 1")
-    int checkAccountDataPermission(@Param("accountId") Long accountId, @Param("dataType") String dataType, 
-                               @Param("dataId") Long dataId, @Param("permissionType") Integer permissionType);
+    int checkAccountDataPermission(@Param("accountId") UUID accountId, @Param("dataType") String dataType, 
+                               @Param("dataId") UUID dataId, @Param("permissionType") Integer permissionType);
 
     /**
      * 根据权限类型查询数据权限列表
@@ -123,6 +124,6 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
             "AND data_type = #{dataType}" +
             "</if>" +
             "</script>")
-    int countAccountDataPermissions(@Param("accountId") Long accountId, @Param("dataType") String dataType);
+    int countAccountDataPermissions(@Param("accountId") UUID accountId, @Param("dataType") String dataType);
 
 }

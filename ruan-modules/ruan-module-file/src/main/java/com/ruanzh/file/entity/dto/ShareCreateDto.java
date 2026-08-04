@@ -1,4 +1,5 @@
 package com.ruanzh.file.entity.dto;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -15,7 +16,7 @@ public class ShareCreateDto {
 
     @NotNull(message = "文件ID不能为空")
     @Schema(description = "文件ID")
-    private Long fileId;
+    private UUID fileId;
 
     @Schema(description = "分享类型：1公开 2密码访问")
     private Integer shareType = 1;

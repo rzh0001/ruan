@@ -1,4 +1,5 @@
 package com.ruanzh.sys.entity.vo;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -13,7 +14,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record SysPermissionVO(
     /* 权限ID */
     @Schema(description = "权限ID")
-    Long id,
+    UUID id,
     /* 权限名称 */
     @Schema(description = "权限名称")
     String permissionName,

@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service;
+import java.util.UUID;
 
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.sys.entity.dto.ChangePasswordReq;
@@ -63,15 +64,15 @@ public interface AuthService {
     /**
      * 修改当前账户密码（需原密码）。
      */
-    void changePassword(Long accountId, ChangePasswordReq req);
+    void changePassword(UUID accountId, ChangePasswordReq req);
 
     /**
      * 重置密码（不校验旧密码）。
      */
-    void resetPassword(Long accountId, String newPassword);
+    void resetPassword(UUID accountId, String newPassword);
 
     /**
      * 当前登录用户密码是否已过期。
      */
-    boolean isPasswordExpired(Long accountId);
+    boolean isPasswordExpired(UUID accountId);
 }

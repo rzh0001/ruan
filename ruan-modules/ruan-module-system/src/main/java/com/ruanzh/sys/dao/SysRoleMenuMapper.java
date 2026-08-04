@@ -1,4 +1,5 @@
 package com.ruanzh.sys.dao;
+import java.util.UUID;
 
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
@@ -25,7 +26,7 @@ public interface SysRoleMenuMapper extends BaseMapper<SysRoleMenu> {
      * @return 角色数量
      */
     @Select("SELECT COUNT(*) FROM sys_role_menu WHERE menu_id = #{menuId}")
-    int countRolesByMenuId(@Param("menuId") Long menuId);
+    int countRolesByMenuId(@Param("menuId") UUID menuId);
 
     /**
      * 根据角色ID删除角色菜单关联
@@ -34,7 +35,7 @@ public interface SysRoleMenuMapper extends BaseMapper<SysRoleMenu> {
      * @return 删除数量
      */
     @Delete("DELETE FROM sys_role_menu WHERE role_id = #{roleId}")
-    int deleteByRoleId(@Param("roleId") Long roleId);
+    int deleteByRoleId(@Param("roleId") UUID roleId);
 
     /**
      * 根据角色ID查询菜单ID列表
@@ -43,5 +44,5 @@ public interface SysRoleMenuMapper extends BaseMapper<SysRoleMenu> {
      * @return 菜单ID列表
      */
     @Select("SELECT menu_id FROM sys_role_menu WHERE role_id = #{roleId}")
-    List<Long> selectMenuIdsByRoleId(@Param("roleId") Long roleId);
+    List<UUID> selectMenuIdsByRoleId(@Param("roleId") UUID roleId);
 }

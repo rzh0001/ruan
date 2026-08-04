@@ -1,10 +1,11 @@
 package com.ruanzh.file.entity.vo;
+import java.util.UUID;
 
 import lombok.Data;
 
 @Data
 public class FileUploadVO {
-    private Long fileId;
+    private UUID fileId;
     private String fileName;
     private Long fileSize;
     private String mimeType;

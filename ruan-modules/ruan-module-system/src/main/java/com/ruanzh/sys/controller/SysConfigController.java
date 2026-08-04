@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -56,7 +57,7 @@ public class SysConfigController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除系统配置表")
-    public boolean remove(@PathVariable @Parameter(description = "系统配置表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "系统配置表ID") UUID id) {
         return sysConfigService.deleteEntity(id);
     }
 
@@ -68,7 +69,7 @@ public class SysConfigController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除系统配置表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "系统配置表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "系统配置表ID列表") List<UUID> ids) {
         return sysConfigService.batchDeleteEntity(ids);
     }
 
@@ -110,7 +111,7 @@ public class SysConfigController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取系统配置表详情")
-    public SysConfig getInfo(@PathVariable @Parameter(description = "系统配置表ID") Long id) {
+    public SysConfig getInfo(@PathVariable @Parameter(description = "系统配置表ID") UUID id) {
         return sysConfigService.getEntityById(id);
     }
 

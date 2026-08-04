@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -58,7 +59,7 @@ public class SysMenuController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除菜单表")
-    public boolean remove(@PathVariable @Parameter(description = "菜单表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "菜单表ID") UUID id) {
         return sysMenuService.deleteEntity(id);
     }
 
@@ -70,7 +71,7 @@ public class SysMenuController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除菜单表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "菜单表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "菜单表ID列表") List<UUID> ids) {
         return sysMenuService.batchDeleteEntity(ids);
     }
 
@@ -112,7 +113,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取菜单表详情")
-    public SysMenu getInfo(@PathVariable @Parameter(description = "菜单表ID") Long id) {
+    public SysMenu getInfo(@PathVariable @Parameter(description = "菜单表ID") UUID id) {
         return sysMenuService.getEntityById(id);
     }
 

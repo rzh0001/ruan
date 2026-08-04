@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -61,7 +62,7 @@ public class SysDictDataController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除字典数据表")
-    public boolean remove(@PathVariable @Parameter(description = "字典数据表ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "字典数据表ID") UUID id) {
         return sysDictDataService.deleteEntity(id);
     }
 
@@ -73,7 +74,7 @@ public class SysDictDataController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除字典数据表")
-    public boolean removeBatch(@RequestBody @Parameter(description = "字典数据表ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "字典数据表ID列表") List<UUID> ids) {
         return sysDictDataService.batchDeleteEntity(ids);
     }
 
@@ -115,7 +116,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取字典数据表详情")
-    public SysDictData getInfo(@PathVariable @Parameter(description = "字典数据表ID") Long id) {
+    public SysDictData getInfo(@PathVariable @Parameter(description = "字典数据表ID") UUID id) {
         return sysDictDataService.getEntityById(id);
     }
 

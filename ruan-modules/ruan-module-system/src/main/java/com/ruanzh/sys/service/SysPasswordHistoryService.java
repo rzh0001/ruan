@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service;
+import java.util.UUID;
 
 import com.ruanzh.base.BaseService;
 import com.ruanzh.sys.entity.SysPasswordHistory;
@@ -20,11 +21,11 @@ public interface SysPasswordHistoryService extends BaseService<SysPasswordHistor
      * @param limit     最多返回条数
      * @return 历史密码列表
      */
-    List<SysPasswordHistory> listRecentByAccountId(Long accountId, Integer limit);
+    List<SysPasswordHistory> listRecentByAccountId(UUID accountId, Integer limit);
 
     /**
      * 删除某账户超出保留数量的最旧历史（只保留最近 keep 条）。
      */
-    void pruneHistory(Long accountId, Integer keep);
+    void pruneHistory(UUID accountId, Integer keep);
 
 }

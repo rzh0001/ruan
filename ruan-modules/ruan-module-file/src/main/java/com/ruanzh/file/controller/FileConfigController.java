@@ -1,4 +1,5 @@
 package com.ruanzh.file.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.file.entity.SysFileConfig;
@@ -42,7 +43,7 @@ public class FileConfigController {
 
     @GetMapping("/{id}")
     @Operation(summary = "获取配置详情")
-    public SysFileConfig getInfo(@PathVariable Long id) {
+    public SysFileConfig getInfo(@PathVariable UUID id) {
         return configService.getEntityById(id);
     }
 
@@ -60,7 +61,7 @@ public class FileConfigController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "删除存储配置")
-    public boolean delete(@PathVariable Long id) {
+    public boolean delete(@PathVariable UUID id) {
         return configService.deleteEntity(id);
     }
 }

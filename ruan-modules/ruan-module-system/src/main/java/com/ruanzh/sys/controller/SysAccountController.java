@@ -1,4 +1,5 @@
 package com.ruanzh.sys.controller;
+import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
@@ -58,7 +59,7 @@ public class SysAccountController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除账户")
-    public boolean remove(@PathVariable @Parameter(description = "账户ID") Long id) {
+    public boolean remove(@PathVariable @Parameter(description = "账户ID") UUID id) {
         return sysAccountService.deleteEntity(id);
     }
 
@@ -70,7 +71,7 @@ public class SysAccountController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除账户")
-    public boolean removeBatch(@RequestBody @Parameter(description = "账户ID列表") List<Long> ids) {
+    public boolean removeBatch(@RequestBody @Parameter(description = "账户ID列表") List<UUID> ids) {
         return sysAccountService.batchDeleteEntity(ids);
     }
 
@@ -112,7 +113,7 @@ public class SysAccountController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取账户详情")
-    public SysAccount getInfo(@PathVariable @Parameter(description = "账户ID") Long id) {
+    public SysAccount getInfo(@PathVariable @Parameter(description = "账户ID") UUID id) {
         return sysAccountService.getEntityById(id);
     }
 

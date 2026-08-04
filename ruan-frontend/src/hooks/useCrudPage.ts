@@ -17,7 +17,7 @@ export interface CrudMutation<TInput> {
 export interface CrudMutations<TCreate, TUpdate> {
   create: CrudMutation<TCreate>
   update: CrudMutation<TUpdate>
-  del: CrudMutation<number>
+  del: CrudMutation<string>
 }
 
 export interface UseCrudPageOptions<TCreate> {
@@ -37,7 +37,7 @@ export interface UseCrudPageOptions<TCreate> {
   exportApi?: () => Promise<{ data: BlobPart }>
 }
 
-export function useCrudPage<T extends { id: number }, TCreate, TUpdate>(
+export function useCrudPage<T extends { id: string }, TCreate, TUpdate>(
   mutations: CrudMutations<TCreate, TUpdate>,
   options?: UseCrudPageOptions<TCreate>
 ) {

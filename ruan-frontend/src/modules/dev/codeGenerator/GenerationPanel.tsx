@@ -4,7 +4,7 @@
 
 interface GenerationPanelProps {
   /** 配置ID */
-  configId: number
+  configId: string
   /** 表名 */
   tableName: string
   /** 模块名称 */

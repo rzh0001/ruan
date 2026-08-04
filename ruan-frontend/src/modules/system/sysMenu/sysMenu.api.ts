@@ -32,7 +32,7 @@ export const sysMenuApi = {
   /**
    * 根据ID查询菜单表详情
    */
-  getById: (id: number) => 
+  getById: (id: string) => 
     apiClient.get<SysMenu>(`/api/system/sys-menu/${id}`),
   
   /**
@@ -50,13 +50,13 @@ export const sysMenuApi = {
   /**
    * 删除菜单表
    */
-  delete: (id: number) => 
+  delete: (id: string) => 
     apiClient.delete<boolean>(`/api/system/sys-menu/${id}`),
   
   /**
    * 批量删除菜单表
    */
-  batchDelete: (ids: number[]) => 
+  batchDelete: (ids: string[]) => 
     apiClient.delete<boolean>('/api/system/sys-menu/batch', { data: ids }),
 
   /**

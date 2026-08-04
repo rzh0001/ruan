@@ -30,11 +30,11 @@ export function useSysDeptTree() {
 }
 
 /** 获取单个部门表详情 */
-export function useGetSysDept(id: number, options?: { enabled?: boolean }) {
+export function useGetSysDept(id: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['sysDept', id],
     queryFn: () => sysDeptApi.getById(id),
-    enabled: options?.enabled !== false && id > 0,
+    enabled: options?.enabled !== false && id.length > 0,
     ...defaultQueryConfig,
   })
 }

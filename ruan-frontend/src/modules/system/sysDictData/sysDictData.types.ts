@@ -11,7 +11,7 @@ export interface SysDictData extends BaseEntity {
   /** 字典键值 */
   dictValue: string
   /** 上级ID：0表示顶级 */
-  parentId?: number
+  parentId?: string | null
   /** 显示顺序 */
   sortOrder: number
   /** 标签颜色 */
@@ -31,7 +31,7 @@ export interface SysDictDataCreateDto {
   /** 字典键值 */
   dictValue: string
   /** 上级ID：0表示顶级 */
-  parentId?: number
+  parentId?: string | null
   /** 显示顺序 */
   sortOrder: number
   /** 标签颜色 */
@@ -45,7 +45,7 @@ export interface SysDictDataCreateDto {
  */
 export interface SysDictDataUpdateDto extends SysDictDataCreateDto {
   /** ID */
-  id: number
+  id: string
   /** 版本号 */
   version?: number
 }

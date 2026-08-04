@@ -31,10 +31,10 @@ import { RoleForm } from './RoleForm'
 import type { SysRole, RoleCreateDto, RoleUpdateDto } from './role.types'
 
 interface RoleListPanelProps {
-  selectedRoleId?: number | null
+  selectedRoleId?: string | null
   onEdit?: (role: SysRole) => void
   onDelete?: (role: SysRole) => void
-  onAdd?: (parentId?: number) => void
+  onAdd?: (parentId?: string) => void
   onClearSelection?: () => void
 }
 

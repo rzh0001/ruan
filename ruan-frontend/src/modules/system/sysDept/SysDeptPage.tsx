@@ -18,7 +18,7 @@ const SysDeptForm = dynamic(() => import('./SysDeptForm').then(m => m.SysDeptFor
 
 export function SysDeptPage() {
   // 树形结构的父节点ID
-  const [parentId, setParentId] = useState<number | undefined>(undefined)
+  const [parentId, setParentId] = useState<string | undefined>(undefined)
   // 树形视图搜索关键词（客户端过滤）
   const [keyword, setKeyword] = useState('')
   // 树形视图展开/折叠控制信号
@@ -36,7 +36,7 @@ export function SysDeptPage() {
       entityName: '部门',
       beforeCreate: (data) => ({
         ...data,
-        parentId: data.parentId !== undefined ? data.parentId : (parentId || 0),
+        parentId: data.parentId ?? null,
       } as SysDeptCreateDto),
       queryKey: [['sysDept'], ['sysDept', 'tree']],
       exportApi: () => sysDeptApi.export({}),
@@ -44,7 +44,7 @@ export function SysDeptPage() {
   )
 
   // 打开创建对话框（支持传入父节点ID）
-  const openCreateDialog = (parentNodeId?: number) => {
+  const openCreateDialog = (parentNodeId?: string) => {
     setParentId(parentNodeId)
     crud.openCreateDialog()
   }
@@ -69,7 +69,7 @@ export function SysDeptPage() {
         </div>
         
         <ActionButtons
-          onAdd={() => openCreateDialog(0)}
+          onAdd={() => openCreateDialog()}
           onRefresh={crud.handleRefresh}
           onExport={crud.handleExport}
           onImport={crud.handleImport}

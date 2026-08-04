@@ -31,10 +31,10 @@ interface SimpleDataTableProps<T> {
   loadingText?: string
   
   // 选择功能
-  selectedIds?: number[]
+  selectedIds?: string[]
   onSelectAll?: (checked: boolean) => void
-  onSelectOne?: (id: number, checked: boolean) => void
-  getRowId: (item: T) => number
+  onSelectOne?: (id: string, checked: boolean) => void
+  getRowId: (item: T) => string
   
   // 渲染函数
   renderCell: (item: T, columnKey: string) => ReactNode

@@ -20,7 +20,7 @@ export const sysDictApi = {
   /**
    * 根据ID查询字典表详情
    */
-  getById: (id: number) => 
+  getById: (id: string) => 
     apiClient.get<SysDict>(`/api/system/sys-dict/${id}`),
   
   /**
@@ -38,13 +38,13 @@ export const sysDictApi = {
   /**
    * 删除字典表
    */
-  delete: (id: number) => 
+  delete: (id: string) => 
     apiClient.delete<boolean>(`/api/system/sys-dict/${id}`),
   
   /**
    * 批量删除字典表
    */
-  batchDelete: (ids: number[]) => 
+  batchDelete: (ids: string[]) => 
     apiClient.delete<boolean>('/api/system/sys-dict/batch', { data: ids }),
 
   /**

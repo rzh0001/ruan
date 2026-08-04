@@ -18,11 +18,11 @@ export function useSysDictTableData(queryParams: SysDictQueryDto, forceRefreshTr
 }
 
 /** 获取单个字典表详情 */
-export function useGetSysDict(id: number, options?: { enabled?: boolean }) {
+export function useGetSysDict(id: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['sysDict', id],
     queryFn: () => sysDictApi.getById(id),
-    enabled: options?.enabled !== false && id > 0,
+    enabled: options?.enabled !== false && id.length > 0,
     ...defaultQueryConfig,
   })
 }

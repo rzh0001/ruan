@@ -16,7 +16,7 @@ export function useFilePage(params: FileQuery) {
   })
 }
 
-export function useFileInfo(id: number | null) {
+export function useFileInfo(id: string | null) {
   return useQuery({
     queryKey: ['files', id],
     queryFn: () => fileApi.getById(id!),
@@ -27,14 +27,14 @@ export function useFileInfo(id: number | null) {
 export function useDeleteFile() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => fileApi.delete(id),
+    mutationFn: (id: string) => fileApi.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['files'] }),
   })
 }
 
 // ==================== 用户文件 hooks ====================
 
-export function useUserFilePage(params: { pageNum?: number; pageSize?: number; folderId?: number; fileName?: string; isFavorite?: boolean }) {
+export function useUserFilePage(params: { pageNum?: number; pageSize?: number; folderId?: string; fileName?: string; isFavorite?: boolean }) {
   return useQuery({
     queryKey: ['userFiles', params],
     queryFn: () => userFileApi.getPage(params),
@@ -59,7 +59,7 @@ export function useCreateFolder() {
 export function useRenameFile() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ userFileId, name }: { userFileId: number; name: string }) =>
+    mutationFn: ({ userFileId, name }: { userFileId: string; name: string }) =>
       userFileApi.rename(userFileId, name),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['userFiles'] }),
   })
@@ -76,7 +76,7 @@ export function useMoveFile() {
 export function useToggleFavorite() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (userFileId: number) => userFileApi.toggleFavorite(userFileId),
+    mutationFn: (userFileId: string) => userFileApi.toggleFavorite(userFileId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['userFiles'] }),
   })
 }
@@ -84,7 +84,7 @@ export function useToggleFavorite() {
 export function useSoftDeleteFile() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (userFileId: number) => userFileApi.softDelete(userFileId),
+    mutationFn: (userFileId: string) => userFileApi.softDelete(userFileId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['userFiles'] }),
   })
 }
@@ -109,7 +109,7 @@ export function useCreateShare() {
 export function useRevokeShare() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (shareId: number) => fileShareApi.revoke(shareId),
+    mutationFn: (shareId: string) => fileShareApi.revoke(shareId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['file-shares'] }),
   })
 }
@@ -142,7 +142,7 @@ export function useUpdateFileConfig() {
 export function useDeleteFileConfig() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => fileConfigApi.delete(id),
+    mutationFn: (id: string) => fileConfigApi.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['file-configs'] }),
   })
 }

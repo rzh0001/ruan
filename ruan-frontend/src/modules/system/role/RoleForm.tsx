@@ -22,7 +22,7 @@ type RoleFormData = z.infer<typeof roleSchema>
 
 interface RoleFormProps {
   initialData?: SysRole
-  defaultParentId?: number
+  defaultParentId?: string
   onSubmit: (data: RoleCreateDto | RoleUpdateDto) => void
   onCancel: () => void
   loading?: boolean

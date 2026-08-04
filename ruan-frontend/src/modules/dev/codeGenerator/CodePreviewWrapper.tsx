@@ -38,7 +38,7 @@ interface FileTreeNode {
 }
 
 interface CodePreviewWrapperProps {
-  configId: number
+  configId: string
   tableName?: string
 }
 
@@ -48,7 +48,7 @@ export function CodePreviewWrapper({ configId, tableName }: CodePreviewWrapperPr
   const [selectedFile, setSelectedFile] = useState<GeneratedFile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [fileTree, setFileTree] = useState<FileTreeNode[]>([])
-  const loadedConfigRef = useRef<number | null>(null) // 跟踪已加载的配置ID
+  const loadedConfigRef = useRef<string | null>(null) // 跟踪已加载的配置ID
   const loadingRef = useRef(false) // 跟踪加载状态
   
   // 代码生成对话框状态

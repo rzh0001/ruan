@@ -18,7 +18,7 @@ const sysDictDataSchema = z.object({
   dictCode: z.string().max(100, '长度不能超过100个字符').min(1, '字典标识不能为空'),
   dictLabel: z.string().max(100, '长度不能超过100个字符').min(1, '数据标签不能为空'),
   dictValue: z.string().max(100, '长度不能超过100个字符').min(1, '数据键值不能为空'),
-  parentId: z.number().int('请输入整数').optional(),
+  parentId: z.string().nullable().optional(),
   sortOrder: z.number().int('请输入整数'),
   tagColor: z.string().max(100, '长度不能超过100个字符').optional(),
   remark: z.string().max(500, '长度不能超过500个字符').optional(),
@@ -40,7 +40,7 @@ export function SysDictDataForm({ initialData, initialDictCode, onSubmit, onCanc
 
   // 转换树形数据为选择选项
   const parentOptions = useMemo(() => {
-    const options = [{ label: '顶级节点', value: 0 }]
+    const options = [{ label: '顶级节点', value: '' }]
     
     const flattenTree = (nodes: SysDictDataTreeVO[], level = 0): void => {
       nodes.forEach(node => {
@@ -66,7 +66,7 @@ export function SysDictDataForm({ initialData, initialDictCode, onSubmit, onCanc
       dictCode: initialData?.dictCode ?? initialDictCode ?? '',
       dictLabel: initialData?.dictLabel ?? '',
       dictValue: initialData?.dictValue ?? '',
-      parentId: initialData?.parentId ?? 0,
+      parentId: initialData?.parentId ?? null,
       sortOrder: initialData?.sortOrder ?? 0,
       tagColor: initialData?.tagColor ?? '',
       remark: initialData?.remark ?? '',
@@ -74,16 +74,18 @@ export function SysDictDataForm({ initialData, initialDictCode, onSubmit, onCanc
   })
 
   const handleSubmit = (data: SysDictDataFormData) => {
+    const parentId = (data.parentId === '' || data.parentId == null) ? null : data.parentId
     if (initialData) {
       // 更新模式
       onSubmit({
         ...data,
+        parentId,
         id: initialData.id,
         version: initialData.version,
       } as SysDictDataUpdateDto)
     } else {
       // 创建模式
-      onSubmit(data as SysDictDataCreateDto)
+      onSubmit({ ...data, parentId } as SysDictDataCreateDto)
     }
   }
 

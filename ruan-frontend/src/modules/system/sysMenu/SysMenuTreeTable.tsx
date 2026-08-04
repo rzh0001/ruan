@@ -44,7 +44,7 @@ interface TreeRow {
 }
 
 /** 递归收集所有有子节点的 ID */
-function collectParentIds(nodes: SysMenuTreeVO[], result: Set<number>) {
+function collectParentIds(nodes: SysMenuTreeVO[], result: Set<string>) {
   nodes.forEach(node => {
     if (node.children && node.children.length > 0) {
       result.add(node.id)
@@ -69,7 +69,7 @@ function filterTree(nodes: SysMenuTreeVO[], keyword: string): SysMenuTreeVO[] {
 }
 
 /** 递归收集过滤后可见节点的所有父节点 ID（用于搜索时自动展开） */
-function collectVisibleParentIds(nodes: SysMenuTreeVO[], result: Set<number>) {
+function collectVisibleParentIds(nodes: SysMenuTreeVO[], result: Set<string>) {
   nodes.forEach(node => {
     if (node.children && node.children.length > 0) {
       result.add(node.id)
@@ -92,12 +92,12 @@ export function SysMenuTreeTable({
   const { data: treeData = [], isLoading } = useSysMenuTree()
 
   // 展开状态（默认全部展开）
-  const [expandedKeys, setExpandedKeys] = useState<Set<number>>(() => new Set())
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set())
   const initializedRef = useRef(false)
 
   // 所有含子节点的 ID（用于「全部展开」）
   const allParentIds = useMemo(() => {
-    const ids = new Set<number>()
+    const ids = new Set<string>()
     collectParentIds(treeData, ids)
     return ids
   }, [treeData])
@@ -124,12 +124,12 @@ export function SysMenuTreeTable({
   const searching = Boolean(keyword && keyword.trim())
   const filteredTree = useMemo(() => {
     if (!searching) return treeData
-    return filterTree(treeData, keyword.trim())
+    return filterTree(treeData, keyword ?? '')
   }, [treeData, keyword, searching])
 
   const searchExpandedIds = useMemo(() => {
-    if (!searching) return new Set<number>()
-    const ids = new Set<number>()
+    if (!searching) return new Set<string>()
+    const ids = new Set<string>()
     collectVisibleParentIds(filteredTree, ids)
     return ids
   }, [searching, filteredTree])
@@ -153,7 +153,7 @@ export function SysMenuTreeTable({
   }, [filteredTree, expandedKeys, searching, searchExpandedIds])
 
   // 切换单个节点展开状态
-  const toggleExpand = (id: number) => {
+  const toggleExpand = (id: string) => {
     setExpandedKeys(prev => {
       const next = new Set(prev)
       if (next.has(id)) {

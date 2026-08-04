@@ -28,7 +28,7 @@ export function TableConfigEditPage() {
   useEffect(() => {
     const loadTableConfig = async () => {
       try {
-        const response = await tableConfigApi.getById(Number(configId))
+        const response = await tableConfigApi.getById(configId)
         setTableConfig(response.data)
         
         // 更新tab标题（只有在标题不包含表名时才更新）
@@ -189,7 +189,7 @@ export function TableConfigEditPage() {
           
           <div className="p-2">
             <ColumnConfigSimpleList
-              tableConfigId={Number(configId)}
+              tableConfigId={configId}
               onEdit={handleColumnEdit}
               onDelete={handleColumnDelete}
               onAdd={handleColumnAdd}

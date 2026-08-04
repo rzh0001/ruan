@@ -41,7 +41,7 @@ export function FileConfigPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     if (!confirm('确定删除此配置？')) return
     try {
       await deleteConfig.mutateAsync(id)

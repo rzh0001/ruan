@@ -26,7 +26,7 @@ export const sysDeptApi = {
   /**
    * 根据ID查询部门表详情
    */
-  getById: (id: number) => 
+  getById: (id: string) => 
     apiClient.get<SysDept>(`/api/system/sys-dept/${id}`),
   
   /**
@@ -44,13 +44,13 @@ export const sysDeptApi = {
   /**
    * 删除部门表
    */
-  delete: (id: number) => 
+  delete: (id: string) => 
     apiClient.delete<boolean>(`/api/system/sys-dept/${id}`),
   
   /**
    * 批量删除部门表
    */
-  batchDelete: (ids: number[]) => 
+  batchDelete: (ids: string[]) => 
     apiClient.delete<boolean>('/api/system/sys-dept/batch', { data: ids }),
 
   /**

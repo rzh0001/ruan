@@ -6,9 +6,9 @@ import { useSysDictDataTree } from './sysDictData.hooks'
 import type { SysDictData } from './sysDictData.types'
 
 interface SysDictDataTreePanelProps {
-  selectedNodeId?: number | null
-  onNodeSelect?: (nodeId: number | null) => void
-  onAdd?: (parentId?: number) => void
+  selectedNodeId?: string | null
+  onNodeSelect?: (nodeId: string | null) => void
+  onAdd?: (parentId?: string) => void
   onEdit?: (node: SysDictData) => void
   onDelete?: (node: SysDictData) => void
 }

@@ -32,10 +32,10 @@ import { AccountForm } from './AccountForm'
 import type { SysAccount, AccountCreateDto, AccountUpdateDto } from './account.types'
 
 interface AccountListPanelProps {
-  selectedAccountId?: number | null
+  selectedAccountId?: string | null
   onEdit?: (account: SysAccount) => void
   onDelete?: (account: SysAccount) => void
-  onAdd?: (parentId?: number) => void
+  onAdd?: (parentId?: string) => void
   onClearSelection?: () => void
 }
 
@@ -345,7 +345,7 @@ export function AccountListPanel({
       case 'activationExpired':
       case 'activationDate':
         // 日期时间字段格式化
-        const dateValue = (record as unknown as Record<string, unknown>)[columnKey]
+        const dateValue = (record as unknown as Record<string, unknown>)[columnKey] as string | number | Date | null | undefined
         return dateValue ? formatDateTime(dateValue) : '-'
       default:
         return String((record as unknown as Record<string, unknown>)[columnKey] || '-')

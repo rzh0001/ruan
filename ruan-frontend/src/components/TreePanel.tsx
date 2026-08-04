@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 // 通用树形节点接口
 export interface TreeNode {
-  id: number
+  id: string
   children?: TreeNode[]
 }
 
@@ -28,9 +28,9 @@ export interface TreePanelConfig<T extends TreeNode> {
   errorText?: string
   
   // 操作相关
-  selectedNodeId?: number | null
-  onNodeSelect?: (nodeId: number | null) => void
-  onAdd?: (parentId?: number) => void
+  selectedNodeId?: string | null
+  onNodeSelect?: (nodeId: string | null) => void
+  onAdd?: (parentId?: string) => void
   onEdit?: (node: T) => void
   onDelete?: (node: T) => void
   
@@ -48,11 +48,11 @@ export interface TreePanelConfig<T extends TreeNode> {
 interface TreeNodeProps<T extends TreeNode> {
   node: T
   level: number
-  selectedNodeId?: number | null
-  expandedNodes: Set<number>
-  onToggleExpand: (nodeId: number) => void
-  onNodeSelect?: (nodeId: number | null) => void
-  onAdd?: (parentId?: number) => void
+  selectedNodeId?: string | null
+  expandedNodes: Set<string>
+  onToggleExpand: (nodeId: string) => void
+  onNodeSelect?: (nodeId: string | null) => void
+  onAdd?: (parentId?: string) => void
   onEdit?: (node: T) => void
   onDelete?: (node: T) => void
   getNodeLabel: (node: T) => string
@@ -230,10 +230,10 @@ export function TreePanel<T extends TreeNode>({
   nodeClassName
 }: TreePanelConfig<T>) {
   const [searchTerm, setSearchTerm] = useState('')
-  const [expandedNodes, setExpandedNodes] = useState<Set<number>>(new Set())
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set())
 
   // 切换节点展开状态
-  const toggleExpand = useCallback((nodeId: number) => {
+  const toggleExpand = useCallback((nodeId: string) => {
     setExpandedNodes(prev => {
       const newSet = new Set(prev)
       if (newSet.has(nodeId)) {
@@ -249,8 +249,8 @@ export function TreePanel<T extends TreeNode>({
   const expandAll = useCallback(() => {
     if (!data) return
     
-    const getAllNodeIds = (nodes: T[]): number[] => {
-      const ids: number[] = []
+    const getAllNodeIds = (nodes: T[]): string[] => {
+      const ids: string[] = []
       nodes.forEach(node => {
         ids.push(node.id)
         if (node.children && node.children.length > 0) {
@@ -342,7 +342,7 @@ export function TreePanel<T extends TreeNode>({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => onAdd(0)}
+            onClick={() => onAdd()}
             className="text-xs text-green-600 hover:text-green-500"
           >
             <Plus className="w-3 h-3 mr-1" />

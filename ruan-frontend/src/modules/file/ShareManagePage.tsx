@@ -101,7 +101,7 @@ export function ShareManagePage() {
   const { data: pageData, isLoading } = useShareList({ pageNum, pageSize: 20 })
   const shares = pageData?.data?.records ?? []
 
-  const handleRevoke = async (shareId: number) => {
+  const handleRevoke = async (shareId: string) => {
     try {
       await revokeShare.mutateAsync(shareId)
       toast.success('分享已撤销')

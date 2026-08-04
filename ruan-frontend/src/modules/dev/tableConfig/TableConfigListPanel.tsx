@@ -24,10 +24,10 @@ import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import type { DevTableConfig, TableConfigQueryDto } from './tableConfig.types'
 
 interface TableConfigListPanelProps {
-  selectedTableConfigId?: number | null
+  selectedTableConfigId?: string | null
   onEdit?: (tableConfig: DevTableConfig) => void
   onDelete?: (tableConfig: DevTableConfig) => void
-  onAdd?: (parentId?: number) => void
+  onAdd?: (parentId?: string) => void
   onClearSelection?: () => void
 }
 
@@ -123,14 +123,14 @@ export function TableConfigListPanel({
   const total = queryResult?.data?.totalRow || 0
 
   // 选择状态管理
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   // 选择操作
   const selectAll = (checked: boolean) => {
     setSelectedIds(checked ? data.map(item => item.id) : [])
   }
 
-  const selectOne = (id: number, checked: boolean) => {
+  const selectOne = (id: string, checked: boolean) => {
     setSelectedIds(prev => 
       checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
     )
@@ -160,7 +160,7 @@ export function TableConfigListPanel({
     selectAll(checked)
   }
 
-  const handleSelectOne = (id: number, checked: boolean) => {
+  const handleSelectOne = (id: string, checked: boolean) => {
     selectOne(id, checked)
   }
 

@@ -60,7 +60,7 @@ export function useUpdateMutation<TData>(
 export function useDeleteMutation(
   queryKey: string,
   entityName: string,
-  mutationFn: (id: number) => Promise<unknown>,
+  mutationFn: (id: string) => Promise<unknown>,
   extraInvalidateKeys?: string[][],
 ) {
   const queryClient = useQueryClient()
@@ -82,7 +82,7 @@ export function useDeleteMutation(
 export function useBatchDeleteMutation(
   queryKey: string,
   entityName: string,
-  mutationFn: (ids: number[]) => Promise<unknown>,
+  mutationFn: (ids: string[]) => Promise<unknown>,
   extraInvalidateKeys?: string[][],
 ) {
   const queryClient = useQueryClient()

@@ -5,7 +5,7 @@ import { BaseQuery, BaseEntity } from '@/types/api'
  */
 export interface SysConfig extends BaseEntity {
   /** 主键ID */
-  id: number
+  id: string
   /** 参数名称 */
   configName: string
   /** 参数键名 */
@@ -35,7 +35,7 @@ export interface ConfigCreateDto {
  */
 export interface ConfigUpdateDto extends ConfigCreateDto {
   /** ID */
-  id: number
+  id: string
 
   /** 版本号 */
   version?: number

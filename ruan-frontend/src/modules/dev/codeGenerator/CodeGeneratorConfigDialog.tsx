@@ -77,7 +77,7 @@ interface CodeGeneratorConfigDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   tableConfig?: DevTableConfig
-  tableConfigId?: number
+  tableConfigId?: string
   onGenerate?: (config: CodeGenerationConfig) => void
 }
 

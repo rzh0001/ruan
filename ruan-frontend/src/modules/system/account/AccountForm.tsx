@@ -25,8 +25,8 @@ const accountSchema = z.object({
   activationToken: z.string().max(64, '激活链接长度不能超过64个字符').optional(),
   activationExpired: z.string().optional(),
   activationDate: z.string().optional(),
-  deptId: z.number().optional(),
-  positionId: z.number().optional(),
+  deptId: z.string().nullable().optional(),
+  positionId: z.string().nullable().optional(),
   realName: z.string().max(50, '真实姓名长度不能超过50个字符').optional(),
   isDeptLeader: z.number().optional(),
 })
@@ -35,7 +35,7 @@ type AccountFormData = z.infer<typeof accountSchema>
 
 interface AccountFormProps {
   initialData?: SysAccount
-  defaultParentId?: number
+  defaultParentId?: string
   onSubmit: (data: AccountCreateDto | AccountUpdateDto) => void
   onCancel: () => void
   loading?: boolean
@@ -324,19 +324,19 @@ export function AccountForm({
           disabled={loading}
         />
         
-        <NumberField
+        <TextField
           control={form.control}
           name="deptId"
           label="所属部门ID"
-          placeholder="请输入所属部门ID"
+          placeholder="请输入所属部门UUID"
           disabled={loading}
         />
         
-        <NumberField
+        <TextField
           control={form.control}
           name="positionId"
           label="职位ID"
-          placeholder="请输入职位ID"
+          placeholder="请输入职位UUID"
           disabled={loading}
         />
         

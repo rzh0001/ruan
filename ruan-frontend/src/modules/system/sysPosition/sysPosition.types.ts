@@ -37,7 +37,7 @@ export interface SysPositionCreateDto {
  */
 export interface SysPositionUpdateDto extends SysPositionCreateDto {
   /** ID */
-  id: number
+  id: string
   /** 版本号 */
   version?: number
 }

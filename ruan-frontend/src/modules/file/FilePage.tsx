@@ -42,7 +42,7 @@ type ViewMode = 'grid' | 'list'
 
 export function FilePage() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid')
-  const [currentFolderId, setCurrentFolderId] = useState<number>(0)
+  const [currentFolderId, setCurrentFolderId] = useState<string>('')
   const [searchText, setSearchText] = useState('')
   const [showFavorites, setShowFavorites] = useState(false)
   const [showShareList, setShowShareList] = useState(false)
@@ -50,7 +50,7 @@ export function FilePage() {
   const [copyOk, setCopyOk] = useState(false)
   const [folderDialogOpen, setFolderDialogOpen] = useState(false)
   const [folderName, setFolderName] = useState('')
-  const [previewFileId, setPreviewFileId] = useState<number | null>(null)
+  const [previewFileId, setPreviewFileId] = useState<string | null>(null)
   const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null)
   const [previewMimeType, setPreviewMimeType] = useState('')
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -58,7 +58,7 @@ export function FilePage() {
   const [previewTextContent, setPreviewTextContent] = useState<string | null>(null)
   const [previewTextLoading, setPreviewTextLoading] = useState(false)
   const [shareDialogOpen, setShareDialogOpen] = useState(false)
-  const [shareFileId, setShareFileId] = useState<number>(0)
+  const [shareFileId, setShareFileId] = useState<string>('')
   const [shareType, setShareType] = useState<number>(1)
   const [sharePassword, setSharePassword] = useState('')
   const [shareExpireDays, setShareExpireDays] = useState<number>(0)
@@ -134,7 +134,7 @@ export function FilePage() {
     }
   }
 
-  const handleDelete = async (userFileId: number) => {
+  const handleDelete = async (userFileId: string) => {
     try {
       await softDelete.mutateAsync(userFileId)
       toast.success('已删除')
@@ -143,7 +143,7 @@ export function FilePage() {
     }
   }
 
-  const handleOpenShareDialog = (fileId: number) => {
+  const handleOpenShareDialog = (fileId: string) => {
     setShareFileId(fileId)
     setShareType(1)
     setSharePassword('')
@@ -172,7 +172,7 @@ export function FilePage() {
     }
   }
 
-  const handlePreview = useCallback(async (fileId: number) => {
+  const handlePreview = useCallback(async (fileId: string) => {
     setPreviewFileId(fileId)
     setPreviewLoading(true)
     setPreviewError(null)
@@ -247,11 +247,11 @@ export function FilePage() {
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-bold whitespace-nowrap">我的文件</h1>
           <div className="flex items-center gap-1 text-sm text-muted-foreground ml-4">
-            <button onClick={() => { setCurrentFolderId(0); setPageNum(1) }}
+            <button onClick={() => { setCurrentFolderId(''); setPageNum(1) }}
               className="hover:text-foreground transition-colors">
               全部文件
             </button>
-            {currentFolderId > 0 && folders?.data?.map(f => f.id === currentFolderId && (
+            {currentFolderId !== '' && folders?.data?.map(f => f.id === currentFolderId && (
               <>
                 <ChevronRight className="h-3 w-3" />
                 <span className="text-foreground">{f.name}</span>
@@ -295,15 +295,15 @@ export function FilePage() {
               </Button>
             </div>
             <button
-              onClick={() => { setCurrentFolderId(0); setPageNum(1) }}
+              onClick={() => { setCurrentFolderId(''); setPageNum(1) }}
               className={`w-full text-left px-2 py-1.5 text-sm flex items-center gap-2
-                ${currentFolderId === 0 ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`}
+                ${currentFolderId === '' ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`}
             >
               <Folder className="h-4 w-4" />
               全部文件
             </button>
             <button
-              onClick={() => { setShowFavorites(s => !s); setCurrentFolderId(0); setPageNum(1) }}
+              onClick={() => { setShowFavorites(s => !s); setCurrentFolderId(''); setPageNum(1) }}
               className={`w-full text-left px-2 py-1.5 text-sm flex items-center gap-2
                 ${showFavorites ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400' : 'hover:bg-muted'}`}
             >
@@ -311,7 +311,7 @@ export function FilePage() {
               我的收藏
             </button>
             <button
-              onClick={() => { setShowShareList(s => !s); setCurrentFolderId(0); setPageNum(1) }}
+              onClick={() => { setShowShareList(s => !s); setCurrentFolderId(''); setPageNum(1) }}
               className={`w-full text-left px-2 py-1.5 text-sm flex items-center gap-2
                 ${showShareList ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`}
             >

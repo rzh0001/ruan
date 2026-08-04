@@ -8,7 +8,7 @@ export interface SysFile extends BaseEntity {
   fileMd5: string
   mimeType: string
   extension: string
-  storageConfigId: number
+  storageConfigId: string
   url: string
   refCount: number
   isPublic?: boolean
@@ -16,9 +16,9 @@ export interface SysFile extends BaseEntity {
 
 /** 用户文件视图（合并 sys_user_file + sys_file） */
 export interface UserFileVO {
-  userFileId: number
-  fileId: number
-  folderId: number
+  userFileId: string
+  fileId: string
+  folderId: string | null
   fileName: string
   fileSize: number
   extension: string
@@ -31,7 +31,7 @@ export interface UserFileVO {
 
 /** 分享文件视图（公开预览页用 — 合并 SysFile + SysUserFileShare） */
 export interface ShareFileVO {
-  fileId: number
+  fileId: string
   fileName: string
   fileSize: number
   extension: string
@@ -47,8 +47,8 @@ export interface ShareFileVO {
 
 /** 分享列表视图（我的分享列表用 — 比 ShareFileVO 多了 status/created） */
 export interface ShareListVO {
-  id: number
-  fileId: number
+  id: string
+  fileId: string
   fileName: string
   fileSize: number
   extension: string
@@ -66,8 +66,8 @@ export interface ShareListVO {
 
 /** 用户文件分享 */
 export interface SysUserFileShare extends BaseEntity {
-  userFileId: number
-  fileId: number
+  userFileId: string
+  fileId: string
   shareCode: string
   shareType: number // 1公开 2密码
   password?: string
@@ -79,7 +79,7 @@ export interface SysUserFileShare extends BaseEntity {
 
 /** 创建分享请求（前端传 fileId，后端自动解析用户文件关联） */
 export interface ShareCreateRequest {
-  fileId: number
+  fileId: string
   shareType?: number
   password?: string
   expireAt?: string
@@ -108,9 +108,9 @@ export interface SysFileConfig extends BaseEntity {
 
 /** 用户文件关联 */
 export interface SysUserFile extends BaseEntity {
-  userId: number
-  fileId: number
-  folderId: number
+  userId: string
+  fileId: string
+  folderId: string | null
   fileName: string
   isFavorite: boolean
   deletedAt?: string
@@ -119,14 +119,14 @@ export interface SysUserFile extends BaseEntity {
 /** 文件夹 */
 export interface SysFileFolder extends BaseEntity {
   name: string
-  userId: number
-  parentId: number
+  userId: string
+  parentId: string | null
   sortOrder: number
 }
 
 /** 上传结果 */
 export interface FileUploadResult {
-  fileId: number
+  fileId: string
   fileName: string
   fileSize: number
   mimeType: string
@@ -141,21 +141,21 @@ export interface FileQuery {
   pageSize?: number
   fileName?: string
   extension?: string
-  storageConfigId?: number
+  storageConfigId?: string
   startDate?: string
   endDate?: string
 }
 
 /** 文件移动请求 */
 export interface FileMoveRequest {
-  fileIds: number[]
-  targetFolderId: number
+  fileIds: string[]
+  targetFolderId: string | null
 }
 
 /** 文件夹创建 */
 export interface FolderCreate {
   name: string
-  parentId?: number
+  parentId?: string
 }
 
 /** 存储配置查询 */
@@ -187,6 +187,6 @@ export interface FileConfigCreate {
 
 /** 存储配置更新 */
 export interface FileConfigUpdate extends FileConfigCreate {
-  id: number
+  id: string
   status?: number
 }

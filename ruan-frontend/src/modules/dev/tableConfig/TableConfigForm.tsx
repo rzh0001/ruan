@@ -86,7 +86,7 @@ export function TableConfigForm({
   
   // 使用React Query hook获取字段配置数据，避免重复请求
   const { data: columnFieldsResult, isLoading: loadingFields } = useColumnConfigTableData(
-    { configId: initialData?.id || 0 }
+    { configId: initialData?.id || '' }
   )
   // 转换字段配置为选择选项（母表字段）
   const fieldOptions: SelectClearOption[] = useMemo(() => {

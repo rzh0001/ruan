@@ -10,7 +10,7 @@ export function useTableActions() {
   const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
 
   // 处理批量删除
-  const handleBatchDelete = useCallback((selectedIds: number[]) => {
+  const handleBatchDelete = useCallback((selectedIds: string[]) => {
     if (selectedIds.length === 0) {
       toast.warning('请选择要删除的数据')
       return
@@ -20,8 +20,8 @@ export function useTableActions() {
 
   // 确认批量删除
   const confirmBatchDelete = useCallback(async (
-    selectedIds: number[],
-    batchDeleteFn: (ids: number[]) => Promise<unknown>,
+    selectedIds: string[],
+    batchDeleteFn: (ids: string[]) => Promise<unknown>,
     clearSelection: () => void
   ) => {
     try {

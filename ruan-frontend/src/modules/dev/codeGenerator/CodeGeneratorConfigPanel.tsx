@@ -65,7 +65,7 @@ export type CodeGenerationConfig = Omit<ConfigFormData, 'genBackend' | 'genFront
 
 interface CodeGeneratorConfigPanelProps {
   tableConfig?: DevTableConfig
-  tableConfigId?: number
+  tableConfigId?: string
   onGenerate?: (config: CodeGenerationConfig) => void
   /** 是否激活，用于控制数据请求 */
   isActive?: boolean

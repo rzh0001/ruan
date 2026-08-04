@@ -130,36 +130,36 @@ export function DictCodePicker({
       console.error('加载数据字典编码失败:', error)
       // 如果API失败，使用模拟数据
       const mockData: SysDict[] = [
-        { 
-          id: 1, 
-          dictCode: 'sys_yes_no', 
+        {
+          id: '1',
+          dictCode: 'sys_yes_no',
           dictName: '是否', 
           description: '通用是否选项',
           created: new Date().toISOString(),
           updated: new Date().toISOString(),
           version: 1
         },
-        { 
-          id: 2, 
-          dictCode: 'sys_status', 
+        {
+          id: '2',
+          dictCode: 'sys_status',
           dictName: '状态', 
           description: '通用状态选项',
           created: new Date().toISOString(),
           updated: new Date().toISOString(),
           version: 1
         },
-        { 
-          id: 3, 
-          dictCode: 'sys_gender', 
+        {
+          id: '3',
+          dictCode: 'sys_gender',
           dictName: '性别', 
           description: '性别选项',
           created: new Date().toISOString(),
           updated: new Date().toISOString(),
           version: 1
         },
-        { 
-          id: 4, 
-          dictCode: 'user_type', 
+        {
+          id: '4',
+          dictCode: 'user_type',
           dictName: '用户类型', 
           description: '用户类型分类',
           created: new Date().toISOString(),

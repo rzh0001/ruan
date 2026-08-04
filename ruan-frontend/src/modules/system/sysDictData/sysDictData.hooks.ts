@@ -30,11 +30,11 @@ export function useSysDictDataTree() {
 }
 
 /** 获取单个字典数据表详情 */
-export function useGetSysDictData(id: number, options?: { enabled?: boolean }) {
+export function useGetSysDictData(id: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['sysDictData', id],
     queryFn: () => sysDictDataApi.getById(id),
-    enabled: options?.enabled !== false && id > 0,
+    enabled: options?.enabled !== false && id.length > 0,
     ...defaultQueryConfig,
   })
 }

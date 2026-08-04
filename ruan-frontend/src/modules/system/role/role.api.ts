@@ -8,7 +8,7 @@ export const roleApi = {
     apiClient.get<Page<SysRole>>('/api/system/sys-role/page', { params }),
 
   // 根据ID查询角色详情
-  getById: (id: number) =>
+  getById: (id: string) =>
     apiClient.get<SysRole>(`/api/system/sys-role/${id}`),
 
   // 创建角色
@@ -20,11 +20,11 @@ export const roleApi = {
     apiClient.put<SysRole>('/api/system/sys-role', data),
 
   // 删除角色
-  delete: (id: number) =>
+  delete: (id: string) =>
     apiClient.delete<boolean>(`/api/system/sys-role/${id}`),
 
   // 批量删除角色
-  batchDelete: (ids: number[]) =>
+  batchDelete: (ids: string[]) =>
     apiClient.delete<boolean>('/api/system/sys-role/batch', { data: ids }),
 
   // 导出角色数据

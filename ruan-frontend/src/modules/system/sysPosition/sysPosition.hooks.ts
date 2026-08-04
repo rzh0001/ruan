@@ -18,11 +18,11 @@ export function useSysPositionTableData(queryParams: SysPositionQueryDto, forceR
 }
 
 /** 获取单个职位表详情 */
-export function useGetSysPosition(id: number, options?: { enabled?: boolean }) {
+export function useGetSysPosition(id: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['sysPosition', id],
     queryFn: () => sysPositionApi.getById(id),
-    enabled: options?.enabled !== false && id > 0,
+    enabled: options?.enabled !== false && id.length > 0,
     ...defaultQueryConfig,
   })
 }

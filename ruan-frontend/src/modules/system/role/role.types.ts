@@ -5,7 +5,7 @@ import { BaseQuery, BaseEntity } from '@/types/api'
  */
 export interface SysRole extends BaseEntity {
   /** 角色ID */
-  id: number
+  id: string
   /** 角色名称 */
   roleName: string
   /** 角色编码 */
@@ -43,7 +43,7 @@ export interface RoleCreateDto {
  */
 export interface RoleUpdateDto extends RoleCreateDto {
   /** ID */
-  id: number
+  id: string
   
   /** 版本号 */
   version?: number

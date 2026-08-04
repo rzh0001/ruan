@@ -22,7 +22,7 @@ const MENU_TYPES = {
 const menuFormSchema = z.object({
   menuName: z.string().min(1, '菜单名称不能为空').max(50, '菜单名称长度不能超过50个字符'),
   menuCode: z.string().min(1, '菜单编码不能为空').max(100, '菜单编码长度不能超过100个字符'),
-  parentId: z.number().optional(),
+  parentId: z.string().nullable().optional(),
   menuType: z.number().min(1, '请选择菜单类型').max(3, '菜单类型无效'),
   path: z.string().optional(),
   component: z.string().optional(),
@@ -37,7 +37,7 @@ const menuFormSchema = z.object({
 type MenuFormData = z.infer<typeof menuFormSchema>
 
 interface MenuConfigFormProps {
-  tableConfigId: number
+  tableConfigId: string
   tableName?: string
   tableConfig?: DevTableConfig
   onSuccess?: () => void
@@ -69,7 +69,7 @@ export function MenuConfigForm({
     defaultValues: {
       menuName: tableConfig?.functionName ? `${tableConfig.functionName}` : (tableName ? `${tableName}管理` : ''),
       menuCode: tableConfig ? `${tableConfig.moduleName.toLowerCase()}:${tableConfig.tableName}` : (tableName ? `system:${tableName}` : ''),
-      parentId: tableConfig?.moduleName.toLowerCase() === 'dev' ? 3 : 2,
+      parentId: null,
       menuType: MENU_TYPES.MENU,
       path: tableConfig ? `/${tableConfig.moduleName.toLowerCase()}/${toCamelCase(tableConfig.tableName)}` : (tableName ? `/system/${toCamelCase(tableName)}` : ''),
       component: tableConfig ? `/${tableConfig.moduleName.toLowerCase()}/${toCamelCase(tableConfig.tableName)}/page` : (tableName ? `/system/${toCamelCase(tableName)}/page` : ''),
@@ -83,7 +83,7 @@ export function MenuConfigForm({
 
   // 转换菜单树为选择选项
   const menuOptions: SelectClearOption[] = useMemo(() => {
-    const options: SelectClearOption[] = [{ label: '顶级菜单', value: 0 }]
+    const options: SelectClearOption[] = [{ label: '顶级菜单', value: '' }]
     
     const flattenMenuTree = (menus: SysMenuTreeVO[], level = 0): void => {
       menus.forEach(menu => {
@@ -131,7 +131,7 @@ export function MenuConfigForm({
         menuName: data.menuName,
         menuCode: data.menuCode,
         menuType: data.menuType,
-        parentId: data.parentId,
+        parentId: (data.parentId === '' || data.parentId == null) ? null : data.parentId,
         path: data.path,
         component: data.component,
         icon: data.icon || '',

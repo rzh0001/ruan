@@ -2,13 +2,13 @@
  * 登录账户信息
  */
 export interface LoginAccount {
-  id: number
+  id: string
   loginName: string
   nickname: string
   email: string
   avatar?: string
-  deptId?: number
-  positionId?: number
+  deptId?: string
+  positionId?: string
   realName?: string
   permissions: string[]
   roles: string[]

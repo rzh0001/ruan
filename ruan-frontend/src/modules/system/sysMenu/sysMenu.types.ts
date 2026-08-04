@@ -9,7 +9,7 @@ export interface SysMenu extends BaseEntity {
   /** 菜单编码 */
   menuCode?: string
   /** 父菜单ID:0表示顶级菜单 */
-  parentId?: number
+  parentId?: string | null
   /** 菜单类型：1目录，2菜单，3按钮 */
   menuType?: number
   /** 路由路径 */
@@ -39,7 +39,7 @@ export interface SysMenuCreateDto {
   /** 菜单编码 */
   menuCode?: string
   /** 父菜单ID:0表示顶级菜单 */
-  parentId?: number
+  parentId?: string | null
   /** 菜单类型：1目录，2菜单，3按钮 */
   menuType: number
   /** 路由路径 */
@@ -65,7 +65,7 @@ export interface SysMenuCreateDto {
  */
 export interface SysMenuUpdateDto extends SysMenuCreateDto {
   /** ID */
-  id: number
+  id: string
   /** 版本号 */
   version?: number
 }
@@ -79,7 +79,7 @@ export interface SysMenuQueryDto extends BaseQuery {
   /** 菜单编码 */
   menuCode?: string
   /** 父菜单ID:0表示顶级菜单 */
-  parentId?: number
+  parentId?: string | null
   /** 菜单类型：1目录，2菜单，3按钮 */
   menuType?: number
   /** 权限标识 */

@@ -30,11 +30,11 @@ export function useTableConfigTableData(queryParams: TableConfigQueryDto) {
   })
 }
 
-export function useGetTableConfig(id: number, options?: { enabled?: boolean }) {
+export function useGetTableConfig(id: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['tableConfig', id],
     queryFn: () => tableConfigApi.getById(id),
-    enabled: options?.enabled !== false && id > 0,
+    enabled: options?.enabled !== false && id.length > 0,
     ...defaultQueryConfig,
   })
 }

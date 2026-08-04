@@ -18,7 +18,7 @@ export const tableConfigApi = {
     apiClient.get<Page<DevTableConfig>>('/api/dev/table-config/page', { params }),
   
   // 根据ID查询开发工具表配置详情
-  getById: (id: number) => 
+  getById: (id: string) => 
     apiClient.get<DevTableConfig>(`/api/dev/table-config/${id}`),
   
   // 创建开发工具表配置
@@ -30,11 +30,11 @@ export const tableConfigApi = {
     apiClient.put<DevTableConfig>('/api/dev/table-config', data),
   
   // 删除开发工具表配置
-  delete: (id: number) => 
+  delete: (id: string) => 
     apiClient.delete<boolean>(`/api/dev/table-config/${id}`),
   
   // 批量删除开发工具表配置
-  batchDelete: (ids: number[]) => 
+  batchDelete: (ids: string[]) => 
     apiClient.delete<boolean>('/api/dev/table-config/batch', { data: ids }),
 
   // 导出开发工具表配置数据
@@ -79,11 +79,11 @@ export const tableConfigApi = {
 
   // TODO: 后续添加代码生成选项相关的API
   // // 获取表配置的代码生成选项
-  // getGenerationOptions: (tableId: number) =>
+  // getGenerationOptions: (tableId: string) =>
   //   apiClient.get<CodeGenerationOptions>(`/api/dev/table-config/${tableId}/generation-options`),
 
   // // 更新表配置的代码生成选项
-  // updateGenerationOptions: (tableId: number, options: CodeGenerationOptions) =>
+  // updateGenerationOptions: (tableId: string, options: CodeGenerationOptions) =>
   //   apiClient.put<CodeGenerationOptions>(`/api/dev/table-config/${tableId}/generation-options`, options),
 }
 
@@ -100,7 +100,7 @@ export const columnConfigApi = {
     apiClient.get<Page<DevColumnConfig>>('/api/dev/column-config/page', { params }),
   
   // 根据ID查询开发工具字段配置详情
-  getById: (id: number) => 
+  getById: (id: string) => 
     apiClient.get<DevColumnConfig>(`/api/dev/column-config/${id}`),
   
   // 创建开发工具字段配置
@@ -112,11 +112,11 @@ export const columnConfigApi = {
     apiClient.put<DevColumnConfig>('/api/dev/column-config', data),
   
   // 删除开发工具字段配置
-  delete: (id: number) => 
+  delete: (id: string) => 
     apiClient.delete<boolean>(`/api/dev/column-config/${id}`),
   
   // 批量删除开发工具字段配置
-  batchDelete: (ids: number[]) => 
+  batchDelete: (ids: string[]) => 
     apiClient.delete<boolean>('/api/dev/column-config/batch', { data: ids }),
 
   // 导出开发工具字段配置数据

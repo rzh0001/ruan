@@ -16,7 +16,7 @@ import { FORM_TYPE_OPTIONS, QUERY_TYPE_OPTIONS } from './tableConfig.constants'
 import type { DevColumnConfig, ColumnConfigCreateDto, ColumnConfigUpdateDto } from './tableConfig.types'
 
 interface ColumnConfigSimpleListProps {
-  tableConfigId: number
+  tableConfigId: string
   onEdit?: (columnConfig: DevColumnConfig) => void
   onDelete?: (columnConfig: DevColumnConfig) => void
   onAdd?: () => void
@@ -51,7 +51,7 @@ export function ColumnConfigSimpleList({
   const { data: queryResult, isLoading: loading } = useColumnConfigTableData(queryParams)
   const data = queryResult?.data || []
 
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<DevColumnConfig | null>(null)
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
@@ -67,7 +67,7 @@ export function ColumnConfigSimpleList({
     setSelectedIds(checked ? data.map(item => item.id) : [])
   }
 
-  const selectOne = (id: number, checked: boolean) => {
+  const selectOne = (id: string, checked: boolean) => {
     setSelectedIds(prev => 
       checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
     )

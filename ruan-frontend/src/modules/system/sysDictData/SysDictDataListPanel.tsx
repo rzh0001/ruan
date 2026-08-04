@@ -138,7 +138,7 @@ export function SysDictDataListPanel({
     selectAll(checked)
   }
 
-  const handleSelectOne = (id: number, checked: boolean) => {
+  const handleSelectOne = (id: string, checked: boolean) => {
     selectOne(id, checked)
   }
 

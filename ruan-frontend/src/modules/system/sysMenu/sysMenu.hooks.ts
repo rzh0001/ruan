@@ -30,11 +30,11 @@ export function useSysMenuTree() {
 }
 
 /** 获取单个菜单表详情 */
-export function useGetSysMenu(id: number, options?: { enabled?: boolean }) {
+export function useGetSysMenu(id: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['sysMenu', id],
     queryFn: () => sysMenuApi.getById(id),
-    enabled: options?.enabled !== false && id > 0,
+    enabled: options?.enabled !== false && id.length > 0,
     ...defaultQueryConfig,
   })
 }

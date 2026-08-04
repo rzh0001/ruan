@@ -5,7 +5,7 @@ import { BaseQuery, BaseEntity } from '@/types/api'
  */
 export interface SysAccount extends BaseEntity {
   /** 主键 */
-  id: number
+  id: string
   /** 登录账号 */
   loginName: string
   /** 账户类型 */
@@ -31,9 +31,9 @@ export interface SysAccount extends BaseEntity {
   /** 激活时间 */
   activationDate?: string
   /** 所属部门ID */
-  deptId?: number
+  deptId?: string
   /** 职位ID */
-  positionId?: number
+  positionId?: string
   /** 真实姓名 */
   realName?: string
   /** 是否部门主管 */
@@ -71,9 +71,9 @@ export interface AccountCreateDto {
   /** 激活时间 */
   activationDate?: string
   /** 所属部门ID */
-  deptId?: number
+  deptId?: string
   /** 职位ID */
-  positionId?: number
+  positionId?: string
   /** 真实姓名 */
   realName?: string
   /** 是否部门主管 */
@@ -85,7 +85,7 @@ export interface AccountCreateDto {
  */
 export interface AccountUpdateDto extends AccountCreateDto {
   /** ID */
-  id: number
+  id: string
   
   /** 版本号 */
   version?: number
@@ -120,9 +120,9 @@ export interface AccountQueryDto extends BaseQuery {
   /** 激活时间 */
   activationDate?: string
   /** 所属部门ID */
-  deptId?: number
+  deptId?: string
   /** 职位ID */
-  positionId?: number
+  positionId?: string
   /** 真实姓名 */
   realName?: string
   /** 是否部门主管 */

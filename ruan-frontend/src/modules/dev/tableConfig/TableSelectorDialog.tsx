@@ -200,7 +200,7 @@ export function TableSelectorDialog({
               columns={columns}
               data={filteredTables}
               loading={tablesLoading}
-              getRowId={(item: { tableName: string }) => filteredTables.indexOf(item)}
+              getRowId={(item: { tableName: string }) => item.tableName}
               renderCell={renderCell}
               renderActions={renderActions}
               showSelection={false}

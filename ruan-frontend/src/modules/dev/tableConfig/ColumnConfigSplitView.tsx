@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input'
 import type { DevColumnConfig, ColumnConfigUpdateDto } from './tableConfig.types'
 
 interface ColumnConfigSplitViewProps {
-  tableConfigId: number
+  tableConfigId: string
   /** 表名，用于快速添加字典 */
   tableName?: string
 }

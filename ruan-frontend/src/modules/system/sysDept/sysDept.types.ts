@@ -7,7 +7,7 @@ export interface SysDept extends BaseEntity {
   /** 部门名称 */
   deptName: string
   /** 父部门ID：0表示顶级部门 */
-  parentId?: number
+  parentId?: string | null
   /** 部门编码 */
   deptCode?: string
   /** 部门层级：1为顶级 */
@@ -15,7 +15,7 @@ export interface SysDept extends BaseEntity {
   /** 部门路径：如：1,2,3 */
   deptPath?: string
   /** 部门主管账户ID */
-  leaderAccountId?: number
+  leaderAccountId?: string | null
   /** 联系电话 */
   phone?: string
   /** 邮箱 */
@@ -33,7 +33,7 @@ export interface SysDeptCreateDto {
   /** 部门名称 */
   deptName: string
   /** 父部门ID：0表示顶级部门 */
-  parentId?: number
+  parentId?: string | null
   /** 部门编码 */
   deptCode?: string
   /** 部门层级：1为顶级 */
@@ -41,7 +41,7 @@ export interface SysDeptCreateDto {
   /** 部门路径：如：1,2,3 */
   deptPath?: string
   /** 部门主管账户ID */
-  leaderAccountId?: number
+  leaderAccountId?: string | null
   /** 联系电话 */
   phone?: string
   /** 邮箱 */
@@ -57,7 +57,7 @@ export interface SysDeptCreateDto {
  */
 export interface SysDeptUpdateDto extends SysDeptCreateDto {
   /** ID */
-  id: number
+  id: string
   /** 版本号 */
   version?: number
 }

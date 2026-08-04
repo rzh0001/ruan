@@ -8,7 +8,7 @@ export const accountApi = {
     apiClient.get<Page<SysAccount>>('/api/system/sys-account/page', { params }),
   
   // 根据ID查询账户详情
-  getById: (id: number) => 
+  getById: (id: string) => 
     apiClient.get<SysAccount>(`/api/system/sys-account/${id}`),
   
   // 创建账户
@@ -20,11 +20,11 @@ export const accountApi = {
     apiClient.put<SysAccount>('/api/system/sys-account', data),
   
   // 删除账户
-  delete: (id: number) => 
+  delete: (id: string) => 
     apiClient.delete<boolean>(`/api/system/sys-account/${id}`),
   
   // 批量删除账户
-  batchDelete: (ids: number[]) => 
+  batchDelete: (ids: string[]) => 
     apiClient.delete<boolean>('/api/system/sys-account/batch', { data: ids }),
 
   // 导出账户数据

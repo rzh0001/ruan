@@ -18,7 +18,7 @@ import type { DevColumnConfig, ColumnConfigCreateDto, ColumnConfigUpdateDto } fr
 
 // 表单验证Schema
 const columnConfigSchema = z.object({
-  configId: z.number().min(1, '配置ID不能为空'),
+  configId: z.string().min(1, '配置ID不能为空'),
   columnName: z.string().max(100, '数据库字段名长度不能超过100个字符').min(1, '数据库字段名不能为空'),
   columnType: z.string().max(100, '数据库字段类型长度不能超过100个字符').min(1, '数据库字段类型不能为空'),
   columnLength: z.number().optional(),
@@ -48,7 +48,7 @@ export type ColumnConfigFormData = z.infer<typeof columnConfigSchema>
 
 interface ColumnConfigFormProps {
   initialData?: DevColumnConfig
-  defaultConfigId?: number
+  defaultConfigId?: string
   loading?: boolean
   /** 表名，用于快速添加字典 */
   tableName?: string

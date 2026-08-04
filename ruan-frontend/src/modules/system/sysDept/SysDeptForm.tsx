@@ -14,11 +14,11 @@ import type { SysDept, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.type
 // 表单验证模式
 const sysDeptSchema = z.object({
   deptName: z.string().max(50, '长度不能超过50个字符').min(1, '部门名称不能为空'),
-  parentId: z.number().int('请输入整数').optional(),
+  parentId: z.string().nullable().optional(),
   deptCode: z.string().optional(), // 添加deptCode字段
   deptLevel: z.number().optional(), // 添加deptLevel字段
   deptPath: z.string().optional(), // 添加deptPath字段
-  leaderAccountId: z.number().int('请输入整数').optional(),
+  leaderAccountId: z.string().nullable().optional(),
   phone: z.string().max(20, '长度不能超过20个字符').optional(),
   email: z.union([z.string().email('请输入有效的邮箱地址').max(50, '长度不能超过50个字符'), z.literal('')]).optional(),
   status: z.number().int('请输入整数').optional(),
@@ -29,7 +29,7 @@ type SysDeptFormData = z.infer<typeof sysDeptSchema>
 
 interface SysDeptFormProps {
   initialData?: SysDept
-  parentId?: number // 预设的父节点ID，用于添加子项时自动带入上级节点
+  parentId?: string // 预设的父节点ID，用于添加子项时自动带入上级节点
   onSubmit: (data: SysDeptCreateDto | SysDeptUpdateDto) => void
   onCancel?: () => void
   loading?: boolean
@@ -41,7 +41,7 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
 
   // 转换树形数据为选择选项
   const parentOptions = useMemo(() => {
-    const options = [{ label: '顶级节点', value: 0 }]
+    const options = [{ label: '顶级节点', value: '' }]
     
     const flattenTree = (nodes: SysDeptTreeVO[], level = 0): void => {
       nodes.forEach(node => {
@@ -65,11 +65,11 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
     resolver: zodResolver(sysDeptSchema),
     defaultValues: {
       deptName: initialData?.deptName ?? '',
-      parentId: initialData?.parentId ?? parentId ?? 0,
+      parentId: initialData?.parentId ?? parentId ?? null,
       deptCode: initialData?.deptCode ?? '',
       deptLevel: initialData?.deptLevel ?? 0,
       deptPath: initialData?.deptPath ?? '',
-      leaderAccountId: initialData?.leaderAccountId ?? 0,
+      leaderAccountId: initialData?.leaderAccountId ?? null,
       phone: initialData?.phone ?? '',
       email: initialData?.email ?? '',
       status: initialData?.status ?? 1,
@@ -78,16 +78,20 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
   })
 
   const handleSubmit = (data: SysDeptFormData) => {
+    const parentId = (data.parentId === '' || data.parentId == null) ? null : data.parentId
+    const leaderAccountId = (data.leaderAccountId === '' || data.leaderAccountId == null) ? null : data.leaderAccountId
     if (initialData) {
       // 更新模式
       onSubmit({
         ...data,
+        parentId,
+        leaderAccountId,
         id: initialData.id,
         version: initialData.version,
       } as SysDeptUpdateDto)
     } else {
       // 创建模式
-      onSubmit(data as SysDeptCreateDto)
+      onSubmit({ ...data, parentId, leaderAccountId } as SysDeptCreateDto)
     }
   }
 
@@ -140,11 +144,11 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
               </>
             )}
             
-            <NumberField
+            <TextField
               control={form.control}
               name="leaderAccountId"
               label="部门主管"
-              placeholder="请输入部门主管"
+              placeholder="请输入部门主管账户UUID"
               disabled={loading}
             />
             <PhoneField

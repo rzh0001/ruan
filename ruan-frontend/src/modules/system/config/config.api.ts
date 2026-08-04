@@ -8,7 +8,7 @@ export const configApi = {
     apiClient.get<Page<SysConfig>>('/api/system/sys-config/page', { params }),
 
   // 根据ID查询系统配置详情
-  getById: (id: number) =>
+  getById: (id: string) =>
     apiClient.get<SysConfig>(`/api/system/sys-config/${id}`),
 
   // 创建系统配置
@@ -20,11 +20,11 @@ export const configApi = {
     apiClient.put<SysConfig>('/api/system/sys-config', data),
 
   // 删除系统配置
-  delete: (id: number) =>
+  delete: (id: string) =>
     apiClient.delete<boolean>(`/api/system/sys-config/${id}`),
 
   // 批量删除系统配置
-  batchDelete: (ids: number[]) =>
+  batchDelete: (ids: string[]) =>
     apiClient.delete<boolean>('/api/system/sys-config/batch', { data: ids }),
 
   // 导出系统配置数据

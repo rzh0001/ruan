@@ -18,7 +18,7 @@ export function TableConfigFormPage() {
   const tableName = searchParams.get('tableName')
   const { removeTab } = useTabsStore()
   
-  const [tableConfigId, setTableConfigId] = useState<number | null>(null)
+  const [tableConfigId, setTableConfigId] = useState<string | null>(null)
   
   const createMutation = useCreateTableConfig()
 
@@ -47,7 +47,7 @@ export function TableConfigFormPage() {
       if (result && typeof result === 'object' && 'data' in result) {
         const resData = (result as { data: unknown }).data
         if (resData && typeof resData === 'object' && 'id' in resData) {
-          setTableConfigId((resData as { id: number }).id)
+          setTableConfigId((resData as { id: string }).id)
         }
       }
     } catch {

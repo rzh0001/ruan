@@ -15,7 +15,7 @@ import type { SysMenu, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.type
 const sysMenuSchema = z.object({
   menuName: z.string().max(50, '长度不能超过50个字符').min(1, '菜单名称不能为空'),
   menuCode: z.string().max(100, '长度不能超过100个字符').optional(),
-  parentId: z.number().int('请输入整数').optional(),
+  parentId: z.string().nullable().optional(),
   menuType: z.number().int('请输入整数'),
   path: z.string().max(200, '长度不能超过200个字符').optional(),
   component: z.string().max(200, '长度不能超过200个字符').optional(),
@@ -31,7 +31,7 @@ type SysMenuFormData = z.infer<typeof sysMenuSchema>
 
 interface SysMenuFormProps {
   initialData?: SysMenu
-  parentId?: number // 预设的父节点ID，用于添加子项时自动带入上级菜单
+  parentId?: string // 预设的父节点ID，用于添加子项时自动带入上级菜单
   treeData?: SysMenuTreeVO[] // 新增：从父组件传递树形数据，避免重复请求
   onSubmit: (data: SysMenuCreateDto | SysMenuUpdateDto) => void
   onCancel?: () => void
@@ -46,7 +46,7 @@ export function SysMenuForm({ initialData, parentId, treeData, onSubmit, onCance
 
   // 转换树形数据为选择选项
   const parentOptions = useMemo(() => {
-    const options = [{ label: '顶级节点', value: 0 }]
+    const options = [{ label: '顶级节点', value: '' }]
     
     const flattenTree = (nodes: SysMenuTreeVO[], level = 0): void => {
       nodes.forEach(node => {
@@ -71,7 +71,7 @@ export function SysMenuForm({ initialData, parentId, treeData, onSubmit, onCance
     defaultValues: {
       menuName: initialData?.menuName ?? '',
       menuCode: initialData?.menuCode ?? '',
-      parentId: initialData?.parentId ?? parentId ?? 0, // 优先使用传入的parentId
+      parentId: initialData?.parentId ?? parentId ?? null, // 优先使用传入的parentId
       menuType: initialData?.menuType ?? 2,
       path: initialData?.path ?? '',
       component: initialData?.component ?? '',
@@ -85,16 +85,18 @@ export function SysMenuForm({ initialData, parentId, treeData, onSubmit, onCance
   })
 
   const handleSubmit = (data: SysMenuFormData) => {
+    const parentId = (data.parentId === '' || data.parentId == null) ? null : data.parentId
     if (initialData) {
       // 更新模式
       onSubmit({
         ...data,
+        parentId,
         id: initialData.id,
         version: initialData.version,
       } as SysMenuUpdateDto)
     } else {
       // 创建模式
-      onSubmit(data as SysMenuCreateDto)
+      onSubmit({ ...data, parentId } as SysMenuCreateDto)
     }
   }
 

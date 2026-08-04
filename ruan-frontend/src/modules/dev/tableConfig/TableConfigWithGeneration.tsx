@@ -32,8 +32,8 @@ export function TableConfigWithGeneration() {
   const configId = searchParams.get('configId')
   const { removeTab } = useTabsStore()
   
-  const [tableConfigId, setTableConfigId] = useState<number | null>(
-    configId ? parseInt(configId) : null
+  const [tableConfigId, setTableConfigId] = useState<string | null>(
+    configId ?? null
   )
   const [activeTab, setActiveTab] = useState('config')
 
@@ -41,7 +41,7 @@ export function TableConfigWithGeneration() {
 
   // 如果有configId，获取现有配置
   const { data: existingConfig, isLoading } = useGetTableConfig(
-    tableConfigId || 0,
+    tableConfigId ?? '',
     { enabled: !!tableConfigId }
   )
 
@@ -75,7 +75,7 @@ export function TableConfigWithGeneration() {
       if (result && typeof result === 'object' && 'data' in result) {
         const resData = (result as { data: unknown }).data
         if (resData && typeof resData === 'object' && 'id' in resData) {
-          const newConfigId = (resData as { id: number }).id
+          const newConfigId = (resData as { id: string }).id
           setTableConfigId(newConfigId)
           
           // 更新URL参数

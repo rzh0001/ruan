@@ -5,7 +5,7 @@ import { BaseQuery, BaseEntity } from '@/types/api'
  */
 export interface DevTableConfig extends BaseEntity {
   /** 主键ID */
-  id: number
+  id: string
   /** 表名 */
   tableName: string
   /** 表注释 */
@@ -41,9 +41,9 @@ export interface DevTableConfig extends BaseEntity {
  */
 export interface DevColumnConfig extends BaseEntity {
   /** 主键ID */
-  id: number
+  id: string
   /** 配置ID */
-  configId: number
+  configId: string
   /** 数据库字段名 */
   columnName: string
   /** 数据库字段类型 */
@@ -117,7 +117,7 @@ export interface DevColumnConfig extends BaseEntity {
  */
 export interface ColumnConfigCreateDto {
   /** 配置ID */
-  configId: number
+  configId: string
   /** 数据库字段名 */
   columnName: string
   /** 数据库字段类型 */
@@ -191,7 +191,7 @@ export interface ColumnConfigCreateDto {
  */
 export interface ColumnConfigUpdateDto extends ColumnConfigCreateDto {
   /** ID */
-  id: number
+  id: string
   
   /** 版本号 */
   version?: number
@@ -202,7 +202,7 @@ export interface ColumnConfigUpdateDto extends ColumnConfigCreateDto {
  */
 export interface ColumnConfigQueryDto extends BaseQuery {
   /** 配置ID */
-  configId?: number
+  configId?: string
   /** 数据库字段名 */
   columnName?: string
   /** 数据库字段类型 */
@@ -333,7 +333,7 @@ export interface TableConfigCreateDto {
  */
 export interface TableConfigUpdateDto extends TableConfigCreateDto {
   /** ID */
-  id: number
+  id: string
   
   /** 版本号 */
   version?: number

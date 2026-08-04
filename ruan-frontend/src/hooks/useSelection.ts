@@ -4,8 +4,8 @@ import { useState, useCallback } from 'react'
  * 选择状态管理 Hook
  * 用于表格的多选功能
  */
-export function useSelection<T extends { id: number }>(data: T[]) {
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
+export function useSelection<T extends { id: string }>(data: T[]) {
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   // 全选/取消全选
   const selectAll = useCallback((checked: boolean) => {
@@ -13,7 +13,7 @@ export function useSelection<T extends { id: number }>(data: T[]) {
   }, [data])
 
   // 单选/取消单选
-  const selectOne = useCallback((id: number, checked: boolean) => {
+  const selectOne = useCallback((id: string, checked: boolean) => {
     setSelectedIds(prev => 
       checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
     )

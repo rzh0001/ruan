@@ -20,7 +20,7 @@ export const sysPositionApi = {
   /**
    * 根据ID查询职位表详情
    */
-  getById: (id: number) => 
+  getById: (id: string) => 
     apiClient.get<SysPosition>(`/api/system/sys-position/${id}`),
   
   /**
@@ -38,13 +38,13 @@ export const sysPositionApi = {
   /**
    * 删除职位表
    */
-  delete: (id: number) => 
+  delete: (id: string) => 
     apiClient.delete<boolean>(`/api/system/sys-position/${id}`),
   
   /**
    * 批量删除职位表
    */
-  batchDelete: (ids: number[]) => 
+  batchDelete: (ids: string[]) => 
     apiClient.delete<boolean>('/api/system/sys-position/batch', { data: ids }),
 
   /**

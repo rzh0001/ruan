@@ -29,7 +29,7 @@ export interface SysDictCreateDto {
  */
 export interface SysDictUpdateDto extends SysDictCreateDto {
   /** ID */
-  id: number
+  id: string
   /** 版本号 */
   version?: number
 }

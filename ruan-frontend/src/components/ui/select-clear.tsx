@@ -6,7 +6,25 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-const SelectClear = SelectPrimitive.Root
+/**
+ * 把 Root 的 disabled 状态透传给内部自定义的清除按钮。
+ * Radix 只把 disabled 提供给它自己的 Trigger，而清除按钮是 Trigger 的兄弟节点，
+ * 读不到该上下文，因此在禁用/加载态下仍可点击并改值。
+ */
+const SelectClearDisabledContext = React.createContext(false)
+
+const SelectClear = ({
+  disabled,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Root>) => (
+  <SelectClearDisabledContext.Provider value={Boolean(disabled)}>
+    <SelectPrimitive.Root disabled={disabled} {...props}>
+      {children}
+    </SelectPrimitive.Root>
+  </SelectClearDisabledContext.Provider>
+)
+SelectClear.displayName = "SelectClear"
 
 const SelectClearGroup = SelectPrimitive.Group
 
@@ -26,18 +44,21 @@ SelectClearValue.displayName = "SelectClearValue"
 interface SelectClearTriggerProps extends React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> {
   onClear?: () => void
   hasValue?: boolean
-  placeholder?: string
 }
 
 const SelectClearTrigger = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Trigger>,
   SelectClearTriggerProps
 >(({ className, children, onClear, hasValue, ...props }, ref) => {
+  const rootDisabled = React.useContext(SelectClearDisabledContext)
+  // 禁用态不展示清除按钮，且守卫拦截，避免清除只读/必填字段。
+  const showClear = Boolean(hasValue) && !rootDisabled && Boolean(onClear)
+
   const handleClear = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (onClear && hasValue) {
-      onClear()
+    if (showClear) {
+      onClear!()
     }
   }
 
@@ -47,7 +68,7 @@ const SelectClearTrigger = React.forwardRef<
         ref={ref}
         className={cn(
           "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-[--radius-ui-select] border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
-          hasValue && "pr-8", // 为删除按钮留出空间
+          showClear && "pr-8", // 为删除按钮留出空间
           className
         )}
         {...props}
@@ -55,17 +76,18 @@ const SelectClearTrigger = React.forwardRef<
         <div className={cn("flex-1 text-left truncate", hasValue ? "text-foreground" : "text-muted-foreground")}>
           {children}
         </div>
-        
+
         {!hasValue && (
           <SelectPrimitive.Icon asChild>
             <ChevronDownIcon className="h-4 w-4 opacity-50" />
           </SelectPrimitive.Icon>
         )}
       </SelectPrimitive.Trigger>
-      
-      {hasValue && (
+
+      {showClear && (
         <button
           type="button"
+          aria-label="清除选择"
           className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-4 h-4 cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors z-10"
           onClick={handleClear}
           onMouseDown={(e) => e.preventDefault()}

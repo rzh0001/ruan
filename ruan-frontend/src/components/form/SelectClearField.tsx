@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { Control, FieldPath, FieldValues } from 'react-hook-form'
 import {
@@ -15,15 +15,15 @@ import {
   SelectClearTrigger,
   SelectClearValue,
 } from '@/components/ui/select-clear'
+import {
+  CLEAR_NONE_VALUE,
+  fromItemValue,
+  isClearValue,
+  toItemValue,
+  type SelectClearOption,
+} from './select-clear-codec'
 
-/**
- * 通用选择字段选项
- */
-export interface SelectClearOption {
-  label: string
-  value: string | number
-  disabled?: boolean
-}
+export type { SelectClearOption } from './select-clear-codec'
 
 interface SelectClearFieldProps<T extends FieldValues> {
   control: Control<T>
@@ -56,8 +56,17 @@ export function SelectClearField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => {
-        const hasValue = field.value !== null && field.value !== undefined && field.value !== ""
-        
+        const filled = field.value !== null && field.value !== undefined && field.value !== ""
+        // 表单为空时：若存在"空值选项"（如顶级节点），用哨兵让 Radix 显示其 label；
+        // 否则退回空串以显示 placeholder。
+        const rootValue = filled ? toItemValue(field.value)
+          : options.some(opt => opt.value === '' || opt.value === null || opt.value === undefined)
+            ? CLEAR_NONE_VALUE
+            : ""
+        // 显示态与 X 按钮保持一致：哨兵渲染出"顶级节点"时视为有值，显示清除按钮；
+        // 点击 X 写回空串（表单层空值约定），与选中"顶级节点"结果一致。
+        const hasValue = rootValue !== ""
+
         return (
           <FormItem>
             <div className="flex items-center gap-4">
@@ -71,19 +80,15 @@ export function SelectClearField<T extends FieldValues>({
                 <div className="flex-1">
                   <FormControl>
                     <SelectClear
-                      value={hasValue ? String(field.value) : ""}
+                      value={rootValue}
                       onValueChange={(value) => {
-                        if (value === "" || value === undefined) {
+                        if (isClearValue(value)) {
+                          // 选中"顶级节点/空值选项"或清空 → 写回空串（表单层统一约定）
                           field.onChange("")
                           return
                         }
-                        // 根据原始选项的值类型进行转换
-                        const option = options.find(opt => String(opt.value) === value)
-                        if (option) {
-                          field.onChange(option.value)
-                        } else {
-                          field.onChange(value)
-                        }
+                        // 剥离命名空间前缀，并按原始选项还原类型（number/string）
+                        field.onChange(fromItemValue(value, options))
                       }}
                       disabled={disabled || loading}
                     >
@@ -95,17 +100,17 @@ export function SelectClearField<T extends FieldValues>({
                         <SelectClearValue placeholder={loading ? '加载中...' : placeholder || `请选择${label}`} />
                       </SelectClearTrigger>
                       <SelectClearContent>
-                        {/* 选项列表 */}
+                        {/* 选项列表：空值选项用哨兵渲染，避免 Radix 抛错 */}
                         {options.map((option) => (
-                          <SelectClearItem 
-                            key={String(option.value)} 
-                            value={String(option.value)}
+                          <SelectClearItem
+                            key={toItemValue(option.value)}
+                            value={toItemValue(option.value)}
                             disabled={option.disabled}
                           >
                             {option.label}
                           </SelectClearItem>
                         ))}
-                        
+
                         {/* 空数据提示 */}
                         {options.length === 0 && !loading && (
                           <SelectClearItem value="__empty__" disabled className="text-muted-foreground/60">

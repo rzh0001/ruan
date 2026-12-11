@@ -41,10 +41,6 @@
         </dependency>
         <dependency>
             <groupId>com.ruanzh</groupId>
-            <artifactId>ruan-module-dev</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-file</artifactId>
         </dependency>
         <dependency>

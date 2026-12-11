@@ -17,14 +17,6 @@
 - 查询键：`['dictDatas', params]`, `['dictData-tree', dictCode?]`, `['dictData-by-type', dictCode]`
 - 支持按字典类型过滤，操作后自动刷新
 
-✅ **列配置管理** (`src/modules/dev/columnConfig/`)
-- 查询键：`['columnConfig', params]`
-- 操作后自动刷新列表数据
-
-✅ **表配置管理** (`src/modules/dev/tableConfig/`)
-- 查询键：`['tableConfig', params]`, `['database', 'tables']`
-- 支持表结构查询，操作后自动刷新
-
 ✅ **账户管理** (`src/modules/system/account/`)
 - 查询键：`['account', params]`
 - 账户操作会同时刷新部门树数据（因为可能影响部门统计）

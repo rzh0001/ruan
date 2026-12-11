@@ -185,44 +185,17 @@ public class GlobalExceptionHandler {
 }
 ```
 
-## 代码生成器管理规范
+## 业务逻辑分离规范
 
-### 1. 代码生成器管理规则
-- **Entity实体类**：严禁手动修改，必须通过代码生成器生成
-- **Controller、Service、Mapper**：不能修改大的框架结构，但可以修改内部方法实现
-- **API端点路径**：Controller中的@RequestMapping路径不能修改
-- **自定义业务逻辑**：必须写在独立的BizService中，不能写在生成的Service中
-- **原因**：
-  - Entity确保与数据库表结构完全一致
-  - Controller保证API接口的一致性和规范性
-  - 生成的Service可能会反复生成覆盖，自定义逻辑会丢失
-  - BizService分离确保业务逻辑的稳定性和可维护性
-  - 便于数据库结构变更时的同步更新
-
-### 2. 代码生成流程
-- **数据库优先**：先设计和创建数据库表结构
-- **生成器生成**：使用MyBatis-Flex代码生成器生成Entity、Controller、Service、Mapper等
-- **版本控制**：生成的代码纳入版本控制，但不允许手动修改
-- **模板定制**：如需修改生成的代码格式，应修改代码生成器的模板
-
-### 3. 生成的代码类型
-- **Entity实体类**：数据库表对应的实体类
-- **Controller控制器**：REST API接口控制器
-- **Service接口和实现**：业务逻辑服务层
-- **Mapper接口**：数据访问层接口
-- **DTO类**：数据传输对象
-
-### 4. 业务逻辑分离规范
-
-#### BizService业务服务层
-- **规则**：所有自定义业务逻辑必须写在BizService中，不能写在生成的Service中
+### BizService业务服务层
+- **规则**：所有自定义业务逻辑必须写在BizService中，不能写在基础Service中
 - **命名规范**：`{Entity}BizService` 或 `{Module}BizService`
 - **职责分工**：
-  - **生成的Service**：只负责基础的CRUD操作和简单查询
+  - **基础Service**：只负责基础的CRUD操作和简单查询
   - **BizService**：负责复杂业务逻辑、数据转换、业务规则验证等
-- **依赖关系**：BizService可以依赖生成的Service，但不能反向依赖
+- **依赖关系**：BizService可以依赖基础Service，但不能反向依赖
 
-#### BizService实现示例
+### BizService实现示例
 ```java
 /**
  * 系统账户业务服务
@@ -266,7 +239,7 @@ public class SysAccountBizService {
         account.setStatus(1);
         account.setCreated(LocalDateTime.now());
         
-        // 5. 保存账户（使用生成的Service）
+        // 5. 保存账户（使用基础Service）
         SysAccount savedAccount = sysAccountService.save(account);
         
         // 6. 处理关联数据（如角色分配）
@@ -294,7 +267,7 @@ public class SysAccountBizService {
         // 3. 加密新密码
         String encodedPassword = passwordEncoder.encode(newPassword);
         
-        // 4. 更新密码（使用生成的Service）
+        // 4. 更新密码（使用基础Service）
         sysAccountService.updateById(account.setPassword(encodedPassword));
         
         // 5. 记录密码修改日志
@@ -327,7 +300,7 @@ public class SysAccountBizService {
             clearAccountSessions(accountId);
         }
         
-        // 5. 更新状态（使用生成的Service）
+        // 5. 更新状态（使用基础Service）
         sysAccountService.updateById(account.setStatus(newStatus));
         
         // 6. 记录状态变更日志
@@ -415,7 +388,7 @@ public class SysAccountBizService {
 }
 ```
 
-#### Controller调用BizService
+### Controller调用BizService
 ```java
 /**
  * 系统账户控制器
@@ -471,36 +444,7 @@ public class SysAccountController {
 }
 ```
 
-### 5. 代码修改流程
-当需要修改API接口或数据结构时，必须按以下流程操作：
-1. **修改数据库表结构**：通过SQL脚本修改数据库
-2. **更新生成器模板**：如需修改生成代码的格式或规范
-3. **重新生成代码**：使用代码生成器重新生成所有相关代码
-4. **更新业务代码**：修改受影响的自定义BusinessService等
-5. **测试验证**：确保所有功能正常
-
-### 6. 生成器模板规范
-- **API路径规范**：统一使用`/api/{类名}`格式（如：`/api/sysAccount`）
-- **方法命名规范**：遵循RESTful API设计原则
-- **参数验证**：自动添加@Valid注解
-- **返回值规范**：直接返回业务数据，不手动包装Result
-- **注释规范**：自动生成中文注释
-- **类名规范**：使用实体类名作为API路径（如：SysAccount → sysAccount）
-- **Entity规范**：生成的Entity类不包含Serializable导入和实现，保持代码简洁
-
-### 7. 完整代码生成体系
-代码生成器现在支持生成完整的分层架构代码：
-
-#### 生成的文件类型
-- **Entity实体类**：数据库表映射，继承BaseEntity，无Serializable依赖
-- **CreateDto**：创建操作的数据传输对象，使用Record格式
-- **UpdateDto**：更新操作的数据传输对象，使用Record格式  
-- **QueryDto**：查询操作的参数对象，包含分页参数，使用Record格式
-- **VO视图对象**：数据展示对象，包含所有字段，使用Record格式
-- **Controller控制器**：RESTful API接口层
-- **Service服务接口**：基础CRUD操作接口定义
-- **ServiceImpl服务实现**：基础CRUD操作具体实现
-- **Mapper数据访问层**：MyBatis-Flex数据访问接口
+### 分层架构与包结构
 
 #### 业务逻辑分层架构
 ```
@@ -508,7 +452,7 @@ Controller层
     ↓ 调用
 BizService层 (自定义业务逻辑)
     ↓ 调用
-Service层 (生成的基础CRUD)
+Service层 (基础CRUD)
     ↓ 调用
 Mapper层 (数据访问)
 ```
@@ -536,13 +480,13 @@ com.ruanzh.{module}
 
 **错误示例（禁止操作）：**
 ```java
-// ❌ 错误：在生成的Service中添加复杂业务逻辑
+// ❌ 错误：在基础Service中添加复杂业务逻辑
 @Service
 public class SysAccountServiceImpl extends ServiceImpl<SysAccountMapper, SysAccount> implements SysAccountService {
     
-    // ❌ 禁止：在生成的Service中添加复杂业务逻辑
+    // ❌ 禁止：在基础Service中添加复杂业务逻辑
     public SysAccountVO createAccountWithRoles(SysAccountCreateDto createDto) {
-        // 复杂的业务逻辑会在代码重新生成时丢失
+        // 复杂业务逻辑不应写在基础Service中
         // 这些逻辑应该写在BizService中
     }
 }
@@ -561,7 +505,7 @@ public class SysAccount {
 
 **正确示例：**
 ```java
-// ✅ 正确：生成的Service只处理基础CRUD
+// ✅ 正确：基础Service只处理基础CRUD
 @Service
 public class SysAccountServiceImpl extends ServiceImpl<SysAccountMapper, SysAccount> implements SysAccountService {
     // 只包含基础的CRUD操作，不添加复杂业务逻辑
@@ -580,7 +524,7 @@ public class SysAccountBizService {
         // 1. 业务验证
         validateAccountCreation(createDto);
         
-        // 2. 创建账户（调用生成的Service）
+        // 2. 创建账户（调用基础Service）
         SysAccount account = sysAccountService.save(convertToEntity(createDto));
         
         // 3. 处理角色分配等复杂逻辑
@@ -1010,20 +954,20 @@ public String buildComplexQuery() {
 2. **返回值规范**：直接返回业务数据，由统一包装器处理Result包装
 3. **验证规范**：充分利用JSR-303验证注解，提供清晰的错误消息
 4. **异常处理**：统一的全局异常处理器，保证响应格式一致性
-5. **实体类规范**：严禁手动修改Entity，必须使用代码生成器生成
+5. **实体类规范**：Entity与数据库表结构保持一致，按约定维护
 6. **命名规范**：统一使用account术语，禁止使用user术语
 7. **DTO/VO规范**：优先使用Java Record，提供不可变性和更好的性能
 8. **数据转换**：使用MapStruct或手动转换处理Record与Entity之间的转换
 9. **RESTful API**：遵循标准RESTful设计原则，使用正确的HTTP方法和路径
 10. **查询规范**：优先使用MyBatis-Flex Java API，避免XML和原生SQL
 11. **版本管理**：使用最新稳定版本，跟随技术发展趋势
-12. **业务逻辑分离**：**核心规范** - 所有自定义业务逻辑必须写在BizService中，不能写在生成的Service中
+12. **业务逻辑分离**：**核心规范** - 所有自定义业务逻辑必须写在BizService中，不能写在基础Service中
 
 ### BizService核心原则
 
-- **职责分离**：生成的Service只负责基础CRUD，BizService负责复杂业务逻辑
-- **稳定性保证**：BizService中的代码不会因为代码生成器重新生成而丢失
-- **依赖方向**：BizService可以依赖生成的Service，但不能反向依赖
+- **职责分离**：基础Service只负责基础CRUD，BizService负责复杂业务逻辑
+- **稳定性保证**：BizService集中承载复杂业务逻辑，便于维护和测试
+- **依赖方向**：BizService可以依赖基础Service，但不能反向依赖
 - **业务封装**：将复杂的业务规则、数据验证、权限检查等封装在BizService中
 - **可维护性**：通过分层架构提高代码的可维护性和可测试性
 

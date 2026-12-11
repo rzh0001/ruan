@@ -20,7 +20,6 @@ ruan (父模块, packaging=pom)
 │   └── 通用工具类、BaseEntity/BaseMapper、Web 配置、全局异常处理、统一响应 Result<T>
 ├── ruan-modules (业务模块)
 │   ├── ruan-module-system    系统管理 / RBAC（账户、角色、菜单、权限、部门、字典、配置、数据权限、职位、登录日志）
-│   ├── ruan-module-dev       代码生成器（表/字段配置 + Enjoy 模板，可生成后端 CRUD/树形/母子表与前端子页面）
 │   ├── ruan-module-file      文件管理（上传、分享、公开访问）
 │   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）
 │   └── ruan-module-message   消息（邮件，Enjoy 模板；含 Mock 实现）
@@ -55,7 +54,7 @@ ruan (父模块, packaging=pom)
 - **Lombok**: 1.18.42
 - **Hutool**: 5.8.41
 - **Guava**: 33.5.0-jre
-- **Enjoy**: 5.1.3（模板引擎：邮件模板 + 代码生成模板）
+- **Enjoy**: 5.1.3（模板引擎：邮件模板）
 - **Apache POI**: 5.4.0（Excel 导入导出）
 
 ### 2.6 验证与文档

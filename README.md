@@ -13,7 +13,6 @@ ruan（父 pom）
 ├── ruan-commons           公共模块（BaseEntity/BaseMapper、Web 配置、异常处理、工具类）~46 java
 ├── ruan-modules
 │   ├── ruan-module-system    系统管理 / RBAC（账户/角色/菜单/部门/字典/配置/职位/权限）~192 java
-│   ├── ruan-module-dev       代码生成器（表/列配置 + 模板渲染）                ~44 java
 │   ├── ruan-module-file      文件管理 / 分享 / 公开访问                        ~38 java
 │   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）                 ~27 java
 │   └── ruan-module-message   消息模块（当前仅邮件，Enjoy 模板）                 ~5 java
@@ -31,9 +30,9 @@ ruan（父 pom）
 - **Spring Boot 4.1.0** / **Java 25**（Spring 7 / Tomcat 11 / Jackson 3，jakarta 体系）
 - **MyBatis-Flex 1.11.6**（ORM）+ HikariCP
 - **Sa-Token 1.45.0**（认证，会话存 Redis）
-- **MySQL 8** + **Flyway**（V1 建表、V2 种子、V3 菜单、V4–V7 文件模块）
+- **MySQL 8** + **Flyway**（V1 建表与种子数据、V2 清理已删除的 dev 代码生成器模块）
 - **Quartz 2.5.2**（集群 JDBC 存储，11 张 QRTZ_ 表）
-- **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件 + 代码生成模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
+- **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
 - 工具：Lombok、Hutool、Guava
 - 统一 `Result<T>` 响应 + `GlobalExceptionHandler`
 

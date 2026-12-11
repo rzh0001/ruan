@@ -18,20 +18,7 @@ export function useTabSync() {
     let existingTab = tabs.find(tab => tab.href === pathname)
     
     // 对于动态路径，尝试通过ID匹配
-    if (!existingTab && pathname.startsWith('/dev/tableConfig/new')) {
-      const urlParams = new URLSearchParams(pathname.split('?')[1] || '')
-      const tableName = urlParams.get('tableName')
-      if (tableName) {
-        const expectedTabId = `table-config-new-${tableName}`
-        existingTab = tabs.find(tab => tab.id === expectedTabId)
-      }
-    } else if (!existingTab && pathname.startsWith('/dev/tableConfig/edit/')) {
-      const configId = pathname.split('/').pop()
-      if (configId) {
-        const expectedTabId = `table-config-edit-${configId}`
-        existingTab = tabs.find(tab => tab.id === expectedTabId)
-      }
-    } else if (!existingTab && pathname === '/system/sysDict/data') {
+    if (!existingTab && pathname === '/system/sysDict/data') {
       if (typeof window !== 'undefined') {
         const searchParams = new URLSearchParams(window.location.search)
         const dictCode = searchParams.get('dictCode')

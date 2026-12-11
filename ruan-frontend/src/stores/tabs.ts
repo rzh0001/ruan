@@ -37,19 +37,8 @@ const getDefaultTitle = (href: string): string => {
     '/system/menu': '菜单管理',
     '/system/dict': '字典管理',
     '/system/config': '系统配置',
-    '/dev/tableConfig': '表配置',
-    '/dev/columnConfig': '字段配置',
-    '/dev/globalConfig': '配置',
     '/job/tasks': '任务管理',
     '/job/logs': '执行日志',
-  }
-  
-  // 处理动态路径
-  if (href.startsWith('/dev/tableConfig/new')) {
-    return '新增表配置'
-  }
-  if (href.startsWith('/dev/tableConfig/edit/')) {
-    return '编辑表配置'
   }
   
   return pathMap[href] || href.split('/').pop() || '未知页面'
@@ -73,14 +62,7 @@ export const useTabsStore = create<TabsState>()(
         
         // 为动态路径生成特殊ID
         let tabId: string
-        if (tabData.href.startsWith('/dev/tableConfig/new')) {
-          const urlParams = new URLSearchParams(tabData.href.split('?')[1] || '')
-          const tableName = urlParams.get('tableName')
-          tabId = `table-config-new-${tableName || 'unknown'}`
-        } else if (tabData.href.startsWith('/dev/tableConfig/edit/')) {
-          const configId = tabData.href.split('/').pop()?.split('?')[0] // 移除查询参数
-          tabId = `table-config-edit-${configId || 'unknown'}`
-        } else if (tabData.href.startsWith('/system/sysDict/data')) {
+        if (tabData.href.startsWith('/system/sysDict/data')) {
           const urlParams = new URLSearchParams(tabData.href.split('?')[1] || '')
           const dictCode = urlParams.get('dictCode')
           tabId = `sysDict-data-${dictCode || 'unknown'}`

@@ -22,7 +22,7 @@
 --
 -- 与 Flyway 的衔接（二选一）:
 --   A) 放弃旧迁移: 删除 resources/db/migration 下的 V1~V9，把本文件另存为
---      V1__init_full.sql，后续迁移从 V2 继续（种子数据幂等，可重复执行）。
+--      V1__init_full.sql，后续迁移从 V3 继续（V2__remove_dev_module.sql 已用于清理 dev 模块）。
 --   B) 保留 Flyway: 手动跑完本脚本后执行 `flyway baseline -baseline-version=9`，
 --      让 Flyway 认为 V1~V9 已执行，避免重复建表/冲突。
 -- ============================================================================
@@ -35,7 +35,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS sys_account, sys_role, sys_account_role, sys_menu, sys_role_menu,
     sys_permission, sys_role_permission, sys_dept, sys_dict, sys_dict_data, sys_config,
-    sys_data_permission, sys_position, sys_login_log, dev_table_config, dev_column_config,
+    sys_data_permission, sys_position, sys_login_log,
     job_info, job_log, sys_file_config, sys_file, sys_file_folder, sys_user_file,
     sys_file_upload_log, sys_user_file_share, sys_password_history;
 
@@ -44,7 +44,6 @@ DROP TABLE IF EXISTS QRTZ_JOB_DETAILS, QRTZ_TRIGGERS, QRTZ_BLOB_TRIGGERS, QRTZ_C
     QRTZ_FIRED_TRIGGERS, QRTZ_SCHEDULER_STATE, QRTZ_LOCKS;
 
 SET FOREIGN_KEY_CHECKS = 1;
-
 
 -- ============================================================================
 -- 系统管理模块
@@ -370,93 +369,6 @@ CREATE TABLE IF NOT EXISTS sys_login_log
     PRIMARY KEY (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '登录日志表';
 
-
--- ============================================================================
--- 开发工具模块
--- ============================================================================
-
--- 开发工具表配置表
-CREATE TABLE IF NOT EXISTS dev_table_config
-(
-    id                   BINARY(16)  NOT NULL COMMENT '主键ID(UUID v7)',
-    table_name           VARCHAR(100) NOT NULL COMMENT '表名',
-    table_comment        VARCHAR(500) NULL COMMENT '表注释',
-    module_name          VARCHAR(50)  NOT NULL COMMENT '模块名称',
-    package_name         VARCHAR(200) NOT NULL COMMENT '包名',
-    class_name           VARCHAR(100) NOT NULL COMMENT '类名',
-    function_name        VARCHAR(100) NOT NULL COMMENT '功能名称',
-    generation_mode      TINYINT      DEFAULT 1 NULL COMMENT '生成模式：1-普通CRUD 2-树形结构 3-母子表模式',
-    is_tree              TINYINT      DEFAULT 0 NULL COMMENT '是否树形结构：0-否 1-是',
-    tree_node_field      VARCHAR(100) NULL COMMENT '树节点字段名',
-    tree_name_field      VARCHAR(100) NULL COMMENT '树节点名称字段',
-    tree_code_field      VARCHAR(100) NULL COMMENT '树节点编码字段',
-    child_table          VARCHAR(100) NULL COMMENT '母子表模式-子表名称',
-    parent_relation_field VARCHAR(100) NULL COMMENT '母子表模式-母表关联字段名',
-    child_relation_field VARCHAR(100) NULL COMMENT '母子表模式-子表关联字段名',
-    created              DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    created_by           BINARY(16)   NULL COMMENT '创建人ID',
-    updated              DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    updated_by           BINARY(16)   NULL COMMENT '更新人ID',
-    version              BIGINT       NOT NULL DEFAULT 0 COMMENT '乐观锁',
-    PRIMARY KEY (id),
-    CONSTRAINT uk_table_name UNIQUE (table_name)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '开发工具表配置表';
-
-CREATE INDEX idx_dtc_module_name ON dev_table_config (module_name);
-
--- 开发工具字段配置表
-CREATE TABLE IF NOT EXISTS dev_column_config
-(
-    id                 BINARY(16)  NOT NULL COMMENT '主键ID(UUID v7)',
-    config_id          BINARY(16)  NOT NULL COMMENT '配置ID',
-    column_name        VARCHAR(100) NOT NULL COMMENT '数据库字段名',
-    column_type        VARCHAR(100) NOT NULL COMMENT '数据库字段类型',
-    column_length      INT          NULL COMMENT '字段长度',
-    is_nullable        TINYINT      NOT NULL COMMENT '是否可为空：0-否 1-是',
-    column_default     VARCHAR(50)  NULL COMMENT '默认值',
-    column_comment     VARCHAR(100) NULL COMMENT '字段注释',
-    is_primary_key     TINYINT      DEFAULT 0 NULL COMMENT '是否主键：0-否 1-是',
-    java_field_name    VARCHAR(100) NOT NULL COMMENT 'Java字段名',
-    java_type          VARCHAR(100) NOT NULL COMMENT 'Java类型',
-    field_label        VARCHAR(100) NOT NULL COMMENT '字段显示名称',
-    field_description  VARCHAR(100) NULL COMMENT '字段描述',
-    sort_order         INT          DEFAULT 0 NULL COMMENT '排序',
-    form_type          VARCHAR(50)  DEFAULT 'input' NULL COMMENT '表单类型：input,select,textarea,date,datetime,number,switch,radio,checkbox,icon,image,color',
-    is_default_show    TINYINT      DEFAULT 1 NULL COMMENT '默认显示配置：0-否 1-是',
-    is_editable        TINYINT      DEFAULT 1 NULL COMMENT '是否可编辑：0-不可编辑 1-可编辑',
-    is_required        TINYINT      DEFAULT 0 NULL COMMENT '是否必填：0-否 1-是',
-    is_readonly        TINYINT      DEFAULT 0 NULL COMMENT '是否只读：0-否 1-是',
-    is_ignored         TINYINT      DEFAULT 0 NULL COMMENT '是否忽略：0-否 1-是',
-    min_length         INT          NULL COMMENT '最小长度',
-    max_length         INT          NULL COMMENT '最大长度',
-    min_value          DECIMAL(10,2) NULL COMMENT '最小值',
-    max_value          DECIMAL(10,2) NULL COMMENT '最大值',
-    regex_pattern      VARCHAR(500) NULL COMMENT '正则表达式',
-    validation_message VARCHAR(200) NULL COMMENT '验证失败消息',
-    is_query_field     TINYINT      DEFAULT 0 NULL COMMENT '是否查询字段：0-否 1-是',
-    query_type         VARCHAR(50)  DEFAULT 'eq' NULL COMMENT '查询类型：eq,ne,like,gt,ge,lt,le,in,between',
-    is_list_show       TINYINT      DEFAULT 1 NULL COMMENT '是否在列表显示：0-否 1-是',
-    list_width         INT          NULL COMMENT '列表列宽度',
-    is_sortable        TINYINT      DEFAULT 0 NULL COMMENT '是否可排序：0-否 1-是',
-    dict_code          VARCHAR(100) NULL COMMENT '数据字典编码',
-    custom_options     TEXT         NULL COMMENT '自定义选项JSON',
-    options_api_url    VARCHAR(500) NULL COMMENT '选项数据API地址',
-    option_label_field VARCHAR(100) NULL COMMENT '选项标签字段',
-    option_value_field VARCHAR(100) NULL COMMENT '选项值字段',
-    created            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    created_by         BINARY(16)   NULL COMMENT '创建人ID',
-    updated            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    updated_by         BINARY(16)   NULL COMMENT '更新人ID',
-    version            BIGINT       NOT NULL DEFAULT 0 COMMENT '乐观锁',
-    PRIMARY KEY (id),
-    CONSTRAINT fk_dcc_config FOREIGN KEY (config_id) REFERENCES dev_table_config (id) ON DELETE CASCADE
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '开发工具字段配置表';
-
-CREATE INDEX idx_dcc_column_name ON dev_column_config (column_name);
-CREATE INDEX idx_dcc_config_id   ON dev_column_config (config_id);
-CREATE INDEX idx_dcc_sort_order  ON dev_column_config (sort_order);
-
-
 -- ============================================================================
 -- 任务调度模块
 -- ============================================================================
@@ -503,7 +415,6 @@ CREATE TABLE IF NOT EXISTS job_log
     version        BIGINT      DEFAULT 0  NOT NULL COMMENT '乐观锁',
     PRIMARY KEY (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '定时任务调度日志表';
-
 
 -- ============================================================================
 -- 文件存储模块
@@ -667,7 +578,6 @@ CREATE TABLE IF NOT EXISTS sys_password_history
     PRIMARY KEY (id),
     KEY idx_ph_account_created (account_id, created)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '账户密码历史表';
-
 
 -- ============================================================================
 -- Quartz 任务调度表（官方原样，复合主键，不在 UUID v7 改造范围）
@@ -834,7 +744,6 @@ CREATE INDEX IDX_QRTZ_FT_JG   ON QRTZ_FIRED_TRIGGERS (SCHED_NAME, JOB_GROUP);
 CREATE INDEX IDX_QRTZ_FT_T_G  ON QRTZ_FIRED_TRIGGERS (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP);
 CREATE INDEX IDX_QRTZ_FT_TG   ON QRTZ_FIRED_TRIGGERS (SCHED_NAME, TRIGGER_GROUP);
 
-
 -- ============================================================================
 -- 种子数据（UUID v7）
 -- 固定 v7 常量通过 UUID_TO_BIN 写入；关联表用变量保持引用一致。
@@ -865,9 +774,6 @@ VALUES (UUID_TO_BIN('018cc251-f403-7dec-879f-003288dc0889'), '仪表盘', 'dashb
 
 INSERT IGNORE INTO sys_menu (id, menu_name, menu_code, parent_id, menu_type, icon, sort_order, status)
 VALUES (UUID_TO_BIN('018cc251-f404-77e9-83f4-55363447d96b'), '系统管理', 'system', NULL, 1, 'Settings', 2, 1);
-
-INSERT IGNORE INTO sys_menu (id, menu_name, menu_code, parent_id, menu_type, icon, sort_order, status)
-VALUES (UUID_TO_BIN('018cc251-f405-7c0d-8e3f-7b4c80d7b70e'), '开发工具', 'dev', NULL, 1, 'Code', 3, 1);
 
 INSERT IGNORE INTO sys_menu (id, menu_name, menu_code, parent_id, menu_type, icon, sort_order, status)
 VALUES (UUID_TO_BIN('018cc251-f406-766b-8fe3-a0f0391b0501'), '文件管理', 'file', NULL, 1, 'File', 4, 1);
@@ -903,10 +809,6 @@ VALUES (UUID_TO_BIN('018cc251-f40d-7465-87ba-4f7abe63fbcf'), '系统配置', 'sy
 INSERT IGNORE INTO sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, icon, permission_code, sort_order, status)
 VALUES (UUID_TO_BIN('018cc251-f40e-7861-8326-a9366f83176f'), '职位管理', 'system:position',
         UUID_TO_BIN('018cc251-f404-77e9-83f4-55363447d96b'), 2, '/system/sysPosition', '/system/sysPosition/page', 'UserCheck', 'system:position:view', 8, 1);
-
-INSERT IGNORE INTO sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, icon, permission_code, sort_order, status)
-VALUES (UUID_TO_BIN('018cc251-f40f-7554-86d6-271d4f406003'), '表配置', 'dev:table-config',
-        UUID_TO_BIN('018cc251-f405-7c0d-8e3f-7b4c80d7b70e'), 2, '/dev/tableConfig', '/dev/tableConfig/page', 'Table', 'dev:tableConfig:view', 1, 1);
 
 INSERT IGNORE INTO sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, icon, permission_code, sort_order, status)
 VALUES (UUID_TO_BIN('018cc251-f410-7166-8e99-e1ebfa858f3e'), '我的文件', 'file:my',

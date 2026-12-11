@@ -1,17 +1,14 @@
-﻿'use client'
+'use client'
 
 import dynamic from 'next/dynamic'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/components/ActionButtons'
-import { AccountListPanel } from '@/modules/system/account/AccountListPanel'
-
-const AccountForm = dynamic(() => import('./AccountForm').then(m => m.AccountForm), { ssr: false })
-import { useCreateAccount, useUpdateAccount, useDeleteAccount} from './account.hooks'
-import { accountApi } from './account.api'
-import { useCrudPage } from '@/hooks/useCrudPage'
-import type { SysAccount, AccountCreateDto, AccountUpdateDto } from './account.types'
-
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
+import {ActionButtons} from '@/components/ActionButtons'
+import {AccountListPanel} from '@/modules/system/account/AccountListPanel'
+const AccountForm = dynamic(() => import('@/modules/system/account/AccountListPanel').then(m => m.AccountForm), { ssr: false })
+import {useCreateAccount, useUpdateAccount, useDeleteAccount, accountApi} from './account.data'
+import {useCrudPage} from '@/hooks/useCrudPage'
+import type {SysAccount, AccountCreateDto, AccountUpdateDto} from './account.data'
 export function AccountPage() {
   // CRUD 操作
   const createMutation = useCreateAccount()

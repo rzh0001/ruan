@@ -1,20 +1,18 @@
-﻿'use client'
+'use client'
 
-import { useState } from 'react'
+import {useState} from 'react'
 import dynamic from 'next/dynamic'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/components/ActionButtons'
-import { SysDeptTreeTable, type ExpandSignal } from './SysDeptTreeTable'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { Search, RotateCcw, UnfoldVertical, FoldVertical } from 'lucide-react'
-import { useCreateSysDept, useUpdateSysDept, useDeleteSysDept } from './sysDept.hooks'
-import { sysDeptApi } from './sysDept.api'
-import { useCrudPage } from '@/hooks/useCrudPage'
-import type { SysDept, SysDeptCreateDto, SysDeptUpdateDto } from './sysDept.types'
-
-const SysDeptForm = dynamic(() => import('./SysDeptForm').then(m => m.SysDeptForm), { ssr: false })
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
+import {ActionButtons} from '@/components/ActionButtons'
+import {SysDeptTreeTable, type ExpandSignal} from './SysDeptTreeTable'
+import {Input} from '@/components/ui/input'
+import {Button} from '@/components/ui/button'
+import {Search, RotateCcw, UnfoldVertical, FoldVertical} from 'lucide-react'
+import {useCreateSysDept, useUpdateSysDept, useDeleteSysDept, sysDeptApi} from './sysDept.data'
+import {useCrudPage} from '@/hooks/useCrudPage'
+import type {SysDept, SysDeptCreateDto, SysDeptUpdateDto} from './sysDept.data'
+const SysDeptForm = dynamic(() => import('@/modules/system/sysDept/SysDeptTreeTable').then(m => m.SysDeptForm), { ssr: false })
 
 export function SysDeptPage() {
   // 树形结构的父节点ID

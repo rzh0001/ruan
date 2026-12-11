@@ -41,9 +41,7 @@
         <springdoc.version>3.0.2</springdoc.version>
         
         <!-- 工具库版�?-->
-        <guava.version>33.5.0-jre</guava.version>
         <enjoy.version>5.1.3</enjoy.version>
-        <expressly.version>5.0.0</expressly.version>
         <jbcrypt.version>0.4</jbcrypt.version>
         <caffeine.version>3.2.0</caffeine.version>
         <poi.version>5.4.0</poi.version>
@@ -169,19 +167,7 @@
             <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- HikariCP 连接�?-->
-        <dependency>
-            <groupId>com.zaxxer</groupId>
-            <artifactId>HikariCP</artifactId>
-        </dependency>
-
         <!-- Jakarta Bean Validation + Hibernate Validator �?�?Spring Boot 4.1 BOM 管理 -->
-
-        <dependency>
-            <groupId>com.google.guava</groupId>
-            <artifactId>guava</artifactId>
-            <version>${guava.version}</version>
-        </dependency>
 
         <dependency>
             <groupId>com.jfinal</groupId>

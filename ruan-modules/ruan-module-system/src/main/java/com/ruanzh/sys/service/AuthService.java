@@ -8,7 +8,6 @@ import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
 
-
 /**
  * AuthService 授权服务
  *
@@ -16,7 +15,7 @@ import com.ruanzh.sys.entity.dto.RegisterReq;
  * @since 1.0
  */
 public interface AuthService {
-    
+
     /**
      * 用户注册
      * @param registerReq 注册请求参数
@@ -45,34 +44,18 @@ public interface AuthService {
      */
     LoginRes loginByEmail(LoginByEmailReq loginReq);
 
-
-    
-    /**
-     * 通过登录名激活账户（测试用）
-     * @param loginName 登录名
-     * @return 激活结果
-     */
-    boolean activateByLoginName(String loginName);
-    
-/**
-     * 通过登录名查找用户（测试用）
-     * @param loginName 登录�?
-     * @return 用户信息
-     */
-    java.util.Optional<com.ruanzh.sys.entity.SysAccount> findByLoginName(String loginName);
-
     /**
      * 修改当前账户密码（需原密码）。
      */
     void changePassword(UUID accountId, ChangePasswordReq req);
 
     /**
-     * 重置密码（不校验旧密码）。
+     * 重置密码（管理员/找回密码场景）。
      */
     void resetPassword(UUID accountId, String newPassword);
 
     /**
-     * 当前登录用户密码是否已过期。
+     * 当前登录用户的密码是否已过期（需强制改密）。
      */
     boolean isPasswordExpired(UUID accountId);
 }

@@ -10,17 +10,17 @@
 
 ```
 ruan（父 pom）
-├── ruan-commons           公共模块（BaseEntity/BaseMapper、Web 配置、异常处理、工具类）~46 java
+├── ruan-commons           公共模块（BaseEntity/BaseMapper、Web 配置、异常处理、工具类）41 java
 ├── ruan-modules
-│   ├── ruan-module-system    系统管理 / RBAC（账户/角色/菜单/部门/字典/配置/职位/权限）~192 java
-│   ├── ruan-module-file      文件管理 / 分享 / 公开访问                        ~38 java
-│   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）                 ~27 java
-│   └── ruan-module-message   消息模块（当前仅邮件，Enjoy 模板）                 ~5 java
-├── ruan-starter           启动入口 + Flyway 迁移脚本（V1–V7）
+│   ├── ruan-module-system    系统管理 / RBAC（账户/角色/菜单/部门/字典/配置/职位/权限）150 java
+│   ├── ruan-module-file      文件管理 / 分享 / 公开访问                        34 java
+│   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）                 23 java
+│   └── ruan-module-message   消息模块（当前仅邮件，Enjoy 模板）                 5 java
+├── ruan-starter           启动入口 + Flyway 迁移脚本（V1–V3）
 └── ruan-frontend          Next.js 管理后台（独立前端工程）
 ```
 
-后端约 **350 个 Java 文件 / ~15,200 行**。
+后端 **254 个 Java 文件 / ~20,405 行**（2026-12-11 冗余清理后）。
 
 ---
 
@@ -30,10 +30,10 @@ ruan（父 pom）
 - **Spring Boot 4.1.0** / **Java 25**（Spring 7 / Tomcat 11 / Jackson 3，jakarta 体系）
 - **MyBatis-Flex 1.11.6**（ORM）+ HikariCP
 - **Sa-Token 1.45.0**（认证，会话存 Redis）
-- **MySQL 8** + **Flyway**（V1 建表与种子数据、V2 清理已删除的 dev 代码生成器模块）
+- **MySQL 8** + **Flyway**（V1 建表与种子数据、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引）
 - **Quartz 2.5.2**（集群 JDBC 存储，11 张 QRTZ_ 表）
 - **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
-- 工具：Lombok、Hutool、Guava
+- 工具：Lombok、Hutool
 - 统一 `Result<T>` 响应 + `GlobalExceptionHandler`
 
 ### 前端（`ruan-frontend`）
@@ -67,7 +67,7 @@ docker-compose up -d
 mvn clean package -DskipTests
 
 # 运行（默认 dev profile）
-java -jar ruan-starter/target/ruan-starter-1.0.jar --spring.profiles.active=dev
+java -jar ruan-starter/target/ruan-starter-1.0-exec.jar --spring.profiles.active=dev
 ```
 或直接使用仓库提供的脚本 `start-backend.bat`（同样以 dev profile 启动）。
 
@@ -82,12 +82,12 @@ npm run dev      # 开发服务器，默认端口 4000
 ```
 访问 `http://localhost:4000`。后端 API 地址由 `ruan-frontend/.env.local` 中的 `NEXT_PUBLIC_API_URL` 配置（默认 `http://localhost:8080`）。
 
-> 注：仓库内的 `quick-start-frontend.bat` 仍指向旧目录 `ruan-web` 且写死端口 3006，已过时，请以本 README 命令为准。
+> 注：过时的 `quick-start-frontend.bat`（指向旧目录 `ruan-web` 与端口 3006）已在冗余清理中删除，前端启动请以本 README 命令为准。
 
 ### 默认管理员账号
 - 登录名：`admin`
 - 密码：`admin123`
-（来自 `ruan-starter/.../db/migration/V2__seed_data.sql`，BCrypt 加密）
+（来自 `ruan-starter/src/main/resources/db/migration/V1__init_full.sql`，BCrypt 加密）
 
 ---
 
@@ -111,4 +111,4 @@ npm run dev      # 开发服务器，默认端口 4000
 ## 相关文档
 - 项目规范：[`PROJECT_SPECIFICATION.md`](./PROJECT_SPECIFICATION.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
-- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（V1–V7）
+- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（V1–V3，V3 为查询性能索引）

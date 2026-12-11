@@ -1,19 +1,17 @@
 'use client'
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/components/ActionButtons'
-import { SysDictDataListPanel } from './SysDictDataListPanel'
-import { useCreateSysDictData, useUpdateSysDictData, useDeleteSysDictData } from './sysDictData.hooks'
-import { useCrudPage } from '@/hooks/useCrudPage'
-import { sysDictDataApi } from './sysDictData.api'
-import type { SysDictData, SysDictDataCreateDto, SysDictDataUpdateDto } from './sysDictData.types'
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
+import {ActionButtons} from '@/components/ActionButtons'
+import {SysDictDataListPanel} from './SysDictDataListPanel'
+import {useCreateSysDictData, useUpdateSysDictData, useDeleteSysDictData, sysDictDataApi} from './sysDictData.data'
+import {useCrudPage} from '@/hooks/useCrudPage'
+import type {SysDictData, SysDictDataCreateDto, SysDictDataUpdateDto} from './sysDictData.data'
 import dynamic from 'next/dynamic'
-import { useRouter } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-
-const SysDictDataForm = dynamic(() => import('./SysDictDataForm').then(m => m.SysDictDataForm), { ssr: false })
+import {useRouter} from 'next/navigation'
+import {ArrowLeft} from 'lucide-react'
+import {Button} from '@/components/ui/button'
+const SysDictDataForm = dynamic(() => import('./SysDictDataListPanel').then(m => m.SysDictDataForm), { ssr: false })
 
 interface SysDictDataManagePageProps {
   dictCode: string

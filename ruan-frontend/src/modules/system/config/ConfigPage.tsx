@@ -1,17 +1,14 @@
-﻿'use client'
+'use client'
 
 import dynamic from 'next/dynamic'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/components/ActionButtons'
-import { ConfigListPanel } from '@/modules/system/config/ConfigListPanel'
-
-const ConfigForm = dynamic(() => import('./ConfigForm').then(m => m.ConfigForm), { ssr: false })
-import { useCreateConfig, useUpdateConfig, useDeleteConfig} from './config.hooks'
-import { configApi } from './config.api'
-import { useCrudPage } from '@/hooks/useCrudPage'
-import type { SysConfig, ConfigCreateDto, ConfigUpdateDto } from './config.types'
-
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
+import {ActionButtons} from '@/components/ActionButtons'
+import {ConfigListPanel} from '@/modules/system/config/ConfigListPanel'
+const ConfigForm = dynamic(() => import('@/modules/system/config/ConfigListPanel').then(m => m.ConfigForm), { ssr: false })
+import {useCreateConfig, useUpdateConfig, useDeleteConfig, configApi} from './config.data'
+import {useCrudPage} from '@/hooks/useCrudPage'
+import type {SysConfig, ConfigCreateDto, ConfigUpdateDto} from './config.data'
 export function ConfigPage() {
   // CRUD 操作
   const createMutation = useCreateConfig()

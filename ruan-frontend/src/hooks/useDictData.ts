@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { sysDictDataApi } from '@/modules/system/sysDictData/sysDictData.api'
-import type { SysDictDataSimple } from '@/modules/system/sysDictData/sysDictData.types'
+import { sysDictDataApi } from '@/modules/system/sysDictData/sysDictData.data'
+import type { SysDictDataSimple } from '@/modules/system/sysDictData/sysDictData.data'
 
 // 全局字典数据存储
 let globalDictStore: Record<string, SysDictDataSimple[]> = {}

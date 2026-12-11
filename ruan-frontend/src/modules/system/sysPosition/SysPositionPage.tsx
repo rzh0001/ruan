@@ -1,17 +1,14 @@
-﻿'use client'
+'use client'
 
 import dynamic from 'next/dynamic'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/components/ActionButtons'
-import { SysPositionListPanel } from './SysPositionListPanel'
-
-const SysPositionForm = dynamic(() => import('./SysPositionForm').then(m => m.SysPositionForm), { ssr: false })
-import { useCreateSysPosition, useUpdateSysPosition, useDeleteSysPosition} from './sysPosition.hooks'
-import { sysPositionApi } from './sysPosition.api'
-import { useCrudPage } from '@/hooks/useCrudPage'
-import type { SysPosition, SysPositionCreateDto, SysPositionUpdateDto } from './sysPosition.types'
-
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
+import {ActionButtons} from '@/components/ActionButtons'
+import {SysPositionListPanel} from './SysPositionListPanel'
+const SysPositionForm = dynamic(() => import('@/modules/system/sysPosition/SysPositionListPanel').then(m => m.SysPositionForm), { ssr: false })
+import {useCreateSysPosition, useUpdateSysPosition, useDeleteSysPosition, sysPositionApi} from './sysPosition.data'
+import {useCrudPage} from '@/hooks/useCrudPage'
+import type {SysPosition, SysPositionCreateDto, SysPositionUpdateDto} from './sysPosition.data'
 export function SysPositionPage() {
   // CRUD 操作
   const createMutation = useCreateSysPosition()

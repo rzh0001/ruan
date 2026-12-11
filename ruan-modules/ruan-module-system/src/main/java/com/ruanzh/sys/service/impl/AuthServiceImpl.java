@@ -161,11 +161,13 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("账户未激活，请先激活账户");
         }
 
-        // 登录成功：补录密码最后修改时间（存量账户回填），并写入本次密码历史
+        // 登录成功：补录密码最后修改时间（存量账户回填）。
+        // 注意：不能在每次登录时写入密码历史——那会让历史表被当前口令的副本占满，
+        // 使"最近 N 次不可重用"策略失效，并给每次登录增加一次 INSERT+SELECT+DELETE。
+        // 历史只在改密/重置密码时记录（见 changePassword / resetPassword）。
         if (sysAccount.getPwdUpdateTime() == null) {
             sysAccount.setPwdUpdateTime(LocalDateTime.now());
         }
-        recordPasswordHistory(sysAccount.getId(), sysAccount.getPassword());
 
         StpUtil.login(sysAccount.getId());
 
@@ -285,25 +287,5 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
-
-    @Override
-    public boolean activateByLoginName(String loginName) {
-        SysAccount account = sysAccountBizService.findByLoginName(loginName)
-                                             .orElseThrow(() -> new BusinessException("用户不存在"));
-        
-        UpdateChain.of(SysAccount.class)
-                   .set(SysAccount::getStatus, SysAccountConstant.STATUS_ACTIVATE)
-                   .set(SysAccount::getActivationToken, null)
-                   .set(SysAccount::getActivationExpired, null)
-                   .where(SysAccount::getId).eq(account.getId())
-                   .update();
-        
-        return true;
-    }
-    
-    @Override
-    public java.util.Optional<SysAccount> findByLoginName(String loginName) {
-        return sysAccountBizService.findByLoginName(loginName);
-    }
 
 }

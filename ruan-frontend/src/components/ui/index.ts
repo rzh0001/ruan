@@ -24,9 +24,6 @@ export * from './switch'
 export * from './table'
 export * from './tabs'
 export * from './textarea'
-export * from './tree-select'
 
 // 图标相关组件
 export * from './Icon'
-export * from './IconInput'
-export * from './IconPicker'

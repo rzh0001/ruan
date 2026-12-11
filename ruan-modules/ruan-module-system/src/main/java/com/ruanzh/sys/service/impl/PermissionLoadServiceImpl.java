@@ -237,29 +237,27 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         Map<UUID, List<SysMenu>> childrenMap = menus.stream()
                 .collect(groupingBy(m -> m.getParentId() != null ? m.getParentId() : nullParentSentinel));
 
-        // 2. 转换为 Map 并为每个菜单设置子菜单列表
+        // 2. 先为所有菜单建立唯一的对象实例（一步完成），保证父子引用的是同一对象。
+        //    旧实现在父节点循环里为子节点新建对象，随后子节点又被外层循环新建并覆盖，
+        //    导致父节点 children 里的对象丢失 grandchildren（三级菜单消失）。
         Map<UUID, Map<String, Object>> menuObjMap = new LinkedHashMap<>();
         for (SysMenu menu : menus) {
-            Map<String, Object> obj = convertMenuToObject(menu);
-            UUID menuId = menu.getId();
-
-            // 查找并设置子菜单
-            List<SysMenu> children = childrenMap.get(menuId);
-            if (children != null && !children.isEmpty()) {
-                List<Map<String, Object>> childObjs = children.stream()
-                        .map(c -> {
-                            Map<String, Object> childObj = convertMenuToObject(c);
-                            menuObjMap.put(c.getId(), childObj);
-                            return childObj;
-                        })
-                        .collect(Collectors.toList());
-                obj.put("children", childObjs);
-            }
-
-            menuObjMap.put(menuId, obj);
+            menuObjMap.put(menu.getId(), convertMenuToObject(menu));
         }
 
-        // 3. 返回根节点（parentId = null 的分组）
+        // 3. 再从 childrenMap 取子节点，直接挂载 menuObjMap 中的共享实例（可递归到任意层级）
+        for (SysMenu menu : menus) {
+            List<SysMenu> children = childrenMap.get(menu.getId());
+            if (children != null && !children.isEmpty()) {
+                List<Map<String, Object>> childObjs = children.stream()
+                        .map(c -> menuObjMap.get(c.getId()))
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toList());
+                menuObjMap.get(menu.getId()).put("children", childObjs);
+            }
+        }
+
+        // 4. 返回根节点（parentId = null 的分组）
         List<SysMenu> roots = childrenMap.getOrDefault(nullParentSentinel, Collections.emptyList());
         return roots.stream()
                 .map(m -> menuObjMap.get(m.getId()))

@@ -1,10 +1,9 @@
 'use client'
 
 import React from 'react'
-import { TreePanel, type TreeNode } from '@/components/TreePanel'
-import { useSysDictDataTree } from './sysDictData.hooks'
-import type { SysDictData } from './sysDictData.types'
-
+import {TreePanel, type TreeNode} from '@/components/TreePanel'
+import {useSysDictDataTree} from './sysDictData.data'
+import type {SysDictData} from './sysDictData.data'
 interface SysDictDataTreePanelProps {
   selectedNodeId?: string | null
   onNodeSelect?: (nodeId: string | null) => void

@@ -1,6 +1,0 @@
-export * from './sysDictData.types'
-export * from './SysDictDataForm'
-export * from './SysDictDataListPanel'
-export * from './SysDictDataTreePanel'
-export * from './SysDictSelector'
-export * from './SysDictDataManagePage'

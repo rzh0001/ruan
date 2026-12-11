@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useDictData, getGlobalDictStatus, refreshGlobalDictData } from '@/hooks/useDictData'
-import type { SysDictDataSimple } from '@/modules/system/sysDictData/sysDictData.types'
+import type { SysDictDataSimple } from '@/modules/system/sysDictData/sysDictData.data'
 import { DictLabel } from '@/components/DictLabel'
 import { toast } from 'sonner'
 

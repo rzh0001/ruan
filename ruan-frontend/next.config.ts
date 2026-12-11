@@ -36,31 +36,29 @@ const nextConfig: NextConfig = {
     ];
   },
   
-  // 全局禁用缓存的Headers配置
+  // 缓存策略：页面/API 禁用缓存，静态资源允许长缓存（避免全站无缓存导致每次重载重复下载 bundle）
   async headers() {
+    const noStore = [
+      { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+      { key: 'Pragma', value: 'no-cache' },
+      { key: 'Expires', value: '0' },
+    ];
     return [
       {
-        // 对所有页面禁用缓存
-        source: '/(.*)',
+        // HTML 页面保持不缓存；排除带内容哈希的静态资源和由下面专用规则处理的 /api
+        source: '/((?!_next/static/|api/).*)',
+        headers: noStore,
+      },
+      {
+        source: '/_next/static/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
-          { key: 'Pragma', value: 'no-cache' },
-          { key: 'Expires', value: '0' },
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
       },
       {
+        // API 通过 rewrites 同源代理，无需 CORS（'*' + credentials 组合浏览器会拒绝）
         source: '/api/:path*',
-        headers: [
-          // API请求禁用缓存
-          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
-          { key: 'Pragma', value: 'no-cache' },
-          { key: 'Expires', value: '0' },
-          // CORS配置
-          { key: 'Access-Control-Allow-Credentials', value: 'true' },
-          { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Access-Control-Allow-Methods', value: 'GET,OPTIONS,PATCH,DELETE,POST,PUT' },
-          { key: 'Access-Control-Allow-Headers', value: 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization' },
-        ],
+        headers: noStore,
       },
     ];
   },

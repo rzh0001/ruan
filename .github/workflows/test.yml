@@ -1,0 +1,40 @@
+name: test
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (Java 25 / Maven)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build and unit test
+        run: mvn -B test
+
+  frontend:
+    name: Frontend (Node 24 / Jest + Next build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ruan-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ruan-frontend/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Unit test
+        run: npm test -- --runInBand
+      - name: Build
+        run: npm run build

@@ -33,10 +33,10 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
-import { sysDictApi } from '@/modules/system/sysDict/sysDict.api'
-import { SysDictForm } from '@/modules/system/sysDict/SysDictForm'
+import { sysDictApi } from '@/modules/system/sysDict/sysDict.data'
+import { SysDictForm } from '@/modules/system/sysDict/SysDictListPanel'
 import { toast } from 'sonner'
-import type { SysDict, SysDictCreateDto } from '@/modules/system/sysDict/sysDict.types'
+import type { SysDict, SysDictCreateDto } from '@/modules/system/sysDict/sysDict.data'
 
 interface DictCodePickerProps {
   value?: string

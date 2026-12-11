@@ -28,7 +28,6 @@ export * from '@/components/LoginForm'
 export * from '@/components/Pagination'
 export * from '@/components/SearchForm'
 export * from '@/components/StatusBadge'
-export * from '@/components/TreeSelect'
 
 // Hooks
 export * from '@/hooks/useTableData'

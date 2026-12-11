@@ -1,19 +1,16 @@
-﻿'use client'
+'use client'
 
-import { useState } from 'react'
+import {useState} from 'react'
 import dynamic from 'next/dynamic'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/components/ActionButtons'
-import { SysDictSelector } from './SysDictSelector'
-import { SysDictDataListPanel } from './SysDictDataListPanel'
-
-const SysDictDataForm = dynamic(() => import('./SysDictDataForm').then(m => m.SysDictDataForm), { ssr: false })
-import { useCreateSysDictData, useUpdateSysDictData, useDeleteSysDictData } from './sysDictData.hooks'
-import { sysDictDataApi } from './sysDictData.api'
-import { useCrudPage } from '@/hooks/useCrudPage'
-import type { SysDictData, SysDictDataCreateDto, SysDictDataUpdateDto } from './sysDictData.types'
-
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
+import {ActionButtons} from '@/components/ActionButtons'
+import {SysDictSelector} from './SysDictSelector'
+import {SysDictDataListPanel} from './SysDictDataListPanel'
+const SysDictDataForm = dynamic(() => import('./SysDictDataListPanel').then(m => m.SysDictDataForm), { ssr: false })
+import {useCreateSysDictData, useUpdateSysDictData, useDeleteSysDictData, sysDictDataApi} from './sysDictData.data'
+import {useCrudPage} from '@/hooks/useCrudPage'
+import type {SysDictData, SysDictDataCreateDto, SysDictDataUpdateDto} from './sysDictData.data'
 export function SysDictDataPage() {
   // 选中的字典标识（用于右侧列表过滤）
   const [selectedDictCode, setSelectedDictCode] = useState<string | null>(null)

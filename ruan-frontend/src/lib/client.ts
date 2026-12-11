@@ -47,18 +47,8 @@ apiClient.interceptors.request.use(
       config.headers.token = token                      // Sa-Token 默认格式
     }
     
-    // 添加无缓存参数，确保每次请求都是唯一的
-    const timestamp = Date.now()
-    const random = Math.random()
-    
-    if (config.method === 'get') {
-      config.params = {
-        ...config.params,
-        _t: timestamp,
-        _r: random,
-      }
-    }
-    
+    // 不添加随机参数：随机 _t/_r 会让每次 GET URL 都不同，彻底绕过 CDN/浏览器/网关缓存。
+    // 需要强制刷新时，由调用方显式传 cache-busting 参数或使用 POST。
     return config
   },
   (error) => {

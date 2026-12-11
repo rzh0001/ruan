@@ -1,8 +1,8 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { sysMenuApi } from '@/modules/system/sysMenu/sysMenu.api'
-import type { SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.types'
+import { sysMenuApi } from '@/modules/system/sysMenu/sysMenu.data'
+import type { SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.data'
 
 /**
  * 导航菜单Hook

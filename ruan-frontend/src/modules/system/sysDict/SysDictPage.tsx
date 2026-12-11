@@ -1,19 +1,16 @@
-﻿'use client'
+'use client'
 
 import dynamic from 'next/dynamic'
-import { useRouter } from 'next/navigation'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/components/ActionButtons'
-import { SysDictListPanel } from './SysDictListPanel'
-import { useTabsStore } from '@/stores/tabs'
-
-const SysDictForm = dynamic(() => import('./SysDictForm').then(m => m.SysDictForm), { ssr: false })
-import { useCreateSysDict, useUpdateSysDict, useDeleteSysDict} from './sysDict.hooks'
-import { sysDictApi } from './sysDict.api'
-import { useCrudPage } from '@/hooks/useCrudPage'
-import type { SysDict, SysDictCreateDto, SysDictUpdateDto } from './sysDict.types'
-
+import {useRouter} from 'next/navigation'
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
+import {ActionButtons} from '@/components/ActionButtons'
+import {SysDictListPanel} from './SysDictListPanel'
+import {useTabsStore} from '@/stores/tabs'
+const SysDictForm = dynamic(() => import('@/modules/system/sysDict/SysDictListPanel').then(m => m.SysDictForm), { ssr: false })
+import {useCreateSysDict, useUpdateSysDict, useDeleteSysDict, sysDictApi} from './sysDict.data'
+import {useCrudPage} from '@/hooks/useCrudPage'
+import type {SysDict, SysDictCreateDto, SysDictUpdateDto} from './sysDict.data'
 export function SysDictPage() {
   const router = useRouter()
   const { addTab } = useTabsStore()

@@ -1,20 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import {useState} from 'react'
 import dynamic from 'next/dynamic'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/components/ActionButtons'
-import { SysMenuTreeTable, type ExpandSignal } from './SysMenuTreeTable'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { Search, RotateCcw, UnfoldVertical, FoldVertical } from 'lucide-react'
-import { useCreateSysMenu, useUpdateSysMenu, useDeleteSysMenu, useSysMenuTree } from './sysMenu.hooks'
-import { sysMenuApi } from './sysMenu.api'
-import { useCrudPage } from '@/hooks/useCrudPage'
-import type { SysMenu, SysMenuCreateDto, SysMenuUpdateDto } from './sysMenu.types'
-
-const SysMenuForm = dynamic(() => import('./SysMenuForm').then(m => m.SysMenuForm), { ssr: false })
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
+import {ActionButtons} from '@/components/ActionButtons'
+import {SysMenuTreeTable, type ExpandSignal} from './SysMenuTreeTable'
+import {Input} from '@/components/ui/input'
+import {Button} from '@/components/ui/button'
+import {Search, RotateCcw, UnfoldVertical, FoldVertical} from 'lucide-react'
+import {useCreateSysMenu, useUpdateSysMenu, useDeleteSysMenu, useSysMenuTree, sysMenuApi} from './sysMenu.data'
+import {useCrudPage} from '@/hooks/useCrudPage'
+import type {SysMenu, SysMenuCreateDto, SysMenuUpdateDto} from './sysMenu.data'
+const SysMenuForm = dynamic(() => import('@/modules/system/sysMenu/SysMenuTreeTable').then(m => m.SysMenuForm), { ssr: false })
 
 export function SysMenuPage() {
   // 树形结构的父节点ID

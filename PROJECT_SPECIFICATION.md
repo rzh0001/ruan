@@ -24,10 +24,10 @@ ruan (父模块, packaging=pom)
 │   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）
 │   └── ruan-module-message   消息（邮件，Enjoy 模板；含 Mock 实现）
 └── ruan-starter (启动模块)
-    └── 应用程序启动入口 (MainApplication) + Flyway 迁移脚本 (V1–V7)
+    └── 应用程序启动入口 (MainApplication) + Flyway 迁移脚本 (V1–V3)
 ```
 
-## 2. 技术栈（与 pom.xml / 代码实际状态对齐，最后更新 2026-07-27）
+## 2. 技术栈（与 pom.xml / 代码实际状态对齐，最后更新 2026-12-11）
 
 ### 2.1 核心框架
 - **Spring Boot**: 4.1.0（基于 Spring Framework 7 / Tomcat 11 / Jackson 3，jakarta 体系）
@@ -35,7 +35,7 @@ ruan (父模块, packaging=pom)
 - **Spring Data Redis**: Redis 集成（Sa-Token 会话存储）
 - **Spring JDBC / Spring Cache**: 数据访问与缓存抽象（Caffeine 实现）
 - **Spring Mail**: 邮件发送
-- **Flyway**: 数据库版本迁移（V1–V7，classpath:db/migration）
+- **Flyway**: 数据库版本迁移（V1–V3，classpath:db/migration）
 
 ### 2.2 持久层
 - **MyBatis-Flex**: 1.11.6（ORM，含 APT 注解处理器）
@@ -352,7 +352,7 @@ com.ruanzh
 mvn clean package -DskipTests
 
 # 运行应用
-java -jar ruan-starter/target/ruan-starter-1.0.jar --spring.profiles.active=prod
+java -jar ruan-starter/target/ruan-starter-1.0-exec.jar --spring.profiles.active=prod
 ```
 
 ## 12. 性能优化规范

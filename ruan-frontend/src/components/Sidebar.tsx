@@ -9,7 +9,7 @@ import { useTabsStore } from '@/stores/tabs'
 import { useNavigationMenu } from '@/hooks/useNavigationMenu'
 import { getIcon } from '@/utils/icon-mapper'
 import { Loading } from '@/components/Loading'
-import type { SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.types'
+import type { SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.data'
 
 interface SidebarProps {
   currentPath: string

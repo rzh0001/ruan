@@ -38,7 +38,6 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
-    private final com.ruanzh.sys.dao.SysAccountMapper accountMapper;
 
     @PostMapping("/login")
     @Operation(summary = "用户登录", description = "用户名密码登录")
@@ -72,15 +71,6 @@ public class AuthController {
         return "激活成功";
     }
     
-    @PostMapping("/activate-by-login-name/{loginName}")
-    @Operation(summary = "通过登录名激活账户", description = "测试用API，直接通过登录名激活账户（仅开发环境）")
-    @cn.dev33.satoken.annotation.SaCheckRole("admin")
-    public String activateByLoginName(@PathVariable("loginName") String loginName) {
-        log.info("通过登录名激活账户: {}", loginName);
-        authService.activateByLoginName(loginName);
-        return "激活成功";
-    }
-
     @PostMapping("/logout")
     @Operation(summary = "用户登出", description = "用户登出接口")
     public String logout() {
@@ -143,32 +133,4 @@ public class AuthController {
         return "认证服务运行正常";
     }
     
-    @PostMapping("/test-password/{loginName}")
-    @Operation(summary = "测试密码", description = "测试用户密码加密（仅开发环境）")
-    @cn.dev33.satoken.annotation.SaCheckRole("admin")
-    public String testPassword(@PathVariable String loginName, @RequestParam String password) {
-        log.info("测试用户密码: {} / {}", loginName, password);
-        var account = authService.findByLoginName(loginName);
-        if (account.isEmpty()) {
-            throw new BusinessException("用户不存在");
-        }
-        String dbPassword = account.get().getPassword();
-        String inputPasswordHash = com.ruanzh.util.PasswordUtil.encryptPassword(password);
-        return String.format("用户: %s\n数据库密码: %s\n输入密码加密: %s\n比较结果: %s", 
-            loginName, dbPassword, inputPasswordHash, dbPassword.equals(inputPasswordHash));
-    }
-    
-    @PostMapping("/fix-password/{loginName}")
-    @Operation(summary = "修复用户密码", description = "将用户密码更新为加密格式（仅开发环境）")
-    @cn.dev33.satoken.annotation.SaCheckRole("admin")
-    public String fixPassword(@PathVariable String loginName, @RequestParam String password) {
-        log.info("修复用户密码: {}", loginName);
-        var account = authService.findByLoginName(loginName);
-        if (account.isEmpty()) {
-            throw new BusinessException("用户不存在");
-        }
-        String encryptedPassword = com.ruanzh.util.PasswordUtil.encryptPassword(password);
-        int updated = accountMapper.updatePasswordAndStatus(loginName, encryptedPassword, 1);
-        return String.format("密码修复成功\n用户: %s\n新密码(加密): %s", loginName, encryptedPassword);
-    }
 }

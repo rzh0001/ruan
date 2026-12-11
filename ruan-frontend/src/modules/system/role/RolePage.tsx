@@ -1,17 +1,14 @@
-﻿'use client'
+'use client'
 
 import dynamic from 'next/dynamic'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
-import { ActionButtons } from '@/components/ActionButtons'
-import { RoleListPanel } from '@/modules/system/role/RoleListPanel'
-
-const RoleForm = dynamic(() => import('./RoleForm').then(m => m.RoleForm), { ssr: false })
-import { useCreateRole, useUpdateRole, useDeleteRole} from './role.hooks'
-import { roleApi } from './role.api'
-import { useCrudPage } from '@/hooks/useCrudPage'
-import type { SysRole, RoleCreateDto, RoleUpdateDto } from './role.types'
-
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
+import {ActionButtons} from '@/components/ActionButtons'
+import {RoleListPanel} from '@/modules/system/role/RoleListPanel'
+const RoleForm = dynamic(() => import('@/modules/system/role/RoleListPanel').then(m => m.RoleForm), { ssr: false })
+import {useCreateRole, useUpdateRole, useDeleteRole, roleApi} from './role.data'
+import {useCrudPage} from '@/hooks/useCrudPage'
+import type {SysRole, RoleCreateDto, RoleUpdateDto} from './role.data'
 export function RolePage() {
   // CRUD 操作
   const createMutation = useCreateRole()

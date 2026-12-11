@@ -38,6 +38,14 @@ public class PasswordUtil {
      * @return 是否匹配
      */
     public static boolean verifyPassword(String plainPassword, String hashedPassword) {
-        return BCrypt.checkpw(plainPassword, hashedPassword);
+        if (plainPassword == null || hashedPassword == null) {
+            return false;
+        }
+        try {
+            return BCrypt.checkpw(plainPassword, hashedPassword);
+        } catch (IllegalArgumentException e) {
+            // 哈希值损坏/非 BCrypt 格式（如误存明文）时校验失败，而不是把异常抛到认证流程
+            return false;
+        }
     }
 }

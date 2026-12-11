@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -17,19 +18,38 @@ public class MinioFileStorage implements FileStorage {
 
     private static final Logger log = LoggerFactory.getLogger(MinioFileStorage.class);
 
-    private MinioClient minioClient;
+    /**
+     * 按存储配置缓存客户端。
+     * 旧实现用单个 minioClient + 双重检查锁，第一次调用就把客户端绑定到首个配置的
+     * endpoint/凭据；当存在多套存储配置时会用错误的凭据访问错误的桶（越权/串数据）。
+     * 这里改为按配置指纹隔离客户端，并用 ConcurrentHashMap.computeIfAbsent 保证原子性
+     * （不再依赖非 volatile 字段上的双重检查锁）。
+     */
+    private final ConcurrentHashMap<String, MinioClient> clientCache = new ConcurrentHashMap<>();
 
     @PostConstruct
     public void init() {
         log.info("MinIO 文件存储初始化完成");
     }
 
+    private MinioClient clientFor(SysFileConfig config) {
+        String key = String.valueOf(config.getEndpoint()) + '|'
+                + String.valueOf(config.getAccessKey()) + '|'
+                + String.valueOf(config.getSecretKey()) + '|'
+                + String.valueOf(config.getRegion());
+        return clientCache.computeIfAbsent(key, k -> MinioClient.builder()
+                .endpoint(config.getEndpoint())
+                .credentials(config.getAccessKey(), config.getSecretKey())
+                .region(config.getRegion())
+                .build());
+    }
+
     @Override
     public String upload(InputStream inputStream, String relativePath, SysFileConfig config) {
-        ensureClient(config);
+        MinioClient client = clientFor(config);
         try {
-            ensureBucket(config);
-            minioClient.putObject(PutObjectArgs.builder()
+            ensureBucket(client, config);
+            client.putObject(PutObjectArgs.builder()
                     .bucket(config.getBucket())
                     .object(relativePath)
                     .stream(inputStream, -1, 10485760)
@@ -42,9 +62,9 @@ public class MinioFileStorage implements FileStorage {
 
     @Override
     public InputStream download(String relativePath, SysFileConfig config) {
-        ensureClient(config);
+        MinioClient client = clientFor(config);
         try {
-            return minioClient.getObject(GetObjectArgs.builder()
+            return client.getObject(GetObjectArgs.builder()
                     .bucket(config.getBucket())
                     .object(relativePath)
                     .build());
@@ -55,9 +75,9 @@ public class MinioFileStorage implements FileStorage {
 
     @Override
     public boolean delete(String relativePath, SysFileConfig config) {
-        ensureClient(config);
+        MinioClient client = clientFor(config);
         try {
-            minioClient.removeObject(RemoveObjectArgs.builder()
+            client.removeObject(RemoveObjectArgs.builder()
                     .bucket(config.getBucket())
                     .object(relativePath)
                     .build());
@@ -70,9 +90,9 @@ public class MinioFileStorage implements FileStorage {
 
     @Override
     public boolean exists(String relativePath, SysFileConfig config) {
-        ensureClient(config);
+        MinioClient client = clientFor(config);
         try {
-            minioClient.statObject(StatObjectArgs.builder()
+            client.statObject(StatObjectArgs.builder()
                     .bucket(config.getBucket())
                     .object(relativePath)
                     .build());
@@ -84,9 +104,9 @@ public class MinioFileStorage implements FileStorage {
 
     @Override
     public String getUrl(String relativePath, SysFileConfig config) {
-        ensureClient(config);
+        MinioClient client = clientFor(config);
         try {
-            return minioClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+            return client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .bucket(config.getBucket())
                     .object(relativePath)
                     .method(Method.GET)
@@ -102,26 +122,12 @@ public class MinioFileStorage implements FileStorage {
         return "minio";
     }
 
-    private void ensureClient(SysFileConfig config) {
-        if (minioClient == null) {
-            synchronized (this) {
-                if (minioClient == null) {
-                    minioClient = MinioClient.builder()
-                            .endpoint(config.getEndpoint())
-                            .credentials(config.getAccessKey(), config.getSecretKey())
-                            .region(config.getRegion())
-                            .build();
-                }
-            }
-        }
-    }
-
-    private void ensureBucket(SysFileConfig config) throws Exception {
-        boolean exists = minioClient.bucketExists(BucketExistsArgs.builder()
+    private void ensureBucket(MinioClient client, SysFileConfig config) throws Exception {
+        boolean exists = client.bucketExists(BucketExistsArgs.builder()
                 .bucket(config.getBucket())
                 .build());
         if (!exists) {
-            minioClient.makeBucket(MakeBucketArgs.builder()
+            client.makeBucket(MakeBucketArgs.builder()
                     .bucket(config.getBucket())
                     .build());
             log.info("MinIO bucket 已创建: {}", config.getBucket());

@@ -1,13 +1,12 @@
 'use client'
 
 import React from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
-import { sysDictApi } from '@/modules/system/sysDict/sysDict.api'
-import type { SysDict } from '@/modules/system/sysDict/sysDict.types'
-
+import {useQuery} from '@tanstack/react-query'
+import {ScrollArea} from '@/components/ui/scroll-area'
+import {Input} from '@/components/ui/input'
+import {cn} from '@/lib/utils'
+import {sysDictApi} from '@/modules/system/sysDict/sysDict.data'
+import type {SysDict} from '@/modules/system/sysDict/sysDict.data'
 interface SysDictSelectorProps {
   selectedDictCode?: string | null
   onSelect?: (dictCode: string | null) => void

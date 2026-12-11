@@ -141,9 +141,14 @@ public class SysMenuBizService {
      * 构建菜单树形结构
      */
     private List<SysMenuTreeVO> buildMenuTree(List<SysMenuTreeVO> allMenus) {
-        // 按父ID分组
+        // 顶级菜单的 parentId 为 null，而 Collectors.groupingBy 不接受 null key。
+        // 用全 0 UUID 作为根节点哨兵，避免与真实业务 UUID（UUID v7）冲突。
+        final UUID rootKey = new UUID(0L, 0L);
+
+        // 按父ID分组（null 归到 rootKey）
         Map<UUID, List<SysMenuTreeVO>> menuMap = allMenus.stream()
-                .collect(Collectors.groupingBy(menu -> menu.getParentId() == null ? null : menu.getParentId()));
+                .collect(Collectors.groupingBy(menu ->
+                        menu.getParentId() == null ? rootKey : menu.getParentId()));
 
         // 为每个菜单设置子菜单
         for (SysMenuTreeVO menu : allMenus) {
@@ -153,7 +158,7 @@ public class SysMenuBizService {
             }
         }
 
-        // 返回顶级菜单（parentId为0或null的菜单）
-        return menuMap.getOrDefault(0L, new ArrayList<>());
+        // 返回顶级菜单（parentId 为 null 的菜单，归在 rootKey 下）
+        return menuMap.getOrDefault(rootKey, new ArrayList<>());
     }
 }

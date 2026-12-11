@@ -117,11 +117,14 @@ public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu> 
             return new java.util.ArrayList<>();
         }
 
-        // 按父ID分组
+        // 顶级菜单的 parentId 为 null，而 Collectors.groupingBy 不允许 null key（会抛 NPE）。
+        // 用一个不可能与真实 UUID 冲突的全 0 UUID 作为根节点的哨兵 key。
+        final UUID rootKey = new UUID(0L, 0L);
+
+        // 按父ID分组（null 归到 rootKey）
         java.util.Map<UUID, List<SysMenuTreeVO>> recordMap = allRecords.stream()
-                .collect(java.util.stream.Collectors.groupingBy(record -> {
-                    return record.getParentId();
-                }));
+                .collect(java.util.stream.Collectors.groupingBy(record ->
+                        record.getParentId() == null ? rootKey : record.getParentId()));
         
         // 为每个节点设置子节点
         for (SysMenuTreeVO record : allRecords) {
@@ -136,8 +139,8 @@ public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu> 
             return recordMap.getOrDefault(parentId, new java.util.ArrayList<>());
         }
         
-        // 否则返回顶级节点（parentId为0或null的节点）
-        return recordMap.getOrDefault(0L, new java.util.ArrayList<>());
+        // 否则返回顶级节点（parentId 为 null 的菜单，归在 rootKey 下）
+        return recordMap.getOrDefault(rootKey, new java.util.ArrayList<>());
     }
 
 }

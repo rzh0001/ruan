@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -62,5 +64,34 @@ class PermissionLoadServiceImplTest {
     @Test
     void convertMenusToObjects_returnsEmptyListForNullInput() throws Exception {
         assertTrue(convert(null).isEmpty());
+    }
+
+    @Test
+    void convertMenusToObjects_breaksParentIdCycle() throws Exception {
+        // 脏数据：A、B 互指为父形成环。若不打断，Jackson 序列化树时会无限递归栈溢出。
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        SysMenu menuA = SysMenu.builder().id(a).menuName("A").parentId(b).build();
+        SysMenu menuB = SysMenu.builder().id(b).menuName("B").parentId(a).build();
+
+        List<Object> tree = convert(Arrays.asList(menuA, menuB));
+
+        // 环被打破：成环节点均提升为根，节点不丢失，且彼此不再互相挂载 children。
+        assertEquals(2, tree.size(), "成环节点应提升为根，不应丢失");
+        assertAcyclic(tree, new HashSet<>(), 0);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void assertAcyclic(List<Object> nodes, Set<Object> path, int depth) {
+        for (Object node : nodes) {
+            assertFalse(path.contains(node), "菜单树存在循环引用（深度 " + depth + "），会导致序列化栈溢出");
+            path.add(node);
+            Map<String, Object> map = (Map<String, Object>) node;
+            Object children = map.get("children");
+            if (children instanceof List<?>) {
+                assertAcyclic((List<Object>) children, path, depth + 1);
+            }
+            path.remove(node);
+        }
     }
 }

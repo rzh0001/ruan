@@ -237,6 +237,36 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         Map<UUID, List<SysMenu>> childrenMap = menus.stream()
                 .collect(groupingBy(m -> m.getParentId() != null ? m.getParentId() : nullParentSentinel));
 
+        // 1.5 环检测与打破：脏数据可能出现 parentId 互指成环，若直接挂载，Jackson 序列化
+        //     树时会无限递归导致 StackOverflowError。沿 parentId 向上追溯，一旦回到已访问
+        //     节点即判定成环，把当前节点从原父分组移出并提升为根节点，断开回路（节点仍可见）。
+        Map<UUID, SysMenu> menuById = new HashMap<>();
+        for (SysMenu menu : menus) {
+            menuById.put(menu.getId(), menu);
+        }
+        for (SysMenu menu : menus) {
+            Set<UUID> chain = new HashSet<>();
+            UUID cursor = menu.getId();
+            while (cursor != null && !chain.contains(cursor)) {
+                chain.add(cursor);
+                SysMenu parent = menuById.get(cursor);
+                cursor = parent == null ? null : parent.getParentId();
+            }
+            if (cursor == null) {
+                continue; // 正常：追溯到顶或悬空 parentId，未成环
+            }
+            // cursor 已在 chain 中 => 存在环，断开当前节点与其父的关系并提升为根
+            UUID parentId = menu.getParentId();
+            if (parentId != null) {
+                List<SysMenu> siblings = childrenMap.get(parentId);
+                if (siblings != null) {
+                    siblings.removeIf(m -> m.getId().equals(menu.getId()));
+                }
+            }
+            childrenMap.computeIfAbsent(nullParentSentinel, k -> new ArrayList<>()).add(menu);
+            log.warn("检测到菜单 parentId 成环，已提升为根节点断开回路: menuId={}", menu.getId());
+        }
+
         // 2. 先为所有菜单建立唯一的对象实例（一步完成），保证父子引用的是同一对象。
         //    旧实现在父节点循环里为子节点新建对象，随后子节点又被外层循环新建并覆盖，
         //    导致父节点 children 里的对象丢失 grandchildren（三级菜单消失）。

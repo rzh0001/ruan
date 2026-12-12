@@ -283,7 +283,7 @@
                             <goal>report</goal>
                         </goals>
                     </execution>
-                    <!-- 覆盖率门禁：当前基线 7%（实测约 8.5%），随测试补充逐轮上调，严禁回退 -->
+                    <!-- 覆盖率门禁：当前基线 20%（实测约 33.1%），随测试补充逐轮上调，严禁回退 -->
                     <execution>
                         <id>check</id>
                         <phase>test</phase>
@@ -298,7 +298,7 @@
                                         <limit>
                                             <counter>INSTRUCTION</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.07</minimum>
+                                            <minimum>0.20</minimum>
                                         </limit>
                                     </limits>
                                 </rule>

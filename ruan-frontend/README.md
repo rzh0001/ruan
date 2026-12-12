@@ -1,147 +1,88 @@
 # Ruan Frontend
 
-基于 Next.js 15 + shadcn/ui 的现代化管理系统前端
+Ruan 后台管理系统前端：Next.js App Router + React + TypeScript 管理后台。
 
 ## 技术栈
 
-- **框架**: Next.js 15 (App Router)
-- **语言**: TypeScript
-- **样式**: Tailwind CSS
-- **组件库**: shadcn/ui
-- **状态管理**: Zustand + TanStack Query
-- **表单处理**: React Hook Form + Zod
-- **图标**: Lucide React
+- **框架**：Next.js 16.0.10（App Router，默认开发端口 **3000**）
+- **语言**：React 19.2.1 + TypeScript（严格模式）
+- **样式**：Tailwind CSS v4、Radix UI
+- **数据**：TanStack Query v5、Zustand
+- **表单**：React Hook Form + Zod
+- **测试**：Jest 30 + React Testing Library
+- **代码质量**：ESLint（react-hooks / jsx-a11y / Next.js 规则）+ TypeScript `--noEmit`
+- **图标**：Lucide React
 
 ## 项目结构
 
 ```
 src/
-├── app/                          # Next.js App Router
-│   ├── (auth)/                   # 认证路由组
-│   │   ├── login/
-│   │   └── register/
-│   └── (dashboard)/              # 管理后台路由组
-│       ├── dashboard/
-│       ├── system/               # 系统管理
-│       └── job/                  # 任务调度
-├── modules/                      # 业务模块
-│   ├── commons/                  # 公共模块
-│   │   ├── components/           # 通用组件
-│   │   ├── api/                  # API 服务
-│   │   ├── types/                # 类型定义
-│   │   ├── stores/               # 状态管理
-│   │   ├── hooks/                # 自定义 Hooks
-│   │   └── lib/                  # 工具库
-│   ├── system/                   # 系统管理模块
-│   └── job/                      # 任务调度模块
-└── components/                   # shadcn/ui 组件
-    └── ui/
+├── app/                            # Next.js App Router
+│   ├── (auth)/login/               # 登录
+│   ├── (dashboard)/                # 管理后台（需登录）
+│   │   ├── dashboard/              # 首页
+│   │   ├── system/                 # 账户/角色/部门/菜单/字典/参数配置/岗位
+│   │   ├── file/                   # 文件配置与分享
+│   │   └── test/                   # 组件/性能试验页
+│   └── share/[shareCode]/          # 公开文件分享页（免登录）
+├── modules/
+│   ├── commons/                    # 公共 API、组件、hooks、stores、工具
+│   ├── system/                     # 系统管理业务模块（每模块聚合为 *.data.ts）
+│   └── file/                       # 文件管理业务模块
+└── components/ui/                  # 基础 UI 组件
 ```
+
+系统管理模块已扁平化：每个功能以 `<feature>.data.ts`（API + hooks + schema + 类型）配 `Page` / `ListPanel` / `TreeTable` 三件套组织，不再拆 `api.ts`、`hooks.ts`、`types.ts`、`index.ts`。
 
 ## 开发指南
 
 ### 环境要求
 
-- Node.js 18+
-- npm
+- Node.js 18+（建议 20+）与 npm
+- 后端服务（见仓库根 README，默认 `http://localhost:8000`）
 
-### 安装依赖
+### 安装与启动
 
 ```bash
 npm install
+npm run dev          # http://localhost:3000
 ```
 
-### 启动开发服务器
-
-```bash
-npm run dev
-# 或者
-./start-frontend.bat
-```
-
-访问 http://localhost:4000
-
-### 构建生产版本
-
-```bash
-npm run build
-```
-
-## 功能特性
-
-### 已完成功能
-
-- ✅ 项目基础架构搭建
-- ✅ 认证系统（登录/登出）
-- ✅ 响应式布局和导航
-- ✅ 系统账户管理（列表页面）
-- ✅ 统一的 API 客户端
-- ✅ 状态管理和数据缓存
-- ✅ 错误处理和加载状态
-- ✅ URL 查询参数持久化
-
-### 开发中功能
-
-- 🚧 账户管理 CRUD 操作
-- 🚧 角色权限管理
-- 🚧 部门管理
-- 🚧 菜单管理
-
-### 计划功能
-
-- 📋 任务调度管理
-
-## 开发规范
-
-### 组件命名
-
-- 页面组件：`{Module}{Entity}Page` (如 `AccountListPage`)
-- 业务组件：`{Entity}{Action}` (如 `AccountForm`)
-- 通用组件：`{Function}` (如 `Loading`, `ErrorBoundary`)
-
-### 文件组织
-
-- 页面路由：`app/(group)/path/page.tsx`
-- 业务组件：`modules/{module}/components/{entity}/`
-- API 服务：`modules/{module}/api/{entity}.ts`
-- 类型定义：`modules/{module}/types/{entity}.ts`
-
-### 状态管理
-
-- 全局状态：使用 Zustand
-- 服务端状态：使用 TanStack Query
-- 表单状态：使用 React Hook Form
-
-## API 集成
-
-后端 API 地址配置在 `.env.local` 文件中：
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:8080
-```
-
-## 部署
-
-### 开发环境
-
-```bash
-npm run dev
-```
-
-### 生产环境
+生产构建：
 
 ```bash
 npm run build
 npm start
 ```
 
+### 后端 API 地址
+
+在 `.env.local` 中配置（本仓库已提供）：
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000
+```
+
+`next.config.ts` 中的默认值仅在没有 `.env.local` 时生效。
+
+## 质量门禁（CI 同样执行）
+
+```bash
+npx tsc --noEmit     # 类型检查
+npm run lint         # ESLint：0 error / 0 warning
+npm test             # Jest 单元测试
+npm run build        # 生产构建
+```
+
+提交前请确认以上四条全部通过；CI（`.github/workflows/test.yml`）会在每个 PR/推送上执行。
+
 ## 贡献指南
 
-1. 遵循项目的代码规范和目录结构
-2. 使用 TypeScript 进行类型安全开发
-3. 组件必须支持响应式设计
-4. 提交前确保代码通过 ESLint 检查
-5. 为新功能编写相应的类型定义
+1. 遵循本仓库的模块扁平化约定，新功能优先扩展 `<feature>.data.ts`
+2. 使用 TypeScript 类型定义，避免 `any`
+3. effect 中不要同步 `setState`（派生状态用计算或 ref 守卫）
+4. 组件保持响应式，并为交互元素补充可访问性属性
+5. 为新功能补 Jest 测试
 
 ## 许可证
 

@@ -30,14 +30,14 @@ ruan（父 pom）
 - **Spring Boot 4.1.0** / **Java 25**（Spring 7 / Tomcat 11 / Jackson 3，jakarta 体系）
 - **MyBatis-Flex 1.11.6**（ORM）+ HikariCP
 - **Sa-Token 1.45.0**（认证，会话存 Redis）
-- **MySQL 8** + **Flyway**（V1 建表与种子数据、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引）
+- **MySQL 8** + **Flyway**（V1 建表与种子数据、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移）
 - **Quartz 2.5.2**（集群 JDBC 存储，11 张 QRTZ_ 表）
 - **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
 - 工具：Lombok、Hutool
 - 统一 `Result<T>` 响应 + `GlobalExceptionHandler`
 
 ### 前端（`ruan-frontend`）
-- **Next.js 16.0.10**（App Router，端口 4000）+ **React 19.2.1** + TypeScript
+- **Next.js 16.0.10**（App Router，开发端口 3000）+ **React 19.2.1** + TypeScript
 - Tailwind CSS v4、Radix UI、TanStack Query v5、React Hook Form + Zod、Zustand、Monaco 编辑器、Lucide 图标
 
 ---
@@ -71,16 +71,16 @@ java -jar ruan-starter/target/ruan-starter-1.0-exec.jar --spring.profiles.active
 ```
 或直接使用仓库提供的脚本 `start-backend.bat`（同样以 dev profile 启动）。
 
-- 默认端口：**8080**
-- API 文档（test profile 开启）：`http://localhost:8080/swagger-ui.html`
+- 默认端口：**8000**（`application.yml` 中 `server.port`）
+- API 文档：`http://localhost:8000/v3/api-docs`（SpringDoc 3 OpenAPI JSON）
 
 ### 3. 前端
 ```bash
 cd ruan-frontend
 npm install      # 或 pnpm install
-npm run dev      # 开发服务器，默认端口 4000
+npm run dev      # 开发服务器，默认端口 3000
 ```
-访问 `http://localhost:4000`。后端 API 地址由 `ruan-frontend/.env.local` 中的 `NEXT_PUBLIC_API_URL` 配置（默认 `http://localhost:8080`）。
+访问 `http://localhost:3000`。后端 API 地址由 `ruan-frontend/.env.local` 中的 `NEXT_PUBLIC_API_URL` 配置（当前为 `http://localhost:8000`）。
 
 > 注：过时的 `quick-start-frontend.bat`（指向旧目录 `ruan-web` 与端口 3006）已在冗余清理中删除，前端启动请以本 README 命令为准。
 
@@ -104,11 +104,11 @@ npm run dev      # 开发服务器，默认端口 4000
 1. **Quartz 自动配置被手动排除**：`application.yml` 中排除了 `QuartzAutoConfiguration`。根因是 Spring Boot 4.1.0 引用了已被移除的 `DatabaseInitializationDependencyConfigurer`，属上游 bug 的临时 workaround。升级 Spring Boot 后请验证是否可移除该 exclude。
 2. **test profile 的 Redis 是故意不可用的**：`application-test.yml` 把 Redis host 指向错误主机，用于测试无 Redis 时的降级路径（Sa-Token 回退本地会话）。属预期行为，非故障。
 3. **默认密码仅用于本地开发**：`docker-compose.yml` 与 `application-test.yml` 中存在默认密码（如 `ruan123`），仅适合本机/内网。任何可暴露的部署前请改为强密码或通过环境变量注入。
-4. **测试覆盖**：目前 `src/test` 基线尚不完善，正在补充中（见任务计划）。
+4. **测试覆盖**：已引入 JaCoCo（`mvn test` 后见各模块 `target/site/jacoco/index.html`），并设 7% 指令覆盖率回归门禁；当前基线约 8.5%，随测试补充逐轮上调，目标 >70%。
 
 ---
 
 ## 相关文档
 - 项目规范：[`PROJECT_SPECIFICATION.md`](./PROJECT_SPECIFICATION.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
-- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（V1–V3，V3 为查询性能索引）
+- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（V1–V7，V4–V7 为权限体系与数据权限；新增操作审计日志见 V8）

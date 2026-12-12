@@ -24,10 +24,10 @@ ruan (父模块, packaging=pom)
 │   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）
 │   └── ruan-module-message   消息（邮件，Enjoy 模板；含 Mock 实现）
 └── ruan-starter (启动模块)
-    └── 应用程序启动入口 (MainApplication) + Flyway 迁移脚本 (V1–V3)
+    └── 应用程序启动入口 (MainApplication) + Flyway 迁移脚本 (V1–V7，操作审计日志见 V8)
 ```
 
-## 2. 技术栈（与 pom.xml / 代码实际状态对齐，最后更新 2026-12-11）
+## 2. 技术栈（与 pom.xml / 代码实际状态对齐，最后更新 2026-12-13）
 
 ### 2.1 核心框架
 - **Spring Boot**: 4.1.0（基于 Spring Framework 7 / Tomcat 11 / Jackson 3，jakarta 体系）
@@ -35,7 +35,7 @@ ruan (父模块, packaging=pom)
 - **Spring Data Redis**: Redis 集成（Sa-Token 会话存储）
 - **Spring JDBC / Spring Cache**: 数据访问与缓存抽象（Caffeine 实现）
 - **Spring Mail**: 邮件发送
-- **Flyway**: 数据库版本迁移（V1–V3，classpath:db/migration）
+- **Flyway**: 数据库版本迁移（V1–V7，另含 V8 操作审计日志表；classpath:db/migration）
 
 ### 2.2 持久层
 - **MyBatis-Flex**: 1.11.6（ORM，含 APT 注解处理器）
@@ -53,7 +53,6 @@ ruan (父模块, packaging=pom)
 ### 2.5 工具库
 - **Lombok**: 1.18.42
 - **Hutool**: 5.8.41
-- **Guava**: 33.5.0-jre
 - **Enjoy**: 5.1.3（模板引擎：邮件模板）
 - **Apache POI**: 5.4.0（Excel 导入导出）
 
@@ -282,7 +281,7 @@ com.ruanzh
 - 测试类以 `Test` 结尾
 - 测试方法以 `test` 开头
 - 使用 JUnit 5
-- 覆盖率要求 > 70%
+- 覆盖率要求 > 70%（目标）：父 pom 已接入 JaCoCo，`mvn test` 自动生成各模块 `target/site/jacoco` 报告，并以指令覆盖率 7% 为防回退基线，随测试补充逐轮上调
 
 ### 8.2 集成测试
 - 使用 `@SpringBootTest`

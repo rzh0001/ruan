@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -46,6 +47,8 @@ class EmailVerificationCodeServiceTest {
     @BeforeEach
     void setUp() {
         service = new EmailVerificationCodeService(redisUtil, emailService, secureRandom);
+        // 新增的暴力破解计数器默认返回 0，避免干扰只关注验证码键的既有用例。
+        lenient().when(redisUtil.get(contains("email:verify:attempts:"))).thenReturn(null);
     }
 
     @Test

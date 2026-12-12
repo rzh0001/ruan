@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress'
 import { apiClient } from '@/lib/client'
 import type { ServerMonitor } from './types'
-import { formatMemory, formatPercent, formatUptime } from './utils'
+import { formatDateTime, formatMemory, formatPercent, formatUptime } from './utils'
 
 function MetricCard({
   title,
@@ -142,7 +142,7 @@ export function MonitorPage() {
               <CardContent>
                 <dl className="space-y-2 text-sm">
                   {[
-                    ['启动时间', data.startTime],
+                    ['启动时间', formatDateTime(data.startTime)],
                     ['运行时长', formatUptime(data.uptimeSeconds)],
                   ].map(([label, value]) => (
                     <div key={label} className="flex justify-between gap-4">

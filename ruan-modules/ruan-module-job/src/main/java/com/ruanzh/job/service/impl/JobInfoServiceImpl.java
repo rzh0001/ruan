@@ -15,6 +15,8 @@ import org.quartz.Scheduler;
 import org.quartz.SchedulerException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 
@@ -25,6 +27,38 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
 
     private final Scheduler scheduler;
     private final TaskFactory taskFactory;
+
+    /**
+     * Quartz 变更无法参与数据库事务：有事务时放到 afterCommit，避免 DB 回滚后调度器仍残留任务；
+     * 无事务（如单元测试）时立即执行，保持原有调用语义。
+     */
+    private void runAfterCommit(SchedulerAction action, String failureMessage) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        action.run();
+                    } catch (Exception e) {
+                        // 已提交无法回滚，只能记录并告警，由运维/补偿任务修正。
+                        log.error("{}: {}", failureMessage, e.getMessage(), e);
+                    }
+                }
+            });
+        } else {
+            try {
+                action.run();
+            } catch (Exception e) {
+                throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(),
+                        failureMessage + e.getMessage());
+            }
+        }
+    }
+
+    @FunctionalInterface
+    private interface SchedulerAction {
+        void run() throws Exception;
+    }
 
     /**
      * 项目启动时，初始化定时器
@@ -52,12 +86,11 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
         job.setStatus(0); // 0正常
         boolean result = super.save(job);
         if (result) {
-            try {
-                ScheduleUtils.createScheduleJob(scheduler, job);
-                log.info("成功创建定时任务: {} - {}", job.getJobName(), taskFactory.getTaskDescription(job));
-            } catch (SchedulerException e) {
-                throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "创建定时任务失败: " + e.getMessage());
-            }
+            JobInfo saved = job;
+            runAfterCommit(() -> {
+                ScheduleUtils.createScheduleJob(scheduler, saved);
+                log.info("成功创建定时任务: {} - {}", saved.getJobName(), taskFactory.getTaskDescription(saved));
+            }, "创建定时任务失败: ");
         }
         return result;
     }
@@ -72,12 +105,11 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
         
         boolean result = super.updateById(job);
         if (result) {
-            try {
-                ScheduleUtils.updateScheduleJob(scheduler, job);
-                log.info("成功更新定时任务: {} - {}", job.getJobName(), taskFactory.getTaskDescription(job));
-            } catch (SchedulerException e) {
-                throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "更新定时任务失败: " + e.getMessage());
-            }
+            JobInfo updated = job;
+            runAfterCommit(() -> {
+                ScheduleUtils.updateScheduleJob(scheduler, updated);
+                log.info("成功更新定时任务: {} - {}", updated.getJobName(), taskFactory.getTaskDescription(updated));
+            }, "更新定时任务失败: ");
         }
         return result;
     }
@@ -86,13 +118,13 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
     @Transactional(rollbackFor = Exception.class)
     public boolean removeById(java.io.Serializable id) {
         JobInfo job = getById(id);
+        if (job == null) {
+            throw new BusinessException("定时任务不存在，无法删除，ID: " + id);
+        }
         boolean result = super.removeById(id);
         if (result) {
-            try {
-                ScheduleUtils.deleteScheduleJob(scheduler, job.getId(), job.getJobGroup());
-            } catch (SchedulerException e) {
-                throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "删除定时任务失败: " + e.getMessage());
-            }
+            runAfterCommit(() -> ScheduleUtils.deleteScheduleJob(scheduler, job.getId(), job.getJobGroup()),
+                    "删除定时任务失败: ");
         }
         return result;
     }
@@ -118,7 +150,11 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void run(JobInfo job) throws SchedulerException {
-        ScheduleUtils.run(scheduler, getById(job.getId()));
+        JobInfo dbJob = job == null || job.getId() == null ? null : getById(job.getId());
+        if (dbJob == null) {
+            throw new BusinessException("定时任务不存在，无法执行");
+        }
+        ScheduleUtils.run(scheduler, dbJob);
     }
 
     @Override
@@ -128,7 +164,7 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
         if (dbJob == null) {
             return;
         }
-        if (job.getStatus() == 1) { // 1 = pause
+        if (Integer.valueOf(1).equals(job.getStatus())) { // 1 = pause
             pauseJob(dbJob);
         } else {
             resumeJob(dbJob);

@@ -94,6 +94,7 @@ public class AuthController {
 
     @PostMapping("/change-password")
     @Operation(summary = "修改密码", description = "当前登录用户修改自己的密码（需原密码）")
+    @com.ruanzh.annotation.OperationLog(module = "账号安全", action = "修改密码", recordParams = false)
     public String changePassword(@Valid @RequestBody ChangePasswordReq req) {
         UUID accountId = SaTokenUtils.getLoginIdAsUuid();
         authService.changePassword(accountId, req);
@@ -103,6 +104,7 @@ public class AuthController {
     @PostMapping("/reset-password")
     @Operation(summary = "重置密码", description = "按账户ID重置密码，仅管理员")
     @cn.dev33.satoken.annotation.SaCheckRole("admin")
+    @com.ruanzh.annotation.OperationLog(module = "账号安全", action = "重置密码", recordParams = false)
     public String resetPassword(@RequestParam UUID accountId, @RequestParam String newPassword) {
         authService.resetPassword(accountId, newPassword);
         return "密码重置成功";

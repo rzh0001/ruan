@@ -213,16 +213,23 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
 
     @Override
     public void clearUserPermissionCache(UUID userId) {
+        // 每个缓存独立清理，避免前一个失败导致后续缓存残留脏数据。
         try {
-            // 清除各种权限相关缓存
             sysAccountBizService.clearUserPermissionCache(userId);
-            sysMenuBizService.refreshUserMenuCache(userId);
-            sysPermissionService.refreshUserPermissionCache(userId);
-            
-            log.debug("用户权限缓存清除完成: userId={}", userId);
         } catch (Exception e) {
-            log.error("清除用户权限缓存失败: userId={}", userId, e);
+            log.error("清除账号权限缓存失败: userId={}", userId, e);
         }
+        try {
+            sysMenuBizService.refreshUserMenuCache(userId);
+        } catch (Exception e) {
+            log.error("清除菜单缓存失败: userId={}", userId, e);
+        }
+        try {
+            sysPermissionService.refreshUserPermissionCache(userId);
+        } catch (Exception e) {
+            log.error("清除权限码缓存失败: userId={}", userId, e);
+        }
+        log.debug("用户权限缓存清除完成: userId={}", userId);
     }
 
     @Override

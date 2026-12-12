@@ -17,6 +17,14 @@ export function formatPercent(value: number): string {
   return `${safe.toFixed(1)}%`
 }
 
+/** 把后端返回的 epoch 毫秒格式化为本地日期时间；异常值返回空串。 */
+export function formatDateTime(epochMs: number): string {
+  if (!Number.isFinite(epochMs) || epochMs <= 0) return ''
+  const date = new Date(epochMs)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString('zh-CN', { hour12: false })
+}
+
 /** 把 MB 人类可读化，>=1024 MB 显示为 GB。 */
 export function formatMemory(mb: number): string {
   const safe = Number.isFinite(mb) && mb > 0 ? mb : 0

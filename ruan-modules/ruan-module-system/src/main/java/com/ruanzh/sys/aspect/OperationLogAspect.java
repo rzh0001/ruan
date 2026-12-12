@@ -46,6 +46,9 @@ public class OperationLogAspect {
     /** 异常简要信息最大长度，与字段长度保持一致。 */
     private static final int MAX_ERROR_LENGTH = 1000;
 
+    /** 请求 URL 最大长度，与 sys_operation_log.request_url 字段长度保持一致。 */
+    private static final int MAX_URL_LENGTH = 512;
+
     private final SysOperationLogService operationLogService;
     private final IpUtil ipUtil;
 
@@ -183,10 +186,30 @@ public class OperationLogAspect {
             }
             String url = request.getRequestURI();
             String query = request.getQueryString();
-            return query == null || query.isBlank() ? url : url + "?" + query;
+            if (query == null || query.isBlank()) {
+                return url;
+            }
+            String masked = url + "?" + maskQueryString(query);
+            return masked.length() <= MAX_URL_LENGTH ? masked : masked.substring(0, MAX_URL_LENGTH);
         } catch (Exception e) {
             return "";
         }
+    }
+
+    /** 对 URL 查询串逐个参数脱敏，避免 token/password/code 等敏感值落入审计表。 */
+    private static String maskQueryString(String query) {
+        StringBuilder result = new StringBuilder();
+        for (String pair : query.split("&")) {
+            if (result.length() > 0) {
+                result.append('&');
+            }
+            int eq = pair.indexOf('=');
+            String key = eq >= 0 ? pair.substring(0, eq) : pair;
+            String value = eq >= 0 ? pair.substring(eq + 1) : "";
+            result.append(key).append('=').append(SensitiveDataMasker.isSensitiveKey(key)
+                    ? SensitiveDataMasker.MASK : value);
+        }
+        return result.toString();
     }
 
     private static String defaultModule(ProceedingJoinPoint joinPoint) {

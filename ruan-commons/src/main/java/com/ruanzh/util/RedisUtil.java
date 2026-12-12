@@ -47,7 +47,17 @@ public class RedisUtil {
      * @return RedisTemplate 存在时返回 true，否则返回 false
      */
     public boolean isAvailable() {
-        return !unavailable();
+        if (unavailable()) {
+            return false;
+        }
+        // 真实探测连接，避免 RedisTemplate 存在但连接断开时误报可用。
+        try {
+            redisTemplate.hasKey("__ruan_redis_health__");
+            return true;
+        } catch (Exception e) {
+            log.warn("Redis health check failed: {}", e.getMessage());
+            return false;
+        }
     }
 
     // ============================= common =============================
@@ -193,6 +203,24 @@ public class RedisUtil {
         } catch (Exception e) {
             log.error("Redis setIfAbsent error, key={}", key, e);
             return false;
+        }
+    }
+
+    /**
+     * 原子自增，用于验证码错误次数计数。
+     *
+     * @return 自增后的值；Redis 不可用时返回 -1
+     */
+    public long increment(String key, long delta) {
+        if (unavailable()) {
+            return -1L;
+        }
+        try {
+            Long value = redisTemplate.opsForValue().increment(key, delta);
+            return value == null ? -1L : value;
+        } catch (Exception e) {
+            log.error("Redis increment error, key={}", key, e);
+            return -1L;
         }
     }
 

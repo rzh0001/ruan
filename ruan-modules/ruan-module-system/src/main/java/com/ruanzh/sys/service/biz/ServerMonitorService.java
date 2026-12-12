@@ -43,8 +43,9 @@ public class ServerMonitorService {
         long systemTotalMemoryGb = 0L;
         long systemFreeMemoryGb = 0L;
         if (osBean instanceof com.sun.management.OperatingSystemMXBean sunOsBean) {
-            systemCpuLoad = percent(sunOsBean.getSystemCpuLoad());
-            processCpuLoad = percent(sunOsBean.getProcessCpuLoad());
+            // MXBean 返回 0~1 的比例，VO/前端统一按 0~100 百分比处理。
+            systemCpuLoad = percent(100D * sunOsBean.getSystemCpuLoad());
+            processCpuLoad = percent(100D * sunOsBean.getProcessCpuLoad());
             long total = sunOsBean.getTotalPhysicalMemorySize();
             long free = sunOsBean.getFreePhysicalMemorySize();
             if (total > 0) {

@@ -18,6 +18,7 @@ export interface ServerMonitor {
   diskTotalGb: number
   diskFreeGb: number
   diskUsage: number
-  startTime: string
+  /** 后端返回 epoch 毫秒数（long），不是 ISO 字符串 */
+  startTime: number
   uptimeSeconds: number
 }

@@ -53,6 +53,9 @@ public class ScheduleUtils {
         JobDetail jobDetail = JobBuilder.newJob(jobClass).withIdentity(getJobKey(jobId, jobGroup)).build();
 
         // 表达式调度构建器
+        if (job.getCronExpression() == null || job.getCronExpression().isBlank()) {
+            throw new IllegalArgumentException("cron表达式不能为空");
+        }
         CronScheduleBuilder cronScheduleBuilder = CronScheduleBuilder.cronSchedule(job.getCronExpression());
         cronScheduleBuilder = handleCronScheduleMisfirePolicy(job, cronScheduleBuilder);
 
@@ -129,7 +132,11 @@ public class ScheduleUtils {
      */
     public static CronScheduleBuilder handleCronScheduleMisfirePolicy(JobInfo job,
                                                                       CronScheduleBuilder cb) {
-        switch (job.getMisfirePolicy()) {
+        Integer policy = job.getMisfirePolicy();
+        if (policy == null) {
+            return cb;
+        }
+        switch (policy) {
             case ScheduleConstants.MISFIRE_DEFAULT:
                 return cb;
             case ScheduleConstants.MISFIRE_IGNORE_MISFIRES:

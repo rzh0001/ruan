@@ -332,18 +332,18 @@ public class SysAccountBizService {
             return;
         }
         String id = userId.toString();
-        String[] keys = {
-                "permission:codes::" + id,
-                "permission:codes:" + id,
-                "permission:menus::" + id,
-                "permission:menus:" + id,
-                "menu:permissions::" + id,
-                "menu:permissions:" + id,
-                "menu:tree::" + id,
-                "menu:tree:" + id
-        };
-        for (String key : keys) {
-            redisUtil.delete(key);
+        // Spring Cache 的 Redis key 由 RedisSerializer.string() 生成，RedisUtil 使用 JDK 序列化键，
+        // 直接 delete 字面量键是无效操作；必须通过 CacheManager 按缓存名 evict。
+        String[] cacheNames = {"permission:codes", "menu:permissions", "menu:tree"};
+        for (String cacheName : cacheNames) {
+            try {
+                Cache cache = cacheManager.getCache(cacheName);
+                if (cache != null) {
+                    cache.evict(id);
+                }
+            } catch (Exception e) {
+                log.error("清除用户缓存失败: cache={}, userId={}", cacheName, userId, e);
+            }
         }
         log.debug("清除用户权限缓存: userId={}", userId);
     }
@@ -358,9 +358,14 @@ public class SysAccountBizService {
     public void clearAllUsersPermissionCache() {
         String[] cacheNames = {"permission:codes", "menu:permissions", "menu:tree"};
         for (String cacheName : cacheNames) {
-            Cache cache = cacheManager.getCache(cacheName);
-            if (cache != null) {
-                cache.clear();
+            try {
+                Cache cache = cacheManager.getCache(cacheName);
+                if (cache != null) {
+                    cache.clear();
+                }
+            } catch (Exception e) {
+                // 缓存清理失败不能回滚已提交的数据库变更，也不能把成功操作变成 500。
+                log.error("清空权限缓存失败: cache={}", cacheName, e);
             }
         }
         log.debug("已清除全部用户权限缓存");

@@ -79,16 +79,40 @@ public record JobInfoUpdateDto(
      * @return JobInfo实体
      */
     public JobInfo toEntity(JobInfo existing) {
-        existing.setId(this.id());
-        existing.setJobName(this.jobName());
-        existing.setJobGroup(this.jobGroup());
-        existing.setInvokeTarget(this.invokeTarget());
-        existing.setJobParams(this.jobParams());
-        existing.setCronExpression(this.cronExpression());
-        existing.setMisfirePolicy(this.misfirePolicy());
-        existing.setConcurrent(this.concurrent());
-        existing.setStatus(this.status());
-        existing.setRemark(this.remark());
+        // 仅合并非 null 字段，避免 PUT 局部更新把未提交字段写成 null（会导致调度器 NPE / DB 损坏）。
+        if (existing == null) {
+            existing = new JobInfo();
+        }
+        if (this.id() != null) {
+            existing.setId(this.id());
+        }
+        if (this.jobName() != null) {
+            existing.setJobName(this.jobName());
+        }
+        if (this.jobGroup() != null) {
+            existing.setJobGroup(this.jobGroup());
+        }
+        if (this.invokeTarget() != null) {
+            existing.setInvokeTarget(this.invokeTarget());
+        }
+        if (this.jobParams() != null) {
+            existing.setJobParams(this.jobParams());
+        }
+        if (this.cronExpression() != null) {
+            existing.setCronExpression(this.cronExpression());
+        }
+        if (this.misfirePolicy() != null) {
+            existing.setMisfirePolicy(this.misfirePolicy());
+        }
+        if (this.concurrent() != null) {
+            existing.setConcurrent(this.concurrent());
+        }
+        if (this.status() != null) {
+            existing.setStatus(this.status());
+        }
+        if (this.remark() != null) {
+            existing.setRemark(this.remark());
+        }
         return existing;
     }
 }

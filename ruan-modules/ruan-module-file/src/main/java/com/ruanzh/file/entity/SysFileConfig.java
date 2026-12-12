@@ -1,4 +1,5 @@
 package com.ruanzh.file.entity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mybatisflex.annotation.Column;
 import com.ruanzh.base.UuidBinaryTypeHandler;
 import java.util.UUID;
@@ -40,7 +41,11 @@ public class SysFileConfig extends BaseEntity {
 
     // ===== MinIO =====
     private String endpoint;
+    /** 访问密钥：仅服务端使用，禁止序列化到任何响应。 */
+    @JsonIgnore
     private String accessKey;
+    /** 秘密密钥：仅服务端使用，禁止序列化到任何响应。 */
+    @JsonIgnore
     private String secretKey;
     private String bucket;
     private String region;

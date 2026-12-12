@@ -6,6 +6,7 @@ import com.ruanzh.file.entity.SysFileConfig;
 import com.ruanzh.file.entity.dto.FileConfigCreateDto;
 import com.ruanzh.file.entity.dto.FileConfigQueryDto;
 import com.ruanzh.file.entity.dto.FileConfigUpdateDto;
+import com.ruanzh.file.entity.vo.FileConfigVO;
 import com.ruanzh.file.service.impl.SysFileConfigServiceImpl;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,15 +41,16 @@ public class FileConfigController {
     @GetMapping("/list")
     @Operation(summary = "获取所有启用的存储配置")
     @SaCheckPermission("file:config:view")
-    public List<SysFileConfig> list() {
-        return configService.listEnabled();
+    public List<FileConfigVO> list() {
+        // 安全视图：禁止把 accessKey / secretKey 序列化给前端。
+        return configService.listEnabled().stream().map(FileConfigVO::from).toList();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "获取配置详情")
     @SaCheckPermission("file:config:view")
-    public SysFileConfig getInfo(@PathVariable UUID id) {
-        return configService.getEntityById(id);
+    public FileConfigVO getInfo(@PathVariable UUID id) {
+        return FileConfigVO.from(configService.getEntityById(id));
     }
 
     @PostMapping

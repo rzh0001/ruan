@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.Locale;
 
 /**
  * 邮箱验证码服务。
@@ -34,6 +35,10 @@ public class EmailVerificationCodeService {
     private static final String CODE_KEY_PREFIX = "email:code:";
     /** 发送频率限制哨兵键前缀 */
     private static final String RATE_LIMIT_KEY_PREFIX = "email:code:limit:";
+    /** 验证码错误次数键前缀 */
+    private static final String VERIFY_ATTEMPT_KEY_PREFIX = "email:verify:attempts:";
+    /** 单个邮箱最多允许的错误次数，超过后必须重新发送验证码 */
+    public static final int MAX_VERIFY_ATTEMPTS = 5;
 
     private final RedisUtil redisUtil;
     private final EmailService emailService;
@@ -118,7 +123,17 @@ public class EmailVerificationCodeService {
         if (code == null || code.isBlank()) {
             throw new BusinessException("邮箱或验证码错误");
         }
-        Object cached = redisUtil.get(CODE_KEY_PREFIX + target);
+        String codeKey = CODE_KEY_PREFIX + target;
+        String attemptKey = VERIFY_ATTEMPT_KEY_PREFIX + target;
+        int attempts = parseAttempts(redisUtil.get(attemptKey));
+        if (attempts >= MAX_VERIFY_ATTEMPTS) {
+            // 达到上限后强制作废验证码，必须重新发送。
+            redisUtil.delete(codeKey);
+            redisUtil.delete(attemptKey);
+            throw new BusinessException("验证码错误次数过多，请重新发送验证码");
+        }
+
+        Object cached = redisUtil.get(codeKey);
         String expected = cached == null ? null : cached.toString();
         if (expected == null || expected.isEmpty()) {
             // 含 Redis 不可用、验证码不存在或已过期
@@ -129,11 +144,27 @@ public class EmailVerificationCodeService {
                 expected.getBytes(StandardCharsets.UTF_8),
                 code.trim().getBytes(StandardCharsets.UTF_8));
         if (!matched) {
+            long next = redisUtil.increment(attemptKey, 1);
+            if (next == 1L) {
+                redisUtil.expire(attemptKey, CODE_TTL_SECONDS);
+            }
             throw new BusinessException("邮箱或验证码错误");
         }
 
-        // 一次性：校验成功后立即删除，防止重放
-        redisUtil.delete(CODE_KEY_PREFIX + target);
+        // 一次性：校验成功后立即删除，防止重放；同时清理错误计数。
+        redisUtil.delete(codeKey);
+        redisUtil.delete(attemptKey);
+    }
+
+    private static int parseAttempts(Object value) {
+        if (value == null) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(value.toString().trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /**
@@ -147,6 +178,7 @@ public class EmailVerificationCodeService {
     }
 
     private static String normalize(String email) {
-        return email == null ? "" : email.trim();
+        // 统一小写，避免大小写变体绕过 60 秒发送频率限制或错误次数限制。
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 }

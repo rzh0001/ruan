@@ -224,11 +224,8 @@ public class SysDictDataBizService {
                 cache.evict(code);
             }
         }
-        // 兼容直接使用字面量 Redis 键的缓存
-        redisUtil.delete("sys:dict:list:" + code);
-        redisUtil.delete("sys:dict:tree:" + code);
-        redisUtil.delete("sys:dict:data:" + code);
-        redisUtil.delete("dict:" + code);
+        // 说明：Spring Cache 键由 StringRedisSerializer 生成，RedisUtil 的 JDK 序列化键
+        // 无法命中这些字面量键，故不再保留无效的 delete 调用。
         log.info("已清除字典缓存: dictCode={}", code);
     }
 

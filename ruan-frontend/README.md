@@ -57,7 +57,7 @@ npm start
 
 ### 后端 API 地址
 
-在 `.env.local` 中配置（本仓库已提供）：
+复制 `.env.example` 为 `.env.local` 并按需配置（后端默认 8000 端口）：
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8000

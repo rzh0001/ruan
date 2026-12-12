@@ -5,10 +5,12 @@ import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.dao.SysDeptMapper;
 import com.ruanzh.sys.service.SysDeptService;
+import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
@@ -33,8 +35,15 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
      */
     private final CacheManager cacheManager;
 
-    public SysDeptServiceImpl(@Qualifier("caffeineCacheManager") CacheManager cacheManager) {
+    /**
+     * 权限缓存失效服务：延迟解析以避免与 SysAccountBizService（依赖 SysDeptService）形成循环依赖。
+     */
+    private final ObjectProvider<SysAccountBizService> sysAccountBizServiceProvider;
+
+    public SysDeptServiceImpl(@Qualifier("caffeineCacheManager") CacheManager cacheManager,
+                              ObjectProvider<SysAccountBizService> sysAccountBizServiceProvider) {
         this.cacheManager = cacheManager;
+        this.sysAccountBizServiceProvider = sysAccountBizServiceProvider;
     }
 
     @Override
@@ -423,8 +432,9 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
     }
 
     /**
-     * 清空部门树缓存
-     * 由 BaseServiceImpl 在创建/更新/删除后自动调用，也可手动调用
+     * 清空部门树缓存与用户权限缓存。
+     * 由 BaseServiceImpl 在创建/更新/删除后自动调用，也可手动调用。
+     * 部门定义变化会影响用户的数据权限，故同步失效所有用户的权限缓存。
      */
     @Override
     public void clearCache() {
@@ -432,6 +442,10 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         if (cache != null) {
             cache.clear();
             log.debug("已清空部门树缓存 sys:dept:tree");
+        }
+        SysAccountBizService bizService = sysAccountBizServiceProvider.getIfAvailable();
+        if (bizService != null) {
+            bizService.clearAllUsersPermissionCache();
         }
     }
 

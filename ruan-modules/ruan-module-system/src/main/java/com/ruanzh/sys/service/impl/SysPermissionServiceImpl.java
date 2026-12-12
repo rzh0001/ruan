@@ -8,6 +8,7 @@ import com.ruanzh.sys.dao.SysPermissionMapper;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
 import com.ruanzh.sys.service.SysPermissionService;
 import com.ruanzh.sys.service.biz.PermissionCacheComponent;
+import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
 
     private final SysRolePermissionMapper sysRolePermissionMapper;
     private final PermissionCacheComponent permissionCacheComponent;
+    private final SysAccountBizService sysAccountBizService;
 
     @Override
     public List<SysPermission> getPermissionsByUserId(UUID userId) {
@@ -96,5 +98,13 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
     @CacheEvict(cacheNames = "permission:codes", key = "#userId")
     public void refreshUserPermissionCache(UUID userId) {
         log.debug("权限缓存已清除: userId={}", userId);
+    }
+
+    /**
+     * 权限定义变更后，失效所有用户的权限缓存。
+     */
+    @Override
+    public void clearCache() {
+        sysAccountBizService.clearAllUsersPermissionCache();
     }
 }

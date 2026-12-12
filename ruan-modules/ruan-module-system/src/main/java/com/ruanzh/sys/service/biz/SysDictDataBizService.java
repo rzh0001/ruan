@@ -6,8 +6,11 @@ import com.ruanzh.sys.entity.SysDictData;
 import com.ruanzh.sys.entity.vo.SysDictDataSimpleVO;
 import com.ruanzh.sys.entity.vo.SysDictDataTreeVO;
 import com.ruanzh.sys.service.SysDictDataService;
+import com.ruanzh.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -29,6 +32,8 @@ import static com.ruanzh.sys.entity.table.SysDictDataTableDef.SYS_DICT_DATA;
 public class SysDictDataBizService {
 
     private final SysDictDataService sysDictDataService;
+    private final RedisUtil redisUtil;
+    private final CacheManager cacheManager;
 
     /**
      * 根据字典类型获取树形结构数据
@@ -191,14 +196,40 @@ public class SysDictDataBizService {
     }
 
     /**
-     * 刷新字典缓存（如果使用了缓存）
+     * 刷新字典缓存。
      *
-     * @param dictCode 字典编码，为null时刷新所有
+     * <p>字典数据读取可能经由 Spring Cache（Redis 缓存管理器）或直接使用 Redis 键缓存。
+     * 当字典数据变更时，清除对应字典编码的缓存条目；{@code dictCode} 为空时清空整张字典缓存表，
+     * 确保前端后续读取到数据库中的新值。</p>
+     *
+     * @param dictCode 字典编码，为null或空白时刷新所有字典缓存
      */
     public void refreshCache(String dictCode) {
         log.info("刷新字典缓存: dictCode={}", dictCode);
-        // TODO: 如果使用了Redis缓存，在这里实现缓存刷新逻辑
-        // 例如：删除相关的缓存键
+        String[] cacheNames = {"sys:dict:list", "sys:dict:tree", "sys:dict:all", "sys:dict:data"};
+        if (dictCode == null || dictCode.isBlank()) {
+            for (String cacheName : cacheNames) {
+                Cache cache = cacheManager.getCache(cacheName);
+                if (cache != null) {
+                    cache.clear();
+                }
+            }
+            log.info("已清空全部字典缓存");
+            return;
+        }
+        String code = dictCode.trim();
+        for (String cacheName : cacheNames) {
+            Cache cache = cacheManager.getCache(cacheName);
+            if (cache != null) {
+                cache.evict(code);
+            }
+        }
+        // 兼容直接使用字面量 Redis 键的缓存
+        redisUtil.delete("sys:dict:list:" + code);
+        redisUtil.delete("sys:dict:tree:" + code);
+        redisUtil.delete("sys:dict:data:" + code);
+        redisUtil.delete("dict:" + code);
+        log.info("已清除字典缓存: dictCode={}", code);
     }
 
     /**

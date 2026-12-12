@@ -10,8 +10,11 @@ import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.SysDataPermissionService;
 import com.ruanzh.sys.service.SysDeptService;
+import com.ruanzh.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +43,8 @@ public class SysAccountBizService {
     private final SysAccountService sysAccountService;
     private final SysDeptService sysDeptService;
     private final SysDataPermissionService sysDataPermissionService;
+    private final RedisUtil redisUtil;
+    private final CacheManager cacheManager;
 
     /**
      * CUSTOM 数据权限中「部门维度」授权项的 dataType 约定值。
@@ -315,11 +320,49 @@ public class SysAccountBizService {
     }
     
     /**
-     * 清除用户权限缓存
+     * 清除指定用户的权限相关缓存。
+     *
+     * <p>同时删除按 Spring Cache 规则生成的 Redis 键（{@code cacheName::key}）
+     * 与任务约定的字面量键，兼容直接使用 {@code permission:codes:{userId}} 形式的缓存。</p>
+     *
      * @param userId 用户ID
      */
     public void clearUserPermissionCache(UUID userId) {
-        // TODO: 实现权限缓存清除逻辑
+        if (userId == null) {
+            return;
+        }
+        String id = userId.toString();
+        String[] keys = {
+                "permission:codes::" + id,
+                "permission:codes:" + id,
+                "permission:menus::" + id,
+                "permission:menus:" + id,
+                "menu:permissions::" + id,
+                "menu:permissions:" + id,
+                "menu:tree::" + id,
+                "menu:tree:" + id
+        };
+        for (String key : keys) {
+            redisUtil.delete(key);
+        }
         log.debug("清除用户权限缓存: userId={}", userId);
+    }
+
+    /**
+     * 清除所有用户的权限相关缓存。
+     *
+     * <p>角色、权限或部门定义发生变化时会影响其下全部用户，直接清空整张缓存表，
+     * 避免逐用户删除产生 N 次 Redis 往返。菜单与权限码缓存均由 Redis 缓存管理器托管，
+     * 故通过 {@link CacheManager} 逐缓存 evict。</p>
+     */
+    public void clearAllUsersPermissionCache() {
+        String[] cacheNames = {"permission:codes", "menu:permissions", "menu:tree"};
+        for (String cacheName : cacheNames) {
+            Cache cache = cacheManager.getCache(cacheName);
+            if (cache != null) {
+                cache.clear();
+            }
+        }
+        log.debug("已清除全部用户权限缓存");
     }
 }

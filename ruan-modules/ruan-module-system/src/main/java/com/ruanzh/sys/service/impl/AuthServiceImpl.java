@@ -29,6 +29,7 @@ import com.ruanzh.sys.service.PermissionLoadService;
 import com.ruanzh.sys.service.SysPasswordHistoryService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.sys.service.biz.DataScopeMergeService;
+import com.ruanzh.sys.service.biz.EmailVerificationCodeService;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.SaTokenUtils;
 import com.ruanzh.util.PasswordUtil;
@@ -64,6 +65,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordPolicyService passwordPolicyService;
     private final SysPasswordHistoryService sysPasswordHistoryService;
     private final DataScopeMergeService dataScopeMergeService;
+    private final EmailVerificationCodeService emailVerificationCodeService;
 
     @Override
     public boolean register(RegisterReq registerReq) {
@@ -138,30 +140,39 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginRes loginByEmail(LoginByEmailReq loginReq) {
+        // 先校验 Redis 中的邮箱验证码（一次性、常量时间比较），绝不回退为密码校验。
+        // 验证码校验通过后再查账户；账户不存在也返回统一的「邮箱或验证码错误」，避免用户枚举。
+        emailVerificationCodeService.verifyCode(loginReq.getEmail(), loginReq.getCode());
         SysAccount byEmail = sysAccountBizService.findByEmail(loginReq.getEmail())
                                               .orElseThrow(() -> new BusinessException("邮箱或验证码错误"));
-        // FIXME(ruanzh): 邮箱验证码登录尚未实现真实验证码校验逻辑
-        //  当前将验证码当成密码做 bcrypt 比较，这是占位实现。
-        //  需集成邮件验证码发送+校验流程后替换此逻辑。
-        return doLogin(byEmail, loginReq.getCode());
+        return finishLogin(byEmail);
     }
 
     private LoginRes doLogin(SysAccount sysAccount,
                              String rawPassword) {
-        StpUtil.checkDisable(sysAccount.getId()); // 检查封禁
-
-        String ip = ipUtil.getIp();
-        
         if (!PasswordUtil.verifyPassword(rawPassword, sysAccount.getPassword())) {
-            LoginFailedEvent event = new LoginFailedEvent(this, sysAccount, ip);
+            LoginFailedEvent event = new LoginFailedEvent(this, sysAccount, ipUtil.getIp());
             eventPublisher.publishEvent(event);
             throw new PasswordErrorEx();
         }
+        return finishLogin(sysAccount);
+    }
+
+    /**
+     * 凭据校验通过后的统一登录流程：封禁/状态检查 → 构建登录账户 → 建立 Sa-Token 会话。
+     *
+     * @param sysAccount 已通过凭据校验的账户
+     * @return 登录响应
+     */
+    private LoginRes finishLogin(SysAccount sysAccount) {
+        StpUtil.checkDisable(sysAccount.getId()); // 检查封禁
+
+        String ip = ipUtil.getIp();
 
         if (sysAccount.getStatus() == SysAccountConstant.STATUS_BLOCKED) {
             throw new BusinessException(ErrorCode.USER_BLOCKED);
         }
-        
+
         if (sysAccount.getStatus() == SysAccountConstant.STATUS_INACTIVATE) {
             throw new BusinessException("账户未激活，请先激活账户");
         }

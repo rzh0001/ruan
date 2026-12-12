@@ -41,7 +41,7 @@ public class FileConfigController {
     @Operation(summary = "获取所有启用的存储配置")
     @SaCheckPermission("file:config:view")
     public List<SysFileConfig> list() {
-        return List.of(); // TODO: 简单列表
+        return configService.listEnabled();
     }
 
     @GetMapping("/{id}")

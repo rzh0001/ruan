@@ -9,12 +9,14 @@ import com.ruanzh.constant.Constants;
 
 import com.ruanzh.sys.entity.dto.LoginByEmailReq;
 import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
+import com.ruanzh.sys.entity.dto.SendEmailCodeReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
 import com.ruanzh.sys.entity.dto.ChangePasswordReq;
 import com.ruanzh.sys.entity.dto.SwitchDeptReq;
 
 import com.ruanzh.sys.service.AuthService;
+import com.ruanzh.sys.service.biz.EmailVerificationCodeService;
 import com.ruanzh.web.exception.BusinessException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,6 +42,15 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final EmailVerificationCodeService emailVerificationCodeService;
+
+    @PostMapping("/send-email-code")
+    @Operation(summary = "发送邮箱验证码", description = "向指定邮箱发送登录验证码，60 秒内限发一次")
+    public boolean sendEmailCode(@Valid @RequestBody SendEmailCodeReq req) {
+        log.info("发送邮箱验证码请求: {}", req.getEmail());
+        emailVerificationCodeService.sendCode(req.getEmail());
+        return true;
+    }
 
     @PostMapping("/login")
     @Operation(summary = "用户登录", description = "用户名密码登录")

@@ -11,6 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 import static com.ruanzh.file.entity.table.SysFileConfigTableDef.SYS_FILE_CONFIG;
 
 /**
@@ -72,6 +74,18 @@ public class SysFileConfigServiceImpl extends BaseServiceImpl<SysFileConfigMappe
             qw.where(SYS_FILE_CONFIG.STATUS.eq(dto.getStatus()));
         }
         return page(new Page<>(dto.getPageNum(), dto.getPageSize()), qw);
+    }
+
+    /**
+     * 查询所有启用的存储配置，按是否默认降序、配置名称升序排列。
+     *
+     * @return 启用的存储配置列表
+     */
+    public List<SysFileConfig> listEnabled() {
+        return list(QueryWrapper.create()
+                .from(SYS_FILE_CONFIG)
+                .where(SYS_FILE_CONFIG.STATUS.eq(1))
+                .orderBy(SYS_FILE_CONFIG.IS_DEFAULT.desc(), SYS_FILE_CONFIG.CONFIG_NAME.asc()));
     }
 
     private void clearDefaultFlag() {

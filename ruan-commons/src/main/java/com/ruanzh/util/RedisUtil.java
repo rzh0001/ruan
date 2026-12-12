@@ -38,6 +38,18 @@ public class RedisUtil {
         return redisTemplate == null;
     }
 
+    /**
+     * Redis 是否可用。
+     *
+     * <p>供调用方在「必须依赖 Redis 正确性」的场景（如邮箱验证码）中区分
+     * 「频率限制命中」与「Redis 不可用」，避免给出误导性提示。</p>
+     *
+     * @return RedisTemplate 存在时返回 true，否则返回 false
+     */
+    public boolean isAvailable() {
+        return !unavailable();
+    }
+
     // ============================= common =============================
 
     /**

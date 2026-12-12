@@ -1,0 +1,280 @@
+package com.ruanzh.web.config;
+
+import cn.dev33.satoken.exception.DisableServiceException;
+import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.exception.NotRoleException;
+import com.mybatisflex.core.exception.MybatisFlexException;
+import com.ruanzh.ErrorCode;
+import com.ruanzh.web.domain.Result;
+import com.ruanzh.web.exception.BusinessException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.validation.BindException;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.converter.HttpMessageNotWritableException;
+
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+/**
+ * {@link GlobalExceptionHandler} 各类异常到统一 {@link Result} 的映射行为。
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class GlobalExceptionHandlerTest {
+
+    @Mock
+    private HttpServletRequest request;
+
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+    private void mockUri() {
+        when(request.getRequestURI()).thenReturn("/api/test");
+    }
+
+    @Test
+    void notLoginException_mapsAllTypesToSpecificMessages() {
+        NotLoginException e = mock(NotLoginException.class);
+        when(e.getType()).thenReturn(
+                NotLoginException.NOT_TOKEN,
+                NotLoginException.INVALID_TOKEN,
+                NotLoginException.TOKEN_TIMEOUT,
+                NotLoginException.BE_REPLACED,
+                NotLoginException.KICK_OUT,
+                "UNKNOWN_TYPE");
+
+        assertEquals("未提供登录凭证", handler.notLoginException(e).getMessage());
+        assertEquals("登录凭证无效", handler.notLoginException(e).getMessage());
+        assertEquals("登录已过期，请重新登录", handler.notLoginException(e).getMessage());
+        assertEquals("账号已在其他地方登录", handler.notLoginException(e).getMessage());
+        assertEquals("账号已被强制下线", handler.notLoginException(e).getMessage());
+        Result<Object> fallback = handler.notLoginException(e);
+        assertEquals(401, fallback.getCode());
+        assertEquals("用户未登录", fallback.getMessage());
+    }
+
+    @Test
+    void notPermissionAndNotRoleAndDisableService() {
+        mockUri();
+        NotPermissionException permission = mock(NotPermissionException.class);
+        when(permission.getMessage()).thenReturn("user:delete");
+        Result<Object> r1 = handler.handleNotPermission(permission, request);
+        assertEquals(403, r1.getCode());
+        assertEquals("无操作权限: user:delete", r1.getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        NotRoleException role = mock(NotRoleException.class);
+        when(role.getMessage()).thenReturn("ROLE_ADMIN");
+        Result<Object> r2 = handler.handleNotRole(role, request);
+        assertEquals("无访问角色: ROLE_ADMIN", r2.getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        DisableServiceException disabled = mock(DisableServiceException.class);
+        Result<Object> r3 = handler.handleDisableService(disabled, request);
+        assertEquals(403, r3.getCode());
+        assertEquals("账号已被封禁", r3.getMessage());
+    }
+
+    @Test
+    void noResourceFound() {
+        Result<Object> result = handler.handleNoResourceFoundException(mock(NoResourceFoundException.class));
+        assertEquals(404, result.getCode());
+        assertEquals("资源不存在", result.getMessage());
+    }
+
+    @Test
+    void httpMessageNotReadable_mapsKnownAndGenericMessages() {
+        mockUri();
+        HttpMessageNotReadableException e = mock(HttpMessageNotReadableException.class);
+        when(e.getMessage()).thenReturn("Required request body is missing");
+        assertEquals("请求体不能为空", handler.handleHttpMessageNotReadable(e, request).getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        when(e.getMessage()).thenReturn("JSON parse error: unexpected token");
+        assertEquals("JSON格式错误", handler.handleHttpMessageNotReadable(e, request).getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        when(e.getMessage()).thenReturn("other issue");
+        Result<Object> result = handler.handleHttpMessageNotReadable(e, request);
+        assertEquals(400, result.getCode());
+        assertEquals("请求体格式错误或缺失", result.getMessage());
+    }
+
+    @Test
+    void methodArgumentNotValid_joinsFieldMessages() {
+        mockUri();
+        MethodArgumentNotValidException e = mock(MethodArgumentNotValidException.class);
+        BindingResult bindingResult = mock(BindingResult.class);
+        when(e.getBindingResult()).thenReturn(bindingResult);
+        when(bindingResult.getFieldErrors()).thenReturn(List.of(
+                new FieldError("obj", "name", "不能为空"),
+                new FieldError("obj", "age", "必须为正")));
+
+        Result<Object> result = handler.handleMethodArgumentNotValid(e, request);
+        assertEquals(400, result.getCode());
+        assertEquals("name: 不能为空; age: 必须为正", result.getMessage());
+    }
+
+    @Test
+    void bindException_joinsDefaultMessages() {
+        mockUri();
+        BindException e = mock(BindException.class);
+        BindingResult bindingResult = mock(BindingResult.class);
+        when(e.getBindingResult()).thenReturn(bindingResult);
+        when(bindingResult.getFieldErrors()).thenReturn(List.of(
+                new FieldError("obj", "name", "名称非法"),
+                new FieldError("obj", "code", "编码非法")));
+
+        Result<Object> result = handler.handleBindException(e, request);
+        assertEquals("名称非法; 编码非法", result.getMessage());
+    }
+
+    @Test
+    void constraintViolation_joinsPropertyMessages() {
+        mockUri();
+        jakarta.validation.ConstraintViolationException e =
+                mock(jakarta.validation.ConstraintViolationException.class);
+        @SuppressWarnings("unchecked")
+        ConstraintViolation<Object> violation = mock(ConstraintViolation.class);
+        Path path = mock(Path.class);
+        when(path.toString()).thenReturn("name");
+        when(violation.getPropertyPath()).thenReturn(path);
+        when(violation.getMessage()).thenReturn("不能为空");
+        when(e.getConstraintViolations()).thenReturn(Set.of(violation));
+
+        Result<Object> result = handler.handleConstraintViolation(e, request);
+        assertEquals(400, result.getCode());
+        assertEquals("name: 不能为空", result.getMessage());
+    }
+
+    @Test
+    void mybatisFlexException_optimisticLockAndGeneric() {
+        mockUri();
+        MybatisFlexException e = mock(MybatisFlexException.class);
+        when(e.getMessage()).thenReturn("乐观锁异常");
+        Result<Object> locked = handler.handleMybatisFlexException(e, request);
+        assertEquals(409, locked.getCode());
+        assertEquals("数据已被其他用户修改，请刷新后重试", locked.getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        when(e.getMessage()).thenReturn("SQL 语法错误");
+        Result<Object> generic = handler.handleMybatisFlexException(e, request);
+        assertEquals("数据库操作失败：SQL 语法错误", generic.getMessage());
+    }
+
+    @Test
+    void businessException_usesExceptionCode() {
+        mockUri();
+        Result<Object> result = handler.handleBusinessException(
+                new BusinessException(ErrorCode.DATA_NOT_FOUND, "记录不存在"), request);
+        assertEquals(2001, result.getCode());
+        assertEquals("记录不存在", result.getMessage());
+    }
+
+    @Test
+    void dataIntegrityViolation_parsesSqlErrors() {
+        mockUri();
+        DataIntegrityViolationException e = mock(DataIntegrityViolationException.class);
+
+        when(e.getRootCause()).thenReturn(
+                new SQLIntegrityConstraintViolationException("Duplicate entry 'alice' for key 'uk_name'"));
+        assertEquals("数据已存在: alice", handler.handleDataIntegrityViolation(e, request).getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        when(e.getRootCause()).thenReturn(new SQLIntegrityConstraintViolationException(
+                "Cannot delete or update a parent row: a foreign key constraint fails"));
+        assertEquals("数据存在关联,无法删除或修改", handler.handleDataIntegrityViolation(e, request).getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        when(e.getRootCause()).thenReturn(new SQLIntegrityConstraintViolationException("Column cannot be null"));
+        assertEquals("必填字段不能为空", handler.handleDataIntegrityViolation(e, request).getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        when(e.getRootCause()).thenReturn(new SQLIntegrityConstraintViolationException("check constraint failed"));
+        assertEquals("数据约束违反", handler.handleDataIntegrityViolation(e, request).getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        when(e.getRootCause()).thenReturn(new IllegalStateException("unknown"));
+        Result<Object> fallback = handler.handleDataIntegrityViolation(e, request);
+        assertEquals(409, fallback.getCode());
+        assertEquals("数据操作失败", fallback.getMessage());
+    }
+
+    @Test
+    void dataIntegrityViolation_malformedDuplicateEntry_fallsBack() {
+        mockUri();
+        DataIntegrityViolationException e = mock(DataIntegrityViolationException.class);
+        when(e.getRootCause()).thenReturn(
+                new SQLIntegrityConstraintViolationException("Duplicate entry for key"));
+        assertEquals("数据已存在,请勿重复添加", handler.handleDataIntegrityViolation(e, request).getMessage());
+    }
+
+    @Test
+    void noHandlerFoundAndMethodNotSupported() {
+        mockUri();
+        NoHandlerFoundException missing = mock(NoHandlerFoundException.class);
+        when(missing.getHttpMethod()).thenReturn("GET");
+        when(missing.getRequestURL()).thenReturn("/missing");
+        Result<Object> r1 = handler.handleNoHandlerFound(missing, request);
+        assertEquals(404, r1.getCode());
+        assertEquals("接口不存在", r1.getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        when(request.getMethod()).thenReturn("PATCH");
+        HttpRequestMethodNotSupportedException method = mock(HttpRequestMethodNotSupportedException.class);
+        when(method.getMethod()).thenReturn("PATCH");
+        when(method.getSupportedMethods()).thenReturn(new String[]{"GET", "POST"});
+        Result<Object> r2 = handler.handleHttpRequestMethodNotSupported(method, request);
+        assertEquals(405, r2.getCode());
+        assertEquals("请求方法 PATCH 不支持，请使用 GET, POST", r2.getMessage());
+    }
+
+    @Test
+    void missingParameterAndNotWritableAndIllegalArgument() {
+        mockUri();
+        MissingServletRequestParameterException missing = mock(MissingServletRequestParameterException.class);
+        when(missing.getParameterName()).thenReturn("id");
+        when(missing.getParameterType()).thenReturn("Long");
+        assertEquals("缺少必填参数: id (Long)",
+                handler.handleMissingServletRequestParameter(missing, request).getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        HttpMessageNotWritableException notWritable = mock(HttpMessageNotWritableException.class);
+        Result<Object> r2 = handler.handleHttpMessageNotWritable(notWritable, request);
+        assertEquals(500, r2.getCode());
+        assertEquals("响应数据格式错误", r2.getMessage());
+
+        when(request.getRequestURI()).thenReturn("/api/test");
+        Result<Object> r3 = handler.handleIllegalArgument(new IllegalArgumentException("参数非法"), request);
+        assertEquals(400, r3.getCode());
+        assertEquals("参数非法", r3.getMessage());
+    }
+
+    @Test
+    void globalException_fallsBackToBusyMessage() {
+        mockUri();
+        Result<Object> result = handler.handleGlobalException(new RuntimeException("boom"), request);
+        assertEquals(500, result.getCode());
+        assertEquals("系统繁忙，请稍后再试", result.getMessage());
+    }
+}

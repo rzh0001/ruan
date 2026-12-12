@@ -30,7 +30,7 @@ ruan（父 pom）
 - **Spring Boot 4.1.0** / **Java 25**（Spring 7 / Tomcat 11 / Jackson 3，jakarta 体系）
 - **MyBatis-Flex 1.11.6**（ORM）+ HikariCP
 - **Sa-Token 1.45.0**（认证，会话存 Redis）
-- **MySQL 8** + **Flyway**（V1 建表与种子数据、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移）
+- **MySQL 8** + **Flyway**（V1 建表与种子数据、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移、V8 操作审计日志表）
 - **Quartz 2.5.2**（集群 JDBC 存储，11 张 QRTZ_ 表）
 - **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
 - 工具：Lombok、Hutool
@@ -39,6 +39,13 @@ ruan（父 pom）
 ### 前端（`ruan-frontend`）
 - **Next.js 16.0.10**（App Router，开发端口 3000）+ **React 19.2.1** + TypeScript
 - Tailwind CSS v4、Radix UI、TanStack Query v5、React Hook Form + Zod、Zustand、Monaco 编辑器、Lucide 图标
+
+### 已实现特性亮点
+- **操作审计日志**：`@OperationLog` 注解 + AOP 自动记录关键变更（账号 / 角色 / 字典），参数自动脱敏（密码、令牌、验证码等），异常请求同样落库；管理员可通过 `GET /api/system/sys-operation-log/page` 分页查询；迁移脚本 `V8__operation_log.sql`。
+- **服务运行监控**：`GET /api/system/monitor`（仅 admin）实时返回 CPU、JVM / 系统内存、磁盘、Java/OS 信息与运行时长；前端页面 `/system/monitor` 每 10 秒自动刷新。
+- **邮箱验证码登录**：`POST /api/auth/send-email-code` 发送 6 位验证码（Redis TTL 300 秒、60 秒限频、一次性使用、常量时间比较），`POST /api/auth/login-by-email` 使用验证码登录；Redis 不可用时快速失败，绝不回退密码校验。
+- **权限缓存精确失效**：账户角色 / 角色权限 / 角色菜单 / 部门变更后自动清理对应用户的权限与菜单缓存，避免授权延迟生效。
+- **质量门禁**：后端 JaCoCo 覆盖率门禁（≥7%，逐轮上调）；CI frontend job 执行 `npm run lint`（0 error / 0 warning）。
 
 ---
 
@@ -104,11 +111,11 @@ npm run dev      # 开发服务器，默认端口 3000
 1. **Quartz 自动配置被手动排除**：`application.yml` 中排除了 `QuartzAutoConfiguration`。根因是 Spring Boot 4.1.0 引用了已被移除的 `DatabaseInitializationDependencyConfigurer`，属上游 bug 的临时 workaround。升级 Spring Boot 后请验证是否可移除该 exclude。
 2. **test profile 的 Redis 是故意不可用的**：`application-test.yml` 把 Redis host 指向错误主机，用于测试无 Redis 时的降级路径（Sa-Token 回退本地会话）。属预期行为，非故障。
 3. **默认密码仅用于本地开发**：`docker-compose.yml` 与 `application-test.yml` 中存在默认密码（如 `ruan123`），仅适合本机/内网。任何可暴露的部署前请改为强密码或通过环境变量注入。
-4. **测试覆盖**：已引入 JaCoCo（`mvn test` 后见各模块 `target/site/jacoco/index.html`），并设 7% 指令覆盖率回归门禁；当前基线约 8.5%，随测试补充逐轮上调，目标 >70%。
+4. **测试覆盖**：已引入 JaCoCo（`mvn test` 后见各模块 `target/site/jacoco/index.html`），并设 7% 指令覆盖率回归门禁；当前基线约 11.4%（随单元测试补充持续上调，目标 >70%）。
 
 ---
 
 ## 相关文档
 - 项目规范：[`PROJECT_SPECIFICATION.md`](./PROJECT_SPECIFICATION.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
-- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（V1–V7，V4–V7 为权限体系与数据权限；新增操作审计日志见 V8）
+- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（V1–V8；V4–V7 为权限体系与数据权限，V8 为操作审计日志表）

@@ -281,7 +281,7 @@ com.ruanzh
 - 测试类以 `Test` 结尾
 - 测试方法以 `test` 开头
 - 使用 JUnit 5
-- 覆盖率要求 > 70%（目标）：父 pom 已接入 JaCoCo，`mvn test` 自动生成各模块 `target/site/jacoco` 报告，并以指令覆盖率 20% 为防回退基线（由 7% 上调），随测试补充逐轮上调；当前整体指令覆盖率约 33.1%（ruan-commons 43.0%、ruan-module-system 28.7%），共 257 个测试全部通过
+- 覆盖率要求 > 70%（目标）：父 pom 已接入 JaCoCo，`mvn test` 自动生成各模块 `target/site/jacoco` 报告，并以指令覆盖率 20% 为防回退基线（由 7% 上调），随测试补充逐轮上调；当前整体指令覆盖率约 30.98%（ruan-commons 42.99%、ruan-module-file 24.05%、ruan-module-job 20.60%、ruan-module-system 28.66%），共 274 个测试全部通过，四个模块均达到 20% 门禁
 
 ### 8.2 集成测试
 - 使用 `@SpringBootTest`

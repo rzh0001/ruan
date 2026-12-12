@@ -45,7 +45,7 @@ ruan（父 pom）
 - **服务运行监控**：`GET /api/system/monitor`（仅 admin）实时返回 CPU、JVM / 系统内存、磁盘、Java/OS 信息与运行时长；前端页面 `/system/monitor` 每 10 秒自动刷新。
 - **邮箱验证码登录**：`POST /api/auth/send-email-code` 发送 6 位验证码（Redis TTL 300 秒、60 秒限频、一次性使用、常量时间比较），`POST /api/auth/login-by-email` 使用验证码登录；Redis 不可用时快速失败，绝不回退密码校验。
 - **权限缓存精确失效**：账户角色 / 角色权限 / 角色菜单 / 部门变更后自动清理对应用户的权限与菜单缓存，避免授权延迟生效。
-- **质量门禁**：后端 JaCoCo 覆盖率门禁（≥20%，实测 33.1%）；CI frontend job 执行 `npm run lint`（0 error / 0 warning）。
+- **质量门禁**：后端 JaCoCo 覆盖率门禁（≥20%，实测 30.98%）；CI frontend job 执行 `npm run lint`（0 error / 0 warning）。
 
 ---
 
@@ -111,7 +111,7 @@ npm run dev      # 开发服务器，默认端口 3000
 1. **Quartz 自动配置被手动排除**：`application.yml` 中排除了 `QuartzAutoConfiguration`。根因是 Spring Boot 4.1.0 引用了已被移除的 `DatabaseInitializationDependencyConfigurer`，属上游 bug 的临时 workaround。升级 Spring Boot 后请验证是否可移除该 exclude。
 2. **test profile 的 Redis 是故意不可用的**：`application-test.yml` 把 Redis host 指向错误主机，用于测试无 Redis 时的降级路径（Sa-Token 回退本地会话）。属预期行为，非故障。
 3. **默认密码仅用于本地开发**：`docker-compose.yml` 与 `application-test.yml` 中存在默认密码（如 `ruan123`），仅适合本机/内网。任何可暴露的部署前请改为强密码或通过环境变量注入。
-4. **测试覆盖**：已引入 JaCoCo（`mvn test` 后见各模块 `target/site/jacoco/index.html`），并设 20% 指令覆盖率回归门禁（已从 7% 上调）；当前实测约 33.1%（ruan-commons 43.0%、ruan-module-system 28.7%；257 个测试全部通过，目标 >70%）。
+4. **测试覆盖**：已引入 JaCoCo（`mvn test` 后见各模块 `target/site/jacoco/index.html`），并设 20% 指令覆盖率回归门禁（已从 7% 上调）；当前实测约 30.98%（ruan-commons 42.99%、ruan-module-file 24.05%、ruan-module-job 20.60%、ruan-module-system 28.66%；274 个测试全部通过，目标 >70%；各模块均通过 20% 门禁）。
 
 ---
 

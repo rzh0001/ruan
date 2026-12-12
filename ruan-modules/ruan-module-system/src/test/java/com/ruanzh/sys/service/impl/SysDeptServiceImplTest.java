@@ -6,6 +6,7 @@ import com.ruanzh.ErrorCode;
 import com.ruanzh.sys.dao.SysDeptMapper;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
+import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.web.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -43,11 +45,14 @@ class SysDeptServiceImplTest {
     @Mock
     private Cache cache;
 
+    @Mock
+    private ObjectProvider<SysAccountBizService> sysAccountBizServiceProvider;
+
     private SysDeptServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new SysDeptServiceImpl(cacheManager);
+        service = new SysDeptServiceImpl(cacheManager, sysAccountBizServiceProvider);
         ReflectionTestUtils.setField(service, "mapper", mapper);
     }
 

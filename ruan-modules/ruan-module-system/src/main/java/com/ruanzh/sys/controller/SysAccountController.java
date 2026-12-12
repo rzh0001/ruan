@@ -5,6 +5,7 @@ import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.ruanzh.annotation.OperationLog;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
@@ -46,6 +47,7 @@ public class SysAccountController {
      */
     @PostMapping
     @Operation(summary = "创建账户")
+    @OperationLog(module = "账号管理", action = "创建", description = "新增系统账户")
     @SaCheckPermission("system:account:create")
     public SysAccount create(@Valid @RequestBody @Parameter(description = "账户创建参数")SysAccountCreateDto createDto) {
         SysAccount sysAccount = createDto.toEntity();
@@ -60,6 +62,7 @@ public class SysAccountController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除账户")
+    @OperationLog(module = "账号管理", action = "删除", description = "删除单个系统账户")
     @SaCheckPermission("system:account:delete")
     public boolean remove(@PathVariable @Parameter(description = "账户ID") UUID id) {
         return sysAccountService.deleteEntity(id);
@@ -73,6 +76,7 @@ public class SysAccountController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除账户")
+    @OperationLog(module = "账号管理", action = "批量删除", description = "批量删除系统账户")
     @SaCheckPermission("system:account:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "账户ID列表") List<UUID> ids) {
         return sysAccountService.batchDeleteEntity(ids);
@@ -86,6 +90,7 @@ public class SysAccountController {
      */
     @PutMapping
     @Operation(summary = "更新账户信息")
+    @OperationLog(module = "账号管理", action = "更新", description = "修改系统账户信息")
     @SaCheckPermission("system:account:update")
     public SysAccount update(@Valid @RequestBody @Parameter(description = "账户更新参数")SysAccountUpdateDto updateDto) {
         SysAccount existingSysAccount = sysAccountService.getById(updateDto.id());

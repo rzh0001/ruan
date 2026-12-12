@@ -5,6 +5,7 @@ import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.ruanzh.annotation.OperationLog;
 import com.ruanzh.sys.entity.SysDictData;
 import com.ruanzh.sys.service.SysDictDataService;
 import com.ruanzh.sys.service.biz.SysDictDataBizService;
@@ -49,6 +50,7 @@ public class SysDictDataController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建字典数据表")
+    @OperationLog(module = "字典数据", action = "创建", description = "新增字典数据项")
     @SaCheckPermission("system:dictData:create")
     public SysDictData create(@Valid @RequestBody @Parameter(description = "字典数据表创建参数")SysDictDataCreateDto createDto) {
         SysDictData sysDictData = createDto.toEntity();
@@ -63,6 +65,7 @@ public class SysDictDataController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除字典数据表")
+    @OperationLog(module = "字典数据", action = "删除", description = "删除单个字典数据项")
     @SaCheckPermission("system:dictData:delete")
     public boolean remove(@PathVariable @Parameter(description = "字典数据表ID") UUID id) {
         return sysDictDataService.deleteEntity(id);
@@ -76,6 +79,7 @@ public class SysDictDataController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除字典数据表")
+    @OperationLog(module = "字典数据", action = "批量删除", description = "批量删除字典数据项")
     @SaCheckPermission("system:dictData:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "字典数据表ID列表") List<UUID> ids) {
         return sysDictDataService.batchDeleteEntity(ids);
@@ -89,6 +93,7 @@ public class SysDictDataController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新字典数据表信息")
+    @OperationLog(module = "字典数据", action = "更新", description = "修改字典数据项")
     @SaCheckPermission("system:dictData:update")
     public SysDictData update(@Valid @RequestBody @Parameter(description = "字典数据表更新参数")SysDictDataUpdateDto updateDto) {
         SysDictData existingSysDictData = sysDictDataService.getById(updateDto.id());

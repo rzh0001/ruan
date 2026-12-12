@@ -5,6 +5,7 @@ import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.ruanzh.annotation.OperationLog;
 import com.ruanzh.sys.entity.SysRole;
 import com.ruanzh.sys.service.SysRoleService;
 import com.ruanzh.web.exception.BusinessException;
@@ -44,6 +45,7 @@ public class SysRoleController {
      */
     @PostMapping
     @Operation(summary = "创建角色表")
+    @OperationLog(module = "角色管理", action = "创建", description = "新增系统角色")
     @SaCheckPermission("system:role:create")
     public SysRole create(@Valid @RequestBody @Parameter(description = "角色表创建参数")SysRoleCreateDto createDto) {
         SysRole sysRole = createDto.toEntity();
@@ -58,6 +60,7 @@ public class SysRoleController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除角色表")
+    @OperationLog(module = "角色管理", action = "删除", description = "删除单个系统角色")
     @SaCheckPermission("system:role:delete")
     public boolean remove(@PathVariable @Parameter(description = "角色表ID") UUID id) {
         return sysRoleService.deleteEntity(id);
@@ -71,6 +74,7 @@ public class SysRoleController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除角色表")
+    @OperationLog(module = "角色管理", action = "批量删除", description = "批量删除系统角色")
     @SaCheckPermission("system:role:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "角色表ID列表") List<UUID> ids) {
         return sysRoleService.batchDeleteEntity(ids);
@@ -84,6 +88,7 @@ public class SysRoleController {
      */
     @PutMapping
     @Operation(summary = "更新角色表信息")
+    @OperationLog(module = "角色管理", action = "更新", description = "修改系统角色信息")
     @SaCheckPermission("system:role:update")
     public SysRole update(@Valid @RequestBody @Parameter(description = "角色表更新参数")SysRoleUpdateDto updateDto) {
         SysRole existingSysRole = sysRoleService.getById(updateDto.id());

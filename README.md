@@ -111,7 +111,7 @@ npm run dev      # 开发服务器，默认端口 3000
 1. **Quartz 自动配置被手动排除**：`application.yml` 中排除了 `QuartzAutoConfiguration`。根因是 Spring Boot 4.1.0 引用了已被移除的 `DatabaseInitializationDependencyConfigurer`，属上游 bug 的临时 workaround。升级 Spring Boot 后请验证是否可移除该 exclude。
 2. **test profile 的 Redis 是故意不可用的**：`application-test.yml` 把 Redis host 指向错误主机，用于测试无 Redis 时的降级路径（Sa-Token 回退本地会话）。属预期行为，非故障。
 3. **默认密码仅用于本地开发**：`docker-compose.yml` 与 `application-test.yml` 中存在默认密码（如 `ruan123`），仅适合本机/内网。任何可暴露的部署前请改为强密码或通过环境变量注入。
-4. **测试覆盖**：已引入 JaCoCo（`mvn test` 后见各模块 `target/site/jacoco/index.html`），并设 7% 指令覆盖率回归门禁；当前基线约 11.4%（随单元测试补充持续上调，目标 >70%）。
+4. **测试覆盖**：已引入 JaCoCo（`mvn test` 后见各模块 `target/site/jacoco/index.html`），并设 7% 指令覆盖率回归门禁；当前基线约 33.1%（ruan-commons 43.0%、ruan-module-system 28.7%；257 个测试全部通过，目标 >70%）。
 
 ---
 

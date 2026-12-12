@@ -59,7 +59,6 @@ export function SysDictDataListPanel({
   selectedDictCode, 
   onEdit, 
   onDelete,
-  onAdd,
   onClearSelection,
   showFilterBanner = true,
 }: SysDictDataListPanelProps) {
@@ -113,7 +112,7 @@ export function SysDictDataListPanel({
     } else {
       handleSystemParamsUpdate({ pageNum: 1, dictCode: undefined })
     }
-  }, [selectedDictCode])
+  }, [selectedDictCode, handleSystemParamsUpdate])
 
   // 表格数据管理 - 使用React Query
   const {
@@ -166,12 +165,6 @@ export function SysDictDataListPanel({
   const openEditDialog = (record: SysDictData) => {
     if (onEdit) {
       onEdit(record)
-    }
-  }
-
-  const openCreateDialog = () => {
-    if (onAdd) {
-      onAdd()
     }
   }
 

@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import React, { useState } from 'react'
 import { Search, RotateCcw, ChevronsDown, ChevronsUp } from 'lucide-react'
@@ -23,6 +23,9 @@ import {
  */
 
 export type SearchValue = string | number | undefined
+
+/** 稳定的空初始值对象，避免默认参数每次渲染都生成新引用 */
+const EMPTY_INITIAL_VALUES: Record<string, SearchValue> = {}
 
 export interface SearchField {
   key: string
@@ -49,7 +52,7 @@ interface SearchFormProps {
 
 export function SearchForm({ 
   fields, 
-  initialValues = {}, 
+  initialValues = EMPTY_INITIAL_VALUES, 
   onSearch, 
   onReset, 
   loading,
@@ -58,12 +61,15 @@ export function SearchForm({
   extraButtons
 }: SearchFormProps) {
   const [values, setValues] = useState<Record<string, SearchValue>>(initialValues)
+  const [prevInitialValues, setPrevInitialValues] = useState(initialValues)
   const [isExpanded, setIsExpanded] = useState(false)
 
-  // 当初始值变化时，更新表单值
-  React.useEffect(() => {
+  // 初始值变化时同步表单值：采用 React 官方"渲染期根据 prop 调整 state"的模式，
+  // 配合 prev 引用比较，避免在 effect 中 setState 造成级联渲染。
+  if (prevInitialValues !== initialValues) {
+    setPrevInitialValues(initialValues)
     setValues(initialValues)
-  }, [initialValues])
+  }
 
   // 判断是否需要显示折叠功能
   const shouldShowCollapse = !disableCollapse && fields.length > defaultVisibleCount

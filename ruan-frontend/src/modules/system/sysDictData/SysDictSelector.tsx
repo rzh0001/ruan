@@ -6,7 +6,6 @@ import {ScrollArea} from '@/components/ui/scroll-area'
 import {Input} from '@/components/ui/input'
 import {cn} from '@/lib/utils'
 import {sysDictApi} from '@/modules/system/sysDict/sysDict.data'
-import type {SysDict} from '@/modules/system/sysDict/sysDict.data'
 interface SysDictSelectorProps {
   selectedDictCode?: string | null
   onSelect?: (dictCode: string | null) => void
@@ -24,7 +23,8 @@ export function SysDictSelector({ selectedDictCode, onSelect }: SysDictSelectorP
     },
   })
 
-  const dicts = queryResult?.records || []
+  // 用 useMemo 保持空数组引用稳定，避免下方 useMemo 的依赖每次渲染都变化
+  const dicts = React.useMemo(() => queryResult?.records ?? [], [queryResult?.records])
 
   // 搜索过滤
   const filteredDicts = React.useMemo(() => {

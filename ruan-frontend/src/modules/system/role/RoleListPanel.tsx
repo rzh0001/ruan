@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react'
 import {Button} from '@/components/ui/button'
-import {toast} from 'sonner'
 import {useRoleTableData, useCreateRole, useUpdateRole, useDeleteRole, useBatchDeleteRoles} from './role.data'
 import {SearchForm, type SearchField} from '@/components/SearchForm'
 import {BatchActions} from '@/components/BatchActions'

@@ -63,6 +63,8 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
   React.useEffect(() => {
     if (menuTree) {
       const newExpandedItems = getInitialExpandedItems(menuTree)
+      // 菜单数据加载/路径变化时合并需展开项，保留用户手动展开状态，属于对外部数据的同步。
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setExpandedItems(prev => {
         // 合并当前展开的项目和新的展开项目，避免折叠用户手动展开的菜单
         const combined = [...new Set([...prev, ...newExpandedItems])]

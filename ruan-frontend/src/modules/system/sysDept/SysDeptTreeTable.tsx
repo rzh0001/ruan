@@ -91,6 +91,8 @@ export function SysDeptTreeTable({
   // 展开状态（默认全部展开）
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set())
   const initializedRef = useRef(false)
+  // 记录已处理信号的时间戳，用 ref 守卫避免同一信号因 allParentIds 变化被重复处理
+  const lastExpandSignalTsRef = useRef<number | null>(null)
 
   // 所有含子节点的 ID（用于「全部展开」）
   const allParentIds = useMemo(() => {
@@ -107,13 +109,11 @@ export function SysDeptTreeTable({
     }
   }, [treeData, allParentIds])
 
-  // 监听父组件的展开/折叠信号
+  // 监听父组件的展开/折叠信号（仅处理新信号，与上方初始化 effect 同样用 ref 守卫）
   useEffect(() => {
-    if (!expandSignal) return
-    if (expandSignal.action === 'expand-all') {
-      setExpandedKeys(new Set(allParentIds))
-    } else {
-      setExpandedKeys(new Set())
+    if (expandSignal && lastExpandSignalTsRef.current !== expandSignal.ts) {
+      setExpandedKeys(expandSignal.action === 'expand-all' ? new Set(allParentIds) : new Set<string>())
+      lastExpandSignalTsRef.current = expandSignal.ts
     }
   }, [expandSignal, allParentIds])
 

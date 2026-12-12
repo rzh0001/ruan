@@ -1,14 +1,14 @@
-﻿'use client'
+'use client'
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   Upload, FolderPlus, File, Trash2, Star, Download, Eye,
-  Move, MoreHorizontal, Search, Image, FileText, FileArchive,
+  MoreHorizontal, Search, Image as ImageIcon, FileText, FileArchive,
   FileSpreadsheet, ChevronRight, Folder, Grid3X3, List as ListIcon,
-  Link2, Globe, Copy, Check, RefreshCw, Lock, Shield,
-  Video, Music, FileCode,
+  Link2, Globe, Copy, Check, RefreshCw, Lock,
+  Music, FileCode,
 } from 'lucide-react'
 import { formatDateTime, formatDateOnly } from '@/modules/commons/utils/date-utils'
 import { Button } from '@/components/ui/button'
@@ -24,7 +24,6 @@ import {
 } from './file.hooks'
 import { fileApi } from './file.api'
 import { ShareManagePage } from './ShareManagePage'
-import type { UserFileVO } from './file.types'
 
 const MAX_TEXT_PREVIEW_SIZE = 5 * 1024 * 1024 // 5MB
 
@@ -113,8 +112,9 @@ export function FilePage() {
         results.push({ name: file.name, success: true })
         setUploadResults([...results])
         if (res.data) toast.success(`上传成功: ${res.data.fileName}`)
-      } catch (err: any) {
-        const msg = err?.response?.data?.msg || err?.message || '上传失败'
+      } catch (err) {
+        const e = err as { response?: { data?: { msg?: string } }; message?: string } | null
+        const msg = e?.response?.data?.msg || e?.message || '上传失败'
         results.push({ name: file.name, success: false, error: msg })
         setUploadResults([...results])
       }
@@ -233,7 +233,7 @@ export function FilePage() {
     const docExts = ['pdf', 'doc', 'docx']
     const sheetExts = ['xls', 'xlsx', 'csv']
     const archiveExts = ['zip', 'rar', '7z', 'tar', 'gz']
-    if (imageExts.includes(ext)) return <Image className="h-8 w-8 text-blue-500" />
+    if (imageExts.includes(ext)) return <ImageIcon className="h-8 w-8 text-blue-500" />
     if (docExts.includes(ext)) return <FileText className="h-8 w-8 text-red-500" />
     if (sheetExts.includes(ext)) return <FileSpreadsheet className="h-8 w-8 text-green-500" />
     if (archiveExts.includes(ext)) return <FileArchive className="h-8 w-8 text-yellow-500" />
@@ -779,6 +779,8 @@ export function FilePage() {
               <p className="text-destructive">{previewError}</p>
             )}
             {previewBlobUrl && previewMimeType.startsWith('image/') && !previewLoading && (
+              // 预览图是后端返回的临时 blob URL，原始尺寸未知且无需 CDN 优化，保留原生 img 以完整展示
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={previewBlobUrl}
                 alt="文件预览"

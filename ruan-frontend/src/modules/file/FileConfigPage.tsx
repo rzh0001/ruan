@@ -10,18 +10,16 @@ import {
 } from '@/components/ui/dialog'
 import { usePermission } from '@/hooks/usePermission'
 import {
-  useFileConfigPage, useCreateFileConfig, useUpdateFileConfig, useDeleteFileConfig,
+  useFileConfigPage, useDeleteFileConfig,
 } from './file.hooks'
-import type { FileConfigCreate, FileConfigUpdate } from './file.types'
+import type { FileConfigUpdate } from './file.types'
 
 export function FileConfigPage() {
   const [pageNum, setPageNum] = useState(1)
   const [editConfig, setEditConfig] = useState<FileConfigUpdate | null>(null)
   const [showDialog, setShowDialog] = useState(false)
 
-  const { data: pageData, isLoading } = useFileConfigPage({ pageNum, pageSize: 20 })
-  const createConfig = useCreateFileConfig()
-  const updateConfig = useUpdateFileConfig()
+  const { data: pageData } = useFileConfigPage({ pageNum, pageSize: 20 })
   const deleteConfig = useDeleteFileConfig()
   const { hasPermission } = usePermission()
   const canCreate = hasPermission('file:config:create')
@@ -29,22 +27,6 @@ export function FileConfigPage() {
   const canDelete = hasPermission('file:config:delete')
 
   const configs = pageData?.data?.records ?? []
-
-  const handleSave = async (formData: FileConfigCreate | FileConfigUpdate) => {
-    try {
-      if ('id' in formData) {
-        await updateConfig.mutateAsync(formData)
-        toast.success('配置已更新')
-      } else {
-        await createConfig.mutateAsync(formData)
-        toast.success('配置已创建')
-      }
-      setShowDialog(false)
-      setEditConfig(null)
-    } catch {
-      toast.error('保存失败')
-    }
-  }
 
   const handleDelete = async (id: string) => {
     if (!confirm('确定删除此配置？')) return

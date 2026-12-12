@@ -19,7 +19,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { applyAuthStorageChange, useAuthStore } from '@/stores/auth'
 import { redirectToLogin } from '@/utils/auth-utils'
-import type { DeptScopeOption, LoginAccount } from '@/types/auth'
+import type { DeptScopeOption } from '@/types/auth'
 
 /** 切部门时保留的静态数据 queryKey 前缀（导航菜单/字典不随部门变化） */
 const PRESERVED_QUERY_PREFIXES = new Set([

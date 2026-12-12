@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react'
 import {Button} from '@/components/ui/button'
-import {toast} from 'sonner'
 import {useAccountTableData, useCreateAccount, useUpdateAccount, useDeleteAccount, useBatchDeleteAccounts} from './account.data'
 import {SearchForm, type SearchField} from '@/components/SearchForm'
 import {BatchActions} from '@/components/BatchActions'

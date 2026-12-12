@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState } from 'react'
-import {toast} from 'sonner'
 import {useSysPositionTableData, useDeleteSysPosition, useBatchDeleteSysPositions} from './sysPosition.data'
 import {SearchForm, type SearchField} from '@/components/SearchForm'
 import {BatchActions} from '@/components/BatchActions'

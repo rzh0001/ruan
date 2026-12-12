@@ -104,7 +104,7 @@ export function useCrudPage<T extends { id: string }, TCreate, TUpdate>(
     if (!options?.queryKey) return
     const keys = typeof options.queryKey === 'string' ? [[options.queryKey]] : options.queryKey
     keys.forEach(k => queryClient.invalidateQueries({ queryKey: k }))
-  }, [options?.queryKey, queryClient])
+  }, [options, queryClient])
 
   // 导入（默认占位）
   const handleImport = useCallback(async () => {
@@ -113,7 +113,7 @@ export function useCrudPage<T extends { id: string }, TCreate, TUpdate>(
     } else {
       toast.info('导入功能开发中...')
     }
-  }, [options?.onImport])
+  }, [options])
 
   // 导出
   const handleExport = useCallback(async () => {
@@ -127,7 +127,7 @@ export function useCrudPage<T extends { id: string }, TCreate, TUpdate>(
       const message = error instanceof Error ? error.message : '未知错误'
       toast.error(`导出失败: ${message}`)
     }
-  }, [options?.exportApi, options?.entityName])
+  }, [options])
 
   return {
     isFormOpen,

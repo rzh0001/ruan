@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState } from 'react'
-import {toast} from 'sonner'
 import {useSysDictTableData, useDeleteSysDict, useBatchDeleteSysDicts} from './sysDict.data'
 import {SearchForm, type SearchField} from '@/components/SearchForm'
 import {BatchActions} from '@/components/BatchActions'

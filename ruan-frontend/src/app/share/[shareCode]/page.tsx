@@ -8,7 +8,7 @@ import { formatDateOnly } from '@/modules/commons/utils/date-utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
-  Download, File, Image, FileText, Loader2, AlertCircle,
+  Download, File, Image as ImageIcon, FileText, Loader2, AlertCircle,
   Lock, Globe, Clock, ArrowDownToLine, Video, Music, FileCode,
 } from 'lucide-react'
 
@@ -42,8 +42,12 @@ export default function SharePreviewPage() {
   useEffect(() => {
     if (!shareCode) return
 
+    // 分享码（路由参数）变化时必须同步重置加载态与错误态，避免展示上一个分享的残留内容。
+    // 这是对路由变化的副作用响应，故局部关闭 set-state-in-effect 规则。
+    /* eslint-disable react-hooks/set-state-in-effect */
     setLoading(true)
     setError(null)
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     publicShareApi.getInfo(shareCode)
       .then(res => {
@@ -96,16 +100,13 @@ export default function SharePreviewPage() {
   const previewUrl = `/api/public/file-share/share/${shareCode}/preview${pwParam}`
   const downloadUrl = `/api/public/file-share/share/${shareCode}/download${pwParam}`
 
-  /** 文本文件预览：校验通过的文本文件才 fetch */
+  /** 文本文件预览：校验通过且体积合规的文本文件才需要 fetch（派生条件） */
+  const shouldLoadText = Boolean(verified && fileInfo && isText && fileInfo.fileSize <= MAX_TEXT_PREVIEW_SIZE)
+
   useEffect(() => {
-    if (!verified || !fileInfo || !isText) {
-      setTextContent(null)
-      return
-    }
-    if (fileInfo.fileSize > MAX_TEXT_PREVIEW_SIZE) {
-      setTextContent(null)
-      return
-    }
+    if (!shouldLoadText) return
+    // 文本预览由派生条件触发，加载态需要在发起请求前同步置位；回调中的 setState 不受该规则影响
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTextLoading(true)
     fetch(previewUrl)
       .then(res => {
@@ -115,8 +116,7 @@ export default function SharePreviewPage() {
       .then(text => setTextContent(text))
       .catch(() => setTextContent('（无法加载文件内容）'))
       .finally(() => setTextLoading(false))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [verified, fileInfo, isText, previewUrl])
+  }, [shouldLoadText, previewUrl])
 
   const formatSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`
@@ -157,7 +157,7 @@ export default function SharePreviewPage() {
               <div className="flex items-start gap-4">
                 <div className="p-3 bg-primary/10 rounded-lg shrink-0">
                   {isImage ? (
-                    <Image className="h-8 w-8 text-primary" />
+                    <ImageIcon className="h-8 w-8 text-primary" />
                   ) : isPdf ? (
                     <FileText className="h-8 w-8 text-red-500" />
                   ) : isVideo ? (
@@ -242,6 +242,8 @@ export default function SharePreviewPage() {
               <div className="bg-card border rounded-xl p-2 shadow-sm">
                 {isImage && (
                   <div className="flex items-center justify-center p-4 bg-muted/20 rounded-lg min-h-[300px]">
+                    {/* 预览图来自后端动态接口（含密码查询参数），尺寸未知且无需 CDN 优化，保留原生 img */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={previewUrl}
                       alt={fileInfo.fileName}

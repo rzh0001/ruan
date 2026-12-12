@@ -29,7 +29,7 @@ export function getToken(): string | null {
       const parsed = JSON.parse(authStorage)
       return parsed.state?.token || null
     }
-  } catch (error) {
+  } catch {
     // 解析失败，忽略
   }
   

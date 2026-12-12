@@ -1,12 +1,14 @@
-﻿'use client'
+'use client'
 
 import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { usePermission } from '@/hooks/usePermission'
 
 /**
  * 批量操作浮动条组件
- * 
- * 简单的批量操作 UI，当有选中项时显示
+ *
+ * 简单的批量操作 UI，当有选中项时显示。
+ * 传入 deletePermission 后按权限控制「批量删除」按钮显示。
  */
 
 interface BatchActionsProps {
@@ -14,6 +16,8 @@ interface BatchActionsProps {
   onBatchDelete?: () => void
   onClearSelection?: () => void
   show?: boolean
+  /** 批量删除权限码，如 system:account:delete */
+  deletePermission?: string
 }
 
 export function BatchActions({
@@ -21,7 +25,13 @@ export function BatchActions({
   onBatchDelete,
   onClearSelection,
   show = true,
+  deletePermission,
 }: BatchActionsProps) {
+  const { hasPermission } = usePermission()
+
+  const canBatchDelete =
+    !deletePermission || hasPermission(deletePermission)
+
   if (!show || selectedCount === 0) {
     return null
   }
@@ -34,7 +44,7 @@ export function BatchActions({
         </span>
         
         <div className="flex items-center gap-2">
-          {onBatchDelete && (
+          {onBatchDelete && canBatchDelete && (
             <Button variant="outline" size="sm" onClick={onBatchDelete}>
               <Trash2 className="h-4 w-4" />
               批量删除

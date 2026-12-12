@@ -46,6 +46,7 @@ public class SysMenuController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建菜单表")
+    @SaCheckPermission("system:menu:create")
     public SysMenu create(@Valid @RequestBody @Parameter(description = "菜单表创建参数")SysMenuCreateDto createDto) {
         SysMenu sysMenu = createDto.toEntity();
         return sysMenuService.createEntity(sysMenu);
@@ -59,6 +60,7 @@ public class SysMenuController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除菜单表")
+    @SaCheckPermission("system:menu:delete")
     public boolean remove(@PathVariable @Parameter(description = "菜单表ID") UUID id) {
         return sysMenuService.deleteEntity(id);
     }
@@ -71,6 +73,7 @@ public class SysMenuController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除菜单表")
+    @SaCheckPermission("system:menu:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "菜单表ID列表") List<UUID> ids) {
         return sysMenuService.batchDeleteEntity(ids);
     }
@@ -83,6 +86,7 @@ public class SysMenuController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新菜单表信息")
+    @SaCheckPermission("system:menu:update")
     public SysMenu update(@Valid @RequestBody @Parameter(description = "菜单表更新参数")SysMenuUpdateDto updateDto) {
         SysMenu existingSysMenu = sysMenuService.getById(updateDto.id());
         if (existingSysMenu == null) {
@@ -100,6 +104,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询菜单表列表")
+    @SaCheckPermission("system:menu:view")
     public Page<SysMenu> page(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         Page<SysMenu> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return sysMenuService.pageWithQuery(page, queryDto);
@@ -113,6 +118,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取菜单表详情")
+    @SaCheckPermission("system:menu:view")
     public SysMenu getInfo(@PathVariable @Parameter(description = "菜单表ID") UUID id) {
         return sysMenuService.getEntityById(id);
     }
@@ -125,6 +131,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取菜单表列表")
+    @SaCheckPermission("system:menu:view")
     public List<SysMenu> list(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         return sysMenuService.listWithQuery(queryDto);
     }
@@ -136,7 +143,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出菜单表数据")
-    @SaCheckPermission("menu:export")
+    @SaCheckPermission("system:menu:export")
     public void export(@Parameter(description = "查询参数") SysMenuQueryDto queryDto,
                        HttpServletResponse response) {
         List<SysMenu> list = sysMenuService.exportData(queryDto);
@@ -164,7 +171,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计菜单表数量")
-    @SaCheckPermission("menu:count")
+    @SaCheckPermission("system:menu:count")
     public long count(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         return sysMenuService.countWithQuery(queryDto);
     }
@@ -176,6 +183,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/tree")
     @Operation(summary = "获取菜单表树形结构")
+    @SaCheckPermission("system:menu:view")
     public List<SysMenuTreeVO> getTree() {
         return sysMenuService.getTree();
     }
@@ -199,6 +207,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/debug/all")
     @Operation(summary = "调试：获取所有菜单数据")
+    @SaCheckPermission("system:menu:view")
     @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public List<SysMenu> getAllMenusForDebug() {
         return sysMenuService.list();
@@ -211,6 +220,7 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/debug/enabled")
     @Operation(summary = "调试：获取可见的菜单数据")
+    @SaCheckPermission("system:menu:view")
     @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public List<SysMenu> getEnabledMenusForDebug() {
         return sysMenuService.list(

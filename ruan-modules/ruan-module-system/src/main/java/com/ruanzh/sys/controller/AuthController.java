@@ -2,6 +2,7 @@ package com.ruanzh.sys.controller;
 import com.ruanzh.util.SaTokenUtils;
 import java.util.UUID;
 
+import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.constant.Constants;
@@ -11,6 +12,7 @@ import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
 import com.ruanzh.sys.entity.dto.ChangePasswordReq;
+import com.ruanzh.sys.entity.dto.SwitchDeptReq;
 
 import com.ruanzh.sys.service.AuthService;
 import com.ruanzh.web.exception.BusinessException;
@@ -119,6 +121,14 @@ public class AuthController {
         }
         
         return loginAccount;
+    }
+
+    @PostMapping("/switch-dept")
+    @SaCheckLogin
+    @Operation(summary = "切换当前部门", description = "会话级切换当前部门上下文，重算数据权限（不重新登录）")
+    public LoginAccount switchDept(@Valid @RequestBody SwitchDeptReq req) {
+        UUID accountId = SaTokenUtils.getLoginIdAsUuid();
+        return authService.switchDept(accountId, req.getDeptId());
     }
 
     @GetMapping("/check")

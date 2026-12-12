@@ -2,6 +2,7 @@ package com.ruanzh.sys.service.impl;
 import java.util.UUID;
 
 import com.ruanzh.common.LoginAccount;
+import com.ruanzh.constant.DataScopeConstants;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysRole;
 import com.ruanzh.sys.entity.SysMenu;
@@ -10,6 +11,7 @@ import com.ruanzh.sys.entity.SysPosition;
 import com.ruanzh.sys.service.PermissionLoadService;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
+import com.ruanzh.sys.service.biz.DataScopeMergeService;
 import com.ruanzh.sys.service.SysRoleService;
 import com.ruanzh.sys.service.biz.SysMenuBizService;
 import com.ruanzh.sys.service.SysPermissionService;
@@ -45,6 +47,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
     private final SysDeptService sysDeptService;
     private final SysPositionService sysPositionService;
     private final SysAccountBusinessService sysAccountBusinessService;
+    private final DataScopeMergeService dataScopeMergeService;
 
     @Override
     public LoginAccount buildLoginAccount(SysAccount sysAccount) {
@@ -91,13 +94,33 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         List<String> roles = loadUserRoles(sysAccount.getId());
         loginAccount.setRoles(roles);
 
+        // 超级管理员唯一来源：角色列表包含 "admin"。accountType==1（V1 种子账户类型）
+        // 不再授予数据级超管；种子 admin 同时具备 admin 角色，故无回归影响。
+        // 该标记独立于 dataScope，供 LoginAccount.isSuperAdmin() 及数据权限方言放行使用。
+        boolean isSuperAdmin = roles != null && roles.contains("admin");
+        loginAccount.setSuperAdmin(isSuperAdmin);
+
         // 加载权限信息
         Set<String> permissions = loadUserPermissions(sysAccount.getId());
         loginAccount.setPermissions(permissions);
 
-        // 加载管辖部门ID列表
-        List<UUID> managedDeptIds = loadUserManagedDeptIds(sysAccount.getId());
-        loginAccount.setManagedDeptIds(managedDeptIds);
+        // 方案B：基于「角色能级 + 当前部门上下文」合并计算数据权限。
+        // 初始选中主部门，合并结果写回 dataScope/managedDeptIds/currentDeptId 等字段，
+        // 数据权限方言层无需任何改动即可消费。合并失败时失败关闭为 SELF_ONLY（空部门集合），绝不回退放行。
+        try {
+            UUID initialDeptId = dataScopeMergeService.resolveInitialDeptId(sysAccount);
+            dataScopeMergeService.applyDeptScope(loginAccount, initialDeptId);
+            loginAccount.setAvailableDepts(dataScopeMergeService.buildAvailableDepts(sysAccount, initialDeptId));
+        } catch (Exception e) {
+            // 失败关闭：合并异常时绝不能回退到账户级 ALL 放行。superAdmin 仍保留上面按角色计算出的值。
+            log.error("方案B数据权限合并失败，失败关闭为 SELF_ONLY: userId={}", sysAccount.getId(), e);
+            loginAccount.setDataScope(DataScopeConstants.SELF_ONLY);
+            loginAccount.setRoleDataScope(DataScopeConstants.SELF_ONLY);
+            loginAccount.setManagedDeptIds(Collections.emptyList());
+            loginAccount.setAvailableDepts(Collections.emptyList());
+            loginAccount.setCurrentDeptId(null);
+        }
+        List<UUID> managedDeptIds = loginAccount.getManagedDeptIds();
 
         // 加载菜单信息
         List<Object> menus = loadUserMenus(sysAccount.getId());

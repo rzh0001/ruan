@@ -69,6 +69,8 @@ export function SysDictDataPage() {
           onImport={crud.handleImport}
           showImport={true}
           showExport={true}
+          addPermission="system:dictData:create"
+          exportPermission="system:dictData:export"
         />
       </div>
 

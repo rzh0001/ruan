@@ -59,6 +59,19 @@ public class SysPosition extends BaseEntity {
     private Integer positionLevel;
 
     /**
+     * 职位归属部门ID（方案B：职位归属部门）
+     */
+    @Schema(description = "职位归属部门ID")
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID deptId;
+
+    /**
+     * 职位携带的数据权限范围：1全部 2本部门及下级 3本部门 4仅本人 5自定义；NULL=不指定
+     */
+    @Schema(description = "职位携带的数据权限范围")
+    private Integer dataScope;
+
+    /**
      * 职位描述
      */
     @Schema(description = "职位描述")

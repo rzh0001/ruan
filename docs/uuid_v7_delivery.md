@@ -10,7 +10,7 @@
 
 | 层 | 状态 | 产物 / 验证 |
 |----|------|------------|
-| 数据库 | ✅ 已完成 | `docs/database/init_uuid_v7.sql`（V1~V9 合并全量脚本，BINARY(16)，树根 NULL） |
+| 数据库 | ✅ 已完成 | `docs/database/init_uuid_v7.sql`（V1~V7 合并全量脚本，BINARY(16)，树根 NULL） |
 | 后端 Java | ✅ 已完成并通过打包 | `ruan-starter/target/ruan-starter-1.0-exec.jar`（约 89MB，Spring 上下文初始化成功） |
 | 前端 TS | ✅ 已完成 | `npx tsc --noEmit` → **0 errors** |
 | 前端 build | ✅ 已通过 | `npx next build` 成功（见 `build_final.log`） |
@@ -29,20 +29,24 @@
    ```bash
    mysql -u<user> -p<pass> ruan < docs/database/init_uuid_v7.sql
    ```
-   - 脚本已合并原 Flyway V1~V9 的全部建表/初始数据逻辑。
+   - 脚本已合并当前 Flyway V1~V7（V7 为 reconcile 幂等收敛）的全部建表/初始数据逻辑。
    - 所有主键为 `BINARY(16)`，默认由后端 UUID v7 生成器写入；树形表根节点外键为 `NULL`。
 3. 重新初始化业务数据（菜单、字典、角色等），或直接导入备份中已转换为 UUID 的数据。
 
 ### Flyway 衔接（二选一）
 
-- **方案 A（推荐，干净 baseline）**：删库重建后清空 `flyway_schema_history`，
-  在 `application.yml` 设置 `spring.flyway.baseline-version=10`（或 `baseline-on-migrate=true`），
-  让 Flyway 认为 V1~V9 已应用，后续只跑新的 V10+ 迁移。
-- **方案 B（手工对齐）**：执行完 `init_uuid_v7.sql` 后，往 `flyway_schema_history`
-  插入 V1~V9 的成功记录（`installed_rank` 连续、`success=1`），避免 Flyway 重复执行旧迁移。
+> 适用范围：以下方案 A / B **只针对"只用 `init_uuid_v7.sql`、不执行仓库 `db/migration` 增量脚本"的部署**。
+> 若使用仓库的 Flyway 迁移脚本（V1 → V2 → … → V7），请直接让 Flyway 顺序执行，不要手动 baseline；
+> 已应用草稿 V5/V6 的环境不要指望只靠 repair 让它们重跑，改用 V7 幂等收敛，避免混淆。
 
-> 注意：本迁移**故意不再保留逐版本 V1~V9 的增量脚本**——因为结构已彻底改变，
-> 增量演进无任何意义，全量 `init_uuid_v7.sql` 即为新的「版本 1」基线。
+- **方案 A（推荐，干净 baseline）**：删库重建后清空 `flyway_schema_history`，
+  在 `application.yml` 设置 `spring.flyway.baseline-version=7`（或 `baseline-on-migrate=true`），
+  让 Flyway 认为 V1~V7 已应用，后续只跑新的 V8+ 迁移。
+- **方案 B（手工对齐）**：执行完 `init_uuid_v7.sql` 后，往 `flyway_schema_history`
+  插入 V1~V7 的成功记录（`installed_rank` 连续、`success=1`），避免 Flyway 重复执行旧迁移。
+
+> 注意：迁移演进当前为 V1~V7（V7 为 reconcile 幂等收敛）；全量 `init_uuid_v7.sql` 已包含
+> V1~V7 的建表与种子结果，故手动 baseline 到 7 后不要再执行 V1~V7。
 
 ---
 

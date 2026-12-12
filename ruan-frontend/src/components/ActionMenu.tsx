@@ -1,8 +1,9 @@
-﻿'use client'
+'use client'
 
 import { ReactNode } from 'react'
 import { MoreHorizontal, Edit, Trash2, Eye } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { usePermission } from '@/hooks/usePermission'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +20,8 @@ import {
  * - 编辑
  * - 删除
  * - 自定义操作
+ *
+ * 默认操作项权限码缺省时不渲染（fail-closed），避免未来调用点漏传导致越权显示。
  */
 
 export interface ActionMenuItem {
@@ -40,6 +43,12 @@ interface ActionMenuProps<T> {
   showView?: boolean
   showEdit?: boolean
   showDelete?: boolean
+  /** 查看权限码，如 system:account:view */
+  viewPermission?: string
+  /** 编辑权限码，如 system:account:update */
+  editPermission?: string
+  /** 删除权限码，如 system:account:delete */
+  deletePermission?: string
 }
 
 export function ActionMenu<T>({
@@ -51,11 +60,21 @@ export function ActionMenu<T>({
   showView = true,
   showEdit = true,
   showDelete = true,
+  viewPermission,
+  editPermission,
+  deletePermission,
 }: ActionMenuProps<T>) {
+  const { hasPermission } = usePermission()
+
   // 构建默认操作项
   const defaultActions: ActionMenuItem[] = []
-  
-  if (showView && onView) {
+
+  // fail-closed：权限码缺省（空字符串）时 hasPermission 返回 false，不渲染对应操作项
+  const canView = showView && hasPermission(viewPermission ?? '')
+  const canEdit = showEdit && hasPermission(editPermission ?? '')
+  const canDelete = showDelete && hasPermission(deletePermission ?? '')
+
+  if (canView && onView) {
     defaultActions.push({
       key: 'view',
       label: '查看详情',
@@ -64,7 +83,7 @@ export function ActionMenu<T>({
     })
   }
   
-  if (showEdit && onEdit) {
+  if (canEdit && onEdit) {
     defaultActions.push({
       key: 'edit',
       label: '编辑',
@@ -73,7 +92,7 @@ export function ActionMenu<T>({
     })
   }
   
-  if (showDelete && onDelete) {
+  if (canDelete && onDelete) {
     defaultActions.push({
       key: 'delete',
       label: '删除',

@@ -62,6 +62,8 @@ export function SysDictPage() {
           onImport={handleImport}
           showImport={true}
           showExport={true}
+          addPermission="system:dict:create"
+          exportPermission="system:dict:export"
         />
       </div>
 

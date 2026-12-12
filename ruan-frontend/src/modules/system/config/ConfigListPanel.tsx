@@ -164,6 +164,8 @@ export function ConfigListPanel({
       record={record}
       onEdit={() => onEdit?.(record)}
       onDelete={() => handleDelete(record)}
+      editPermission="system:config:update"
+      deletePermission="system:config:delete"
     />
   )
 
@@ -241,6 +243,7 @@ export function ConfigListPanel({
         selectedCount={selectedCount}
         onBatchDelete={handleBatchDelete}
         onClearSelection={clearSelection}
+        deletePermission="system:config:delete"
       />
 
       {/* 删除确认对话框 - 仅在没有外部处理时显示 */}

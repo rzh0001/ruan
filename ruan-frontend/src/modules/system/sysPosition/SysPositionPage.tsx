@@ -46,6 +46,8 @@ export function SysPositionPage() {
           onImport={handleImport}
           showImport={true}
           showExport={true}
+          addPermission="system:position:create"
+          exportPermission="system:position:export"
         />
       </div>
 

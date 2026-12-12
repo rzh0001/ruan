@@ -119,18 +119,18 @@ public class SysDataPermissionServiceImpl extends BaseServiceImpl<SysDataPermiss
 
     @Override
     public boolean hasDataPermission(UUID accountId, String dataType, UUID dataId) {
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(SysDataPermission::getAccountId).eq(accountId)
-                .and(SysDataPermission::getDataType).eq(dataType)
-                .and(SysDataPermission::getDataId).eq(dataId)
-                .and(SysDataPermission::getStatus).eq(1);
-
-        return count(queryWrapper) > 0;
+        // 复用带过期时间的 SQL：只认 status=1 且未过期的授权
+        return getMapper().checkAccountDataPermission(accountId, dataType, dataId, 1) > 0;
     }
 
     @Override
     public List<UUID> getAccessibleDataIds(UUID accountId, String dataType) {
-        return getMapper().selectAccessibleDataIds(accountId, dataType);
+        return getAccessibleDataIds(accountId, dataType, 1);
+    }
+
+    @Override
+    public List<UUID> getAccessibleDataIds(UUID accountId, String dataType, Integer permissionType) {
+        return getMapper().selectAccessibleDataIds(accountId, dataType, permissionType);
     }
 
     @Override

@@ -274,6 +274,9 @@ export function RoleListPanel({
           handleDelete(record)
         }
       }}
+      viewPermission="system:role:view"
+      editPermission="system:role:update"
+      deletePermission="system:role:delete"
     />
   )
 
@@ -384,6 +387,7 @@ export function RoleListPanel({
         selectedCount={selectedCount}
         onBatchDelete={handleBatchDelete}
         onClearSelection={clearSelection}
+        deletePermission="system:role:delete"
       />
 
       {/* 表单对话框 - 仅在没有外部处理时显示 */}

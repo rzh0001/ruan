@@ -42,6 +42,7 @@ public class SysLoginLogController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建登录日志表")
+    @SaCheckPermission("system:loginLog:create")
     public SysLoginLog create(@Valid @RequestBody @Parameter(description = "登录日志表创建参数") SysLoginLogCreateDto createDto) {
         SysLoginLog sysLoginLog = createDto.toEntity();
         return sysLoginLogService.createEntity(sysLoginLog);
@@ -55,6 +56,7 @@ public class SysLoginLogController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除登录日志表")
+    @SaCheckPermission("system:loginLog:delete")
     public boolean remove(@PathVariable @Parameter(description = "登录日志表ID") UUID id) {
         return sysLoginLogService.deleteEntity(id);
     }
@@ -67,6 +69,7 @@ public class SysLoginLogController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除登录日志表")
+    @SaCheckPermission("system:loginLog:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "登录日志表ID列表") List<UUID> ids) {
         return sysLoginLogService.batchDeleteEntity(ids);
     }
@@ -79,6 +82,7 @@ public class SysLoginLogController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新登录日志表信息")
+    @SaCheckPermission("system:loginLog:update")
     public SysLoginLog update(@Valid @RequestBody @Parameter(description = "登录日志表更新参数") SysLoginLogUpdateDto updateDto) {
         SysLoginLog existingSysLoginLog = sysLoginLogService.getEntityById(updateDto.id());
         SysLoginLog sysLoginLog = updateDto.toEntity(existingSysLoginLog);
@@ -93,6 +97,7 @@ public class SysLoginLogController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询登录日志表列表")
+    @SaCheckPermission("system:loginLog:view")
     public Page<SysLoginLog> page(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
         Page<SysLoginLog> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return sysLoginLogService.pageWithQuery(page, queryDto);
@@ -106,6 +111,7 @@ public class SysLoginLogController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取登录日志表详情")
+    @SaCheckPermission("system:loginLog:view")
     public SysLoginLog getInfo(@PathVariable @Parameter(description = "登录日志表ID") UUID id) {
         return sysLoginLogService.getEntityById(id);
     }
@@ -118,6 +124,7 @@ public class SysLoginLogController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取登录日志表列表")
+    @SaCheckPermission("system:loginLog:view")
     public List<SysLoginLog> list(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
         return sysLoginLogService.listWithQuery(queryDto);
     }
@@ -130,7 +137,7 @@ public class SysLoginLogController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出登录日志表数据")
-    @SaCheckPermission("loginLog:export")
+    @SaCheckPermission("system:loginLog:export")
     public List<SysLoginLog> export(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
         return sysLoginLogService.exportData(queryDto);
     }
@@ -143,7 +150,7 @@ public class SysLoginLogController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计登录日志表数量")
-    @SaCheckPermission("loginLog:count")
+    @SaCheckPermission("system:loginLog:count")
     public long count(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
         return sysLoginLogService.countWithQuery(queryDto);
     }

@@ -58,4 +58,13 @@ public interface AuthService {
      * 当前登录用户的密码是否已过期（需强制改密）。
      */
     boolean isPasswordExpired(UUID accountId);
+
+    /**
+     * 会话级切换当前部门（方案B）：仅切换查询上下文，不重新登录。
+     *
+     * @param accountId 当前账户ID
+     * @param deptId    目标部门ID
+     * @return 切换到目标部门后重算数据权限的登录账户
+     */
+    LoginAccount switchDept(UUID accountId, UUID deptId);
 }

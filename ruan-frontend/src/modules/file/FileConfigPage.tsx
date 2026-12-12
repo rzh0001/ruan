@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog'
+import { usePermission } from '@/hooks/usePermission'
 import {
   useFileConfigPage, useCreateFileConfig, useUpdateFileConfig, useDeleteFileConfig,
 } from './file.hooks'
@@ -22,6 +23,10 @@ export function FileConfigPage() {
   const createConfig = useCreateFileConfig()
   const updateConfig = useUpdateFileConfig()
   const deleteConfig = useDeleteFileConfig()
+  const { hasPermission } = usePermission()
+  const canCreate = hasPermission('file:config:create')
+  const canUpdate = hasPermission('file:config:update')
+  const canDelete = hasPermission('file:config:delete')
 
   const configs = pageData?.data?.records ?? []
 
@@ -64,9 +69,11 @@ export function FileConfigPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold whitespace-nowrap">文件存储配置</h1>
         <Dialog open={showDialog} onOpenChange={setShowDialog}>
-          <DialogTrigger asChild>
-            <Button><Plus className="h-4 w-4" />新增配置</Button>
-          </DialogTrigger>
+          {canCreate && (
+            <DialogTrigger asChild>
+              <Button><Plus className="h-4 w-4" />新增配置</Button>
+            </DialogTrigger>
+          )}
           <DialogContent className="max-w-lg">
             <DialogHeader>
               <DialogTitle>{editConfig ? '编辑存储配置' : '新增存储配置'}</DialogTitle>
@@ -92,11 +99,13 @@ export function FileConfigPage() {
                 )}
               </CardTitle>
               <div className="flex gap-1">
-                <Button variant="ghost" size="icon" className="h-7 w-7"
-                  onClick={() => { setEditConfig(config); setShowDialog(true) }}>
-                  <Edit3 className="h-3.5 w-3.5" />
-                </Button>
-                {!config.isDefault && (
+                {canUpdate && (
+                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                    onClick={() => { setEditConfig(config); setShowDialog(true) }}>
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+                {canDelete && !config.isDefault && (
                   <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
                     onClick={() => handleDelete(config.id)}>
                     <Trash2 className="h-3.5 w-3.5" />

@@ -59,7 +59,8 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      * @return 数据权限列表
      */
     @Select("SELECT * FROM sys_data_permission WHERE account_id = #{accountId} " +
-            "AND status = 1 ORDER BY data_type ASC, assigned_time DESC")
+            "AND status = 1 AND (expire_time IS NULL OR expire_time > NOW()) " +
+            "ORDER BY data_type ASC, assigned_time DESC")
     List<SysDataPermission> selectValidByAccountId(@Param("accountId") UUID accountId);
 
     /**
@@ -75,15 +76,18 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
 
 
     /**
-     * 根据账户ID和数据类型查询可访问的数据ID列表
-     * 
-     * @param accountId 账户ID
-     * @param dataType 数据类型
+     * 根据账户ID、数据类型与最低权限类型查询可访问的数据ID列表。
+     *
+     * @param accountId     账户ID
+     * @param dataType      数据类型
+     * @param permissionType 最低权限类型：1查看，2编辑，3删除
      * @return 数据ID列表
      */
     @Select("SELECT DISTINCT data_id FROM sys_data_permission WHERE account_id = #{accountId} " +
-            "AND data_type = #{dataType} AND status = 1")
-    List<UUID> selectAccessibleDataIds(@Param("accountId") UUID accountId, @Param("dataType") String dataType);
+            "AND data_type = #{dataType} AND permission_type >= #{permissionType} AND status = 1 " +
+            "AND (expire_time IS NULL OR expire_time > NOW())")
+    List<UUID> selectAccessibleDataIds(@Param("accountId") UUID accountId, @Param("dataType") String dataType,
+                                       @Param("permissionType") Integer permissionType);
 
     /**
      * 检查账户是否对特定数据有指定类型的权限
@@ -96,7 +100,8 @@ public interface SysDataPermissionMapper extends BaseMapper<SysDataPermission> {
      */
     @Select("SELECT COUNT(*) FROM sys_data_permission WHERE account_id = #{accountId} " +
             "AND data_type = #{dataType} AND data_id = #{dataId} " +
-            "AND permission_type >= #{permissionType} AND status = 1")
+            "AND permission_type >= #{permissionType} AND status = 1 " +
+            "AND (expire_time IS NULL OR expire_time > NOW())")
     int checkAccountDataPermission(@Param("accountId") UUID accountId, @Param("dataType") String dataType, 
                                @Param("dataId") UUID dataId, @Param("permissionType") Integer permissionType);
 

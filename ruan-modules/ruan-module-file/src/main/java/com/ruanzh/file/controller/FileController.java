@@ -21,6 +21,7 @@ import com.ruanzh.file.service.impl.SysFileFolderServiceImpl;
 import com.ruanzh.file.service.impl.SysUserFileShareServiceImpl;
 import com.ruanzh.file.service.impl.SysUserFileServiceImpl;
 import com.ruanzh.web.exception.BusinessException;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -59,6 +60,7 @@ public class FileController extends BaseController {
 
     @PostMapping("/upload")
     @Operation(summary = "上传文件")
+    @SaCheckPermission("file:my:create")
     @Transactional(rollbackFor = Exception.class)
     public FileUploadVO upload(
             @RequestParam("file") MultipartFile file,
@@ -72,6 +74,7 @@ public class FileController extends BaseController {
 
     @PostMapping("/upload/batch")
     @Operation(summary = "批量上传文件")
+    @SaCheckPermission("file:my:create")
     public List<FileUploadVO> uploadBatch(
             @RequestParam("files") List<MultipartFile> files,
             @RequestParam(value = "configId", required = false) UUID configId) {
@@ -84,6 +87,7 @@ public class FileController extends BaseController {
 
     @GetMapping("/{id}/download")
     @Operation(summary = "下载文件")
+    @SaCheckPermission("file:my:view")
     public void download(@PathVariable UUID id, HttpServletResponse response) {
         SysFile sysFile = fileService.getFileInfo(id);
         try (InputStream is = fileService.download(id)) {
@@ -100,6 +104,7 @@ public class FileController extends BaseController {
 
     @GetMapping("/{id}/preview")
     @Operation(summary = "预览文件")
+    @SaCheckPermission("file:my:view")
     public void preview(@PathVariable UUID id, HttpServletResponse response) {
         SysFile sysFile = fileService.getFileInfo(id);
         try (InputStream is = fileService.download(id)) {
@@ -117,18 +122,21 @@ public class FileController extends BaseController {
 
     @GetMapping("/{id}")
     @Operation(summary = "获取文件详情")
+    @SaCheckPermission("file:my:view")
     public SysFile getInfo(@PathVariable UUID id) {
         return fileService.getFileInfo(id);
     }
 
     @GetMapping("/page")
     @Operation(summary = "分页查询文件列表（管理端）")
+    @SaCheckPermission("file:my:view")
     public Page<SysFile> page(FileQueryDto dto) {
         return fileService.page(dto);
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "删除文件")
+    @SaCheckPermission("file:my:delete")
     public void delete(@PathVariable UUID id) {
         fileService.deleteFile(id);
     }
@@ -137,6 +145,7 @@ public class FileController extends BaseController {
 
     @PostMapping("/share")
     @Operation(summary = "创建分享")
+    @SaCheckPermission("file:my:create")
     public SysUserFileShare createShare(@Valid @RequestBody ShareCreateDto dto) {
         SysUserFileShare entity = new SysUserFileShare();
         entity.setFileId(dto.getFileId());
@@ -149,12 +158,14 @@ public class FileController extends BaseController {
 
     @DeleteMapping("/share/{shareId}")
     @Operation(summary = "撤销分享")
+    @SaCheckPermission("file:my:delete")
     public boolean revokeShare(@PathVariable UUID shareId) {
         return shareService.deleteEntity(shareId);
     }
 
     @GetMapping("/share/list")
     @Operation(summary = "我的分享列表")
+    @SaCheckPermission("file:my:view")
     public Page<ShareListVO> listShares(ShareQueryDto query) {
         return shareService.pageMyShares(query);
     }
@@ -163,6 +174,7 @@ public class FileController extends BaseController {
 
     @GetMapping("/user/page")
     @Operation(summary = "我的文件列表")
+    @SaCheckPermission("file:my:view")
     public Page<UserFileVO> userFilePage(
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "20") int pageSize,
@@ -180,6 +192,7 @@ public class FileController extends BaseController {
 
     @PostMapping("/user/folder")
     @Operation(summary = "创建文件夹")
+    @SaCheckPermission("file:my:create")
     public SysFileFolder createFolder(@RequestBody FolderCreateDto dto) {
         UUID userId = getRequiredUserId();
         SysFileFolder entity = new SysFileFolder();
@@ -191,6 +204,7 @@ public class FileController extends BaseController {
 
     @GetMapping("/user/folder/list")
     @Operation(summary = "我的文件夹列表")
+    @SaCheckPermission("file:my:view")
     public List<SysFileFolder> listFolders() {
         UUID userId = getRequiredUserId();
         return folderService.listByUser(userId);
@@ -198,6 +212,7 @@ public class FileController extends BaseController {
 
     @PutMapping("/user/rename")
     @Operation(summary = "重命名文件")
+    @SaCheckPermission("file:my:update")
     public void rename(@RequestParam UUID userFileId, @RequestParam String name) {
         UUID userId = getRequiredUserId();
         userFileService.rename(userFileId, name, userId);
@@ -205,6 +220,7 @@ public class FileController extends BaseController {
 
     @PostMapping("/user/move")
     @Operation(summary = "移动文件到文件夹")
+    @SaCheckPermission("file:my:update")
     public void move(@RequestBody FileMoveDto dto) {
         UUID userId = getRequiredUserId();
         userFileService.move(dto, userId);
@@ -212,6 +228,7 @@ public class FileController extends BaseController {
 
     @PostMapping("/user/favorite/{userFileId}")
     @Operation(summary = "切换收藏")
+    @SaCheckPermission("file:my:update")
     public void toggleFavorite(@PathVariable UUID userFileId) {
         UUID userId = getRequiredUserId();
         userFileService.toggleFavorite(userFileId, userId);
@@ -219,6 +236,7 @@ public class FileController extends BaseController {
 
     @DeleteMapping("/user/{userFileId}")
     @Operation(summary = "软删除用户文件")
+    @SaCheckPermission("file:my:delete")
     public void softDelete(@PathVariable UUID userFileId) {
         UUID userId = getRequiredUserId();
         userFileService.softDelete(userFileId, userId);
@@ -226,6 +244,7 @@ public class FileController extends BaseController {
 
     @PostMapping("/user/batch-delete")
     @Operation(summary = "批量删除用户文件")
+    @SaCheckPermission("file:my:delete")
     public void batchSoftDelete(@RequestBody List<UUID> ids) {
         UUID userId = getRequiredUserId();
         userFileService.batchSoftDelete(ids, userId);
@@ -235,6 +254,7 @@ public class FileController extends BaseController {
 
     @GetMapping("/config/default")
     @Operation(summary = "获取默认存储配置")
+    @SaCheckPermission("file:my:view")
     public SysFileConfig getDefaultConfig() {
         return configService.getById(null);
     }

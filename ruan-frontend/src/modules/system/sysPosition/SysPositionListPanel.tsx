@@ -195,6 +195,8 @@ export function SysPositionListPanel({
       record={record}
       onEdit={() => openEditDialog(record)}
       onDelete={() => handleDelete(record)}
+      editPermission="system:position:update"
+      deletePermission="system:position:delete"
     />
   )
 
@@ -274,6 +276,7 @@ export function SysPositionListPanel({
         selectedCount={selectedCount}
         onBatchDelete={handleBatchDelete}
         onClearSelection={clearSelection}
+        deletePermission="system:position:delete"
       />
 
       {/* 删除确认对话框 */}

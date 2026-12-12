@@ -42,6 +42,7 @@ public class JobLogController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建定时任务调度日志表")
+    @SaCheckPermission("job:jobLog:create")
     public JobLog create(@Valid @RequestBody @Parameter(description = "定时任务调度日志表创建参数") JobLogCreateDto createDto) {
         JobLog jobLog = createDto.toEntity();
         return jobLogService.createEntity(jobLog);
@@ -55,6 +56,7 @@ public class JobLogController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除定时任务调度日志表")
+    @SaCheckPermission("job:jobLog:delete")
     public boolean remove(@PathVariable @Parameter(description = "定时任务调度日志表ID") UUID id) {
         return jobLogService.deleteEntity(id);
     }
@@ -67,6 +69,7 @@ public class JobLogController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除定时任务调度日志表")
+    @SaCheckPermission("job:jobLog:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "定时任务调度日志表ID列表") List<UUID> ids) {
         return jobLogService.batchDeleteEntity(ids);
     }
@@ -79,6 +82,7 @@ public class JobLogController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新定时任务调度日志表信息")
+    @SaCheckPermission("job:jobLog:update")
     public JobLog update(@Valid @RequestBody @Parameter(description = "定时任务调度日志表更新参数") JobLogUpdateDto updateDto) {
         JobLog existingJobLog = jobLogService.getEntityById(updateDto.id());
         JobLog jobLog = updateDto.toEntity(existingJobLog);
@@ -93,6 +97,7 @@ public class JobLogController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询定时任务调度日志表列表")
+    @SaCheckPermission("job:jobLog:view")
     public Page<JobLog> page(@Parameter(description = "查询参数") JobLogQueryDto queryDto) {
         Page<JobLog> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return jobLogService.pageWithQuery(page, queryDto);
@@ -106,6 +111,7 @@ public class JobLogController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取定时任务调度日志表详情")
+    @SaCheckPermission("job:jobLog:view")
     public JobLog getInfo(@PathVariable @Parameter(description = "定时任务调度日志表ID") UUID id) {
         return jobLogService.getEntityById(id);
     }
@@ -118,6 +124,7 @@ public class JobLogController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取定时任务调度日志表列表")
+    @SaCheckPermission("job:jobLog:view")
     public List<JobLog> list(@Parameter(description = "查询参数") JobLogQueryDto queryDto) {
         return jobLogService.listWithQuery(queryDto);
     }
@@ -130,7 +137,7 @@ public class JobLogController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出定时任务调度日志表数据")
-    @SaCheckPermission("jobLog:export")
+    @SaCheckPermission("job:jobLog:export")
     public List<JobLog> export(@Parameter(description = "查询参数") JobLogQueryDto queryDto) {
         return jobLogService.exportData(queryDto);
     }
@@ -143,7 +150,7 @@ public class JobLogController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计定时任务调度日志表数量")
-    @SaCheckPermission("jobLog:count")
+    @SaCheckPermission("job:jobLog:count")
     public long count(@Parameter(description = "查询参数") JobLogQueryDto queryDto) {
         return jobLogService.countWithQuery(queryDto);
     }

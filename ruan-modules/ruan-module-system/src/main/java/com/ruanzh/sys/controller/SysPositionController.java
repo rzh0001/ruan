@@ -45,6 +45,7 @@ public class SysPositionController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建职位表")
+    @SaCheckPermission("system:position:create")
     public SysPosition create(@Valid @RequestBody @Parameter(description = "职位表创建参数")SysPositionCreateDto createDto) {
         SysPosition sysPosition = createDto.toEntity();
         return sysPositionService.createEntity(sysPosition);
@@ -58,6 +59,7 @@ public class SysPositionController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除职位表")
+    @SaCheckPermission("system:position:delete")
     public boolean remove(@PathVariable @Parameter(description = "职位表ID") UUID id) {
         return sysPositionService.deleteEntity(id);
     }
@@ -70,6 +72,7 @@ public class SysPositionController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除职位表")
+    @SaCheckPermission("system:position:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "职位表ID列表") List<UUID> ids) {
         return sysPositionService.batchDeleteEntity(ids);
     }
@@ -82,6 +85,7 @@ public class SysPositionController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新职位表信息")
+    @SaCheckPermission("system:position:update")
     public SysPosition update(@Valid @RequestBody @Parameter(description = "职位表更新参数")SysPositionUpdateDto updateDto) {
         SysPosition existingSysPosition = sysPositionService.getById(updateDto.id());
         if (existingSysPosition == null) {
@@ -99,6 +103,7 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询职位表列表")
+    @SaCheckPermission("system:position:view")
     public Page<SysPosition> page(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
         Page<SysPosition> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return sysPositionService.pageWithQuery(page, queryDto);
@@ -112,6 +117,7 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取职位表详情")
+    @SaCheckPermission("system:position:view")
     public SysPosition getInfo(@PathVariable @Parameter(description = "职位表ID") UUID id) {
         return sysPositionService.getEntityById(id);
     }
@@ -124,6 +130,7 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取职位表列表")
+    @SaCheckPermission("system:position:view")
     public List<SysPosition> list(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
         return sysPositionService.listWithQuery(queryDto);
     }
@@ -135,7 +142,7 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出职位表数据")
-    @SaCheckPermission("position:export")
+    @SaCheckPermission("system:position:export")
     public void export(@Parameter(description = "查询参数") SysPositionQueryDto queryDto,
                        HttpServletResponse response) {
         List<SysPosition> list = sysPositionService.exportData(queryDto);
@@ -157,7 +164,7 @@ public class SysPositionController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计职位表数量")
-    @SaCheckPermission("position:count")
+    @SaCheckPermission("system:position:count")
     public long count(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
         return sysPositionService.countWithQuery(queryDto);
     }

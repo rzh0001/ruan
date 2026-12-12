@@ -42,6 +42,7 @@ public class SysPermissionController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建权限表")
+    @SaCheckPermission("system:permission:create")
     public SysPermission create(@Valid @RequestBody @Parameter(description = "权限表创建参数") SysPermissionCreateDto createDto) {
         SysPermission sysPermission = createDto.toEntity();
         return sysPermissionService.createEntity(sysPermission);
@@ -55,6 +56,7 @@ public class SysPermissionController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除权限表")
+    @SaCheckPermission("system:permission:delete")
     public boolean remove(@PathVariable @Parameter(description = "权限表ID") UUID id) {
         return sysPermissionService.deleteEntity(id);
     }
@@ -67,6 +69,7 @@ public class SysPermissionController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除权限表")
+    @SaCheckPermission("system:permission:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "权限表ID列表") List<UUID> ids) {
         return sysPermissionService.batchDeleteEntity(ids);
     }
@@ -79,6 +82,7 @@ public class SysPermissionController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新权限表信息")
+    @SaCheckPermission("system:permission:update")
     public SysPermission update(@Valid @RequestBody @Parameter(description = "权限表更新参数") SysPermissionUpdateDto updateDto) {
         SysPermission existingSysPermission = sysPermissionService.getEntityById(updateDto.id());
         SysPermission sysPermission = updateDto.toEntity(existingSysPermission);
@@ -93,6 +97,7 @@ public class SysPermissionController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询权限表列表")
+    @SaCheckPermission("system:permission:view")
     public Page<SysPermission> page(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
         Page<SysPermission> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return sysPermissionService.pageWithQuery(page, queryDto);
@@ -106,6 +111,7 @@ public class SysPermissionController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取权限表详情")
+    @SaCheckPermission("system:permission:view")
     public SysPermission getInfo(@PathVariable @Parameter(description = "权限表ID") UUID id) {
         return sysPermissionService.getEntityById(id);
     }
@@ -118,6 +124,7 @@ public class SysPermissionController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取权限表列表")
+    @SaCheckPermission("system:permission:view")
     public List<SysPermission> list(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
         return sysPermissionService.listWithQuery(queryDto);
     }
@@ -130,7 +137,7 @@ public class SysPermissionController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出权限表数据")
-    @SaCheckPermission("permission:export")
+    @SaCheckPermission("system:permission:export")
     public List<SysPermission> export(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
         return sysPermissionService.exportData(queryDto);
     }
@@ -143,7 +150,7 @@ public class SysPermissionController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计权限表数量")
-    @SaCheckPermission("permission:count")
+    @SaCheckPermission("system:permission:count")
     public long count(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
         return sysPermissionService.countWithQuery(queryDto);
     }

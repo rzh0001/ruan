@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import React, { useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import { useAuthStore } from '@/stores/auth'
+import { DeptSwitcher } from '@/components/DeptSwitcher'
 import { useTabSync } from '@/hooks/useTabSync'
 import { useNavigationMenu, getMenuBreadcrumb } from '@/hooks/useNavigationMenu'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
@@ -155,6 +156,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* 主题切换 */}
             <ThemeSwitcher />
 
+            {/* 会话级部门切换（多部门账户才显示） */}
+            <DeptSwitcher />
+
             {/* 用户菜单 */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -164,6 +168,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
+                <DeptSwitcher variant="submenu" />
                 <DropdownMenuItem>
                   <Settings className="h-4 w-4" />
                   <span>个人设置</span>

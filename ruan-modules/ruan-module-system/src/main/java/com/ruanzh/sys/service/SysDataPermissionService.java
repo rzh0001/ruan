@@ -72,9 +72,19 @@ public interface SysDataPermissionService extends BaseService<SysDataPermission>
      *
      * @param accountId 账户ID
      * @param dataType 数据类型
-     * @return 数据ID列表
+     * @return 数据ID列表（等价于 permissionType=1）
      */
     List<UUID> getAccessibleDataIds(UUID accountId, String dataType);
+
+    /**
+     * 获取账户可访问的数据ID列表（带最低权限类型过滤）。
+     *
+     * @param accountId     账户ID
+     * @param dataType      数据类型
+     * @param permissionType 最低权限类型：1查看，2编辑，3删除
+     * @return 数据ID列表
+     */
+    List<UUID> getAccessibleDataIds(UUID accountId, String dataType, Integer permissionType);
 
 
 

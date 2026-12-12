@@ -46,6 +46,8 @@ export function RolePage() {
           onImport={handleImport}
           showImport={true}
           showExport={true}
+          addPermission="system:role:create"
+          exportPermission="system:role:export"
         />
       </div>
 

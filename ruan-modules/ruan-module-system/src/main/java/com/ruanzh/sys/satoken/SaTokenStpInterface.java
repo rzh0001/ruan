@@ -36,6 +36,13 @@ public class SaTokenStpInterface implements StpInterface {
     public List<String> getPermissionList(Object loginId, String loginType) {
         try {
             UUID userId = UUID.fromString(String.valueOf(loginId));
+            // 超级管理员放行：返回 Sa-Token 通配符权限 "*"，可放行所有 @SaCheckPermission。
+            // 判断是否超管复用现有 loadUserRoles（V1 种子超管角色 roleCode=admin）；
+            // 不扩展 PermissionLoadService 接口，避免改动 impl 与调用链。
+            List<String> roles = permissionLoadService.loadUserRoles(userId);
+            if (roles != null && roles.contains("admin")) {
+                return List.of("*");
+            }
             Set<String> permissions = permissionLoadService.loadUserPermissions(userId);
             return permissions == null ? new ArrayList<>() : new ArrayList<>(permissions);
         } catch (Exception e) {

@@ -76,6 +76,8 @@ export function SysMenuPage() {
           onImport={crud.handleImport}
           showImport={true}
           showExport={true}
+          addPermission="system:menu:create"
+          exportPermission="system:menu:export"
         />
       </div>
 

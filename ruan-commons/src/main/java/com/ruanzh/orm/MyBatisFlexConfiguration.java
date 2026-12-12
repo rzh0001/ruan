@@ -30,7 +30,28 @@ public class MyBatisFlexConfiguration {
         DialectFactory.registerDialect(DbType.MYSQL, dialect);
         // 声明参与部门数据权限过滤的业务表
         RuanDataPermissionDialect.registerDeptScopedTable("sys_account", "dept_id");
-        // 声明参与「仅本人数据」过滤的业务表（SELF_ONLY 时注入 created_by = 当前用户）
-        RuanDataPermissionDialect.registerOwnerScopedTable("sys_account", "created_by");
+        RuanDataPermissionDialect.registerDeptScopedTable("sys_position", "dept_id");
+        RuanDataPermissionDialect.registerDeptScopedTable("sys_account_dept", "dept_id");
+
+        // 声明参与「仅本人数据」过滤的业务表（SELF_ONLY 时注入 ownerColumn = 当前用户）。
+        // 未列出的表不参与数据权限过滤，因此业务表新增时必须在此登记，避免 SELF_ONLY 裸奔。
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_account", "id");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_account_dept", "account_id");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_position", "created_by");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_login_log", "account_id");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_data_permission", "created_by");
+        RuanDataPermissionDialect.registerOwnerScopedTable("job_info", "created_by");
+        RuanDataPermissionDialect.registerOwnerScopedTable("job_log", "created_by");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_file", "created_by");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_user_file", "user_id");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_user_file_share", "created_by");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_file_folder", "user_id");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_password_history", "account_id");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_file_upload_log", "user_id");
+        // 代码生成器/开发期表：无业务敏感数据，豁免数据权限注入，避免误判为"未注册表"被 1=0 拦截
+        for (String devTable : new String[]{
+                "gen_table", "gen_table_column", "gen_datasource", "gen_template", "gen_template_group"}) {
+            RuanDataPermissionDialect.registerExemptTable(devTable);
+        }
     }
 }

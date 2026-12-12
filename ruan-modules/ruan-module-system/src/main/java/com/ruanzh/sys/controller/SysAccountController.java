@@ -46,6 +46,7 @@ public class SysAccountController {
      */
     @PostMapping
     @Operation(summary = "创建账户")
+    @SaCheckPermission("system:account:create")
     public SysAccount create(@Valid @RequestBody @Parameter(description = "账户创建参数")SysAccountCreateDto createDto) {
         SysAccount sysAccount = createDto.toEntity();
         return sysAccountService.createEntity(sysAccount);
@@ -59,6 +60,7 @@ public class SysAccountController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除账户")
+    @SaCheckPermission("system:account:delete")
     public boolean remove(@PathVariable @Parameter(description = "账户ID") UUID id) {
         return sysAccountService.deleteEntity(id);
     }
@@ -71,6 +73,7 @@ public class SysAccountController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除账户")
+    @SaCheckPermission("system:account:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "账户ID列表") List<UUID> ids) {
         return sysAccountService.batchDeleteEntity(ids);
     }
@@ -83,6 +86,7 @@ public class SysAccountController {
      */
     @PutMapping
     @Operation(summary = "更新账户信息")
+    @SaCheckPermission("system:account:update")
     public SysAccount update(@Valid @RequestBody @Parameter(description = "账户更新参数")SysAccountUpdateDto updateDto) {
         SysAccount existingSysAccount = sysAccountService.getById(updateDto.id());
         if (existingSysAccount == null) {
@@ -100,6 +104,7 @@ public class SysAccountController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询账户列表")
+    @SaCheckPermission("system:account:view")
     public Page<SysAccount> page(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
         Page<SysAccount> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return sysAccountService.pageWithQuery(page, queryDto);
@@ -113,6 +118,7 @@ public class SysAccountController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取账户详情")
+    @SaCheckPermission("system:account:view")
     public SysAccount getInfo(@PathVariable @Parameter(description = "账户ID") UUID id) {
         return sysAccountService.getEntityById(id);
     }
@@ -125,6 +131,7 @@ public class SysAccountController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取账户列表")
+    @SaCheckPermission("system:account:view")
     public List<SysAccount> list(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
         return sysAccountService.listWithQuery(queryDto);
     }
@@ -136,7 +143,7 @@ public class SysAccountController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出账户数据")
-    @SaCheckPermission("user:export")
+    @SaCheckPermission("system:account:export")
     public void export(@Parameter(description = "查询参数") SysAccountQueryDto queryDto,
                        HttpServletResponse response) {
         List<SysAccount> list = sysAccountService.exportData(queryDto);
@@ -161,7 +168,7 @@ public class SysAccountController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计账户数量")
-    @SaCheckPermission("user:count")
+    @SaCheckPermission("system:account:count")
     public long count(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
         return sysAccountService.countWithQuery(queryDto);
     }

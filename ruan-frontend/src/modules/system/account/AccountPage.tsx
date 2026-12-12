@@ -58,6 +58,8 @@ export function AccountPage() {
           onImport={handleImport}
           showImport={true}
           showExport={true}
+          addPermission="system:account:create"
+          exportPermission="system:account:export"
         />
       </div>
 

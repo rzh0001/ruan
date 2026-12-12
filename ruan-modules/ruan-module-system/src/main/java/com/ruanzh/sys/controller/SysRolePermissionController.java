@@ -4,6 +4,7 @@ import java.util.UUID;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysRolePermission;
 import com.ruanzh.sys.service.SysRolePermissionService;
 import com.ruanzh.web.exception.BusinessException;
@@ -40,6 +41,7 @@ public class SysRolePermissionController {
      */
     @PostMapping
     @Operation(summary = "创建角色权限关联表")
+    @SaCheckPermission("system:rolePermission:create")
     public boolean add(@Valid @RequestBody @Parameter(description = "角色权限关联表创建参数") SysRolePermissionCreateDto createDto) {
         boolean success = sysRolePermissionService.save(createDto.toEntity());
         if (!success) throw new BusinessException("创建失败");
@@ -54,6 +56,7 @@ public class SysRolePermissionController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除角色权限关联表")
+    @SaCheckPermission("system:rolePermission:delete")
     public boolean remove(@PathVariable @Parameter(description = "角色权限关联表ID") UUID id) {
         boolean success = sysRolePermissionService.removeById(id);
         if (!success) throw new BusinessException("删除失败");
@@ -68,6 +71,7 @@ public class SysRolePermissionController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除角色权限关联表")
+    @SaCheckPermission("system:rolePermission:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "角色权限关联表ID列表") List<UUID> ids) {
         if (ids == null || ids.isEmpty()) {
             throw new BusinessException("请选择要删除的数据");
@@ -85,6 +89,7 @@ public class SysRolePermissionController {
      */
     @PutMapping
     @Operation(summary = "更新角色权限关联表信息")
+    @SaCheckPermission("system:rolePermission:update")
     public boolean update(@Valid @RequestBody @Parameter(description = "角色权限关联表更新参数") SysRolePermissionUpdateDto updateDto) {
 
         boolean success = sysRolePermissionService.updateById(updateDto.toEntity());
@@ -100,6 +105,7 @@ public class SysRolePermissionController {
      */
     @GetMapping
     @Operation(summary = "获取角色权限关联表列表")
+    @SaCheckPermission("system:rolePermission:view")
     public List<SysRolePermission> list(@Parameter(description = "查询参数") SysRolePermissionQueryDto queryDto) {
         List<SysRolePermission> list = sysRolePermissionService.list();
         return list;
@@ -113,6 +119,7 @@ public class SysRolePermissionController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取角色权限关联表详情")
+    @SaCheckPermission("system:rolePermission:view")
     public SysRolePermission getInfo(@PathVariable @Parameter(description = "角色权限关联表ID") UUID id) {
         SysRolePermission entity = sysRolePermissionService.getById(id);
         if (entity == null) throw new BusinessException("数据不存在");
@@ -128,6 +135,7 @@ public class SysRolePermissionController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询角色权限关联表列表")
+    @SaCheckPermission("system:rolePermission:view")
     public Page<SysRolePermission> page(@Parameter(description = "分页信息") Page<SysRolePermission> page, @Parameter(description = "查询参数") SysRolePermissionQueryDto queryDto) {
         Page<SysRolePermission> pageResult = sysRolePermissionService.page(page);
         return pageResult;

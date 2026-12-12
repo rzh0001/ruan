@@ -211,8 +211,9 @@ public class SaTokenUtils {
      */
     public static void clearPermissionCache() {
         if (StpUtil.isLogin()) {
-            // 清除Session中的用户信息，下次获取时会重新加载
-            StpUtil.getSession().delete(Constants.LOGIN_USER_KEY);
+            // 退出登录，彻底销毁会话；仅删除 LoginAccount 会留下"已登录但无权限上下文"的会话，
+            // 数据在方言层会被 fail-closed 拦截，业务接口则可能因缺少 account 抛异常。
+            StpUtil.logout();
         }
     }
 }

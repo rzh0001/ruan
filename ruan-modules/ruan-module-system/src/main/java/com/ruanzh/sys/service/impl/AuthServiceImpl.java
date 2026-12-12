@@ -1,4 +1,5 @@
 package com.ruanzh.sys.service.impl;
+import java.util.List;
 import java.util.UUID;
 
 import cn.dev33.satoken.stp.SaTokenInfo;
@@ -27,13 +28,16 @@ import com.ruanzh.sys.service.PasswordPolicyService;
 import com.ruanzh.sys.service.PermissionLoadService;
 import com.ruanzh.sys.service.SysPasswordHistoryService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
+import com.ruanzh.sys.service.biz.DataScopeMergeService;
 import com.ruanzh.util.IpUtil;
+import com.ruanzh.util.SaTokenUtils;
 import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.util.RandomUtils;
 import com.ruanzh.web.exception.BusinessException;
 import com.ruanzh.web.exception.PasswordErrorEx;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -59,6 +63,7 @@ public class AuthServiceImpl implements AuthService {
     private final PermissionLoadService permissionLoadService;
     private final PasswordPolicyService passwordPolicyService;
     private final SysPasswordHistoryService sysPasswordHistoryService;
+    private final DataScopeMergeService dataScopeMergeService;
 
     @Override
     public boolean register(RegisterReq registerReq) {
@@ -169,15 +174,25 @@ public class AuthServiceImpl implements AuthService {
             sysAccount.setPwdUpdateTime(LocalDateTime.now());
         }
 
+        // 先构建完整的登录账户信息，全部成功后再建立 Sa-Token 会话。
+        // 避免 StpUtil.login 已建会话但 buildLoginAccount 抛异常时，
+        // 留下「已登录却无 LoginAccount」的会话，导致数据权限无上下文可依。
+        LoginAccount loginAccount;
+        try {
+            loginAccount = permissionLoadService.buildLoginAccount(sysAccount);
+        } catch (RuntimeException e) {
+            // 权限加载失败：登录整体失败，绝不留下半成品会话
+            log.error("构建登录账户失败，终止登录: userId={}", sysAccount.getId(), e);
+            throw new BusinessException("权限信息加载失败，请稍后重试");
+        }
+
         StpUtil.login(sysAccount.getId());
 
-        // 构建完整的登录账户信息（包含权限）
-        LoginAccount loginAccount = permissionLoadService.buildLoginAccount(sysAccount);
-        
         // 设置登录时间和IP
         loginAccount.setLastLoginTime(LocalDateTime.now());
         loginAccount.setLastLoginIp(ip);
-        
+
+        // 登录会话一建立就写入 LoginAccount，消除无权限上下文的窗口期
         StpUtil.getSession().set(Constants.LOGIN_USER_KEY, loginAccount);
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
 
@@ -268,6 +283,62 @@ public class AuthServiceImpl implements AuthService {
         SysAccount account = accountId == null ? null
                 : sysAccountService.getById(accountId);
         return passwordPolicyService.isPasswordExpired(account);
+    }
+
+    /**
+     * 会话级切换当前部门（方案B）：
+     * 校验目标部门属于当前账户可切换部门 → 以目标部门为锚点重算数据权限 → 回写会话。
+     * 超管不受可切换列表限制（其数据权限本就为 ALL）。
+     *
+     * @param accountId 当前账户ID
+     * @param deptId    目标部门ID
+     * @return 切换后重算数据权限的登录账户
+     */
+    @Override
+    public LoginAccount switchDept(UUID accountId, UUID deptId) {
+        if (accountId == null || deptId == null) {
+            throw new BusinessException(ErrorCode.DATA_INVALID, "账户ID与目标部门ID不能为空");
+        }
+        // 会话身份校验：只能切换自己的部门上下文，禁止传他人 accountId 越权重算会话
+        UUID loginId = SaTokenUtils.getLoginIdAsUuid();
+        if (loginId == null || !accountId.equals(loginId)) {
+            throw new BusinessException(ErrorCode.DATA_INVALID, "账户ID与当前登录用户不一致");
+        }
+
+        // 从会话取当前登录账户，缺失时按账户ID重新构建
+        LoginAccount loginAccount = (LoginAccount) StpUtil.getSession().get(Constants.LOGIN_USER_KEY);
+        if (loginAccount == null) {
+            SysAccount account = sysAccountService.getById(accountId);
+            if (account == null) {
+                throw new BusinessException(ErrorCode.USER_NOT_EXIST, "用户不存在");
+            }
+            loginAccount = permissionLoadService.buildLoginAccount(account);
+        }
+
+        // 校验目标部门必须在可切换列表内（超管不受限）
+        if (!Boolean.TRUE.equals(loginAccount.getSuperAdmin())) {
+            List<com.ruanzh.common.DeptScopeOption> available =
+                    dataScopeMergeService.buildAvailableDepts(sysAccountService.getById(accountId), deptId);
+            boolean allowed = available != null && available.stream()
+                    .anyMatch(opt -> deptId.equals(opt.getDeptId()));
+            if (!allowed) {
+                throw new BusinessException(ErrorCode.DATA_INVALID, "无权切换到该部门");
+            }
+        }
+
+        // 原子切换：在副本上重算，全部成功后才写回会话，避免中途异常污染原会话对象
+        LoginAccount updated = new LoginAccount();
+        BeanUtils.copyProperties(loginAccount, updated);
+        dataScopeMergeService.applyDeptScope(updated, deptId);
+        updated.setAvailableDepts(
+                dataScopeMergeService.buildAvailableDepts(sysAccountService.getById(accountId), deptId));
+
+        // 写回会话，后续所有查询方言立即按新部门上下文过滤
+        SaTokenUtils.updateLoginAccount(updated);
+
+        log.info("会话部门切换成功: accountId={}, deptId={}, effectiveScope={}",
+                accountId, deptId, updated.getEffectiveDataScope());
+        return updated;
     }
 
     /**

@@ -71,6 +71,8 @@ export function SysDictDataManagePage({ dictCode, dictName }: SysDictDataManageP
           onImport={crud.handleImport}
           showImport={true}
           showExport={true}
+          addPermission="system:dictData:create"
+          exportPermission="system:dictData:export"
         />
       </div>
 

@@ -3,9 +3,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import dynamic from 'next/dynamic'
 import { Toaster } from 'sonner'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ThemeProvider } from './ThemeProvider'
+import { useAuthStore } from '@/stores/auth'
 
 const ReactQueryDevtools = dynamic(
   () => import('@tanstack/react-query-devtools').then(mod => mod.ReactQueryDevtools),
@@ -17,6 +18,12 @@ interface ProvidersProps {
 }
 
 export function Providers({ children }: ProvidersProps) {
+  // auth store 配置了 skipHydration：SSR / 首屏客户端渲染都用默认 state，
+  // 挂载后再统一 rehydrate，避免持久化状态导致 hydration mismatch。
+  useEffect(() => {
+    void useAuthStore.persist.rehydrate()
+  }, [])
+
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {

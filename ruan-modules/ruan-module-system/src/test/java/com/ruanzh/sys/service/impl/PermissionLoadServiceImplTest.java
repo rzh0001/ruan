@@ -26,7 +26,7 @@ class PermissionLoadServiceImplTest {
     private List<Object> convert(List<SysMenu> menus) throws Exception {
         // 被测方法只做纯数据转换，不依赖任何注入的协作者，故构造参数传 null 即可
         PermissionLoadServiceImpl service = new PermissionLoadServiceImpl(
-                null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null);
         Method method = PermissionLoadServiceImpl.class
                 .getDeclaredMethod("convertMenusToObjects", List.class);
         method.setAccessible(true);

@@ -73,6 +73,8 @@ export function SysDeptPage() {
           onImport={crud.handleImport}
           showImport={true}
           showExport={true}
+          addPermission="system:dept:create"
+          exportPermission="system:dept:export"
         />
       </div>
 

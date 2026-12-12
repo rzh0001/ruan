@@ -49,6 +49,7 @@ public class SysDictDataController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建字典数据表")
+    @SaCheckPermission("system:dictData:create")
     public SysDictData create(@Valid @RequestBody @Parameter(description = "字典数据表创建参数")SysDictDataCreateDto createDto) {
         SysDictData sysDictData = createDto.toEntity();
         return sysDictDataService.createEntity(sysDictData);
@@ -62,6 +63,7 @@ public class SysDictDataController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除字典数据表")
+    @SaCheckPermission("system:dictData:delete")
     public boolean remove(@PathVariable @Parameter(description = "字典数据表ID") UUID id) {
         return sysDictDataService.deleteEntity(id);
     }
@@ -74,6 +76,7 @@ public class SysDictDataController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除字典数据表")
+    @SaCheckPermission("system:dictData:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "字典数据表ID列表") List<UUID> ids) {
         return sysDictDataService.batchDeleteEntity(ids);
     }
@@ -86,6 +89,7 @@ public class SysDictDataController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新字典数据表信息")
+    @SaCheckPermission("system:dictData:update")
     public SysDictData update(@Valid @RequestBody @Parameter(description = "字典数据表更新参数")SysDictDataUpdateDto updateDto) {
         SysDictData existingSysDictData = sysDictDataService.getById(updateDto.id());
         if (existingSysDictData == null) {
@@ -103,6 +107,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询字典数据表列表")
+    @SaCheckPermission("system:dictData:view")
     public Page<SysDictData> page(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
         Page<SysDictData> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return sysDictDataService.pageWithQuery(page, queryDto);
@@ -116,6 +121,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取字典数据表详情")
+    @SaCheckPermission("system:dictData:view")
     public SysDictData getInfo(@PathVariable @Parameter(description = "字典数据表ID") UUID id) {
         return sysDictDataService.getEntityById(id);
     }
@@ -128,6 +134,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取字典数据表列表")
+    @SaCheckPermission("system:dictData:view")
     public List<SysDictData> list(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
         return sysDictDataService.listWithQuery(queryDto);
     }
@@ -139,7 +146,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出字典数据表数据")
-    @SaCheckPermission("dict_data:export")
+    @SaCheckPermission("system:dictData:export")
     public void export(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto,
                        HttpServletResponse response) {
         List<SysDictData> list = sysDictDataService.exportData(queryDto);
@@ -163,7 +170,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计字典数据表数量")
-    @SaCheckPermission("dict_data:count")
+    @SaCheckPermission("system:dictData:count")
     public long count(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
         return sysDictDataService.countWithQuery(queryDto);
     }
@@ -175,6 +182,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/tree")
     @Operation(summary = "获取字典数据表树形结构")
+    @SaCheckPermission("system:dictData:view")
     public List<SysDictDataTreeVO> getTree() {
         return sysDictDataService.getTree();
     }
@@ -187,6 +195,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/tree/{dictCode}")
     @Operation(summary = "根据字典类型获取树形结构数据")
+    @SaCheckPermission("system:dictData:view")
     public List<SysDictDataTreeVO> getTreeByDictCode(
             @PathVariable @Parameter(description = "字典标识") String dictCode) {
         return sysDictDataBizService.getTreeByDictCode(dictCode);
@@ -200,6 +209,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/list/{dictCode}")
     @Operation(summary = "根据字典类型获取字典数据列表")
+    @SaCheckPermission("system:dictData:view")
     public List<SysDictData> getListByDictCode(
             @PathVariable @Parameter(description = "字典标识") String dictCode) {
         return sysDictDataBizService.getListByDictCode(dictCode);
@@ -212,6 +222,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/all/grouped")
     @Operation(summary = "获取所有字典数据（按字典编码归类）")
+    @SaCheckPermission("system:dictData:view")
     public Map<String, List<SysDictData>> getAllGroupedByDictCode() {
         return sysDictDataBizService.getAllGroupedByDictCode();
     }
@@ -223,6 +234,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/all/grouped/simple")
     @Operation(summary = "获取所有字典数据（按字典编码归类，精简版）")
+    @SaCheckPermission("system:dictData:view")
     public Map<String, List<SysDictDataSimpleVO>> getAllGroupedSimple() {
         return sysDictDataBizService.getAllGroupedSimple();
     }
@@ -236,6 +248,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/label/{dictCode}/{dictValue}")
     @Operation(summary = "根据字典编码和字典值获取字典标签")
+    @SaCheckPermission("system:dictData:view")
     public String getDictLabel(
             @PathVariable @Parameter(description = "字典编码") String dictCode,
             @PathVariable @Parameter(description = "字典值") String dictValue) {
@@ -251,6 +264,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/value/{dictCode}/{dictLabel}")
     @Operation(summary = "根据字典编码和字典标签获取字典值")
+    @SaCheckPermission("system:dictData:view")
     public String getDictValue(
             @PathVariable @Parameter(description = "字典编码") String dictCode,
             @PathVariable @Parameter(description = "字典标签") String dictLabel) {
@@ -266,6 +280,7 @@ public class SysDictDataController extends BaseController {
      */
     @GetMapping("/exists/{dictCode}/{dictValue}")
     @Operation(summary = "检查字典值是否存在")
+    @SaCheckPermission("system:dictData:view")
     public boolean existsDictValue(
             @PathVariable @Parameter(description = "字典编码") String dictCode,
             @PathVariable @Parameter(description = "字典值") String dictValue) {
@@ -280,6 +295,7 @@ public class SysDictDataController extends BaseController {
      */
     @PostMapping("/cache/refresh")
     @Operation(summary = "刷新字典缓存")
+    @SaCheckPermission("system:dictData:update")
     public void refreshCache(
             @RequestParam(required = false) @Parameter(description = "字典编码") String dictCode) {
         sysDictDataBizService.refreshCache(dictCode);

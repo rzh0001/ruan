@@ -377,6 +377,9 @@ export function AccountListPanel({
           handleDelete(record)
         }
       }}
+      viewPermission="system:account:view"
+      editPermission="system:account:update"
+      deletePermission="system:account:delete"
     />
   )
 
@@ -488,6 +491,7 @@ export function AccountListPanel({
         selectedCount={selectedCount}
         onBatchDelete={handleBatchDelete}
         onClearSelection={clearSelection}
+        deletePermission="system:account:delete"
       />
 
       {/* 表单对话框 - 仅在没有外部处理时显示 */}

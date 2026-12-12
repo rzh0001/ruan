@@ -2,10 +2,13 @@ package com.ruanzh.sys.service.biz;
 import java.util.UUID;
 
 import com.mybatisflex.core.query.QueryWrapper;
+import com.ruanzh.common.LoginAccount;
 import com.ruanzh.sys.constant.PermissionConstants;
+import com.ruanzh.util.SaTokenUtils;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.service.SysAccountService;
+import com.ruanzh.sys.service.SysDataPermissionService;
 import com.ruanzh.sys.service.SysDeptService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static com.ruanzh.sys.entity.table.SysAccountTableDef.SYS_ACCOUNT;
@@ -35,6 +39,22 @@ public class SysAccountBizService {
     
     private final SysAccountService sysAccountService;
     private final SysDeptService sysDeptService;
+    private final SysDataPermissionService sysDataPermissionService;
+
+    /**
+     * CUSTOM 数据权限中「部门维度」授权项的 dataType 约定值。
+     * sys_data_permission.data_type='dept' 的 data_id 视为可访问部门ID，
+     * 并入 LoginAccount.managedDeptIds 后由 RuanDataPermissionDialect 统一注入过滤。
+     * 其它 dataType（如 order/task）由业务层通过 hasCustomDataPermission 逐条校验。
+     */
+    private static final String CUSTOM_DATA_TYPE_DEPT = "dept";
+
+    /**
+     * 失败关闭哨兵：CUSTOM 用户无任何部门级授权时返回一个永不存在的部门ID，
+     * 使方言注入 dept_id IN (哨兵) 后查询为空，避免「无授权=不过滤=看见全部」的数据泄漏。
+     */
+    private static final UUID CUSTOM_NO_ACCESS_SENTINEL =
+            UUID.fromString("00000000-0000-0000-0000-000000000005");
     
     /**
      * 根据登录名查找账户
@@ -137,7 +157,9 @@ public class SysAccountBizService {
      *     <li>ALL(1) → 返回空列表（方言层对 ALL 跳过注入，保持原行为）</li>
      *     <li>DEPT_AND_CHILD(2) → 本部门 + 所有下级部门（通过 dept_path 前缀匹配）</li>
      *     <li>DEPT_ONLY(3) → 仅本部门</li>
-     *     <li>SELF_ONLY(4) / CUSTOM(5) → 返回空列表（方言层不注入部门条件，由业务层自行处理）</li>
+     *     <li>SELF_ONLY(4) → 返回空列表（方言层按 created_by 注入「仅本人」条件）</li>
+     *     <li>CUSTOM(5) → 加载 sys_data_permission 中 dataType='dept' 的授权部门ID；
+     *         无授权时返回失败关闭哨兵（方言注入 dept_id IN (哨兵) 使查询为空）</li>
      * </ul>
      *
      * @param userId 用户ID
@@ -154,40 +176,102 @@ public class SysAccountBizService {
             log.debug("计算用户可访问部门: 用户不存在 userId={}，返回空列表", userId);
             return Collections.emptyList();
         }
+        // 超管唯一来源是角色（会话 isSuperAdmin()），accountType==1 不再授予数据级超管；
+        // 统一由下方 dataScope 决定可访问部门。
 
         Integer dataScope = account.getDataScope();
         UUID deptId = account.getDeptId();
         log.debug("计算用户可访问部门: userId={}, dataScope={}, deptId={}", userId, dataScope, deptId);
 
-        if (dataScope == null || deptId == null) {
-            // 未配置数据范围或未分配部门：保守返回空列表（不注入过滤条件）
+        if (dataScope == null) {
+            // null 按 SELF_ONLY 处理：保守返回空列表，不按部门放行
             return Collections.emptyList();
         }
 
-        if (dataScope == PermissionConstants.DataScope.ALL) {
+        if (Objects.equals(dataScope, PermissionConstants.DataScope.ALL)) {
             // 全部数据权限：方言层对 ALL 直接跳过注入
             return Collections.emptyList();
         }
-        if (dataScope == PermissionConstants.DataScope.DEPT_AND_CHILD) {
-            // 本部门及下级部门
-            return collectDeptAndChildren(deptId);
+        if (Objects.equals(dataScope, PermissionConstants.DataScope.DEPT_AND_CHILD)) {
+            // 本部门及下级部门（未分配部门时不注入部门过滤）
+            return deptId == null ? Collections.emptyList() : collectDeptAndChildren(deptId);
         }
-        if (dataScope == PermissionConstants.DataScope.DEPT_ONLY) {
-            // 仅本部门
-            return Collections.singletonList(deptId);
+        if (Objects.equals(dataScope, PermissionConstants.DataScope.DEPT_ONLY)) {
+            // 仅本部门（未分配部门时不注入部门过滤）
+            return deptId == null ? Collections.emptyList() : Collections.singletonList(deptId);
         }
-        if (dataScope == PermissionConstants.DataScope.SELF_ONLY) {
+        if (Objects.equals(dataScope, PermissionConstants.DataScope.SELF_ONLY)) {
             // 仅本人数据权限：不按部门过滤，由业务层处理
             return Collections.emptyList();
         }
-        if (dataScope == PermissionConstants.DataScope.CUSTOM) {
-            // 自定义数据权限：语义为「按 sys_data_permission 分配表逐条校验」，与部门维度无关。
-            // 方言侧不注入部门条件（见 RuanDataPermissionDialect），由业务层调用
-            // SysDataPermissionService.getAccessibleDataIds / hasDataPermission 处理。
-            log.debug("用户为自定义数据权限，由业务层按分配表处理: userId={}", userId);
-            return Collections.emptyList();
+        if (Objects.equals(dataScope, PermissionConstants.DataScope.CUSTOM)) {
+            // 自定义数据权限：按 sys_data_permission 分配表逐条校验。
+            // 最小可行接线：约定 dataType="dept" 的授权项代表「可访问的部门」，
+            // 将 getAccessibleDataIds 返回的 dataId 并入 managedDeptIds，
+            // 由 RuanDataPermissionDialect 的部门维度注入统一生效（方言层无需跨模块依赖 system）。
+            // 超管与 ALL 已在上方放行；无部门级授权时失败关闭，避免看见全部数据。
+            List<UUID> customDeptIds = sysDataPermissionService.getAccessibleDataIds(userId, CUSTOM_DATA_TYPE_DEPT);
+            if (customDeptIds == null || customDeptIds.isEmpty()) {
+                log.debug("用户为自定义数据权限但无部门级授权，失败关闭: userId={}", userId);
+                return Collections.singletonList(CUSTOM_NO_ACCESS_SENTINEL);
+            }
+            log.debug("用户为自定义数据权限，加载分配表部门级授权: userId={}, count={}",
+                    userId, customDeptIds.size());
+            return new ArrayList<>(customDeptIds);
         }
         return Collections.emptyList();
+    }
+
+    /**
+     * 自定义数据权限（CUSTOM）的单条数据访问校验入口，供业务层在处理 order/task 等
+     * 非部门维度数据时调用。
+     *
+     * <p>必须以「当前会话的 LoginAccount」为准，而不是回读 sys_account 表：会话中的数据权限
+     * 已由 DataScopeMergeService 按「角色能级 + 当前部门上下文」合并，回读旧列会绕过部门切换
+     * 和 CUSTOM 交集收紧。会话缺失或 userId 与会话不一致时失败关闭。</p>
+     *
+     * <p>本方法只回答「是否命中 CUSTOM 显式授权」，不是通用访问放行判断：
+     * 非 CUSTOM 会话（含超管/ALL）一律返回 false；数据权限由方言层统一处理。</p>
+     *
+     * @param userId   用户ID（必须与当前会话一致）
+     * @param dataType 数据类型（如 order、task、dept）
+     * @param dataId   数据ID
+     * @return 是否允许访问
+     */
+    public boolean hasCustomDataPermission(UUID userId, String dataType, UUID dataId) {
+        if (userId == null || dataType == null || dataId == null) {
+            return false;
+        }
+        LoginAccount loginAccount;
+        try {
+            loginAccount = SaTokenUtils.getLoginAccount();
+        } catch (Exception e) {
+            log.debug("CUSTOM 单条校验失败关闭: 无法读取会话 userId={}", userId, e);
+            return false;
+        }
+        if (loginAccount == null || !userId.equals(loginAccount.getId())) {
+            log.debug("CUSTOM 单条校验失败关闭: 会话缺失或 userId 不一致 userId={}", userId);
+            return false;
+        }
+        // 本方法只回答「是否命中 CUSTOM 显式授权」：超管/ALL 不依赖自定义授权，
+        // 非 CUSTOM 会话由方言层统一处理，均返回 false。
+        if (Boolean.TRUE.equals(loginAccount.isSuperAdmin())
+                || Objects.equals(PermissionConstants.DataScope.ALL, loginAccount.getDataScope())
+                || !Objects.equals(PermissionConstants.DataScope.CUSTOM, loginAccount.getDataScope())) {
+            return false;
+        }
+        // CUSTOM：先校验显式授权。
+        if (!sysDataPermissionService.hasDataPermission(userId, dataType, dataId)) {
+            return false;
+        }
+        // 部门维度授权还必须落在会话已收窄的管辖部门集合内（空集合/哨兵集合失败关闭）。
+        if (CUSTOM_DATA_TYPE_DEPT.equals(dataType)) {
+            List<UUID> managedDeptIds = loginAccount.getManagedDeptIds();
+            return managedDeptIds != null && !managedDeptIds.isEmpty()
+                    && !(managedDeptIds.size() == 1 && CUSTOM_NO_ACCESS_SENTINEL.equals(managedDeptIds.get(0)))
+                    && managedDeptIds.contains(dataId);
+        }
+        return true;
     }
 
     /**

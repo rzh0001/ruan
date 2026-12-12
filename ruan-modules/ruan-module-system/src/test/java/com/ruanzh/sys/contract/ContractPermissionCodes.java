@@ -1,0 +1,93 @@
+package com.ruanzh.sys.contract;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * 契约权限码测试夹具：单一真相源 docs/permission-system-contract.md 第 3 节
+ * 「完整权限码清单」的机器可读展开。测试只依赖 JDK + JUnit5，不引入新依赖。
+ *
+ * 契约原文标题曾写「共 90 个」，实为笔误；按第 3 节逐项展开为 96 个：
+ *   system 10 个标准资源 × 6 = 60
+ *   system  4 个关联资源 × 4 = 16
+ *   job     2 个资源       × 6 = 12
+ *   file    2 个资源       × 4 =  8
+ *                              合计 96
+ */
+public final class ContractPermissionCodes {
+
+    /** 契约第 1 节规定的三段式格式。 */
+    public static final Pattern THREE_SEGMENT = Pattern.compile("^[a-z]+:[a-zA-Z]+:[a-z]+$");
+
+    /** 契约第 1 节：模块白名单。 */
+    public static final Set<String> ALLOWED_MODULES =
+            Set.of("system", "job", "file", "dev", "dashboard");
+
+    /** 契约第 1 节：动作白名单。 */
+    public static final Set<String> ALLOWED_ACTIONS =
+            Set.of("view", "create", "update", "delete", "export", "count");
+
+    private static final String[] FULL = {"create", "update", "delete", "view", "export", "count"};
+    private static final String[] CRUD = {"create", "update", "delete", "view"};
+
+    /** 资源前缀 → 动作集合，顺序与契约第 3 节清单一致。 */
+    private static final Map<String, String[]> GROUPS = new LinkedHashMap<>();
+
+    static {
+        // 2.1 system 标准资源（10 个，含 export/count）
+        for (String resource : new String[]{"account", "role", "dept", "menu", "dict", "dictData",
+                "config", "position", "permission", "loginLog"}) {
+            GROUPS.put("system:" + resource, FULL);
+        }
+        // 2.2 system 关联表资源（4 个，无 export/count）
+        for (String resource : new String[]{"rolePermission", "roleMenu", "accountRole", "dataPermission"}) {
+            GROUPS.put("system:" + resource, CRUD);
+        }
+        // 2.4 job 模块（2 个，标准 9 接口 → 含 export/count）
+        for (String resource : new String[]{"jobInfo", "jobLog"}) {
+            GROUPS.put("job:" + resource, FULL);
+        }
+        // 2.5 file 模块（2 个，仅 CRUD）
+        for (String resource : new String[]{"my", "config"}) {
+            GROUPS.put("file:" + resource, CRUD);
+        }
+    }
+
+    private ContractPermissionCodes() {
+    }
+
+    /** 契约第 3 节逐项展开的全部 96 个权限码。 */
+    public static List<String> all() {
+        List<String> codes = new ArrayList<>(96);
+        GROUPS.forEach((prefix, actions) -> {
+            for (String action : actions) {
+                codes.add(prefix + ":" + action);
+            }
+        });
+        return codes;
+    }
+
+    /**
+     * 从测试工作目录（Maven surefire 下为模块 basedir）向上定位多模块项目根目录。
+     * 根目录标记：同时含有 pom.xml、ruan-modules/、ruan-starter/。
+     */
+    public static Path findProjectRoot() {
+        Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        for (int i = 0; i < 10 && dir != null; i++) {
+            if (Files.isRegularFile(dir.resolve("pom.xml"))
+                    && Files.isDirectory(dir.resolve("ruan-modules"))
+                    && Files.isDirectory(dir.resolve("ruan-starter"))) {
+                return dir;
+            }
+            dir = dir.getParent();
+        }
+        throw new IllegalStateException("无法定位项目根目录；user.dir=" + System.getProperty("user.dir"));
+    }
+}

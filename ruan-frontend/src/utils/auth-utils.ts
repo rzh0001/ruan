@@ -71,10 +71,19 @@ export function redirectToLogin(): void {
   window.location.href = '/login'
 }
 
+/** 401 时同步内存会话的回调（由 auth store 注册，避免 utils 反向依赖 store） */
+let authFailureHandler: (() => void) | null = null
+
+export function setAuthFailureHandler(handler: () => void): void {
+  authFailureHandler = handler
+}
+
 /**
- * 处理认证失败的统一逻辑
+ * 处理认证失败的统一逻辑：清理持久化数据 + 内存会话，并跳转登录。
+ * 后端会话已失效，这里不再重复调用登出接口。
  */
 export function handleAuthFailure(): void {
   clearAuthData()
+  authFailureHandler?.()
   redirectToLogin()
 }

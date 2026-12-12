@@ -46,6 +46,7 @@ public class SysDeptController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建部门表")
+    @SaCheckPermission("system:dept:create")
     public SysDept create(@Valid @RequestBody @Parameter(description = "部门表创建参数")SysDeptCreateDto createDto) {
         SysDept sysDept = createDto.toEntity();
         return sysDeptService.createEntity(sysDept);
@@ -59,6 +60,7 @@ public class SysDeptController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除部门表")
+    @SaCheckPermission("system:dept:delete")
     public boolean remove(@PathVariable @Parameter(description = "部门表ID") UUID id) {
         return sysDeptService.deleteEntity(id);
     }
@@ -71,6 +73,7 @@ public class SysDeptController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除部门表")
+    @SaCheckPermission("system:dept:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "部门表ID列表") List<UUID> ids) {
         return sysDeptService.batchDeleteEntity(ids);
     }
@@ -83,6 +86,7 @@ public class SysDeptController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新部门表信息")
+    @SaCheckPermission("system:dept:update")
     public SysDept update(@Valid @RequestBody @Parameter(description = "部门表更新参数")SysDeptUpdateDto updateDto) {
         SysDept existingSysDept = sysDeptService.getById(updateDto.id());
         if (existingSysDept == null) {
@@ -100,6 +104,7 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询部门表列表")
+    @SaCheckPermission("system:dept:view")
     public Page<SysDept> page(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         Page<SysDept> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return sysDeptService.pageWithQuery(page, queryDto);
@@ -113,6 +118,7 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取部门表详情")
+    @SaCheckPermission("system:dept:view")
     public SysDept getInfo(@PathVariable @Parameter(description = "部门表ID") UUID id) {
         return sysDeptService.getEntityById(id);
     }
@@ -125,6 +131,7 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取部门表列表")
+    @SaCheckPermission("system:dept:view")
     public List<SysDept> list(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         return sysDeptService.listWithQuery(queryDto);
     }
@@ -136,7 +143,7 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出部门表数据")
-    @SaCheckPermission("dept:export")
+    @SaCheckPermission("system:dept:export")
     public void export(@Parameter(description = "查询参数") SysDeptQueryDto queryDto,
                        HttpServletResponse response) {
         List<SysDept> list = sysDeptService.exportData(queryDto);
@@ -163,7 +170,7 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计部门表数量")
-    @SaCheckPermission("dept:count")
+    @SaCheckPermission("system:dept:count")
     public long count(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         return sysDeptService.countWithQuery(queryDto);
     }
@@ -175,6 +182,7 @@ public class SysDeptController extends BaseController {
      */
     @GetMapping("/tree")
     @Operation(summary = "获取部门表树形结构")
+    @SaCheckPermission("system:dept:view")
     public List<SysDeptTreeVO> getTree() {
         return sysDeptService.getTree();
     }

@@ -7,6 +7,7 @@ import com.ruanzh.file.entity.dto.FileConfigCreateDto;
 import com.ruanzh.file.entity.dto.FileConfigQueryDto;
 import com.ruanzh.file.entity.dto.FileConfigUpdateDto;
 import com.ruanzh.file.service.impl.SysFileConfigServiceImpl;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -31,36 +32,42 @@ public class FileConfigController {
 
     @GetMapping("/page")
     @Operation(summary = "分页查询存储配置")
+    @SaCheckPermission("file:config:view")
     public Page<SysFileConfig> page(FileConfigQueryDto dto) {
         return configService.page(dto);
     }
 
     @GetMapping("/list")
     @Operation(summary = "获取所有启用的存储配置")
+    @SaCheckPermission("file:config:view")
     public List<SysFileConfig> list() {
         return List.of(); // TODO: 简单列表
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "获取配置详情")
+    @SaCheckPermission("file:config:view")
     public SysFileConfig getInfo(@PathVariable UUID id) {
         return configService.getEntityById(id);
     }
 
     @PostMapping
     @Operation(summary = "新增存储配置")
+    @SaCheckPermission("file:config:create")
     public SysFileConfig create(@Valid @RequestBody FileConfigCreateDto dto) {
         return configService.createEntity(dto.toEntity());
     }
 
     @PutMapping
     @Operation(summary = "更新存储配置")
+    @SaCheckPermission("file:config:update")
     public SysFileConfig update(@Valid @RequestBody FileConfigUpdateDto dto) {
         return configService.updateEntity(dto.toEntity(configService.getEntityById(dto.getId())));
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "删除存储配置")
+    @SaCheckPermission("file:config:delete")
     public boolean delete(@PathVariable UUID id) {
         return configService.deleteEntity(id);
     }

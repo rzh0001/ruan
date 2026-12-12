@@ -112,6 +112,26 @@ public class LoginAccount {
     private List<UUID> managedDeptIds;
 
     /**
+     * 当前会话选中的部门ID（方案B：会话级部门切换）
+     */
+    private UUID currentDeptId;
+
+    /**
+     * 当前会话可切换的部门列表（方案B）
+     */
+    private List<DeptScopeOption> availableDepts;
+
+    /**
+     * 当前会话最终生效的数据范围（角色能级 + 部门上下文合并结果）
+     */
+    private Integer effectiveDataScope;
+
+    /**
+     * 角色能级（sys_role.data_scope 的最小值，数字越小越宽）
+     */
+    private Integer roleDataScope;
+
+    /**
      * 用户菜单列表（用于前端菜单渲染）
      */
     private List<Object> menus;

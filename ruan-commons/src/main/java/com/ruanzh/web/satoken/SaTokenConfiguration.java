@@ -48,7 +48,7 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
                 
                 // 认证相关API放行（生产环境也需要）
                 .excludePathPatterns("/api/auth/login")
-                .excludePathPatterns("/api/auth/loginByEmail")
+                .excludePathPatterns("/api/auth/login-by-email")
                 .excludePathPatterns("/api/auth/register")
                 .excludePathPatterns("/api/auth/activate/*")
                 .excludePathPatterns("/api/auth/health")

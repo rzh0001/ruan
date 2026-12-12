@@ -4,6 +4,7 @@ import java.util.UUID;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysDataPermission;
 import com.ruanzh.sys.service.SysDataPermissionService;
 import com.ruanzh.web.exception.BusinessException;
@@ -40,6 +41,7 @@ public class SysDataPermissionController {
      */
     @PostMapping
     @Operation(summary = "创建数据权限表")
+    @SaCheckPermission("system:dataPermission:create")
     public boolean add(@Valid @RequestBody @Parameter(description = "数据权限表创建参数") SysDataPermissionCreateDto createDto) {
         boolean success = sysDataPermissionService.save(createDto.toEntity());
         if (!success) throw new BusinessException("创建失败");
@@ -54,6 +56,7 @@ public class SysDataPermissionController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除数据权限表")
+    @SaCheckPermission("system:dataPermission:delete")
     public boolean remove(@PathVariable @Parameter(description = "数据权限表ID") UUID id) {
         boolean success = sysDataPermissionService.removeById(id);
         if (!success) throw new BusinessException("删除失败");
@@ -68,6 +71,7 @@ public class SysDataPermissionController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除数据权限表")
+    @SaCheckPermission("system:dataPermission:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "数据权限表ID列表") List<UUID> ids) {
         if (ids == null || ids.isEmpty()) {
             throw new BusinessException("请选择要删除的数据");
@@ -85,6 +89,7 @@ public class SysDataPermissionController {
      */
     @PutMapping
     @Operation(summary = "更新数据权限表信息")
+    @SaCheckPermission("system:dataPermission:update")
     public boolean update(@Valid @RequestBody @Parameter(description = "数据权限表更新参数") SysDataPermissionUpdateDto updateDto) {
 
         boolean success = sysDataPermissionService.updateById(updateDto.toEntity());
@@ -100,6 +105,7 @@ public class SysDataPermissionController {
      */
     @GetMapping
     @Operation(summary = "获取数据权限表列表")
+    @SaCheckPermission("system:dataPermission:view")
     public List<SysDataPermission> list(@Parameter(description = "查询参数") SysDataPermissionQueryDto queryDto) {
         List<SysDataPermission> list = sysDataPermissionService.list();
         return list;
@@ -113,6 +119,7 @@ public class SysDataPermissionController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取数据权限表详情")
+    @SaCheckPermission("system:dataPermission:view")
     public SysDataPermission getInfo(@PathVariable @Parameter(description = "数据权限表ID") UUID id) {
         SysDataPermission entity = sysDataPermissionService.getById(id);
         if (entity == null) throw new BusinessException("数据不存在");
@@ -128,6 +135,7 @@ public class SysDataPermissionController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询数据权限表列表")
+    @SaCheckPermission("system:dataPermission:view")
     public Page<SysDataPermission> page(@Parameter(description = "分页信息") Page<SysDataPermission> page, @Parameter(description = "查询参数") SysDataPermissionQueryDto queryDto) {
         Page<SysDataPermission> pageResult = sysDataPermissionService.page(page);
         return pageResult;

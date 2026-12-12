@@ -42,6 +42,7 @@ public class JobInfoController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建定时任务调度表")
+    @SaCheckPermission("job:jobInfo:create")
     public JobInfo create(@Valid @RequestBody @Parameter(description = "定时任务调度表创建参数") JobInfoCreateDto createDto) {
         JobInfo jobInfo = createDto.toEntity();
         return jobInfoService.createEntity(jobInfo);
@@ -55,6 +56,7 @@ public class JobInfoController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除定时任务调度表")
+    @SaCheckPermission("job:jobInfo:delete")
     public boolean remove(@PathVariable @Parameter(description = "定时任务调度表ID") UUID id) {
         return jobInfoService.deleteEntity(id);
     }
@@ -67,6 +69,7 @@ public class JobInfoController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除定时任务调度表")
+    @SaCheckPermission("job:jobInfo:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "定时任务调度表ID列表") List<UUID> ids) {
         return jobInfoService.batchDeleteEntity(ids);
     }
@@ -79,6 +82,7 @@ public class JobInfoController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新定时任务调度表信息")
+    @SaCheckPermission("job:jobInfo:update")
     public JobInfo update(@Valid @RequestBody @Parameter(description = "定时任务调度表更新参数") JobInfoUpdateDto updateDto) {
         JobInfo existingJobInfo = jobInfoService.getEntityById(updateDto.id());
         JobInfo jobInfo = updateDto.toEntity(existingJobInfo);
@@ -93,6 +97,7 @@ public class JobInfoController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询定时任务调度表列表")
+    @SaCheckPermission("job:jobInfo:view")
     public Page<JobInfo> page(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
         Page<JobInfo> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return jobInfoService.pageWithQuery(page, queryDto);
@@ -106,6 +111,7 @@ public class JobInfoController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取定时任务调度表详情")
+    @SaCheckPermission("job:jobInfo:view")
     public JobInfo getInfo(@PathVariable @Parameter(description = "定时任务调度表ID") UUID id) {
         return jobInfoService.getEntityById(id);
     }
@@ -118,6 +124,7 @@ public class JobInfoController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取定时任务调度表列表")
+    @SaCheckPermission("job:jobInfo:view")
     public List<JobInfo> list(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
         return jobInfoService.listWithQuery(queryDto);
     }
@@ -130,7 +137,7 @@ public class JobInfoController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出定时任务调度表数据")
-    @SaCheckPermission("job:export")
+    @SaCheckPermission("job:jobInfo:export")
     public List<JobInfo> export(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
         return jobInfoService.exportData(queryDto);
     }
@@ -143,7 +150,7 @@ public class JobInfoController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计定时任务调度表数量")
-    @SaCheckPermission("job:count")
+    @SaCheckPermission("job:jobInfo:count")
     public long count(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
         return jobInfoService.countWithQuery(queryDto);
     }

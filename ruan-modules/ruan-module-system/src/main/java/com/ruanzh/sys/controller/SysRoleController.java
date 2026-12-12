@@ -44,6 +44,7 @@ public class SysRoleController {
      */
     @PostMapping
     @Operation(summary = "创建角色表")
+    @SaCheckPermission("system:role:create")
     public SysRole create(@Valid @RequestBody @Parameter(description = "角色表创建参数")SysRoleCreateDto createDto) {
         SysRole sysRole = createDto.toEntity();
         return sysRoleService.createEntity(sysRole);
@@ -57,6 +58,7 @@ public class SysRoleController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除角色表")
+    @SaCheckPermission("system:role:delete")
     public boolean remove(@PathVariable @Parameter(description = "角色表ID") UUID id) {
         return sysRoleService.deleteEntity(id);
     }
@@ -69,6 +71,7 @@ public class SysRoleController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除角色表")
+    @SaCheckPermission("system:role:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "角色表ID列表") List<UUID> ids) {
         return sysRoleService.batchDeleteEntity(ids);
     }
@@ -81,6 +84,7 @@ public class SysRoleController {
      */
     @PutMapping
     @Operation(summary = "更新角色表信息")
+    @SaCheckPermission("system:role:update")
     public SysRole update(@Valid @RequestBody @Parameter(description = "角色表更新参数")SysRoleUpdateDto updateDto) {
         SysRole existingSysRole = sysRoleService.getById(updateDto.id());
         if (existingSysRole == null) {
@@ -98,6 +102,7 @@ public class SysRoleController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询角色表列表")
+    @SaCheckPermission("system:role:view")
     public Page<SysRole> page(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
         Page<SysRole> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return sysRoleService.pageWithQuery(page, queryDto);
@@ -111,6 +116,7 @@ public class SysRoleController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取角色表详情")
+    @SaCheckPermission("system:role:view")
     public SysRole getInfo(@PathVariable @Parameter(description = "角色表ID") UUID id) {
         return sysRoleService.getEntityById(id);
     }
@@ -123,6 +129,7 @@ public class SysRoleController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取角色表列表")
+    @SaCheckPermission("system:role:view")
     public List<SysRole> list(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
         return sysRoleService.listWithQuery(queryDto);
     }
@@ -134,7 +141,7 @@ public class SysRoleController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出角色表数据")
-    @SaCheckPermission("role:export")
+    @SaCheckPermission("system:role:export")
     public void export(@Parameter(description = "查询参数") SysRoleQueryDto queryDto,
                        HttpServletResponse response) {
         List<SysRole> list = sysRoleService.exportData(queryDto);
@@ -157,7 +164,7 @@ public class SysRoleController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计角色表数量")
-    @SaCheckPermission("role:count")
+    @SaCheckPermission("system:role:count")
     public long count(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
         return sysRoleService.countWithQuery(queryDto);
     }

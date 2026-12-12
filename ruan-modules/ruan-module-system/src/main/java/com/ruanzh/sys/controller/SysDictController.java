@@ -45,6 +45,7 @@ public class SysDictController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "创建字典表")
+    @SaCheckPermission("system:dict:create")
     public SysDict create(@Valid @RequestBody @Parameter(description = "字典表创建参数")SysDictCreateDto createDto) {
         SysDict sysDict = createDto.toEntity();
         return sysDictService.createEntity(sysDict);
@@ -58,6 +59,7 @@ public class SysDictController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除字典表")
+    @SaCheckPermission("system:dict:delete")
     public boolean remove(@PathVariable @Parameter(description = "字典表ID") UUID id) {
         return sysDictService.deleteEntity(id);
     }
@@ -70,6 +72,7 @@ public class SysDictController extends BaseController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除字典表")
+    @SaCheckPermission("system:dict:delete")
     public boolean removeBatch(@RequestBody @Parameter(description = "字典表ID列表") List<UUID> ids) {
         return sysDictService.batchDeleteEntity(ids);
     }
@@ -82,6 +85,7 @@ public class SysDictController extends BaseController {
      */
     @PutMapping
     @Operation(summary = "更新字典表信息")
+    @SaCheckPermission("system:dict:update")
     public SysDict update(@Valid @RequestBody @Parameter(description = "字典表更新参数")SysDictUpdateDto updateDto) {
         SysDict existingSysDict = sysDictService.getById(updateDto.id());
         if (existingSysDict == null) {
@@ -99,6 +103,7 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询字典表列表")
+    @SaCheckPermission("system:dict:view")
     public Page<SysDict> page(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
         Page<SysDict> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
         return sysDictService.pageWithQuery(page, queryDto);
@@ -112,6 +117,7 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取字典表详情")
+    @SaCheckPermission("system:dict:view")
     public SysDict getInfo(@PathVariable @Parameter(description = "字典表ID") UUID id) {
         return sysDictService.getEntityById(id);
     }
@@ -124,6 +130,7 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/list")
     @Operation(summary = "获取字典表列表")
+    @SaCheckPermission("system:dict:view")
     public List<SysDict> list(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
         return sysDictService.listWithQuery(queryDto);
     }
@@ -135,7 +142,7 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/export")
     @Operation(summary = "导出字典表数据")
-    @SaCheckPermission("dict:export")
+    @SaCheckPermission("system:dict:export")
     public void export(@Parameter(description = "查询参数") SysDictQueryDto queryDto,
                        HttpServletResponse response) {
         List<SysDict> list = sysDictService.exportData(queryDto);
@@ -155,7 +162,7 @@ public class SysDictController extends BaseController {
      */
     @GetMapping("/count")
     @Operation(summary = "统计字典表数量")
-    @SaCheckPermission("dict:count")
+    @SaCheckPermission("system:dict:count")
     public long count(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
         return sysDictService.countWithQuery(queryDto);
     }

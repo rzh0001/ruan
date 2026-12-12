@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {ChevronDown, ChevronRight, Plus, Building2} from 'lucide-react'
 import {Button} from '@/components/ui/button'
 import {ActionMenu} from '@/components/ActionMenu'
+import {Can} from '@/components/Can'
 import {DictLabel} from '@/components/DictLabel'
 import {TableDataState} from '@/components/DataState'
 import {useSysDeptTree} from './sysDept.data'
@@ -163,20 +164,24 @@ export function SysDeptTreeTable({
 
   const renderActions = (row: TreeRow) => (
     <div className="flex items-center justify-center gap-1">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-7 px-2 text-muted-foreground hover:text-foreground"
-        onClick={() => onAddChild?.(row.item)}
-      >
-        <Plus className="h-3.5 w-3.5 mr-0.5" />
-        添加下级
-      </Button>
+      <Can code="system:dept:create">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2 text-muted-foreground hover:text-foreground"
+          onClick={() => onAddChild?.(row.item)}
+        >
+          <Plus className="h-3.5 w-3.5 mr-0.5" />
+          添加下级
+        </Button>
+      </Can>
       <ActionMenu
         record={row.item}
         showView={false}
         onEdit={(item) => onEdit?.(item)}
         onDelete={(item) => onDelete?.(item)}
+        editPermission="system:dept:update"
+        deletePermission="system:dept:delete"
       />
     </div>
   )

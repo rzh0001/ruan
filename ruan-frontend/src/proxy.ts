@@ -7,6 +7,8 @@ const protectedPaths = [
   '/system',
   '/dev',
   '/job',
+  '/file',
+  '/test',
 ]
 
 // 公开路径（不需要认证）
@@ -44,11 +46,13 @@ export function proxy(request: NextRequest) {
   }
   
   // 检查token（从cookie或header中获取）
+  // 注意：Edge 中间件只做「存在性」初筛，无法验签 JWT。
+  // 真正的合法性由后端在每个 /api 接口上通过 Sa-Token 校验（见 src/lib/client.ts 的 401 处理）。
   const tokenFromCookie = request.cookies.get('token')?.value
   const tokenFromHeader = request.headers.get('authorization')?.replace('Bearer ', '')
-  const token = tokenFromCookie || tokenFromHeader
+  const token = (tokenFromCookie || tokenFromHeader)?.trim()
   
-  // 如果没有token，重定向到登录页
+  // 如果没有token，重定向到登录页（伪造 token 会在后端 API 校验时被 401 拦截并清除）
   if (!token) {
     console.log('🔒 代理检测到无token，重定向到登录页:', pathname)
     const loginUrl = new URL('/login', request.url)

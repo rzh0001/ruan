@@ -44,6 +44,8 @@ export function ConfigPage() {
           onRefresh={handleRefresh}
           onExport={handleExport}
           showExport={true}
+          addPermission="system:config:create"
+          exportPermission="system:config:export"
         />
       </div>
 

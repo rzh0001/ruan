@@ -1,10 +1,13 @@
 package com.ruanzh.orm;
 import java.util.UUID;
 
+import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.core.dialect.OperateType;
 import com.mybatisflex.core.dialect.impl.CommonsDialectImpl;
+import com.mybatisflex.core.query.Brackets;
 import com.mybatisflex.core.query.QueryColumn;
+import com.mybatisflex.core.query.RawQueryCondition;
 import com.mybatisflex.core.query.QueryTable;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.query.QueryCondition;
@@ -18,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -29,13 +33,16 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ul>
  *     <li>未登录（含 @Async 异步线程 / 定时任务等无会话上下文场景）→ 不注入，保持原行为</li>
  *     <li>超级管理员 / dataScope=ALL → 不注入，保持原行为</li>
+ *     <li>dataScope=null → 按 SELF_ONLY 失败关闭处理，不再当作 ALL 放行</li>
  *     <li>dataScope=DEPT_AND_CHILD / DEPT_ONLY → 对已注册的部门维度表自动追加 {@code dept_id IN (managedDeptIds)}</li>
  *     <li>dataScope=SELF_ONLY → 对已注册的「本人」维度表自动追加 {@code created_by = 当前用户}，仅本人数据</li>
+ *     <li>非超管、非 ALL 查询命中既未注册也不在 {@link #EXEMPT_TABLES} 中的表 → 注入 {@code 1 = 0} 失败关闭</li>
  * </ul>
  *
  * <p>表注册：各业务模块在启动时调用 {@link #registerDeptScopedTable(String, String)}
  * 声明「哪张表 + 哪个字段」参与部门过滤；调用 {@link #registerOwnerScopedTable(String, String)}
- * 声明参与「仅本人数据」过滤的表。未注册的表完全不参与对应维度的过滤。</p>
+ * 声明参与「仅本人数据」过滤的表。元数据/配置表通过 {@link #EXEMPT_TABLES} 显式豁免；
+ * 其余未注册的表在非超管、非 ALL 查询中一律失败关闭。</p>
  *
  * @author ruanzh
  * @since 1.0
@@ -52,6 +59,56 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
      * 参与「仅本人数据」过滤的表映射：表名 -> 所属者字段名（通常为 created_by）
      */
     private static final Map<String, String> OWNER_SCOPED_TABLES = new ConcurrentHashMap<>();
+
+    /**
+     * 元数据/配置表白名单：这些表不是行级业务数据，非超管查询也不参与数据权限过滤。
+     * 新增此类表必须显式登记，否则会被当作「未注册表」失败关闭注入 1 = 0。
+     */
+    private static final Set<String> EXEMPT_TABLES = ConcurrentHashMap.newKeySet();
+
+    static {
+        EXEMPT_TABLES.addAll(Set.of(
+                "sys_menu", "sys_permission", "sys_role", "sys_role_menu", "sys_role_permission",
+                "sys_account_role", "sys_dept", "sys_dict", "sys_dict_data", "sys_config", "sys_file_config"));
+    }
+
+    /**
+     * 登记不参与数据权限过滤的元数据/配置表。
+     * 必须在应用启动阶段、任意业务查询发生前调用。
+     */
+    public static void registerExemptTable(String tableName) {
+        if (tableName == null || tableName.trim().isEmpty()) {
+            throw new IllegalArgumentException("tableName 不能为空");
+        }
+        EXEMPT_TABLES.add(tableName.trim().toLowerCase());
+    }
+
+    /** 未注册业务表失败关闭时注入的恒假条件。 */
+    private static final String DENY_ALL_CONDITION = "1 = 0";
+
+    /**
+     * 失败关闭哨兵：部门档位下 managedDeptIds 为空（会话数据异常）时注入一个永不存在的部门ID，
+     * 使查询返回空集，避免「集合为空 = 不加过滤 = 看见全部」。
+     */
+    private static final UUID NO_ACCESS_DEPT_ID =
+            UUID.fromString("00000000-0000-0000-0000-000000000005");
+
+    /** 哨兵：SELF_ONLY 但会话缺少用户ID时注入，等效拒绝访问。 */
+    private static final UUID NO_ACCESS_USER_ID =
+            UUID.fromString("00000000-0000-0000-0000-000000000006");
+
+    /**
+     * 生成二进制安全的 UUID SQL 字面量。
+     *
+     * <p>全库 UUID 列为 BINARY(16)（V1__init_full.sql），写入由 UuidBinaryTypeHandler 完成：
+     * ByteBuffer 先写 mostSigBits 再写 leastSigBits（大端），与 MySQL {@code UUID_TO_BIN(uuid)}
+     * 默认字节序一致。36 字符 ASCII 字面量与 BINARY(16) 列恒不相等，因此必须用
+     * {@code UNHEX(REPLACE('<uuid>','-',''))} 还原出同样的 16 字节。UUID.toString() 仅含
+     * hex 与 hyphen，作为内联字面量无 SQL 注入风险。</p>
+     */
+    private static String uuidBinaryLiteral(UUID uuid) {
+        return "UNHEX(REPLACE('" + uuid + "','-',''))";
+    }
 
     /**
      * 注册参与部门数据权限过滤的表
@@ -101,6 +158,21 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
         return OWNER_SCOPED_TABLES.get(tableName.toLowerCase());
     }
 
+    /**
+     * 判断表是否为「未注册」：既非部门维度、也非本人维度，且不在元数据/配置白名单中。
+     * 非超管、非 ALL 的查询命中未注册表时必须失败关闭，避免未登记业务表裸奔。
+     */
+    private boolean isUnregisteredTable(String tableName) {
+        if (tableName == null) {
+            // 无法确定表名时按「未注册」处理，fail-closed，绝不裸奔放行
+            return true;
+        }
+        String name = tableName.toLowerCase();
+        return !DEPT_SCOPED_TABLES.containsKey(name)
+                && !OWNER_SCOPED_TABLES.containsKey(name)
+                && !EXEMPT_TABLES.contains(name);
+    }
+
     public RuanDataPermissionDialect() {
         super(com.mybatisflex.core.dialect.KeywordWrap.BACK_QUOTE,
               com.mybatisflex.core.dialect.LimitOffsetProcessor.MYSQL);
@@ -108,13 +180,21 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
 
     @Override
     public void prepareAuth(QueryWrapper queryWrapper, OperateType operateType) {
-        // 仅对查询类操作注入；写入/删除按单条主键操作（prepareAuth 的 StringBuilder 变体）不在此处理
-        if (operateType != OperateType.SELECT) {
+        // INSERT 无需数据权限注入；SELECT/UPDATE/DELETE（含 updateByQuery/deleteByQuery）统一注入，
+        // 避免按条件更新/删除绕过数据权限
+        if (operateType == OperateType.INSERT) {
+            return;
+        }
+        // 匿名/公开路径（未登录）保持原行为，不注入
+        if (!isLoggedIn()) {
             return;
         }
 
-        LoginAccount loginAccount = currentLoginAccount();
+        LoginAccount loginAccount = loadLoginAccount();
         if (loginAccount == null) {
+            // 已登录但会话中缺少 LoginAccount：fail-closed，绝不能当作匿名放行全表
+            log.warn("[数据权限] 已登录但会话缺少 LoginAccount，注入 1=0 失败关闭");
+            injectAuthCondition(queryWrapper, new RawQueryCondition(DENY_ALL_CONDITION));
             return;
         }
         // 超管与全量数据权限：放行，不注入
@@ -129,81 +209,230 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
 
         Integer dataScope = loginAccount.getDataScope();
         if (dataScope == null) {
-            // 数据权限未配置：保持原行为（不注入，等同放行），由上层决定
-            return;
-        }
-        // 仅本人数据权限：对注册了所属者维度的表注入 ownerColumn = 当前用户
-        if (dataScope == DataScopeConstants.SELF_ONLY) {
-            UUID userId = loginAccount.getId();
-            if (userId == null) {
-                return;
-            }
-            for (QueryTable table : tables) {
-                String ownerColumn = ownerColumnOf(table.getName());
-                if (ownerColumn == null) {
-                    continue;
-                }
-                queryWrapper.and(new QueryColumn(table, ownerColumn).eq(userId));
-                if (log.isDebugEnabled()) {
-                    log.debug("[数据权限] 注入本人过滤: table={}, column={}, userId={}",
-                            table.getName(), ownerColumn, userId);
-                }
-            }
-            return;
-        }
-        // 自定义数据权限：语义为「按 sys_data_permission 分配表/业务授权逐条校验」，
-        // 与部门维度无关，方言不做通用注入，交由业务层处理；此处仅提示避免静默放行。
-        if (dataScope == DataScopeConstants.CUSTOM) {
-            log.warn("[数据权限] 自定义数据权限(CUSTOM)未接入方言维度注入，由业务层按 sys_data_permission 处理");
-            return;
+            // 会话数据权限缺失：降级为最窄的「仅本人」，绝不放行
+            dataScope = DataScopeConstants.SELF_ONLY;
         }
 
-        // 部门维度（DEPT_AND_CHILD / DEPT_ONLY）：注入部门过滤
+        UUID userId = loginAccount.getId();
+        UUID ownerId = userId != null ? userId : NO_ACCESS_USER_ID;
         List<UUID> managedDeptIds = loginAccount.getManagedDeptIds();
         if (managedDeptIds == null || managedDeptIds.isEmpty()) {
-            return;
+            managedDeptIds = Collections.singletonList(NO_ACCESS_DEPT_ID);
         }
+
+        // 逐表构造权限条件，最后统一用 AND 合并并「整体加括号」，
+        // 避免业务查询自带 OR 时因运算符优先级绕过注入条件（fail-open）。
+        QueryCondition authCondition = null;
         for (QueryTable table : tables) {
-            String deptColumn = deptColumnOf(table.getName());
-            if (deptColumn == null) {
+            QueryCondition condition = buildQueryAuthCondition(table, dataScope, ownerId, managedDeptIds, userId);
+            if (condition == null) {
                 continue;
             }
-            queryWrapper.and(new QueryColumn(table, deptColumn).in(managedDeptIds));
-            if (log.isDebugEnabled()) {
-                log.debug("[数据权限] 注入部门过滤: table={}, column={}, deptIds={}",
-                        table.getName(), deptColumn, managedDeptIds);
+            authCondition = (authCondition == null) ? condition : authCondition.and(condition);
+        }
+        injectAuthCondition(queryWrapper, authCondition);
+    }
+
+    /**
+     * 为单张表生成数据权限条件。返回 null 表示该表无需注入（豁免表或已注册但当前档位无需该维度）。
+     */
+    private QueryCondition buildQueryAuthCondition(QueryTable table, int dataScope, UUID ownerId,
+                                                   List<UUID> managedDeptIds, UUID userId) {
+        String tableName = table.getName();
+        if (dataScope == DataScopeConstants.SELF_ONLY) {
+            String ownerColumn = ownerColumnOf(tableName);
+            if (ownerColumn != null) {
+                return new QueryColumn(table, ownerColumn).eq(ownerId);
             }
+            if (isUnregisteredTable(tableName)) {
+                log.debug("[数据权限] 未注册表失败关闭: table={}, scope=SELF_ONLY", tableName);
+                return new RawQueryCondition(DENY_ALL_CONDITION);
+            }
+            // 已注册部门维度但没有 owner 列：退化为部门过滤，至少不会裸奔
+            String deptColumn = deptColumnOf(tableName);
+            return deptColumn == null ? null : new QueryColumn(table, deptColumn).in(managedDeptIds);
+        }
+
+        // 部门维度（DEPT_AND_CHILD / DEPT_ONLY / CUSTOM 部门级授权）
+        String deptColumn = deptColumnOf(tableName);
+        if (deptColumn != null) {
+            return new QueryColumn(table, deptColumn).in(managedDeptIds);
+        }
+        // owner-only 表在部门档位下退化为「仅本人」，避免整表裸奔
+        String ownerColumn = ownerColumnOf(tableName);
+        if (ownerColumn != null) {
+            return new QueryColumn(table, ownerColumn).eq(ownerId);
+        }
+        if (isUnregisteredTable(tableName)) {
+            log.debug("[数据权限] 未注册表失败关闭: table={}, scope=DEPT", tableName);
+            return new RawQueryCondition(DENY_ALL_CONDITION);
+        }
+        return null;
+    }
+
+    /**
+     * 将权限条件与既有 WHERE 用 AND 合并，并对两侧整体加括号。
+     * MyBatis-Flex 的链式 and() 不会给「已存在的 WHERE」自动加括号，
+     * 当既有条件含 OR 时会产生 {@code a=1 OR a=2 AND deny} 这种被优先级绕过的 SQL。
+     */
+    private void injectAuthCondition(QueryWrapper queryWrapper, QueryCondition authCondition) {
+        if (authCondition == null) {
+            return;
+        }
+        QueryCondition existing = CPI.getWhereQueryCondition(queryWrapper);
+        QueryCondition finalCondition = existing == null
+                ? new Brackets(authCondition)
+                : QueryCondition.createEmpty()
+                        .and(new Brackets(existing))
+                        .and(new Brackets(authCondition));
+        CPI.setWhereQueryCondition(queryWrapper, finalCondition);
+    }
+
+    /**
+     * 判断是否已登录。未登录/无会话（含 @Async 无上下文、定时任务）返回 false → 调用方按匿名处理。
+     * Redis/存储故障等异常必须抛出，绝不能静默降级为「未登录」而跳过数据权限。
+     */
+    private boolean isLoggedIn() {
+        try {
+            return StpUtil.isLogin();
+        } catch (NotLoginException e) {
+            return false;
+        } catch (cn.dev33.satoken.exception.SaTokenContextException e) {
+            // 无 Web 请求上下文（启动 Runner、@Async、定时任务、Quartz 作业）：Sa-Token 尚未初始化
+            // Context。此时不存在「当前用户」，按匿名/系统任务处理，不注入用户维度数据权限。
+            // 注意：真实 HTTP 请求由 SaInterceptor 建立上下文，不会走到这里；若将来需要在异步线程
+            // 继承会话，应显式传递 LoginAccount，而不是在这里静默放行。
+            return false;
+        } catch (Exception e) {
+            throw new IllegalStateException("failed to check login state for data permission", e);
         }
     }
 
     /**
-     * 获取当前登录用户上下文。容错设计：任何异常（未登录、无会话、@Async 无上下文等）一律返回 null，
-     * 调用方据此跳过注入，绝不让数据权限逻辑影响正常查询。
+     * 读取会话中的 LoginAccount。已登录却读不到（会话被清、登录流程异常中断等）返回 null，
+     * 调用方必须 fail-closed（注入 1 = 0）；不能与「未登录」混为一谈而放行全表。
      */
-    private LoginAccount currentLoginAccount() {
+    private LoginAccount loadLoginAccount() {
         try {
-            if (!StpUtil.isLogin()) {
-                return null;
-            }
             return StpUtil.getSession().getModel(Constants.LOGIN_USER_KEY, LoginAccount.class);
-        } catch (Exception e) {
-            // @Async / 定时任务 / 无 SaToken 上下文等场景：静默跳过，保持原行为
-            log.debug("[数据权限] 获取当前用户失败，跳过注入: {}", e.getMessage());
+        } catch (NotLoginException e) {
             return null;
+        } catch (Exception e) {
+            throw new IllegalStateException("failed to load login account for data permission", e);
         }
     }
 
-    // ---- 单条主键操作（getById/updateById/deleteById）的 StringBuilder 变体：保持父类默认行为 ----
+    // ---- 单条主键操作（getById/updateById/deleteById）的 StringBuilder 变体 ----
 
+    /**
+     * MyBatis-Flex 在生成 getById / deleteById / selectListByIds 等单条/主键批量操作的 SQL 前调用本钩子，
+     * whereSql 此时已含主键 WHERE 条件，且在 append 后直接 toString() 生成最终 SQL。因此：
+     * <ul>
+     *     <li>只能向 whereSql 末尾追加 {@code AND <权限条件>}；</li>
+     *     <li>该重载无 SQL 参数收集器，权限值必须以 SQL 字面量内联；UUID 经
+     *         {@code UNHEX(REPLACE(...,'-',''))} 转为 BINARY(16) 兼容的二进制字面量，
+     *         UUID.toString() 仅含 hex/hyphen，无注入风险。</li>
+     * </ul>
+     * 注入规则与 QueryWrapper 变体保持一致：未登录/超管/ALL/已注册或豁免表 → 不注入；
+     * dataScope 为 null 按 SELF_ONLY 处理；SELF_ONLY → ownerColumn = 当前用户；
+     * 其余 → deptColumn IN (managedDeptIds)；未注册且非豁免表 → 1 = 0。
+     */
     @Override
     public void prepareAuth(String schema, String tableName, StringBuilder whereSql, OperateType operateType) {
-        // 父类为空实现；如需覆盖单条主键操作，可在此追加条件
-        super.prepareAuth(schema, tableName, whereSql, operateType);
+        appendSingleRowAuth(tableName, whereSql, operateType);
     }
 
     @Override
     public void prepareAuth(TableInfo tableInfo, StringBuilder whereSql, OperateType operateType) {
-        // 父类为空实现；如需覆盖单条主键操作，可在此追加条件
-        super.prepareAuth(tableInfo, whereSql, operateType);
+        if (tableInfo == null) {
+            return;
+        }
+        appendSingleRowAuth(tableInfo.getTableName(), whereSql, operateType);
+    }
+
+    private void appendSingleRowAuth(String tableName, StringBuilder whereSql, OperateType operateType) {
+        if (whereSql == null || operateType == null || operateType == OperateType.INSERT) {
+            return;
+        }
+        if (!isLoggedIn()) {
+            return;
+        }
+        LoginAccount loginAccount = loadLoginAccount();
+        if (loginAccount == null) {
+            // 已登录但会话缺少 LoginAccount：fail-closed（与下方条件一致整体加括号）
+            log.warn("[数据权限] 单条操作：已登录但会话缺少 LoginAccount，注入 1=0");
+            whereSql.append(" AND (").append(DENY_ALL_CONDITION).append(")");
+            return;
+        }
+        String condition = buildSingleRowAuthCondition(loginAccount, tableName);
+        if (condition != null) {
+            // buildSingleRowAuthCondition 返回 " AND <expr>"；整体加括号，避免既有 WHERE 含 OR 时被优先级绕过
+            whereSql.append(" AND (").append(condition.substring(5)).append(")");
+        }
+    }
+
+    /**
+     * 生成单条主键操作的数据权限条件片段（含前导 {@code AND }），不依赖 SaToken 会话上下文，便于单元测试。
+     *
+     * @return 需要追加的条件片段；无需注入时返回 null
+     */
+    String buildSingleRowAuthCondition(LoginAccount loginAccount, String tableName) {
+        if (loginAccount == null) {
+            return null;
+        }
+        // 超管与全量数据权限：放行，不注入
+        if (loginAccount.isSuperAdmin() || Integer.valueOf(DataScopeConstants.ALL).equals(loginAccount.getDataScope())) {
+            return null;
+        }
+        Integer dataScope = loginAccount.getDataScope();
+        if (dataScope == null) {
+            // 会话数据权限缺失：降级为最窄的「仅本人」，绝不放行
+            dataScope = DataScopeConstants.SELF_ONLY;
+        }
+
+        if (dataScope == DataScopeConstants.SELF_ONLY) {
+            UUID userId = loginAccount.getId();
+            String ownerColumn = ownerColumnOf(tableName);
+            if (ownerColumn == null) {
+                return isUnregisteredTable(tableName) ? " AND " + DENY_ALL_CONDITION : null;
+            }
+            // 会话异常（无用户ID）时注入哨兵，避免「无 ID = 不过滤 = 看见全部」
+            UUID ownerId = userId != null ? userId : NO_ACCESS_USER_ID;
+            String condition = " AND " + wrap(ownerColumn) + " = " + uuidBinaryLiteral(ownerId);
+            if (log.isDebugEnabled()) {
+                log.debug("[数据权限] 单条操作注入本人过滤: table={}, column={}, userId={}", tableName, ownerColumn, userId);
+            }
+            return condition;
+        }
+
+        // 部门维度（DEPT_AND_CHILD / DEPT_ONLY / CUSTOM 部门级授权）：
+        // CUSTOM 无授权时 managedDeptIds 含失败关闭哨兵，IN 不会命中任何真实部门，等效拒绝访问
+        List<UUID> managedDeptIds = loginAccount.getManagedDeptIds();
+        if (managedDeptIds == null || managedDeptIds.isEmpty()) {
+            // 部门档位却拿不到部门集合：注入哨兵，绝不放行
+            managedDeptIds = Collections.singletonList(NO_ACCESS_DEPT_ID);
+        }
+        String deptColumn = deptColumnOf(tableName);
+        if (deptColumn == null) {
+            // owner-only 表在部门档位下退化为「仅本人」，避免整表裸奔（与 QueryWrapper 路径一致）
+            String ownerColumn = ownerColumnOf(tableName);
+            if (ownerColumn != null) {
+                UUID ownerId = loginAccount.getId() != null ? loginAccount.getId() : NO_ACCESS_USER_ID;
+                return " AND " + wrap(ownerColumn) + " = " + uuidBinaryLiteral(ownerId);
+            }
+            return isUnregisteredTable(tableName) ? " AND " + DENY_ALL_CONDITION : null;
+        }
+        StringBuilder condition = new StringBuilder(" AND ").append(wrap(deptColumn)).append(" IN (");
+        for (int i = 0; i < managedDeptIds.size(); i++) {
+            if (i > 0) {
+                condition.append(",");
+            }
+            condition.append(uuidBinaryLiteral(managedDeptIds.get(i)));
+        }
+        condition.append(")");
+        if (log.isDebugEnabled()) {
+            log.debug("[数据权限] 单条操作注入部门过滤: table={}, column={}, deptIds={}", tableName, deptColumn, managedDeptIds);
+        }
+        return condition.toString();
     }
 }

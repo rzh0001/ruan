@@ -179,6 +179,8 @@ export function SysDictListPanel({
           onClick: () => onMaintain(record),
         }] : []),
       ]}
+      editPermission="system:dict:update"
+      deletePermission="system:dict:delete"
     />
   )
 
@@ -258,6 +260,7 @@ export function SysDictListPanel({
         selectedCount={selectedCount}
         onBatchDelete={handleBatchDelete}
         onClearSelection={clearSelection}
+        deletePermission="system:dict:delete"
       />
 
       {/* 删除确认对话框 */}

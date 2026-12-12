@@ -4,7 +4,8 @@ import type {
   LoginByEmailReq, 
   RegisterReq, 
   LoginRes,
-  LoginAccount 
+  LoginAccount,
+  SwitchDeptReq
 } from '../types/auth'
 
 export const authApi = {
@@ -29,8 +30,18 @@ export const authApi = {
   /**
    * 用户登出
    */
-  logout: () => 
-    apiClient.post<string>('/api/auth/logout'),
+  /**
+   * 用户登出。显式传入 token：调用方可能在清理本地会话时尚未移除 localStorage，
+   * 也可能在 401 处理后已清空；显式 token 保证后端会话一定收到失效请求。
+   */
+  logout: (token?: string) => {
+    const headers: Record<string, string> = {}
+    if (token) {
+      headers.Authorization = `Bearer ${token}`
+      headers.token = token
+    }
+    return apiClient.post<string>('/api/auth/logout', undefined, { headers })
+  },
   
   /**
    * 获取当前用户信息
@@ -38,6 +49,12 @@ export const authApi = {
   getUserInfo: () => 
     apiClient.get<LoginAccount>('/api/auth/account-info'),
   
+  /**
+   * 会话级切换当前部门（重算数据权限）
+   */
+  switchDept: (data: SwitchDeptReq) =>
+    apiClient.post<LoginAccount>('/api/auth/switch-dept', data),
+
   /**
    * 检查登录状态
    */

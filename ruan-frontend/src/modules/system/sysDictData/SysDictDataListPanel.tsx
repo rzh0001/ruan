@@ -233,6 +233,8 @@ export function SysDictDataListPanel({
       record={record}
       onEdit={() => openEditDialog(record)}
       onDelete={() => handleDelete(record)}
+      editPermission="system:dictData:update"
+      deletePermission="system:dictData:delete"
     />
   )
 
@@ -342,6 +344,7 @@ export function SysDictDataListPanel({
         selectedCount={selectedCount}
         onBatchDelete={handleBatchDeleteAction}
         onClearSelection={clearSelection}
+        deletePermission="system:dictData:delete"
       />
 
       {/* 删除确认对话框 */}

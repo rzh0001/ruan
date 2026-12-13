@@ -93,7 +93,6 @@ export function SysDictDataPage() {
               selectedDictCode={selectedDictCode}
               onEdit={openEditDialog}
               onDelete={crud.handleDelete}
-              onAdd={openCreateDialog}
               onClearSelection={() => setSelectedDictCode(null)}
             />
           </div>

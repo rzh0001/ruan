@@ -11,6 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
+import java.util.UUID;
 import java.util.List;
 
 import static com.ruanzh.file.entity.table.SysFileConfigTableDef.SYS_FILE_CONFIG;
@@ -25,11 +27,27 @@ import static com.ruanzh.file.entity.table.SysFileConfigTableDef.SYS_FILE_CONFIG
 @Service
 public class SysFileConfigServiceImpl extends BaseServiceImpl<SysFileConfigMapper, SysFileConfig> {
 
+    /**
+     * “清旧默认 + 写新配置”两步必须同事务：任一步失败都回滚，
+     * 避免失败后库里零默认配置；同时把并发下的清标记窗口收进同一写事务。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SysFileConfig createEntity(SysFileConfig entity) {
+        return super.createEntity(entity);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SysFileConfig updateEntity(SysFileConfig entity) {
+        return super.updateEntity(entity);
+    }
+
     @Override
     public SysFileConfig createCheck(SysFileConfig entity) {
         log.debug("执行创建前检查: {}", entity);
         if (Boolean.TRUE.equals(entity.getIsDefault())) {
-            clearDefaultFlag();
+            clearDefaultFlagExcept(null);
         }
         return entity;
     }
@@ -38,7 +56,8 @@ public class SysFileConfigServiceImpl extends BaseServiceImpl<SysFileConfigMappe
     public SysFileConfig updateCheck(SysFileConfig entity) {
         log.debug("执行更新前检查: {}", entity);
         if (Boolean.TRUE.equals(entity.getIsDefault())) {
-            clearDefaultFlag();
+            // 更新的就是当前默认配置时跳过清标记，避免自己清掉自己后写回失败导致零默认
+            clearDefaultFlagExcept(entity.getId());
         }
         return entity;
     }
@@ -88,10 +107,10 @@ public class SysFileConfigServiceImpl extends BaseServiceImpl<SysFileConfigMappe
                 .orderBy(SYS_FILE_CONFIG.IS_DEFAULT.desc(), SYS_FILE_CONFIG.CONFIG_NAME.asc()));
     }
 
-    private void clearDefaultFlag() {
+    private void clearDefaultFlagExcept(UUID keepId) {
         SysFileConfig currentDefault = getOne(
                 QueryWrapper.create().where(SYS_FILE_CONFIG.IS_DEFAULT.eq(true)));
-        if (currentDefault != null) {
+        if (currentDefault != null && !Objects.equals(currentDefault.getId(), keepId)) {
             currentDefault.setIsDefault(false);
             updateById(currentDefault);
         }

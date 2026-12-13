@@ -21,7 +21,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
  */
 export interface ExpandSignal {
   action: 'expand-all' | 'collapse-all'
-  ts: number
+  seq: number
 }
 
 interface SysMenuTreeTableProps {
@@ -92,8 +92,8 @@ export function SysMenuTreeTable({
   // 展开状态（默认全部展开）
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set())
   const initializedRef = useRef(false)
-  // 用 ref 记录已处理的信号时间戳，避免同一信号因树数据变化被重复处理
-  const lastExpandSignalTsRef = useRef<number | null>(null)
+  // 用 ref 记录已处理的信号单调序号，避免同一信号因树数据变化被重复处理
+  const lastExpandSignalSeqRef = useRef<number | null>(null)
 
   // 所有含子节点的 ID（用于「全部展开」）
   const allParentIds = useMemo(() => {
@@ -112,9 +112,9 @@ export function SysMenuTreeTable({
 
   // 监听父组件的展开/折叠信号（仅处理新信号，与上方初始化 effect 同样用 ref 守卫）
   useEffect(() => {
-    if (expandSignal && lastExpandSignalTsRef.current !== expandSignal.ts) {
+    if (expandSignal && lastExpandSignalSeqRef.current !== expandSignal.seq) {
       setExpandedKeys(expandSignal.action === 'expand-all' ? new Set(allParentIds) : new Set<string>())
-      lastExpandSignalTsRef.current = expandSignal.ts
+      lastExpandSignalSeqRef.current = expandSignal.seq
     }
   }, [expandSignal, allParentIds])
 

@@ -82,7 +82,6 @@ export function SysDictDataManagePage({ dictCode, dictName }: SysDictDataManageP
             selectedDictCode={dictCode}
             onEdit={crud.openEditDialog}
             onDelete={crud.handleDelete}
-            onAdd={() => crud.openCreateDialog()}
             showFilterBanner={false}
           />
       </div>

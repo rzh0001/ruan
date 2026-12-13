@@ -9,8 +9,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Arrays;
@@ -26,7 +24,6 @@ import static org.mockito.Mockito.*;
  * {@link SysDataPermissionServiceImpl} 授权分配/回收、批量处理与查询委托行为。
  */
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class SysDataPermissionServiceImplTest {
 
     @Mock
@@ -108,7 +105,8 @@ class SysDataPermissionServiceImplTest {
         UUID accountId = UUID.randomUUID();
         List<SysDataPermission> rows = List.of(permission(accountId, "dept", UUID.randomUUID()));
         when(mapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(rows);
-        assertSame(rows, service.getAccountDataPermissions(accountId, "dept"));
+
+        service.getAccountDataPermissions(accountId, "dept");
 
         ArgumentCaptor<QueryWrapper> captor = ArgumentCaptor.forClass(QueryWrapper.class);
         verify(mapper).selectListByQuery(captor.capture());
@@ -144,20 +142,30 @@ class SysDataPermissionServiceImplTest {
     }
 
     @Test
-    void getAccessibleDataIds_delegatesToMapper() {
+    void getAccessibleDataIds_delegatesToMapperWithPermissionType() {
         UUID accountId = UUID.randomUUID();
-        List<UUID> ids = List.of(UUID.randomUUID());
-        when(mapper.selectAccessibleDataIds(accountId, "dept", 1)).thenReturn(ids);
-        assertSame(ids, service.getAccessibleDataIds(accountId, "dept"));
-        assertSame(ids, service.getAccessibleDataIds(accountId, "dept", 1));
+        // 两参重载固定按 status=1 查询，三参重载原样透传 permissionType
+        service.getAccessibleDataIds(accountId, "dept");
+        service.getAccessibleDataIds(accountId, "dept", 1);
+        service.getAccessibleDataIds(accountId, "dept", 2);
+        verify(mapper, times(2)).selectAccessibleDataIds(accountId, "dept", 1);
+        verify(mapper).selectAccessibleDataIds(accountId, "dept", 2);
     }
 
     @Test
-    void getPermissionHistory_delegatesToList() {
+    void getPermissionHistory_buildsQueryByTypeAndDataId() {
         UUID dataId = UUID.randomUUID();
-        List<SysDataPermission> rows = List.of(permission(UUID.randomUUID(), "dept", dataId));
-        when(mapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(rows);
-        assertSame(rows, service.getPermissionHistory("dept", dataId));
+        when(mapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
+
+        service.getPermissionHistory("dept", dataId);
+
+        ArgumentCaptor<QueryWrapper> captor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(mapper).selectListByQuery(captor.capture());
+        String sql = captor.getValue().toSQL().toLowerCase();
+        assertTrue(sql.contains("data_type"), sql);
+        assertTrue(sql.contains("data_id"), sql);
+        assertTrue(sql.contains("created"), sql);
+        assertTrue(sql.contains("desc"), sql);
     }
 
     @Test

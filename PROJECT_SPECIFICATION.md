@@ -429,5 +429,5 @@ java -jar ruan-starter/target/ruan-starter-1.0-exec.jar --spring.profiles.active
 ---
 
 **文档版本**: 1.0  
-**最后更新**: 2026-12-11  
+**最后更新**: 2026-12-13  
 **维护者**: ruanzh

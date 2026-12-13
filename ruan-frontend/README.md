@@ -38,7 +38,7 @@ src/
 
 ### 环境要求
 
-- Node.js 18+（建议 20+）与 npm
+- Node.js 20+ 与 npm
 - 后端服务（见仓库根 README，默认 `http://localhost:8000`）
 
 ### 安装与启动

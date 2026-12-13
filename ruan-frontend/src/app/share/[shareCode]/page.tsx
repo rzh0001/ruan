@@ -47,6 +47,9 @@ export default function SharePreviewPage() {
     /* eslint-disable react-hooks/set-state-in-effect */
     setLoading(true)
     setError(null)
+    setVerified(false)
+    setFileInfo(null)
+    setTextContent(null)
     /* eslint-enable react-hooks/set-state-in-effect */
 
     publicShareApi.getInfo(shareCode)
@@ -104,18 +107,34 @@ export default function SharePreviewPage() {
   const shouldLoadText = Boolean(verified && fileInfo && isText && fileInfo.fileSize <= MAX_TEXT_PREVIEW_SIZE)
 
   useEffect(() => {
-    if (!shouldLoadText) return
-    // 文本预览由派生条件触发，加载态需要在发起请求前同步置位；回调中的 setState 不受该规则影响
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!shouldLoadText) {
+      // 派生条件不成立时清空旧文本，避免跨分享/跨文件残留
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTextContent(null)
+      return
+    }
+
+    const controller = new AbortController()
+    // 文本预览由派生条件触发，加载态需要在发起请求前同步置位
     setTextLoading(true)
-    fetch(previewUrl)
+    fetch(previewUrl, { signal: controller.signal })
       .then(res => {
         if (!res.ok) throw new Error()
         return res.text()
       })
-      .then(text => setTextContent(text))
-      .catch(() => setTextContent('（无法加载文件内容）'))
-      .finally(() => setTextLoading(false))
+      .then(text => {
+        if (!controller.signal.aborted) setTextContent(text)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setTextContent('（无法加载文件内容）')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setTextLoading(false)
+      })
+    return () => {
+      // 路由/文件变化时中止旧请求，忽略过期响应
+      controller.abort()
+    }
   }, [shouldLoadText, previewUrl])
 
   const formatSize = (bytes: number) => {

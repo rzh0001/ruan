@@ -1,6 +1,7 @@
 package com.ruanzh.sys.service.biz;
 
 import com.ruanzh.message.email.EmailService;
+import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.RedisUtil;
 import com.ruanzh.web.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +40,8 @@ class EmailVerificationCodeServiceTest {
     private RedisUtil redisUtil;
     @Mock
     private EmailService emailService;
+    @Mock
+    private IpUtil ipUtil;
     @Mock
     private SecureRandom secureRandom;
 
@@ -83,6 +86,23 @@ class EmailVerificationCodeServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> service.sendCode(EMAIL));
         assertTrue(ex.getMessage().contains("频繁"));
         verify(redisUtil, never()).set(eq(CODE_KEY), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong());
+        verifyNoInteractions(emailService);
+    }
+
+    @Test
+    void sendCode_ipRateLimited_throwsAndSkipsEmail() {
+        when(redisUtil.isAvailable()).thenReturn(true);
+        when(ipUtil.getIp()).thenReturn("203.0.113.10");
+        String ipKey = "email:code:ip:203.0.113.10";
+        when(redisUtil.increment(ipKey, 1L))
+                .thenReturn((long) EmailVerificationCodeService.MAX_SENDS_PER_IP + 1);
+
+        EmailVerificationCodeService ipService =
+                new EmailVerificationCodeService(redisUtil, emailService, secureRandom, ipUtil);
+        BusinessException ex = assertThrows(BusinessException.class, () -> ipService.sendCode(EMAIL));
+        assertTrue(ex.getMessage().contains("频繁"));
+        verify(redisUtil, never()).setIfAbsent(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong());
         verifyNoInteractions(emailService);
     }
 

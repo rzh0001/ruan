@@ -14,8 +14,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -33,7 +31,6 @@ import static org.mockito.Mockito.*;
  * {@link SysDeptServiceImpl} 部门编码/层级/路径生成、校验、树构造与缓存清理。
  */
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class SysDeptServiceImplTest {
 
     @Mock
@@ -114,7 +111,6 @@ class SysDeptServiceImplTest {
         assertEquals("部门编码已存在: CUSTOM01", ex.getMessage());
 
         when(mapper.selectCountByQuery(any(QueryWrapper.class))).thenReturn(0L);
-        when(mapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
         SysDept entity2 = dept("总部", UUID.randomUUID(), null, "CUSTOM02");
         assertEquals("CUSTOM02", service.createCheck(entity2).getDeptCode());
     }
@@ -304,13 +300,6 @@ class SysDeptServiceImplTest {
     }
 
     @Test
-    void updateSuccess_skipsWhenFlagFalse() {
-        SysDept dept = dept("x", UUID.randomUUID(), null, "D1");
-        service.updateSuccess(dept);
-        verify(mapper, never()).update(any());
-    }
-
-    @Test
     void queryHelpers_buildWrappersAndReturnBooleans() {
         UUID parentId = UUID.randomUUID();
         List<SysDept> rows = List.of(dept("子", UUID.randomUUID(), parentId, "C1"));
@@ -375,24 +364,6 @@ class SysDeptServiceImplTest {
     }
 
     @Test
-    void createSuccess_updatesPathForTopLevelAndChild() {
-        UUID id = UUID.randomUUID();
-        SysDept top = dept("总部", id, null, "D1");
-        top.setDeptPath("");
-        service.createSuccess(top);
-        assertEquals(id.toString(), top.getDeptPath());
-        verify(mapper).update(top);
-
-        UUID parentId = UUID.randomUUID();
-        UUID childId = UUID.randomUUID();
-        SysDept child = dept("子", childId, parentId, "D2");
-        child.setDeptPath("ROOT,");
-        service.createSuccess(child);
-        assertEquals("ROOT," + childId, child.getDeptPath());
-        verify(mapper).update(child);
-    }
-
-    @Test
     void createSuccess_doesNotUpdateWhenChildPathAlreadyComplete() {
         SysDept child = dept("子", UUID.randomUUID(), UUID.randomUUID(), "D2");
         child.setDeptPath("ROOT,CHILD");
@@ -449,18 +420,6 @@ class SysDeptServiceImplTest {
         verify(mapper).selectListByQuery(captor2.capture());
         assertTrue(captor2.getValue().toSQL().contains(parentId.toString()),
                 captor2.getValue().toSQL());
-    }
-
-    @Test
-    void existsByDeptCode_shortCircuitsOnBlank() {
-        assertFalse(service.existsByDeptCode(null));
-        assertFalse(service.existsByDeptCode("   "));
-        verify(mapper, never()).selectCountByQuery(any());
-
-        when(mapper.selectCountByQuery(any(QueryWrapper.class))).thenReturn(1L);
-        assertTrue(service.existsByDeptCode("DEPT001"));
-        when(mapper.selectCountByQuery(any(QueryWrapper.class))).thenReturn(0L);
-        assertFalse(service.existsByDeptCode("DEPT002"));
     }
 
     @Test

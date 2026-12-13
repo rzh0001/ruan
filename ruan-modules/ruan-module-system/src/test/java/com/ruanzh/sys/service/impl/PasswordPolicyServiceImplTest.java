@@ -11,8 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -30,7 +28,6 @@ import static org.mockito.Mockito.*;
  * {@link PasswordPolicyServiceImpl} 配置解析、密码强度、历史密码与过期策略。
  */
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class PasswordPolicyServiceImplTest {
 
     @Mock
@@ -45,7 +42,8 @@ class PasswordPolicyServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new PasswordPolicyServiceImpl(sysConfigService, sysPasswordHistoryService);
-        when(sysConfigService.getConfigValue(anyString(), anyString()))
+        // 部分用例（如空密码校验）不会读取配置，故此处放宽该桩
+        lenient().when(sysConfigService.getConfigValue(anyString(), anyString()))
                 .thenAnswer(inv -> configs.getOrDefault(inv.getArgument(0), inv.getArgument(1)));
     }
 
@@ -79,12 +77,9 @@ class PasswordPolicyServiceImplTest {
         assertFalse(service.getBool("test.bool", false));
         put("test.bool", "");
         assertFalse(service.getBool("test.bool", false));
-        assertEquals("true", defaultConfigValueForBool(true));
-        assertEquals("false", defaultConfigValueForBool(false));
-    }
-
-    private String defaultConfigValueForBool(boolean defaultValue) {
-        return defaultValue ? "true" : "false";
+        // 未配置时回退到调用方传入的默认值（生产行为）
+        assertTrue(service.getBool("missing.bool", true));
+        assertFalse(service.getBool("missing.bool", false));
     }
 
     @Test

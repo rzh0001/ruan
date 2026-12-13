@@ -292,18 +292,4 @@ public class SysDictDataController extends BaseController {
         return sysDictDataBizService.existsDictValue(dictCode, dictValue);
     }
 
-    /**
-     * 刷新字典缓存
-     *
-     * @param dictCode 字典编码，为空时刷新所有
-     * @return 操作结果
-     */
-    @PostMapping("/cache/refresh")
-    @Operation(summary = "刷新字典缓存")
-    @SaCheckPermission("system:dictData:update")
-    public void refreshCache(
-            @RequestParam(required = false) @Parameter(description = "字典编码") String dictCode) {
-        sysDictDataBizService.refreshCache(dictCode);
-    }
-
 }

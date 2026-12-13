@@ -2,14 +2,21 @@ package com.ruanzh.sys.service.impl;
 
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
+import com.ruanzh.ErrorCode;
 import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.dao.SysOperationLogMapper;
 import com.ruanzh.sys.entity.SysOperationLog;
 import com.ruanzh.sys.entity.dto.SysOperationLogQueryDto;
 import com.ruanzh.sys.service.SysOperationLogService;
+import com.ruanzh.util.SaTokenUtils;
+import com.ruanzh.web.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+
+import java.io.Serializable;
+import java.util.List;
+import java.util.UUID;
 
 import static com.ruanzh.sys.entity.table.SysOperationLogTableDef.SYS_OPERATION_LOG;
 
@@ -53,6 +60,42 @@ public class SysOperationLogServiceImpl extends BaseServiceImpl<SysOperationLogM
         int pageSize = query.pageSize() != null && query.pageSize() > 0
                 ? Math.min(query.pageSize(), MAX_PAGE_SIZE) : 20;
         return page(new Page<>(pageNum, pageSize), queryWrapper);
+    }
+
+    /**
+     * 审计日志防篡改：禁止删除当前登录人自己产生的操作记录。
+     *
+     * <p>在三步式删除的“删除前检查”阶段按 operatorId 与当前登录 UUID 比对。
+     * 未登录（取不到 loginId）时不拦截，由 controller 的 {@code @SaCheckRole("admin")} 兜底鉴权。</p>
+     */
+    @Override
+    public SysOperationLog deleteCheck(Serializable id) {
+        SysOperationLog entity = super.deleteCheck(id);
+        UUID currentLoginId = SaTokenUtils.getLoginIdAsUuid();
+        if (currentLoginId != null && currentLoginId.equals(entity.getOperatorId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "禁止删除当前登录人自己的操作日志");
+        }
+        return entity;
+    }
+
+    /**
+     * 批量删除防篡改：选中记录中只要包含当前登录人自己的日志就整体拒绝（fail-closed）。
+     *
+     * <p>选择“抛错”而非“过滤”：基类 {@code batchDeleteEntity} 使用原始 id 列表执行删除，
+     * 仅在检查钩子里过滤无法真正排除这些 id；抛错与单条删除行为一致，也避免静默的部分成功。</p>
+     */
+    @Override
+    public List<SysOperationLog> batchDeleteCheck(List<? extends Serializable> ids) {
+        List<SysOperationLog> entities = super.batchDeleteCheck(ids);
+        UUID currentLoginId = SaTokenUtils.getLoginIdAsUuid();
+        if (currentLoginId != null) {
+            boolean containsOwnLog = entities.stream()
+                    .anyMatch(entity -> currentLoginId.equals(entity.getOperatorId()));
+            if (containsOwnLog) {
+                throw new BusinessException(ErrorCode.FORBIDDEN, "批量删除包含当前登录人自己的操作日志，禁止删除");
+            }
+        }
+        return entities;
     }
 
     /**

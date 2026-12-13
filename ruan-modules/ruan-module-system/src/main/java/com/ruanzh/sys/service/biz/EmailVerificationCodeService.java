@@ -1,6 +1,7 @@
 package com.ruanzh.sys.service.biz;
 
 import com.ruanzh.message.email.EmailService;
+import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.RedisUtil;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
@@ -39,33 +40,42 @@ public class EmailVerificationCodeService {
     private static final String VERIFY_ATTEMPT_KEY_PREFIX = "email:verify:attempts:";
     /** 单个邮箱最多允许的错误次数，超过后必须重新发送验证码 */
     public static final int MAX_VERIFY_ATTEMPTS = 5;
+    /** 单 IP 发送频率窗口（秒） */
+    public static final long IP_RATE_LIMIT_SECONDS = 300L;
+    /** 单 IP 在窗口内最多发送次数，防御同 IP 批量刷不同邮箱 */
+    public static final int MAX_SENDS_PER_IP = 10;
+    /** 单 IP 发送计数键前缀 */
+    private static final String IP_RATE_LIMIT_KEY_PREFIX = "email:code:ip:";
 
     private final RedisUtil redisUtil;
     private final EmailService emailService;
     private final SecureRandom secureRandom;
+    private final IpUtil ipUtil;
 
     /**
      * 构造邮箱验证码服务（生产环境使用）。
-     *
-     * @param redisUtil   Redis 工具类
-     * @param emailService 邮件服务
      */
     @Autowired
-    public EmailVerificationCodeService(RedisUtil redisUtil, EmailService emailService) {
-        this(redisUtil, emailService, new SecureRandom());
+    public EmailVerificationCodeService(RedisUtil redisUtil, EmailService emailService, IpUtil ipUtil) {
+        this(redisUtil, emailService, new SecureRandom(), ipUtil);
     }
 
-    /**
-     * 构造邮箱验证码服务（便于单元测试注入随机源）。
-     *
-     * @param redisUtil   Redis 工具类
-     * @param emailService 邮件服务
-     * @param secureRandom 安全随机源
-     */
+    /** 兼容旧的两参数构造，单元测试可使用。 */
+    public EmailVerificationCodeService(RedisUtil redisUtil, EmailService emailService) {
+        this(redisUtil, emailService, new SecureRandom(), null);
+    }
+
+    /** 便于单元测试注入随机源（无 IP 限流）。 */
     public EmailVerificationCodeService(RedisUtil redisUtil, EmailService emailService, SecureRandom secureRandom) {
+        this(redisUtil, emailService, secureRandom, null);
+    }
+
+    public EmailVerificationCodeService(RedisUtil redisUtil, EmailService emailService,
+                                        SecureRandom secureRandom, IpUtil ipUtil) {
         this.redisUtil = redisUtil;
         this.emailService = emailService;
         this.secureRandom = secureRandom;
+        this.ipUtil = ipUtil;
     }
 
     /**
@@ -86,8 +96,27 @@ public class EmailVerificationCodeService {
         if (!redisUtil.isAvailable()) {
             throw new BusinessException("验证码服务暂时不可用，请稍后重试");
         }
+        // 同 IP 粗粒度限流：防止单个来源批量刷不同邮箱。
+        String ipKey = null;
+        if (ipUtil != null) {
+            String ip = ipUtil.getIp();
+            if (ip != null && !ip.isBlank() && !"unknown".equalsIgnoreCase(ip)) {
+                ipKey = IP_RATE_LIMIT_KEY_PREFIX + ip;
+                long sent = redisUtil.increment(ipKey, 1);
+                if (sent == 1L) {
+                    redisUtil.expire(ipKey, IP_RATE_LIMIT_SECONDS);
+                }
+                if (sent > MAX_SENDS_PER_IP) {
+                    throw new BusinessException("操作过于频繁，请稍后重试");
+                }
+            }
+        }
+
         // NX 写入哨兵：60 秒内已发过则直接失败
         if (!redisUtil.setIfAbsent(rateLimitKey, "1", RATE_LIMIT_SECONDS)) {
+            if (ipKey != null) {
+                redisUtil.increment(ipKey, -1);
+            }
             throw new BusinessException("发送过于频繁，请 60 秒后重试");
         }
 

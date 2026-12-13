@@ -43,6 +43,16 @@ export function useCrudPage<T extends { id: string }, TCreate, TUpdate>(
 ) {
   const queryClient = useQueryClient()
 
+  // 解构 options 的稳定字段：依赖数组使用这些字段而非整个 options 对象，
+  // 避免调用方传入 inline object 时回调每次渲染都重建
+  const {
+    entityName,
+    beforeCreate,
+    queryKey,
+    onImport,
+    exportApi,
+  }: UseCrudPageOptions<TCreate> = options ?? {}
+
   // 表单对话框状态
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<T | null>(null)
@@ -68,15 +78,15 @@ export function useCrudPage<T extends { id: string }, TCreate, TUpdate>(
       if (editingItem) {
         await mutations.update.mutateAsync(data as TUpdate)
       } else {
-        const createData = options?.beforeCreate
-          ? await options.beforeCreate(data as TCreate)
+        const createData = beforeCreate
+          ? await beforeCreate(data as TCreate)
           : (data as TCreate)
         await mutations.create.mutateAsync(createData)
       }
       setIsFormOpen(false)
       setEditingItem(null)
     } catch (error) {
-      console.error(`创建/更新${options?.entityName ?? ''}失败:`, error)
+      console.error(`创建/更新${entityName ?? ''}失败:`, error)
     }
   }
 
@@ -92,7 +102,7 @@ export function useCrudPage<T extends { id: string }, TCreate, TUpdate>(
         await mutations.del.mutateAsync(deleteDialog.target.id)
         deleteDialog.closeDialog()
       } catch (error) {
-        console.error(`删除${options?.entityName ?? ''}失败:`, error)
+        console.error(`删除${entityName ?? ''}失败:`, error)
       }
     }
   }
@@ -101,33 +111,33 @@ export function useCrudPage<T extends { id: string }, TCreate, TUpdate>(
 
   // 刷新数据
   const handleRefresh = useCallback(() => {
-    if (!options?.queryKey) return
-    const keys = typeof options.queryKey === 'string' ? [[options.queryKey]] : options.queryKey
+    if (!queryKey) return
+    const keys = typeof queryKey === 'string' ? [[queryKey]] : queryKey
     keys.forEach(k => queryClient.invalidateQueries({ queryKey: k }))
-  }, [options, queryClient])
+  }, [queryKey, queryClient])
 
   // 导入（默认占位）
   const handleImport = useCallback(async () => {
-    if (options?.onImport) {
-      await options.onImport()
+    if (onImport) {
+      await onImport()
     } else {
       toast.info('导入功能开发中...')
     }
-  }, [options])
+  }, [onImport])
 
   // 导出
   const handleExport = useCallback(async () => {
-    if (!options?.exportApi) return
+    if (!exportApi) return
     try {
-      const response = await options.exportApi()
-      const filename = generateTimestampFilename(`${options?.entityName ?? ''}数据`, 'xlsx')
+      const response = await exportApi()
+      const filename = generateTimestampFilename(`${entityName ?? ''}数据`, 'xlsx')
       downloadExcel(response.data, filename)
       toast.success('导出成功')
     } catch (error) {
       const message = error instanceof Error ? error.message : '未知错误'
       toast.error(`导出失败: ${message}`)
     }
-  }, [options])
+  }, [exportApi, entityName])
 
   return {
     isFormOpen,

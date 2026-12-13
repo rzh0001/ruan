@@ -49,7 +49,6 @@ interface SysDictDataListPanelProps {
   selectedDictCode?: string | null
   onEdit?: (item: SysDictData) => void
   onDelete?: (item: SysDictData) => void
-  onAdd?: () => void
   onClearSelection?: () => void
   /** 是否显示过滤状态提示条（在独立页面中可隐藏，因为上下文已清晰） */
   showFilterBanner?: boolean

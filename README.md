@@ -10,9 +10,9 @@
 
 ```
 ruan（父 pom）
-├── ruan-commons           公共模块（BaseEntity/BaseMapper、Web 配置、异常处理、工具类）41 java
+├── ruan-commons           公共模块（BaseEntity/BaseMapper、Web 配置、异常处理、工具类）44 java
 ├── ruan-modules
-│   ├── ruan-module-system    系统管理 / RBAC（账户/角色/菜单/部门/字典/配置/职位/权限）150 java
+│   ├── ruan-module-system    系统管理 / RBAC（账户/角色/菜单/部门/字典/配置/职位/权限）168 java
 │   ├── ruan-module-file      文件管理 / 分享 / 公开访问                        34 java
 │   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）                 23 java
 │   └── ruan-module-message   消息模块（当前仅邮件，Enjoy 模板）                 5 java
@@ -20,7 +20,7 @@ ruan（父 pom）
 └── ruan-frontend          Next.js 管理后台（独立前端工程）
 ```
 
-后端 **254 个 Java 文件 / ~20,405 行**（2026-12-11 冗余清理后）。
+后端 **275 个 Java 文件 / ~20,405 行**（2026-12-11 冗余清理后）。
 
 ---
 
@@ -52,7 +52,7 @@ ruan（父 pom）
 ## 环境要求
 - JDK 25
 - Maven 3.9+
-- Node.js 18+（建议 20+）与 npm / pnpm
+- Node.js 20+ 与 npm / pnpm
 - Docker（用于本地 MySQL / Redis，可选但推荐）
 
 ---

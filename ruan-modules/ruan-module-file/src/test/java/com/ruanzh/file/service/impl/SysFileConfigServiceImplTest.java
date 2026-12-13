@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -63,6 +64,40 @@ class SysFileConfigServiceImplTest {
         SysFileConfig entity = config(false, 1);
         assertSame(entity, service.createCheck(entity));
         verify(mapper, never()).selectOneByQuery(any(QueryWrapper.class));
+    }
+
+    @Test
+    void updateCheck_currentDefaultSkipsClearingItself() {
+        UUID id = UUID.randomUUID();
+        SysFileConfig currentDefault = config(true, 1);
+        currentDefault.setId(id);
+        when(mapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(currentDefault);
+
+        SysFileConfig entity = config(true, 1);
+        entity.setId(id);
+        assertSame(entity, service.updateCheck(entity));
+        assertTrue(currentDefault.getIsDefault(), "更新的就是当前默认配置时不应清掉自己");
+        verify(mapper, never()).update(any(SysFileConfig.class));
+    }
+
+    @Test
+    void updateCheck_otherBecomesDefaultClearsPreviousDefault() {
+        SysFileConfig previous = config(true, 1);
+        when(mapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(previous);
+
+        SysFileConfig entity = config(true, 1);
+        entity.setId(UUID.randomUUID());
+        assertSame(entity, service.updateCheck(entity));
+        assertFalse(previous.getIsDefault(), "其他配置转为默认时应清掉旧默认");
+        verify(mapper).update(previous);
+    }
+
+    @Test
+    void createAndUpdateEntity_areTransactional() throws Exception {
+        assertTrue(SysFileConfigServiceImpl.class.getMethod("createEntity", SysFileConfig.class)
+                .isAnnotationPresent(Transactional.class));
+        assertTrue(SysFileConfigServiceImpl.class.getMethod("updateEntity", SysFileConfig.class)
+                .isAnnotationPresent(Transactional.class));
     }
 
     @Test

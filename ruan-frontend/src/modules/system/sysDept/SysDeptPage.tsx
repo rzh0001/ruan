@@ -1,6 +1,6 @@
 'use client'
 
-import {useState} from 'react'
+import {useState, useRef} from 'react'
 import dynamic from 'next/dynamic'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
@@ -20,7 +20,9 @@ export function SysDeptPage() {
   // 树形视图搜索关键词（客户端过滤）
   const [keyword, setKeyword] = useState('')
   // 树形视图展开/折叠控制信号
-  const [expandSignal, setExpandSignal] = useState<ExpandSignal>({ action: 'expand-all', ts: 0 })
+  const [expandSignal, setExpandSignal] = useState<ExpandSignal>({ action: 'expand-all', seq: 0 })
+  // 单调序号：保证同一毫秒内连续点击也产生不同信号，避免用时间戳去重时丢事件
+  const expandSeqRef = useRef(0)
 
   // CRUD 操作
   const createMutation = useCreateSysDept()
@@ -55,7 +57,8 @@ export function SysDeptPage() {
 
   // 触发树形视图全部展开/折叠
   const triggerExpand = (action: 'expand-all' | 'collapse-all') => {
-    setExpandSignal({ action, ts: Date.now() })
+    expandSeqRef.current += 1
+    setExpandSignal({ action, seq: expandSeqRef.current })
   }
 
   return (

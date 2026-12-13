@@ -164,10 +164,17 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
         if (dbJob == null) {
             return;
         }
-        if (Integer.valueOf(1).equals(job.getStatus())) { // 1 = pause
-            pauseJob(dbJob);
-        } else {
-            resumeJob(dbJob);
+        // 不能直接调用 pauseJob/resumeJob：它们是同类上的 @Transactional 方法，
+        // this.xxx() 自调用会绕过 Spring 事务代理。当前方法已开启事务，
+        // 直接落库 + 调度器操作即在同一事务语义内完成。
+        int targetStatus = Integer.valueOf(1).equals(job.getStatus()) ? 1 : 0; // 1=暂停 0=正常
+        dbJob.setStatus(targetStatus);
+        if (super.updateById(dbJob)) {
+            if (targetStatus == 1) {
+                ScheduleUtils.pauseJob(scheduler, dbJob.getId(), dbJob.getJobGroup());
+            } else {
+                ScheduleUtils.resumeJob(scheduler, dbJob.getId(), dbJob.getJobGroup());
+            }
         }
     }
 }

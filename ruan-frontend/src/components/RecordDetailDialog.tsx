@@ -341,14 +341,14 @@ export function RecordDetailDialog<T>({
   ) : null
 
   const bannerBlock = banner ? (
-    <div className="relative h-[82px] shrink-0 overflow-hidden bg-[linear-gradient(120deg,#1f2937_0%,#111827_58%,#0f766e_145%)]">
+    <div className="relative h-[82px] shrink-0 overflow-hidden border-b border-border bg-gradient-to-r from-teal-50 via-background to-background dark:from-teal-950/30 dark:via-background dark:to-background">
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-[150px] top-1/2 -translate-y-1/2 select-none text-[72px] font-extrabold leading-none tracking-[0.08em] text-white/[0.065]"
+        className="pointer-events-none absolute right-[150px] top-1/2 -translate-y-1/2 select-none text-[72px] font-extrabold leading-none tracking-[0.08em] text-teal-900/[0.06] dark:text-teal-100/[0.06]"
       >
         DETAIL
       </span>
-      <DialogClose className="absolute right-4 top-4 z-30 flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/10 text-white/90 transition-colors hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 motion-reduce:transition-none">
+      <DialogClose className="absolute right-4 top-4 z-30 flex size-8 items-center justify-center rounded-lg border border-border bg-background/80 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
         <XIcon className="size-4" />
         <span className="sr-only">关闭</span>
       </DialogClose>
@@ -356,15 +356,15 @@ export function RecordDetailDialog<T>({
       <div className="absolute inset-0 z-10 flex items-center gap-4 px-8 pr-24">
         <span
           aria-hidden="true"
-          className="h-[44px] w-1 shrink-0 self-center rounded-full bg-[linear-gradient(180deg,#2dd4bf,#0f766e)] shadow-[0_0_12px_rgba(45,212,191,0.3)]"
+          className="h-[40px] w-1 shrink-0 self-center rounded-full bg-gradient-to-b from-teal-400 to-teal-600"
         />
-        <DialogTitle className="m-0 text-[28px] font-bold leading-none text-white">
+        <DialogTitle className="m-0 text-[28px] font-bold leading-none text-foreground">
           {title}
         </DialogTitle>
         {displayName && (
           <>
-            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-white/20" />
-            <span className="truncate text-[18px] font-medium leading-none text-white/70">
+            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
+            <span className="truncate text-[18px] font-medium leading-none text-muted-foreground">
               {displayName}
             </span>
           </>

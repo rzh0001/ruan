@@ -158,7 +158,7 @@ export function SysMenuTreeTable({
           return <div className="py-6 text-center text-sm text-muted-foreground">暂无下级菜单</div>
         }
         return (
-          <div className="divide-y rounded-md border">
+          <div className="divide-y rounded-(--radius-ui-btn) border">
             {children.map((child) => (
               <div key={child.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="font-medium">{child.menuName || <EmptyValue />}</span>
@@ -401,7 +401,7 @@ export function SysMenuTreeTable({
             : undefined
         }
         icon={
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+          <div className="flex h-9 w-9 items-center justify-center rounded-(--radius-ui-card) bg-foreground text-sm font-semibold text-background">
             菜
           </div>
         }

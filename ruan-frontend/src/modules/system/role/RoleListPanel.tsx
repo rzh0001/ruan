@@ -126,7 +126,7 @@ const roleDetailTabs: DetailTab<SysRole>[] = [
       const flat = flattenMenus(menus ?? [])
       if (flat.length === 0) {
         return (
-          <div className="flex items-center gap-2 rounded-md border border-dashed px-4 py-8 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 rounded-(--radius-ui-btn) border border-dashed px-4 py-8 text-sm text-muted-foreground">
             <EmptyValue />
             暂无系统菜单
           </div>
@@ -135,7 +135,7 @@ const roleDetailTabs: DetailTab<SysRole>[] = [
       return (
         <div className="space-y-2 text-sm">
           <p className="text-xs text-muted-foreground">系统菜单（只读），并非该角色专属权限配置。</p>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-md border bg-muted/20 p-3">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-(--radius-ui-btn) border bg-muted/20 p-3">
             {flat.map((menu) => (
               <div key={menu.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-dashed py-1 last:border-0">
                 <span className="truncate text-foreground">{menu.menuName || <EmptyValue />}</span>
@@ -484,7 +484,7 @@ export function RoleListPanel({
         recordName={detailItem?.roleName}
         subtitle={detailSubtitle}
         icon={
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+          <div className="flex h-9 w-9 items-center justify-center rounded-(--radius-ui-card) bg-foreground text-sm font-semibold text-background">
             角
           </div>
         }

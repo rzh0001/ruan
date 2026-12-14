@@ -84,7 +84,7 @@ export function SelectField<T extends FieldValues>({
                       {/* 清空按钮 - 平时隐藏，鼠标悬停显示 */}
                       {allowClear && field.value !== null && field.value !== undefined && field.value !== '' && String(field.value).trim() !== '' && (
                         <div
-                          className="h-4 w-4 p-0 hover:bg-muted opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1 cursor-pointer rounded flex items-center justify-center"
+                          className="h-4 w-4 p-0 hover:bg-muted opacity-0 group-hover:opacity-100 transition-opacity duration-200 mr-1 cursor-pointer rounded-(--radius-ui-sm) flex items-center justify-center"
                           onMouseDown={(e) => {
                             e.preventDefault()
                             e.stopPropagation()

@@ -138,7 +138,7 @@ function CopyableValue({ value, mono }: { value: string; mono?: boolean }) {
       {value && (
         <button
           type="button"
-          className="shrink-0 rounded border border-border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted"
+          className="shrink-0 rounded-(--radius-ui-sm) border border-border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted"
           onClick={() => {
             if (!navigator.clipboard) return
             void navigator.clipboard.writeText(value).then(() => {
@@ -179,7 +179,7 @@ function DescriptionsBody<T>({
   fields: DetailField<T>[]
 }) {
   return (
-    <div className="grid grid-cols-[124px_minmax(0,1fr)_124px_minmax(0,1fr)] overflow-hidden rounded-md border text-sm">
+    <div className="grid grid-cols-[124px_minmax(0,1fr)_124px_minmax(0,1fr)] overflow-hidden rounded-(--radius-ui-btn) border text-sm">
       {fields
         .filter((field) => !SENSITIVE_FIELD_PATTERN.test(field.key))
         .map((field) => {
@@ -213,9 +213,9 @@ function DescriptionsBody<T>({
 function LoadingBlock() {
   return (
     <div className="space-y-3 py-2" aria-label="加载中">
-      <div className="h-4 w-2/5 animate-pulse rounded bg-muted" />
-      <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
-      <div className="h-4 w-3/5 animate-pulse rounded bg-muted" />
+      <div className="h-4 w-2/5 animate-pulse rounded-(--radius-ui-sm) bg-muted" />
+      <div className="h-4 w-4/5 animate-pulse rounded-(--radius-ui-sm) bg-muted" />
+      <div className="h-4 w-3/5 animate-pulse rounded-(--radius-ui-sm) bg-muted" />
     </div>
   )
 }
@@ -348,7 +348,7 @@ export function RecordDetailDialog<T>({
       >
         DETAIL
       </span>
-      <DialogClose className="absolute right-4 top-4 z-30 flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/10 text-white/90 transition-colors hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 motion-reduce:transition-none">
+      <DialogClose className="absolute right-4 top-4 z-30 flex size-8 items-center justify-center rounded-(--radius-ui-card) border border-white/30 bg-white/10 text-white/90 transition-colors hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 motion-reduce:transition-none">
         <XIcon className="size-4" />
         <span className="sr-only">关闭</span>
       </DialogClose>
@@ -407,7 +407,7 @@ export function RecordDetailDialog<T>({
         ) : loading[activeKey] ? (
           <LoadingBlock />
         ) : errors[activeKey] ? (
-          <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-6 text-center text-sm text-destructive">
+          <div className="rounded-(--radius-ui-btn) border border-destructive/30 bg-destructive/5 px-3 py-6 text-center text-sm text-destructive">
             关联数据加载失败：{errors[activeKey]}
           </div>
         ) : null}

@@ -341,7 +341,7 @@ export function FilePage() {
               {files.map(file => (
                 <Card key={file.userFileId} className="group hover:shadow-md transition-shadow">
                   <CardContent className="p-2">
-                    <div className="h-14 flex items-center justify-center bg-muted/30 rounded-lg mb-1.5 relative">
+                    <div className="h-14 flex items-center justify-center bg-muted/30 rounded-(--radius-ui-card) mb-1.5 relative">
                       {file.isPublic && (
                         <span className="absolute top-0.5 left-0.5 z-10">
                           <Globe className="h-3 w-3 text-green-500" />
@@ -525,7 +525,7 @@ export function FilePage() {
               <>
                 <a href={`${window.location.origin}/share/${createShare.data.data.shareCode}`}
                    target="_blank" rel="noopener noreferrer"
-                   className="flex items-center gap-2 p-3 bg-muted rounded-lg hover:bg-muted/80 transition-colors">
+                   className="flex items-center gap-2 p-3 bg-muted rounded-(--radius-ui-card) hover:bg-muted/80 transition-colors">
                   <Link2 className="h-4 w-4 text-primary shrink-0" />
                   <code className="text-xs break-all select-all text-primary underline">
                     {window.location.origin}/share/{createShare.data.data.shareCode}
@@ -558,7 +558,7 @@ export function FilePage() {
             <div>
               <span className="text-sm font-medium mb-2 block">分享方式</span>
               <div className="flex gap-3">
-                <label className={`flex-1 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer text-sm
+                <label className={`flex-1 flex items-center gap-2 border rounded-(--radius-ui-card) px-3 py-2.5 cursor-pointer text-sm
                   ${shareType === 1 ? 'border-primary bg-primary/5 text-primary' : 'hover:bg-muted'}`}>
                   <input type="radio" name="shareType" value={1}
                     checked={shareType === 1}
@@ -567,7 +567,7 @@ export function FilePage() {
                   <Globe className="h-4 w-4" />
                   公开分享
                 </label>
-                <label className={`flex-1 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer text-sm
+                <label className={`flex-1 flex items-center gap-2 border rounded-(--radius-ui-card) px-3 py-2.5 cursor-pointer text-sm
                   ${shareType === 2 ? 'border-primary bg-primary/5 text-primary' : 'hover:bg-muted'}`}>
                   <input type="radio" name="shareType" value={2}
                     checked={shareType === 2}
@@ -603,7 +603,7 @@ export function FilePage() {
                 ].map(opt => (
                   <button key={opt.days}
                     onClick={() => setShareExpireDays(opt.days)}
-                    className={`px-3 py-1.5 text-sm rounded-md border transition-colors
+                    className={`px-3 py-1.5 text-sm rounded-(--radius-ui-btn) border transition-colors
                       ${shareExpireDays === opt.days
                         ? 'border-primary bg-primary/5 text-primary'
                         : 'hover:bg-muted'}`}>
@@ -625,7 +625,7 @@ export function FilePage() {
                 ].map(opt => (
                   <button key={opt.limit}
                     onClick={() => setShareDownloadLimit(opt.limit)}
-                    className={`px-3 py-1.5 text-sm rounded-md border transition-colors
+                    className={`px-3 py-1.5 text-sm rounded-(--radius-ui-btn) border transition-colors
                       ${shareDownloadLimit === opt.limit
                         ? 'border-primary bg-primary/5 text-primary'
                         : 'hover:bg-muted'}`}>
@@ -683,7 +683,7 @@ export function FilePage() {
 
             {/* 文件列表 */}
             {uploadFiles.length > 0 && (
-              <div className="border rounded-lg divide-y max-h-60 overflow-y-auto">
+              <div className="border rounded-(--radius-ui-card) divide-y max-h-60 overflow-y-auto">
                 {uploadFiles.map((file, i) => {
                   const result = uploadResults[i]
                   const isCurrent = uploading && uploadCurrentIndex === i
@@ -768,7 +768,7 @@ export function FilePage() {
           <DialogHeader>
             <DialogTitle>文件预览</DialogTitle>
           </DialogHeader>
-          <div className="flex-1 flex items-center justify-center min-h-0 bg-muted/10 rounded-lg">
+          <div className="flex-1 flex items-center justify-center min-h-0 bg-muted/10 rounded-(--radius-ui-card)">
             {previewLoading && (
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
                 <RefreshCw className="h-8 w-8 animate-spin" />
@@ -790,15 +790,15 @@ export function FilePage() {
             {previewBlobUrl && previewMimeType === 'application/pdf' && !previewLoading && (
               <iframe
                 src={previewBlobUrl}
-                className="w-full h-full rounded-lg"
+                className="w-full h-full rounded-(--radius-ui-card)"
                 title="PDF 预览"
               />
             )}
             {previewBlobUrl && previewMimeType.startsWith('video/') && !previewLoading && (
-              <div className="flex items-center justify-center w-full h-full bg-muted/20 rounded-lg">
+              <div className="flex items-center justify-center w-full h-full bg-muted/20 rounded-(--radius-ui-card)">
                 <video
                   controls
-                  className="max-w-full max-h-[70vh] rounded-lg"
+                  className="max-w-full max-h-[70vh] rounded-(--radius-ui-card)"
                   style={{ maxWidth: '100%' }}
                 >
                   <source src={previewBlobUrl} type={previewMimeType} />
@@ -807,7 +807,7 @@ export function FilePage() {
               </div>
             )}
             {previewBlobUrl && previewMimeType.startsWith('audio/') && !previewLoading && (
-              <div className="flex flex-col items-center justify-center p-8 bg-muted/20 rounded-lg gap-4 w-full">
+              <div className="flex flex-col items-center justify-center p-8 bg-muted/20 rounded-(--radius-ui-card) gap-4 w-full">
                 <Music className="h-12 w-12 text-muted-foreground/60" />
                 <audio controls className="w-full max-w-md">
                   <source src={previewBlobUrl} type={previewMimeType} />
@@ -816,7 +816,7 @@ export function FilePage() {
               </div>
             )}
             {(previewBlobUrl && !previewLoading && (previewMimeType.startsWith('text/') || TEXT_MIMES.has(previewMimeType))) && (
-              <div className="bg-muted/20 rounded-lg overflow-auto w-full h-full">
+              <div className="bg-muted/20 rounded-(--radius-ui-card) overflow-auto w-full h-full">
                 {previewTextLoading ? (
                   <div className="flex items-center justify-center py-12">
                     <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />

@@ -249,7 +249,7 @@ export const DictMultiSelect = React.memo(function DictMultiSelect({
                   type="checkbox"
                   checked={isSelected}
                   onChange={() => {}}
-                  className="rounded"
+                  className="rounded-(--radius-ui-sm)"
                 />
                 {item.dictLabel}
               </div>

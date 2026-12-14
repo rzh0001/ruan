@@ -3,8 +3,8 @@ import { persist } from 'zustand/middleware'
 
 export type ThemeId = 'default' | 'linear' | 'matrix' | 'cyber' | 'natural'
 export type ColorMode = 'light' | 'dark' | 'system'
-/** 圆角风格：theme=跟随主题，sharp=全直角，soft=小圆角，rounded=大圆角 */
-export type RadiusMode = 'theme' | 'sharp' | 'soft' | 'rounded'
+/** 圆角风格：sharp=全直角，round=明显圆角 */
+export type RadiusMode = 'sharp' | 'round'
 
 interface ThemeState {
   themeId: ThemeId
@@ -20,12 +20,22 @@ export const useThemeStore = create<ThemeState>()(
     (set) => ({
       themeId: 'default',
       colorMode: 'light',
-      radiusMode: 'theme',
+      radiusMode: 'round',
       setTheme: (themeId) => set({ themeId }),
       setColorMode: (colorMode) => set({ colorMode }),
       setRadiusMode: (radiusMode) => set({ radiusMode }),
     }),
-    { name: 'theme-preference' }
+    {
+      name: 'theme-preference',
+      version: 1,
+      migrate: (persistedState) => {
+        const state = persistedState as Partial<ThemeState>
+        return {
+          ...state,
+          radiusMode: state.radiusMode === 'sharp' ? 'sharp' : 'round',
+        } as ThemeState
+      },
+    }
   )
 )
 

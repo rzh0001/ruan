@@ -205,13 +205,13 @@ export function SysDictListPanel({
         const items = res.data ?? []
         if (items.length === 0) {
           return (
-            <div className="rounded-md border border-dashed px-3 py-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-(--radius-ui-btn) border border-dashed px-3 py-8 text-center text-sm text-muted-foreground">
               暂无字典项
             </div>
           )
         }
         return (
-          <div className="overflow-hidden rounded-md border text-sm">
+          <div className="overflow-hidden rounded-(--radius-ui-btn) border text-sm">
             {items.map((item) => (
               <div
                 key={item.id}
@@ -376,7 +376,7 @@ export function SysDictListPanel({
             : undefined
         }
         icon={
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+          <div className="flex h-9 w-9 items-center justify-center rounded-(--radius-ui-card) bg-foreground text-sm font-semibold text-background">
             字
           </div>
         }

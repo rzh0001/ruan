@@ -16,7 +16,6 @@ import {
 
 import { useAuthStore } from '@/stores/auth'
 import { DeptSwitcher } from '@/components/DeptSwitcher'
-import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 import { useTabSync } from '@/hooks/useTabSync'
 import { useNavigationMenu, getMenuBreadcrumb } from '@/hooks/useNavigationMenu'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
@@ -48,7 +47,7 @@ function ProfileFooter({ user, collapsed, onOpenSettings, onLogout }: ProfileFoo
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className={`flex w-full items-center rounded-md text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`flex w-full items-center rounded-(--radius-ui-btn) text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               collapsed ? 'lg:justify-center' : 'gap-3 px-2 py-2'
             }`}
           >
@@ -229,11 +228,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             
             {/* 当前部门展示 + 多部门切换（右上角） */}
             <div className="flex items-center gap-2">
-              <ThemeSwitcher />
               {(user?.availableDepts?.length ?? 0) > 1 ? (
                 <DeptSwitcher />
               ) : (
-                <div className="hidden sm:flex items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
+                <div className="hidden sm:flex items-center gap-2 rounded-(--radius-ui-btn) border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
                   <Building2 className="h-3.5 w-3.5" />
                   <span className="max-w-[180px] truncate font-medium text-foreground">
                     {user?.deptName || '未分配部门'}

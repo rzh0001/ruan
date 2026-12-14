@@ -412,7 +412,7 @@ export function SysDictDataListPanel({
             : undefined
         }
         icon={
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+          <div className="flex h-9 w-9 items-center justify-center rounded-(--radius-ui-card) bg-foreground text-sm font-semibold text-background">
             项
           </div>
         }
@@ -567,7 +567,7 @@ export function SysDictDataForm({ initialData, initialDictCode, onSubmit, onCanc
                           type="color"
                           value={field.value || '#1890ff'}
                           onChange={(e) => field.onChange(e.target.value)}
-                          className="h-9 w-12 rounded-md border border-input bg-background px-0.5 cursor-pointer shrink-0"
+                          className="h-9 w-12 rounded-(--radius-ui-btn) border border-input bg-background px-0.5 cursor-pointer shrink-0"
                           disabled={loading}
                         />
                         <FormControl>

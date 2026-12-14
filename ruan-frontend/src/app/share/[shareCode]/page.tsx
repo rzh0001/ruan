@@ -174,7 +174,7 @@ export default function SharePreviewPage() {
             {/* 文件信息卡片 */}
             <div className="bg-card border rounded-(--radius-ui-card) p-6 shadow-sm">
               <div className="flex items-start gap-4">
-                <div className="p-3 bg-primary/10 rounded-lg shrink-0">
+                <div className="p-3 bg-primary/10 rounded-(--radius-ui-card) shrink-0">
                   {isImage ? (
                     <ImageIcon className="h-8 w-8 text-primary" />
                   ) : isPdf ? (
@@ -214,7 +214,7 @@ export default function SharePreviewPage() {
                     )}
                   </div>
                   {fileInfo.remark && (
-                    <div className="mt-2 text-xs text-muted-foreground/80 bg-muted/40 px-2.5 py-1.5 rounded-md">
+                    <div className="mt-2 text-xs text-muted-foreground/80 bg-muted/40 px-2.5 py-1.5 rounded-(--radius-ui-btn)">
                       📝 {fileInfo.remark}
                     </div>
                   )}
@@ -260,28 +260,28 @@ export default function SharePreviewPage() {
             {verified && previewSupported && (
               <div className="bg-card border rounded-(--radius-ui-card) p-2 shadow-sm">
                 {isImage && (
-                  <div className="flex items-center justify-center p-4 bg-muted/20 rounded-lg min-h-[300px]">
+                  <div className="flex items-center justify-center p-4 bg-muted/20 rounded-(--radius-ui-card) min-h-[300px]">
                     {/* 预览图来自后端动态接口（含密码查询参数），尺寸未知且无需 CDN 优化，保留原生 img */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={previewUrl}
                       alt={fileInfo.fileName}
-                      className="max-w-full max-h-[65vh] object-contain rounded-lg"
+                      className="max-w-full max-h-[65vh] object-contain rounded-(--radius-ui-card)"
                     />
                   </div>
                 )}
                 {isPdf && (
                   <iframe
                     src={previewUrl}
-                    className="w-full h-[70vh] rounded-lg"
+                    className="w-full h-[70vh] rounded-(--radius-ui-card)"
                     title={fileInfo.fileName}
                   />
                 )}
                 {isVideo && (
-                  <div className="flex items-center justify-center bg-muted/20 rounded-lg min-h-[200px]">
+                  <div className="flex items-center justify-center bg-muted/20 rounded-(--radius-ui-card) min-h-[200px]">
                     <video
                       controls
-                      className="max-w-full max-h-[70vh] rounded-lg"
+                      className="max-w-full max-h-[70vh] rounded-(--radius-ui-card)"
                       style={{ maxWidth: '100%' }}
                     >
                       <source src={previewUrl} type={mime} />
@@ -290,7 +290,7 @@ export default function SharePreviewPage() {
                   </div>
                 )}
                 {isAudio && (
-                  <div className="flex flex-col items-center justify-center p-8 bg-muted/20 rounded-lg gap-4">
+                  <div className="flex flex-col items-center justify-center p-8 bg-muted/20 rounded-(--radius-ui-card) gap-4">
                     <Music className="h-12 w-12 text-muted-foreground/60" />
                     <audio
                       controls
@@ -302,7 +302,7 @@ export default function SharePreviewPage() {
                   </div>
                 )}
                 {isText && (
-                  <div className="bg-muted/20 rounded-lg overflow-auto max-h-[70vh]">
+                  <div className="bg-muted/20 rounded-(--radius-ui-card) overflow-auto max-h-[70vh]">
                     {fileInfo.fileSize > MAX_TEXT_PREVIEW_SIZE ? (
                       <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-3">
                         <FileCode className="h-12 w-12 opacity-40" />

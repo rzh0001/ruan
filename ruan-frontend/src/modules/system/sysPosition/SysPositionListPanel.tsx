@@ -346,7 +346,7 @@ export function SysPositionListPanel({
             : undefined
         }
         icon={
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+          <div className="flex h-9 w-9 items-center justify-center rounded-(--radius-ui-card) bg-foreground text-sm font-semibold text-background">
             职
           </div>
         }

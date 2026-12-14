@@ -17,7 +17,7 @@ export function ProfilePage() {
 
       <div className="flex-1 overflow-auto p-4">
         <Tabs defaultValue="profile" className="mx-auto w-full max-w-4xl">
-          <TabsList className="grid h-11 w-full grid-cols-3 rounded-lg border border-border bg-background p-1">
+          <TabsList className="grid h-11 w-full grid-cols-3 rounded-(--radius-ui-card) border border-border bg-background p-1">
             <TabsTrigger
               value="profile"
               className="gap-2 data-[state=active]:bg-teal-50 data-[state=active]:text-teal-700 dark:data-[state=active]:bg-teal-950/40 dark:data-[state=active]:text-teal-300"

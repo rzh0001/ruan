@@ -15,7 +15,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     // 设置主题标识
     root.setAttribute('data-theme', themeId)
-    // 设置圆角风格标识（theme=跟随主题，其余模式在 CSS 中覆盖 --radius）
+    // 设置圆角风格标识（sharp=直角，round=明显圆角，在 CSS 中覆盖 --radius）
     root.setAttribute('data-radius', radiusMode)
 
     // 设置亮/暗模式

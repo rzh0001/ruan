@@ -4,6 +4,7 @@ import { Check, Monitor, Moon, Palette, Sun, type LucideIcon } from 'lucide-reac
 
 import { cn } from '@/lib/utils'
 import { useThemeStore } from '@/stores/theme'
+import type { RadiusMode } from '@/stores/theme'
 import type { ColorMode, ThemeId } from '@/stores/theme'
 import { ProfileSection } from './ProfileSection'
 
@@ -21,11 +22,18 @@ const modes: { id: ColorMode; label: string; icon: LucideIcon }[] = [
   { id: 'system', label: '跟随系统', icon: Monitor },
 ]
 
+const radiusModes: { id: RadiusMode; label: string; description: string }[] = [
+  { id: 'sharp', label: '直角', description: '所有元素统一无圆角，硬朗克制' },
+  { id: 'round', label: '明显圆角', description: '全站元素统一 12px 圆角' },
+]
+
 export function ThemePanel() {
   const themeId = useThemeStore((s) => s.themeId)
   const colorMode = useThemeStore((s) => s.colorMode)
+  const radiusMode = useThemeStore((s) => s.radiusMode)
   const setTheme = useThemeStore((s) => s.setTheme)
   const setColorMode = useThemeStore((s) => s.setColorMode)
+  const setRadiusMode = useThemeStore((s) => s.setRadiusMode)
 
   return (
     <ProfileSection step="03" title="外观主题" description="设置立即生效并保存在本机">
@@ -45,7 +53,7 @@ export function ThemePanel() {
                   aria-pressed={active}
                   onClick={() => setTheme(theme.id)}
                   className={cn(
-                    'flex flex-col gap-3 rounded-lg border p-4 text-left transition-colors hover:border-primary/60',
+                    'flex flex-col gap-3 rounded-(--radius-ui-card) border p-4 text-left transition-colors hover:border-primary/60',
                     active ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-border bg-background'
                   )}
                 >
@@ -72,7 +80,7 @@ export function ThemePanel() {
         <div className="flex flex-col gap-3">
           <div className="text-sm font-medium">明暗模式</div>
           <div
-            className="inline-flex w-fit rounded-md border border-border bg-muted/40 p-1"
+            className="inline-flex w-fit rounded-(--radius-ui-btn) border border-border bg-muted/40 p-1"
             role="group"
             aria-label="明暗模式"
           >
@@ -86,7 +94,7 @@ export function ThemePanel() {
                   aria-pressed={active}
                   onClick={() => setColorMode(mode.id)}
                   className={cn(
-                    'flex items-center gap-2 rounded px-3 py-1.5 text-sm transition-colors',
+                    'flex items-center gap-2 rounded-(--radius-ui-sm) px-3 py-1.5 text-sm transition-colors',
                     active
                       ? 'bg-background text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
@@ -94,6 +102,36 @@ export function ThemePanel() {
                 >
                   <Icon className="size-4" aria-hidden="true" />
                   {mode.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <div className="text-sm font-medium">圆角风格</div>
+          <div
+            className="inline-flex w-fit rounded-(--radius-ui-btn) border border-border bg-muted/40 p-1"
+            role="group"
+            aria-label="圆角风格"
+          >
+            {radiusModes.map((radius) => {
+              const active = radiusMode === radius.id
+              return (
+                <button
+                  key={radius.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setRadiusMode(radius.id)}
+                  title={radius.description}
+                  className={cn(
+                    'flex items-center gap-2 rounded-(--radius-ui-sm) px-3 py-1.5 text-sm transition-colors',
+                    active
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {radius.label}
                 </button>
               )
             })}

@@ -77,7 +77,7 @@ export function FileConfigPage() {
                 {getStorageIcon(config.storageType)}
                 {config.configName}
                 {config.isDefault && (
-                  <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">默认</span>
+                  <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded-(--radius-ui-sm)">默认</span>
                 )}
               </CardTitle>
               <div className="flex gap-1">

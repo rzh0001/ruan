@@ -122,14 +122,14 @@ export default function ColorPickerTestPage() {
               <p className="mb-4">这是一个使用所选颜色的预览卡片。</p>
               <div className="flex gap-2">
                 <div 
-                  className="px-4 py-2 rounded text-white font-medium"
+                  className="px-4 py-2 rounded-(--radius-ui-sm) text-white font-medium"
                   style={{ backgroundColor: watchedValues.primaryColor || '#3B82F6' }}
                 >
                   主按钮
                 </div>
                 {watchedValues.secondaryColor && (
                   <div 
-                    className="px-4 py-2 rounded text-white font-medium"
+                    className="px-4 py-2 rounded-(--radius-ui-sm) text-white font-medium"
                     style={{ backgroundColor: watchedValues.secondaryColor }}
                   >
                     辅助按钮
@@ -144,28 +144,28 @@ export default function ColorPickerTestPage() {
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div className="flex items-center gap-2">
                   <div 
-                    className="w-4 h-4 rounded border"
+                    className="w-4 h-4 rounded-(--radius-ui-sm) border"
                     style={{ backgroundColor: watchedValues.primaryColor || '#3B82F6' }}
                   />
                   <span>主色调: {watchedValues.primaryColor || '#3B82F6'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div 
-                    className="w-4 h-4 rounded border"
+                    className="w-4 h-4 rounded-(--radius-ui-sm) border"
                     style={{ backgroundColor: watchedValues.secondaryColor || '#transparent' }}
                   />
                   <span>辅助色: {watchedValues.secondaryColor || '未设置'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div 
-                    className="w-4 h-4 rounded border"
+                    className="w-4 h-4 rounded-(--radius-ui-sm) border"
                     style={{ backgroundColor: watchedValues.backgroundColor || '#FFFFFF' }}
                   />
                   <span>背景色: {watchedValues.backgroundColor || '#FFFFFF'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div 
-                    className="w-4 h-4 rounded border"
+                    className="w-4 h-4 rounded-(--radius-ui-sm) border"
                     style={{ backgroundColor: watchedValues.textColor || '#000000' }}
                   />
                   <span>文字色: {watchedValues.textColor || '#000000'}</span>

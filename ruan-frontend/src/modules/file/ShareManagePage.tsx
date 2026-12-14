@@ -146,14 +146,14 @@ export function ShareManagePage() {
                 <div className="flex items-start gap-4">
                   <div className="h-12 w-12 rounded-(--radius-ui-card) bg-muted animate-pulse" />
                   <div className="flex-1 space-y-2 pt-1">
-                    <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
-                    <div className="h-3 w-1/3 rounded bg-muted animate-pulse" />
+                    <div className="h-4 w-3/4 rounded-(--radius-ui-sm) bg-muted animate-pulse" />
+                    <div className="h-3 w-1/3 rounded-(--radius-ui-sm) bg-muted animate-pulse" />
                   </div>
                 </div>
-                <div className="h-8 rounded-lg bg-muted animate-pulse" />
+                <div className="h-8 rounded-(--radius-ui-card) bg-muted animate-pulse" />
                 <div className="flex gap-2">
-                  <div className="h-3 w-16 rounded bg-muted animate-pulse" />
-                  <div className="h-3 w-20 rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-16 rounded-(--radius-ui-sm) bg-muted animate-pulse" />
+                  <div className="h-3 w-20 rounded-(--radius-ui-sm) bg-muted animate-pulse" />
                 </div>
               </CardContent>
             </Card>
@@ -215,7 +215,7 @@ export function ShareManagePage() {
 
                     {/* 分享链接 */}
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 min-w-0 flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs transition-colors group-hover:bg-muted/60">
+                      <div className="flex-1 min-w-0 flex items-center gap-2 rounded-(--radius-ui-card) border bg-muted/40 px-3 py-2 text-xs transition-colors group-hover:bg-muted/60">
                         <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                         <code className="truncate select-all text-foreground/90">{fullUrl}</code>
                       </div>
@@ -265,7 +265,7 @@ export function ShareManagePage() {
 
                     {/* 备注 */}
                     {share.remark && (
-                      <div className="flex items-start gap-1.5 rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                      <div className="flex items-start gap-1.5 rounded-(--radius-ui-btn) bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                         <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                         <span className="line-clamp-2">{share.remark}</span>
                       </div>

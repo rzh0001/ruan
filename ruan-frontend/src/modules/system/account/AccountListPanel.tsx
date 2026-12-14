@@ -139,7 +139,7 @@ const accountDetailTabs: DetailTab<SysAccount>[] = [
       // 兼容 VO：deptName 直接来自 VO；有 deptId 时再懒加载补充部门编码/状态，失败则回退到 VO 的 deptName。
       if (!record.deptId && !record.deptName) {
         return (
-          <div className="flex items-center gap-2 rounded-md border border-dashed px-4 py-8 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 rounded-(--radius-ui-btn) border border-dashed px-4 py-8 text-sm text-muted-foreground">
             <EmptyValue />
             该账户未关联部门
           </div>
@@ -157,14 +157,14 @@ const accountDetailTabs: DetailTab<SysAccount>[] = [
       const deptName = dept?.deptName || record.deptName
       if (!deptName) {
         return (
-          <div className="flex items-center gap-2 rounded-md border border-dashed px-4 py-8 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 rounded-(--radius-ui-btn) border border-dashed px-4 py-8 text-sm text-muted-foreground">
             <EmptyValue />
             未查询到部门信息
           </div>
         )
       }
       return (
-        <div className="space-y-3 rounded-md border bg-muted/20 p-4 text-sm">
+        <div className="space-y-3 rounded-(--radius-ui-btn) border bg-muted/20 p-4 text-sm">
           <div className="flex items-center gap-3">
             <span className="w-20 shrink-0 text-xs text-muted-foreground">部门名称</span>
             <span className="font-medium text-foreground">{deptName || <EmptyValue />}</span>
@@ -534,7 +534,7 @@ export function AccountListPanel({
         recordName={detailItem?.loginName}
         subtitle={detailSubtitle}
         icon={
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+          <div className="flex h-9 w-9 items-center justify-center rounded-(--radius-ui-card) bg-foreground text-sm font-semibold text-background">
             账
           </div>
         }

@@ -113,7 +113,7 @@ export function ColorField<
                             key={color}
                             type="button"
                             className={cn(
-                              "w-8 h-8 rounded border-2 hover:scale-110 transition-transform",
+                              "w-8 h-8 rounded-(--radius-ui-sm) border-2 hover:scale-110 transition-transform",
                               field.value === color ? "border-foreground ring-2 ring-muted-foreground" : "border-border"
                             )}
                             style={{ backgroundColor: color }}

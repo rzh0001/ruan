@@ -375,7 +375,7 @@ export function RecordDetailDialog<T>({
 
   const tabsOrBody = showTabs ? (
     <>
-      <div className={cn('flex gap-5 border-b', sectionPx)} role="tablist">
+      <div className={cn('shrink-0 flex gap-5 border-b', sectionPx)} role="tablist">
         {resolvedTabs.map((tab) => (
           <button
             key={tab.key}
@@ -396,7 +396,7 @@ export function RecordDetailDialog<T>({
       </div>
       <div
         className={cn(
-          'max-h-[55vh] min-h-[160px] overflow-y-auto py-4',
+          'min-h-0 flex-1 overflow-y-auto py-4',
           sectionPx,
         )}
       >
@@ -414,14 +414,14 @@ export function RecordDetailDialog<T>({
       </div>
     </>
   ) : (
-    <div className={cn('max-h-[60vh] overflow-y-auto py-4', sectionPx)}>
+    <div className={cn('min-h-0 flex-1 overflow-y-auto py-4', sectionPx)}>
       {body}
     </div>
   )
 
   const footerBlock = footer ? (
     <div
-      className={cn('flex justify-end gap-2 border-t py-3', sectionPx)}
+      className={cn('shrink-0 flex justify-end gap-2 border-t py-3', sectionPx)}
     >
       {footer}
     </div>
@@ -432,8 +432,8 @@ export function RecordDetailDialog<T>({
       <DialogContent
         width="60%"
         showCloseButton={!banner}
-        contentClassName="min-h-0 flex-1"
-        className="gap-0 overflow-hidden rounded-(--radius-ui-dialog) border-0 p-0 shadow-2xl"
+        contentClassName="flex min-h-0 flex-1 flex-col"
+        className="h-[680px] max-h-[82vh] gap-0 overflow-hidden rounded-(--radius-ui-dialog) border-0 p-0 shadow-2xl"
       >
         {banner ? (
           <>
@@ -443,7 +443,7 @@ export function RecordDetailDialog<T>({
           </>
         ) : (
           <>
-            <div className="border-b px-5 py-4">{header}</div>
+            <div className="shrink-0 border-b px-5 py-4">{header}</div>
             {tabsOrBody}
             {footerBlock}
           </>

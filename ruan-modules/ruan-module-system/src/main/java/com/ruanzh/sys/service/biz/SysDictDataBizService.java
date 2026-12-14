@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -200,6 +201,14 @@ public class SysDictDataBizService {
         treeVO.setDictLabel(entity.getDictLabel());
         treeVO.setDictValue(entity.getDictValue());
         treeVO.setParentId(entity.getParentId());
+        if (entity.getParentId() != null) {
+            SysDictData parent = sysDictDataService.getById(entity.getParentId());
+            if (parent != null) {
+                treeVO.setParentLabel(parent.getDictLabel());
+            }
+        } else {
+            treeVO.setParentLabel(entity.getDictLabel());
+        }
         treeVO.setSortOrder(entity.getSortOrder());
         treeVO.setTagColor(entity.getTagColor());
         treeVO.setRemark(entity.getRemark());
@@ -214,12 +223,17 @@ public class SysDictDataBizService {
             return List.of();
         }
 
-        // 按父ID分组
+        // UUID 改造后根节点的 parentId 为 null，而 Collectors.groupingBy 不接受 null key。
+        // 用全 0 UUID 作为根节点哨兵（与 UUID v7 业务主键不冲突），与 SysDictDataServiceImpl 保持一致。
+        final UUID rootKey = new UUID(0L, 0L);
+
+        // 按父ID分组（null 归到 rootKey）
         Map<UUID, List<SysDictDataTreeVO>> recordMap = allRecords.stream()
                 .collect(Collectors.groupingBy(record -> {
-                    return record.getParentId();
+                    UUID recordParentId = record.getParentId();
+                    return recordParentId == null ? rootKey : recordParentId;
                 }));
-        
+
         // 为每个节点设置子节点
         for (SysDictDataTreeVO record : allRecords) {
             List<SysDictDataTreeVO> children = recordMap.get(record.getId());
@@ -227,13 +241,13 @@ public class SysDictDataBizService {
                 record.setChildren(children);
             }
         }
-        
+
         // 如果指定了parentId，返回该父节点的子节点
         if (parentId != null) {
-            return recordMap.getOrDefault(parentId, List.of());
+            return recordMap.getOrDefault(parentId, new ArrayList<>());
         }
-        
-        // 否则返回顶级节点（parentId为0或null的节点）
-        return recordMap.getOrDefault(0L, List.of());
+
+        // 否则返回顶级节点（parentId 为 null 的节点）
+        return recordMap.getOrDefault(rootKey, new ArrayList<>());
     }
 }

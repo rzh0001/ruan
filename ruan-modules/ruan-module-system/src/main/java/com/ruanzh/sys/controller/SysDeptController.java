@@ -6,7 +6,9 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysDept;
+import com.ruanzh.sys.entity.vo.SysDeptVO;
 import com.ruanzh.sys.service.SysDeptService;
+import com.ruanzh.sys.service.biz.SysVoConverter;
 import com.ruanzh.web.exception.BusinessException;
 
 import com.ruanzh.base.BaseController;
@@ -37,6 +39,7 @@ import jakarta.validation.Valid;
 public class SysDeptController extends BaseController {
 
     private final SysDeptService sysDeptService;
+    private final SysVoConverter sysVoConverter;
 
     /**
      * 创建部门表
@@ -47,9 +50,9 @@ public class SysDeptController extends BaseController {
     @PostMapping
     @Operation(summary = "创建部门表")
     @SaCheckPermission("system:dept:create")
-    public SysDept create(@Valid @RequestBody @Parameter(description = "部门表创建参数")SysDeptCreateDto createDto) {
+    public SysDeptVO create(@Valid @RequestBody @Parameter(description = "部门表创建参数")SysDeptCreateDto createDto) {
         SysDept sysDept = createDto.toEntity();
-        return sysDeptService.createEntity(sysDept);
+        return sysVoConverter.toDeptVO(sysDeptService.createEntity(sysDept));
     }
 
     /**
@@ -87,13 +90,13 @@ public class SysDeptController extends BaseController {
     @PutMapping
     @Operation(summary = "更新部门表信息")
     @SaCheckPermission("system:dept:update")
-    public SysDept update(@Valid @RequestBody @Parameter(description = "部门表更新参数")SysDeptUpdateDto updateDto) {
+    public SysDeptVO update(@Valid @RequestBody @Parameter(description = "部门表更新参数")SysDeptUpdateDto updateDto) {
         SysDept existingSysDept = sysDeptService.getById(updateDto.id());
         if (existingSysDept == null) {
             throw new BusinessException("部门表不存在");
         }
         SysDept sysDept = updateDto.toEntity(existingSysDept);
-        return sysDeptService.updateEntity(sysDept);
+        return sysVoConverter.toDeptVO(sysDeptService.updateEntity(sysDept));
     }
 
     /**
@@ -105,9 +108,10 @@ public class SysDeptController extends BaseController {
     @GetMapping("/page")
     @Operation(summary = "分页查询部门表列表")
     @SaCheckPermission("system:dept:view")
-    public Page<SysDept> page(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
+    public Page<SysDeptVO> page(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         Page<SysDept> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        return sysDeptService.pageWithQuery(page, queryDto);
+        Page<SysDept> result = sysDeptService.pageWithQuery(page, queryDto);
+        return sysVoConverter.toPage(result, sysVoConverter::toDeptVO);
     }
 
     /**
@@ -119,8 +123,8 @@ public class SysDeptController extends BaseController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取部门表详情")
     @SaCheckPermission("system:dept:view")
-    public SysDept getInfo(@PathVariable @Parameter(description = "部门表ID") UUID id) {
-        return sysDeptService.getEntityById(id);
+    public SysDeptVO getInfo(@PathVariable @Parameter(description = "部门表ID") UUID id) {
+        return sysVoConverter.toDeptVO(sysDeptService.getEntityById(id));
     }
 
     /**
@@ -132,8 +136,9 @@ public class SysDeptController extends BaseController {
     @GetMapping("/list")
     @Operation(summary = "获取部门表列表")
     @SaCheckPermission("system:dept:view")
-    public List<SysDept> list(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
-        return sysDeptService.listWithQuery(queryDto);
+    public List<SysDeptVO> list(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
+        List<SysDept> list = sysDeptService.listWithQuery(queryDto);
+        return sysVoConverter.toList(list, sysVoConverter::toDeptVO);
     }
 
     /**

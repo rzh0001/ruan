@@ -6,7 +6,9 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysConfig;
+import com.ruanzh.sys.entity.vo.SysConfigVO;
 import com.ruanzh.sys.service.SysConfigService;
+import com.ruanzh.sys.service.biz.SysVoConverter;
 import com.ruanzh.web.exception.BusinessException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,6 +37,7 @@ import jakarta.validation.Valid;
 public class SysConfigController {
 
     private final SysConfigService sysConfigService;
+    private final SysVoConverter sysVoConverter;
 
     /**
      * 创建系统配置表
@@ -45,9 +48,9 @@ public class SysConfigController {
     @PostMapping
     @Operation(summary = "创建系统配置表")
     @SaCheckPermission("system:config:create")
-    public SysConfig create(@Valid @RequestBody @Parameter(description = "系统配置表创建参数")SysConfigCreateDto createDto) {
+    public SysConfigVO create(@Valid @RequestBody @Parameter(description = "系统配置表创建参数")SysConfigCreateDto createDto) {
         SysConfig sysConfig = createDto.toEntity();
-        return sysConfigService.createEntity(sysConfig);
+        return sysVoConverter.toConfigVO(sysConfigService.createEntity(sysConfig));
     }
 
     /**
@@ -85,13 +88,13 @@ public class SysConfigController {
     @PutMapping
     @Operation(summary = "更新系统配置表信息")
     @SaCheckPermission("system:config:update")
-    public SysConfig update(@Valid @RequestBody @Parameter(description = "系统配置表更新参数")SysConfigUpdateDto updateDto) {
+    public SysConfigVO update(@Valid @RequestBody @Parameter(description = "系统配置表更新参数")SysConfigUpdateDto updateDto) {
         SysConfig existingSysConfig = sysConfigService.getById(updateDto.id());
         if (existingSysConfig == null) {
             throw new BusinessException("系统配置表不存在");
         }
         SysConfig sysConfig = updateDto.toEntity(existingSysConfig);
-        return sysConfigService.updateEntity(sysConfig);
+        return sysVoConverter.toConfigVO(sysConfigService.updateEntity(sysConfig));
     }
 
     /**
@@ -103,9 +106,10 @@ public class SysConfigController {
     @GetMapping("/page")
     @Operation(summary = "分页查询系统配置表列表")
     @SaCheckPermission("system:config:view")
-    public Page<SysConfig> page(@Parameter(description = "查询参数") SysConfigQueryDto queryDto) {
+    public Page<SysConfigVO> page(@Parameter(description = "查询参数") SysConfigQueryDto queryDto) {
         Page<SysConfig> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        return sysConfigService.pageWithQuery(page, queryDto);
+        Page<SysConfig> result = sysConfigService.pageWithQuery(page, queryDto);
+        return sysVoConverter.toPage(result, sysVoConverter::toConfigVO);
     }
 
     /**
@@ -117,8 +121,8 @@ public class SysConfigController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取系统配置表详情")
     @SaCheckPermission("system:config:view")
-    public SysConfig getInfo(@PathVariable @Parameter(description = "系统配置表ID") UUID id) {
-        return sysConfigService.getEntityById(id);
+    public SysConfigVO getInfo(@PathVariable @Parameter(description = "系统配置表ID") UUID id) {
+        return sysVoConverter.toConfigVO(sysConfigService.getEntityById(id));
     }
 
     /**
@@ -130,8 +134,9 @@ public class SysConfigController {
     @GetMapping("/list")
     @Operation(summary = "获取系统配置表列表")
     @SaCheckPermission("system:config:view")
-    public List<SysConfig> list(@Parameter(description = "查询参数") SysConfigQueryDto queryDto) {
-        return sysConfigService.listWithQuery(queryDto);
+    public List<SysConfigVO> list(@Parameter(description = "查询参数") SysConfigQueryDto queryDto) {
+        List<SysConfig> list = sysConfigService.listWithQuery(queryDto);
+        return sysVoConverter.toList(list, sysVoConverter::toConfigVO);
     }
 
     /**

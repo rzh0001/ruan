@@ -7,8 +7,10 @@ import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.annotation.OperationLog;
 import com.ruanzh.sys.entity.SysDictData;
+import com.ruanzh.sys.entity.vo.SysDictDataVO;
 import com.ruanzh.sys.service.SysDictDataService;
 import com.ruanzh.sys.service.biz.SysDictDataBizService;
+import com.ruanzh.sys.service.biz.SysVoConverter;
 import com.ruanzh.web.exception.BusinessException;
 
 import com.ruanzh.base.BaseController;
@@ -41,6 +43,7 @@ public class SysDictDataController extends BaseController {
 
     private final SysDictDataService sysDictDataService;
     private final SysDictDataBizService sysDictDataBizService;
+    private final SysVoConverter sysVoConverter;
 
     /**
      * 创建字典数据表
@@ -52,9 +55,9 @@ public class SysDictDataController extends BaseController {
     @Operation(summary = "创建字典数据表")
     @OperationLog(module = "字典数据", action = "创建", description = "新增字典数据项")
     @SaCheckPermission("system:dictData:create")
-    public SysDictData create(@Valid @RequestBody @Parameter(description = "字典数据表创建参数")SysDictDataCreateDto createDto) {
+    public SysDictDataVO create(@Valid @RequestBody @Parameter(description = "字典数据表创建参数")SysDictDataCreateDto createDto) {
         SysDictData sysDictData = createDto.toEntity();
-        return sysDictDataService.createEntity(sysDictData);
+        return sysVoConverter.toDictDataVO(sysDictDataService.createEntity(sysDictData));
     }
 
     /**
@@ -95,13 +98,13 @@ public class SysDictDataController extends BaseController {
     @Operation(summary = "更新字典数据表信息")
     @OperationLog(module = "字典数据", action = "更新", description = "修改字典数据项")
     @SaCheckPermission("system:dictData:update")
-    public SysDictData update(@Valid @RequestBody @Parameter(description = "字典数据表更新参数")SysDictDataUpdateDto updateDto) {
+    public SysDictDataVO update(@Valid @RequestBody @Parameter(description = "字典数据表更新参数")SysDictDataUpdateDto updateDto) {
         SysDictData existingSysDictData = sysDictDataService.getById(updateDto.id());
         if (existingSysDictData == null) {
             throw new BusinessException("字典数据表不存在");
         }
         SysDictData sysDictData = updateDto.toEntity(existingSysDictData);
-        return sysDictDataService.updateEntity(sysDictData);
+        return sysVoConverter.toDictDataVO(sysDictDataService.updateEntity(sysDictData));
     }
 
     /**
@@ -113,9 +116,10 @@ public class SysDictDataController extends BaseController {
     @GetMapping("/page")
     @Operation(summary = "分页查询字典数据表列表")
     @SaCheckPermission("system:dictData:view")
-    public Page<SysDictData> page(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
+    public Page<SysDictDataVO> page(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
         Page<SysDictData> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        return sysDictDataService.pageWithQuery(page, queryDto);
+        Page<SysDictData> result = sysDictDataService.pageWithQuery(page, queryDto);
+        return sysVoConverter.toPage(result, sysVoConverter::toDictDataVO);
     }
 
     /**
@@ -127,8 +131,8 @@ public class SysDictDataController extends BaseController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取字典数据表详情")
     @SaCheckPermission("system:dictData:view")
-    public SysDictData getInfo(@PathVariable @Parameter(description = "字典数据表ID") UUID id) {
-        return sysDictDataService.getEntityById(id);
+    public SysDictDataVO getInfo(@PathVariable @Parameter(description = "字典数据表ID") UUID id) {
+        return sysVoConverter.toDictDataVO(sysDictDataService.getEntityById(id));
     }
 
     /**
@@ -140,8 +144,9 @@ public class SysDictDataController extends BaseController {
     @GetMapping("/list")
     @Operation(summary = "获取字典数据表列表")
     @SaCheckPermission("system:dictData:view")
-    public List<SysDictData> list(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
-        return sysDictDataService.listWithQuery(queryDto);
+    public List<SysDictDataVO> list(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
+        List<SysDictData> list = sysDictDataService.listWithQuery(queryDto);
+        return sysVoConverter.toList(list, sysVoConverter::toDictDataVO);
     }
 
     /**
@@ -215,9 +220,10 @@ public class SysDictDataController extends BaseController {
     @GetMapping("/list/{dictCode}")
     @Operation(summary = "根据字典类型获取字典数据列表")
     @SaCheckPermission("system:dictData:view")
-    public List<SysDictData> getListByDictCode(
+    public List<SysDictDataVO> getListByDictCode(
             @PathVariable @Parameter(description = "字典标识") String dictCode) {
-        return sysDictDataBizService.getListByDictCode(dictCode);
+        List<SysDictData> list = sysDictDataBizService.getListByDictCode(dictCode);
+        return sysVoConverter.toList(list, sysVoConverter::toDictDataVO);
     }
 
     /**
@@ -228,8 +234,11 @@ public class SysDictDataController extends BaseController {
     @GetMapping("/all/grouped")
     @Operation(summary = "获取所有字典数据（按字典编码归类）")
     @SaCheckPermission("system:dictData:view")
-    public Map<String, List<SysDictData>> getAllGroupedByDictCode() {
-        return sysDictDataBizService.getAllGroupedByDictCode();
+    public Map<String, List<SysDictDataVO>> getAllGroupedByDictCode() {
+        Map<String, List<SysDictData>> grouped = sysDictDataBizService.getAllGroupedByDictCode();
+        Map<String, List<SysDictDataVO>> result = new java.util.LinkedHashMap<>();
+        grouped.forEach((key, value) -> result.put(key, sysVoConverter.toList(value, sysVoConverter::toDictDataVO)));
+        return result;
     }
 
     /**

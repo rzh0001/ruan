@@ -13,6 +13,7 @@ export * from '@/lib/auth'
 // 组件
 export * from '@/components/ActionButtons'
 export * from '@/components/ActionMenu'
+export * from '@/components/DetailActionButtons'
 export * from '@/components/BatchActions'
 export * from '@/components/ColumnControl'
 export * from '@/components/DataTable'

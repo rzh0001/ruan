@@ -192,6 +192,18 @@ class SysDeptServiceImplTest {
     }
 
     @Test
+    void updateCheck_nullParentIdOnBothSidesDoesNotThrow() {
+        UUID id = UUID.randomUUID();
+        SysDept existing = dept("总部", id, null, "D1");
+        existing.setDeptPath(id.toString());
+        when(mapper.selectOneById(id)).thenReturn(existing);
+
+        SysDept update = dept("总部", id, null, "D1");
+        SysDept result = service.updateCheck(update);
+        assertFalse(result.isChildrenPathNeedUpdate());
+    }
+
+    @Test
     void updateCheck_parentChangedRegeneratesPathAndMarksChildren() {
         UUID id = UUID.randomUUID();
         UUID oldParent = UUID.randomUUID();

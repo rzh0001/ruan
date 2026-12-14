@@ -91,6 +91,12 @@ public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu> 
         treeVO.setMenuName(entity.getMenuName());
         treeVO.setMenuCode(entity.getMenuCode());
         treeVO.setParentId(entity.getParentId());
+        if (entity.getParentId() != null) {
+            SysMenu parent = getById(entity.getParentId());
+            if (parent != null) {
+                treeVO.setParentName(parent.getMenuName());
+            }
+        }
         treeVO.setMenuType(entity.getMenuType());
         treeVO.setPath(entity.getPath());
         treeVO.setComponent(entity.getComponent());

@@ -54,6 +54,12 @@ public class SysDictDataTreeVO {
     private UUID parentId;
 
     /**
+     * 上级字典标签
+     */
+    @Schema(description = "上级字典标签")
+    private String parentLabel;
+
+    /**
      * 显示顺序
      */
     @Schema(description = "显示顺序")

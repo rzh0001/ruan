@@ -6,7 +6,9 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysDict;
+import com.ruanzh.sys.entity.vo.SysDictVO;
 import com.ruanzh.sys.service.SysDictService;
+import com.ruanzh.sys.service.biz.SysVoConverter;
 import com.ruanzh.web.exception.BusinessException;
 
 import com.ruanzh.base.BaseController;
@@ -36,6 +38,7 @@ import jakarta.validation.Valid;
 public class SysDictController extends BaseController {
 
     private final SysDictService sysDictService;
+    private final SysVoConverter sysVoConverter;
 
     /**
      * 创建字典表
@@ -46,9 +49,9 @@ public class SysDictController extends BaseController {
     @PostMapping
     @Operation(summary = "创建字典表")
     @SaCheckPermission("system:dict:create")
-    public SysDict create(@Valid @RequestBody @Parameter(description = "字典表创建参数")SysDictCreateDto createDto) {
+    public SysDictVO create(@Valid @RequestBody @Parameter(description = "字典表创建参数")SysDictCreateDto createDto) {
         SysDict sysDict = createDto.toEntity();
-        return sysDictService.createEntity(sysDict);
+        return sysVoConverter.toDictVO(sysDictService.createEntity(sysDict));
     }
 
     /**
@@ -86,13 +89,13 @@ public class SysDictController extends BaseController {
     @PutMapping
     @Operation(summary = "更新字典表信息")
     @SaCheckPermission("system:dict:update")
-    public SysDict update(@Valid @RequestBody @Parameter(description = "字典表更新参数")SysDictUpdateDto updateDto) {
+    public SysDictVO update(@Valid @RequestBody @Parameter(description = "字典表更新参数")SysDictUpdateDto updateDto) {
         SysDict existingSysDict = sysDictService.getById(updateDto.id());
         if (existingSysDict == null) {
             throw new BusinessException("字典表不存在");
         }
         SysDict sysDict = updateDto.toEntity(existingSysDict);
-        return sysDictService.updateEntity(sysDict);
+        return sysVoConverter.toDictVO(sysDictService.updateEntity(sysDict));
     }
 
     /**
@@ -104,9 +107,10 @@ public class SysDictController extends BaseController {
     @GetMapping("/page")
     @Operation(summary = "分页查询字典表列表")
     @SaCheckPermission("system:dict:view")
-    public Page<SysDict> page(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
+    public Page<SysDictVO> page(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
         Page<SysDict> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        return sysDictService.pageWithQuery(page, queryDto);
+        Page<SysDict> result = sysDictService.pageWithQuery(page, queryDto);
+        return sysVoConverter.toPage(result, sysVoConverter::toDictVO);
     }
 
     /**
@@ -118,8 +122,8 @@ public class SysDictController extends BaseController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取字典表详情")
     @SaCheckPermission("system:dict:view")
-    public SysDict getInfo(@PathVariable @Parameter(description = "字典表ID") UUID id) {
-        return sysDictService.getEntityById(id);
+    public SysDictVO getInfo(@PathVariable @Parameter(description = "字典表ID") UUID id) {
+        return sysVoConverter.toDictVO(sysDictService.getEntityById(id));
     }
 
     /**
@@ -131,8 +135,9 @@ public class SysDictController extends BaseController {
     @GetMapping("/list")
     @Operation(summary = "获取字典表列表")
     @SaCheckPermission("system:dict:view")
-    public List<SysDict> list(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
-        return sysDictService.listWithQuery(queryDto);
+    public List<SysDictVO> list(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
+        List<SysDict> list = sysDictService.listWithQuery(queryDto);
+        return sysVoConverter.toList(list, sysVoConverter::toDictVO);
     }
 
     /**

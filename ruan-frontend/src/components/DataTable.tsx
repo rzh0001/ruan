@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { DictLabel } from '@/components/DictLabel'
 import { TableDataState } from './DataState'
 
 /**
@@ -29,6 +30,14 @@ export interface TableColumn {
   visible: boolean
   width?: string
   align?: 'left' | 'center' | 'right'
+  /**
+   * 声明该列为字典列：DataTable 会用 DictLabel 自动把原始码值渲染为字典标签，
+   * 页面无需再在 renderCell 里写 switch 分支。
+   * 优先传 DICT 常量（带类型提示）。
+   */
+  dictCode?: string
+  /** 字典列渲染模式：text 普通文本 / badge 标签（默认 badge）。 */
+  dictMode?: 'text' | 'badge'
 }
 
 // 将表头提取为独立组件，使用memo防止重新渲染
@@ -123,6 +132,7 @@ interface DataTableProps<T> {
   showActions?: boolean
   emptyText?: string
   onRetry?: () => void
+  onRowDoubleClick?: (item: T) => void
   
   // 滚动模式配置
   scrollMode?: 'fixed' | 'auto' // 'fixed' 为固定高度内部滚动，'auto' 为自适应高度页面滚动
@@ -144,6 +154,7 @@ export function DataTable<T>({
   showActions = true,
   emptyText = '暂无数据',
   onRetry,
+  onRowDoubleClick,
   scrollMode = 'fixed', // 默认使用固定高度模式
 }: DataTableProps<T>) {
   const visibleColumns = columns.filter(col => col.visible)
@@ -199,7 +210,16 @@ export function DataTable<T>({
               {data.map((item) => {
                 const rowId = getRowId(item)
                 return (
-                  <TableRow key={rowId} className="h-8 hover:bg-muted/50">
+                  <TableRow
+                    key={rowId}
+                    className="h-8 hover:bg-muted/50"
+                    onDoubleClick={(event) => {
+                      const target = event.target as HTMLElement
+                      // 双击复选框、操作按钮或链接时不应查看详情
+                      if (target.closest('button, input, a')) return
+                      onRowDoubleClick?.(item)
+                    }}
+                  >
                     {/* 选择列 */}
                     {showSelection && (
                       <TableCell className="pl-6 py-1.5 w-12">
@@ -210,21 +230,39 @@ export function DataTable<T>({
                       </TableCell>
                     )}
                     
-                    {/* 数据列 */}
-                    {visibleColumns.map(column => (
-                      <TableCell 
-                        key={column.key}
-                        style={{ 
-                          textAlign: column.align || 'left',
-                          width: column.width,
-                          minWidth: column.width || '100px'
-                        }}
-                        className="py-1.5 px-3 whitespace-nowrap overflow-hidden text-ellipsis"
-                        title={String(renderCell(item, column.key))}
-                      >
-                        {renderCell(item, column.key)}
-                      </TableCell>
-                    ))}
+                    {/* 数据列：声明了 dictCode 的列由 DictLabel 统一渲染，其余走页面 renderCell */}
+                    {visibleColumns.map(column => {
+                      const rawValue = (item as Record<string, unknown>)[column.key] as
+                        | string | number | undefined | null
+                      const isDictColumn = Boolean(column.dictCode)
+                      const cellContent = isDictColumn ? (
+                        <DictLabel
+                          dictCode={column.dictCode as string}
+                          value={rawValue}
+                          mode={column.dictMode ?? 'badge'}
+                          useTagColor={true}
+                        />
+                      ) : (
+                        renderCell(item, column.key)
+                      )
+                      const titleText = isDictColumn
+                        ? rawValue === undefined || rawValue === null ? '' : String(rawValue)
+                        : String(renderCell(item, column.key))
+                      return (
+                        <TableCell
+                          key={column.key}
+                          style={{
+                            textAlign: column.align || 'left',
+                            width: column.width,
+                            minWidth: column.width || '100px'
+                          }}
+                          className="py-1.5 px-3 whitespace-nowrap overflow-hidden text-ellipsis"
+                          title={titleText}
+                        >
+                          {cellContent}
+                        </TableCell>
+                      )
+                    })}
                     
                     {/* 操作列 - 固定在右侧 */}
                     {showActions && (

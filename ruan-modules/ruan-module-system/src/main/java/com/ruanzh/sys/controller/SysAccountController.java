@@ -7,8 +7,10 @@ import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.annotation.OperationLog;
 import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.entity.vo.SysAccountVO;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
+import com.ruanzh.sys.service.biz.SysVoConverter;
 import com.ruanzh.web.exception.BusinessException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,6 +40,7 @@ public class SysAccountController {
 
     private final SysAccountService sysAccountService;
     private final SysAccountBizService sysAccountBizService;
+    private final SysVoConverter sysVoConverter;
 
     /**
      * 创建账户
@@ -49,9 +52,9 @@ public class SysAccountController {
     @Operation(summary = "创建账户")
     @OperationLog(module = "账号管理", action = "创建", description = "新增系统账户")
     @SaCheckPermission("system:account:create")
-    public SysAccount create(@Valid @RequestBody @Parameter(description = "账户创建参数")SysAccountCreateDto createDto) {
+    public SysAccountVO create(@Valid @RequestBody @Parameter(description = "账户创建参数")SysAccountCreateDto createDto) {
         SysAccount sysAccount = createDto.toEntity();
-        return sysAccountService.createEntity(sysAccount);
+        return sysVoConverter.toAccountVO(sysAccountService.createEntity(sysAccount));
     }
 
     /**
@@ -92,13 +95,13 @@ public class SysAccountController {
     @Operation(summary = "更新账户信息")
     @OperationLog(module = "账号管理", action = "更新", description = "修改系统账户信息")
     @SaCheckPermission("system:account:update")
-    public SysAccount update(@Valid @RequestBody @Parameter(description = "账户更新参数")SysAccountUpdateDto updateDto) {
+    public SysAccountVO update(@Valid @RequestBody @Parameter(description = "账户更新参数")SysAccountUpdateDto updateDto) {
         SysAccount existingSysAccount = sysAccountService.getById(updateDto.id());
         if (existingSysAccount == null) {
             throw new BusinessException("账户不存在");
         }
         SysAccount sysAccount = updateDto.toEntity(existingSysAccount);
-        return sysAccountService.updateEntity(sysAccount);
+        return sysVoConverter.toAccountVO(sysAccountService.updateEntity(sysAccount));
     }
 
     /**
@@ -110,9 +113,10 @@ public class SysAccountController {
     @GetMapping("/page")
     @Operation(summary = "分页查询账户列表")
     @SaCheckPermission("system:account:view")
-    public Page<SysAccount> page(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
+    public Page<SysAccountVO> page(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
         Page<SysAccount> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        return sysAccountService.pageWithQuery(page, queryDto);
+        Page<SysAccount> result = sysAccountService.pageWithQuery(page, queryDto);
+        return sysVoConverter.toPage(result, sysVoConverter::toAccountVO);
     }
 
     /**
@@ -124,8 +128,8 @@ public class SysAccountController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取账户详情")
     @SaCheckPermission("system:account:view")
-    public SysAccount getInfo(@PathVariable @Parameter(description = "账户ID") UUID id) {
-        return sysAccountService.getEntityById(id);
+    public SysAccountVO getInfo(@PathVariable @Parameter(description = "账户ID") UUID id) {
+        return sysVoConverter.toAccountVO(sysAccountService.getEntityById(id));
     }
 
     /**
@@ -137,8 +141,9 @@ public class SysAccountController {
     @GetMapping("/list")
     @Operation(summary = "获取账户列表")
     @SaCheckPermission("system:account:view")
-    public List<SysAccount> list(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
-        return sysAccountService.listWithQuery(queryDto);
+    public List<SysAccountVO> list(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
+        List<SysAccount> list = sysAccountService.listWithQuery(queryDto);
+        return sysVoConverter.toList(list, sysVoConverter::toAccountVO);
     }
 
     /**

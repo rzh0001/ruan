@@ -49,6 +49,14 @@ public class SysDictDataServiceImpl extends BaseServiceImpl<SysDictDataMapper, S
         treeVO.setDictLabel(entity.getDictLabel());
         treeVO.setDictValue(entity.getDictValue());
         treeVO.setParentId(entity.getParentId());
+        if (entity.getParentId() != null) {
+            SysDictData parent = getById(entity.getParentId());
+            if (parent != null) {
+                treeVO.setParentLabel(parent.getDictLabel());
+            }
+        } else {
+            treeVO.setParentLabel(entity.getDictLabel());
+        }
         treeVO.setSortOrder(entity.getSortOrder());
         treeVO.setTagColor(entity.getTagColor());
         treeVO.setRemark(entity.getRemark());
@@ -60,10 +68,13 @@ public class SysDictDataServiceImpl extends BaseServiceImpl<SysDictDataMapper, S
             return new java.util.ArrayList<>();
         }
 
-        // 按父ID分组
+        // 按父ID分组；MySQL 中根节点的 parent_id 可能为 NULL，Collectors.groupingBy 不接受 null key，
+        // 因此用一个不可能与真实 UUID 冲突的零 UUID 作为根节点分组键。
+        final UUID rootKey = new UUID(0L, 0L);
         java.util.Map<UUID, List<SysDictDataTreeVO>> recordMap = allRecords.stream()
                 .collect(java.util.stream.Collectors.groupingBy(record -> {
-                    return record.getParentId();
+                    UUID recordParentId = record.getParentId();
+                    return recordParentId == null ? rootKey : recordParentId;
                 }));
         
         // 为每个节点设置子节点
@@ -79,8 +90,8 @@ public class SysDictDataServiceImpl extends BaseServiceImpl<SysDictDataMapper, S
             return recordMap.getOrDefault(parentId, new java.util.ArrayList<>());
         }
         
-        // 否则返回顶级节点（parentId为0或null的节点）
-        return recordMap.getOrDefault(0L, new java.util.ArrayList<>());
+        // 否则返回顶级节点（parentId 为 NULL 的节点）
+        return recordMap.getOrDefault(rootKey, new java.util.ArrayList<>());
     }
 
 }

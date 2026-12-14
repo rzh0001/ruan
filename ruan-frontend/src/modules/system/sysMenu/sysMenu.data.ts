@@ -4,7 +4,7 @@ import type { Page } from '@/types/api'
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
- * 菜单表 实体类型
+ * 菜单表 实体类型（树形 VO 对应后端 Menu 树 VO）
  */
 export interface SysMenu extends BaseEntity {
   /** 菜单名称 */
@@ -13,6 +13,8 @@ export interface SysMenu extends BaseEntity {
   menuCode?: string
   /** 父菜单ID:0表示顶级菜单 */
   parentId?: string | null
+  /** 父菜单名称（对应后端 VO） */
+  parentName?: string
   /** 菜单类型：1目录，2菜单，3按钮 */
   menuType?: number
   /** 路由路径 */
@@ -95,6 +97,8 @@ export interface SysMenuQueryDto extends BaseQuery {
 export interface SysMenuTreeVO extends SysMenu {
   /** 子节点列表 */
   children?: SysMenuTreeVO[]
+  /** 上级菜单名称（对应后端 VO） */
+  parentName?: string
 }
 
 import { apiClient } from '@/lib/client'

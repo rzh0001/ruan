@@ -19,6 +19,7 @@ export interface LoginAccount {
   loginName: string
   nickname: string
   email: string
+  mobile?: string
   avatar?: string
   deptId?: string
   deptName?: string
@@ -26,9 +27,9 @@ export interface LoginAccount {
   realName?: string
   permissions: string[]
   roles: string[]
-  /** 超级管理员标记（后端 admin 角色 / accountType=1 时置位） */
+  /** 超级管理员标记（后端 admin 角色唯一来源；与 accountType 无关） */
   superAdmin?: boolean
-  /** 账户类型：1=超级管理员 */
+  /** 账户类型（字典 sys_account_account_type）：1管理员 / 2普通用户 / 3部门管理员 / 4审计员 / 5访客 */
   accountType?: number
   /** 数据权限范围（合并后的最终值，方言层直接消费） */
   dataScope?: number
@@ -73,6 +74,25 @@ export interface RegisterReq {
 /** 切换当前部门请求 */
 export interface SwitchDeptReq {
   deptId: string
+}
+
+/**
+ * 修改个人信息请求参数（个人设置页；未传字段保持原值）
+ */
+export interface ProfileUpdateReq {
+  nickname?: string
+  mobile?: string
+  email?: string
+  avatar?: string
+  realName?: string
+}
+
+/**
+ * 修改密码请求参数（当前登录用户）
+ */
+export interface ChangePasswordReq {
+  oldPassword: string
+  newPassword: string
 }
 
 /**

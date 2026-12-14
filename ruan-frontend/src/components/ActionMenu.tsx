@@ -34,7 +34,7 @@ export interface ActionMenuItem {
   hidden?: boolean
 }
 
-interface ActionMenuProps<T> {
+export interface ActionMenuProps<T> {
   record: T
   onView?: (record: T) => void
   onEdit?: (record: T) => void
@@ -49,6 +49,67 @@ interface ActionMenuProps<T> {
   editPermission?: string
   /** 删除权限码，如 system:account:delete */
   deletePermission?: string
+}
+
+/**
+ * 把一份操作配置解析为当前用户可见的操作项（含权限判断、fail-closed）。
+ * 列表行的下拉菜单与详情页的按钮组共用这份逻辑，保证两处操作定义一致：
+ * 页面只需维护一份配置，新增/自定义操作时两处同步生效。
+ */
+export function resolveActionItems<T>(
+  props: ActionMenuProps<T>,
+  hasPermission: (code: string) => boolean,
+): ActionMenuItem[] {
+  const {
+    record,
+    onView,
+    onEdit,
+    onDelete,
+    customActions = [],
+    showView = true,
+    showEdit = true,
+    showDelete = true,
+    viewPermission,
+    editPermission,
+    deletePermission,
+  } = props
+
+  const defaultActions: ActionMenuItem[] = []
+
+  // fail-closed：权限码缺省（空字符串）时 hasPermission 返回 false，不渲染对应操作项
+  const canView = showView && hasPermission(viewPermission ?? '')
+  const canEdit = showEdit && hasPermission(editPermission ?? '')
+  const canDelete = showDelete && hasPermission(deletePermission ?? '')
+
+  if (canView && onView) {
+    defaultActions.push({
+      key: 'view',
+      label: '查看详情',
+      icon: <Eye className="h-4 w-4" />,
+      onClick: () => onView(record),
+    })
+  }
+
+  if (canEdit && onEdit) {
+    defaultActions.push({
+      key: 'edit',
+      label: '编辑',
+      icon: <Edit className="h-4 w-4" />,
+      onClick: () => onEdit(record),
+    })
+  }
+
+  if (canDelete && onDelete) {
+    defaultActions.push({
+      key: 'delete',
+      label: '删除',
+      icon: <Trash2 className="h-4 w-4" />,
+      onClick: () => onDelete(record),
+      danger: true,
+    })
+  }
+
+  return [...defaultActions, ...customActions].filter((action) => !action.hidden)
 }
 
 export function ActionMenu<T>({
@@ -66,44 +127,22 @@ export function ActionMenu<T>({
 }: ActionMenuProps<T>) {
   const { hasPermission } = usePermission()
 
-  // 构建默认操作项
-  const defaultActions: ActionMenuItem[] = []
-
-  // fail-closed：权限码缺省（空字符串）时 hasPermission 返回 false，不渲染对应操作项
-  const canView = showView && hasPermission(viewPermission ?? '')
-  const canEdit = showEdit && hasPermission(editPermission ?? '')
-  const canDelete = showDelete && hasPermission(deletePermission ?? '')
-
-  if (canView && onView) {
-    defaultActions.push({
-      key: 'view',
-      label: '查看详情',
-      icon: <Eye className="h-4 w-4" />,
-      onClick: () => onView(record),
-    })
-  }
-  
-  if (canEdit && onEdit) {
-    defaultActions.push({
-      key: 'edit',
-      label: '编辑',
-      icon: <Edit className="h-4 w-4" />,
-      onClick: () => onEdit(record),
-    })
-  }
-  
-  if (canDelete && onDelete) {
-    defaultActions.push({
-      key: 'delete',
-      label: '删除',
-      icon: <Trash2 className="h-4 w-4" />,
-      onClick: () => onDelete(record),
-      danger: true,
-    })
-  }
-  
-  // 合并所有操作项
-  const allActions = [...defaultActions, ...customActions].filter(action => !action.hidden)
+  const allActions = resolveActionItems(
+    {
+      record,
+      onView,
+      onEdit,
+      onDelete,
+      customActions,
+      showView,
+      showEdit,
+      showDelete,
+      viewPermission,
+      editPermission,
+      deletePermission,
+    },
+    hasPermission,
+  )
   
   if (allActions.length === 0) {
     return null

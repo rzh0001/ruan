@@ -4,7 +4,7 @@ import type { Page } from '@/types/api'
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
- * 职位表 实体类型
+ * 职位表 视图对象（对应后端 Position VO）
  */
 export interface SysPosition extends BaseEntity {
   /** 职位名称 */
@@ -13,6 +13,12 @@ export interface SysPosition extends BaseEntity {
   positionCode?: string
   /** 职位级别，数字越大级别越高 */
   positionLevel?: number
+  /** 所属部门ID（编辑表单需要；详情展示用 deptName） */
+  deptId?: string
+  /** 所属部门名称（对应后端 VO） */
+  deptName?: string
+  /** 数据权限类型 */
+  dataScope?: number
   /** 职位描述 */
   description?: string
   /** 状态：1正常，0停用 */

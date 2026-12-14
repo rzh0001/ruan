@@ -6,7 +6,9 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysMenu;
+import com.ruanzh.sys.entity.vo.SysMenuVO;
 import com.ruanzh.sys.service.SysMenuService;
+import com.ruanzh.sys.service.biz.SysVoConverter;
 import com.ruanzh.web.exception.BusinessException;
 
 import com.ruanzh.base.BaseController;
@@ -37,6 +39,7 @@ import jakarta.validation.Valid;
 public class SysMenuController extends BaseController {
 
     private final SysMenuService sysMenuService;
+    private final SysVoConverter sysVoConverter;
 
     /**
      * 创建菜单表
@@ -47,9 +50,9 @@ public class SysMenuController extends BaseController {
     @PostMapping
     @Operation(summary = "创建菜单表")
     @SaCheckPermission("system:menu:create")
-    public SysMenu create(@Valid @RequestBody @Parameter(description = "菜单表创建参数")SysMenuCreateDto createDto) {
+    public SysMenuVO create(@Valid @RequestBody @Parameter(description = "菜单表创建参数")SysMenuCreateDto createDto) {
         SysMenu sysMenu = createDto.toEntity();
-        return sysMenuService.createEntity(sysMenu);
+        return sysVoConverter.toMenuVO(sysMenuService.createEntity(sysMenu));
     }
 
     /**
@@ -87,13 +90,13 @@ public class SysMenuController extends BaseController {
     @PutMapping
     @Operation(summary = "更新菜单表信息")
     @SaCheckPermission("system:menu:update")
-    public SysMenu update(@Valid @RequestBody @Parameter(description = "菜单表更新参数")SysMenuUpdateDto updateDto) {
+    public SysMenuVO update(@Valid @RequestBody @Parameter(description = "菜单表更新参数")SysMenuUpdateDto updateDto) {
         SysMenu existingSysMenu = sysMenuService.getById(updateDto.id());
         if (existingSysMenu == null) {
             throw new BusinessException("菜单表不存在");
         }
         SysMenu sysMenu = updateDto.toEntity(existingSysMenu);
-        return sysMenuService.updateEntity(sysMenu);
+        return sysVoConverter.toMenuVO(sysMenuService.updateEntity(sysMenu));
     }
 
     /**
@@ -105,9 +108,10 @@ public class SysMenuController extends BaseController {
     @GetMapping("/page")
     @Operation(summary = "分页查询菜单表列表")
     @SaCheckPermission("system:menu:view")
-    public Page<SysMenu> page(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
+    public Page<SysMenuVO> page(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         Page<SysMenu> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        return sysMenuService.pageWithQuery(page, queryDto);
+        Page<SysMenu> result = sysMenuService.pageWithQuery(page, queryDto);
+        return sysVoConverter.toPage(result, sysVoConverter::toMenuVO);
     }
 
     /**
@@ -119,8 +123,8 @@ public class SysMenuController extends BaseController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取菜单表详情")
     @SaCheckPermission("system:menu:view")
-    public SysMenu getInfo(@PathVariable @Parameter(description = "菜单表ID") UUID id) {
-        return sysMenuService.getEntityById(id);
+    public SysMenuVO getInfo(@PathVariable @Parameter(description = "菜单表ID") UUID id) {
+        return sysVoConverter.toMenuVO(sysMenuService.getEntityById(id));
     }
 
     /**
@@ -132,8 +136,9 @@ public class SysMenuController extends BaseController {
     @GetMapping("/list")
     @Operation(summary = "获取菜单表列表")
     @SaCheckPermission("system:menu:view")
-    public List<SysMenu> list(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
-        return sysMenuService.listWithQuery(queryDto);
+    public List<SysMenuVO> list(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
+        List<SysMenu> list = sysMenuService.listWithQuery(queryDto);
+        return sysVoConverter.toList(list, sysVoConverter::toMenuVO);
     }
 
     /**
@@ -209,8 +214,9 @@ public class SysMenuController extends BaseController {
     @Operation(summary = "调试：获取所有菜单数据")
     @SaCheckPermission("system:menu:view")
     @cn.dev33.satoken.annotation.SaCheckRole("admin")
-    public List<SysMenu> getAllMenusForDebug() {
-        return sysMenuService.list();
+    public List<SysMenuVO> getAllMenusForDebug() {
+        List<SysMenu> list = sysMenuService.list();
+        return sysVoConverter.toList(list, sysVoConverter::toMenuVO);
     }
 
     /**
@@ -222,12 +228,13 @@ public class SysMenuController extends BaseController {
     @Operation(summary = "调试：获取可见的菜单数据")
     @SaCheckPermission("system:menu:view")
     @cn.dev33.satoken.annotation.SaCheckRole("admin")
-    public List<SysMenu> getEnabledMenusForDebug() {
-        return sysMenuService.list(
+    public List<SysMenuVO> getEnabledMenusForDebug() {
+        List<SysMenu> list = sysMenuService.list(
             com.mybatisflex.core.query.QueryWrapper.create()
                 .where(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.IS_HIDDEN.eq(0))
                 .orderBy(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.SORT_ORDER.asc())
         );
+        return sysVoConverter.toList(list, sysVoConverter::toMenuVO);
     }
 
 }

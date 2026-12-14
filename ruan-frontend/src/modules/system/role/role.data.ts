@@ -3,7 +3,7 @@
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
- * 角色实体类型 - 与后端SysRole完全对应
+ * 角色视图对象（对应后端 Role VO）
  */
 export interface SysRole extends BaseEntity {
   /** 角色ID */

@@ -8,13 +8,15 @@ import {BatchActions} from '@/components/BatchActions'
 import {formatDateTime} from '@/modules/commons/utils/date-utils'
 import dynamic from 'next/dynamic'
 import type {DataTable as DataTableComponent, TableColumn} from '@/components/DataTable'
-import {ActionMenu} from '@/components/ActionMenu'
+import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
+import { DetailActionButtons } from '@/components/DetailActionButtons'
 import {DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
 import {ColumnControl} from '@/components/ColumnControl'
 import {Pagination} from '@/components/Pagination'
 import {useUrlSearchParams} from '@/hooks/useUrlSearchParams'
 import {useSelection} from '@/hooks/useSelection'
 import {useTableActions} from '@/hooks/useTableActions'
+import {usePermission} from '@/hooks/usePermission'
 import type {SysConfig, ConfigCreateDto, ConfigUpdateDto} from './config.data'
 import {useForm} from 'react-hook-form'
 import {zodResolver} from '@hookform/resolvers/zod'
@@ -22,6 +24,7 @@ import {z} from 'zod'
 import {Form} from '@/components/ui/form'
 import {Button} from '@/components/ui/button'
 import {TextField, TextareaField} from '@/components/form'
+import {RecordDetailDialog, EmptyValue, type DetailField} from '@/components/RecordDetailDialog'
 const DataTable = dynamic(() => import('@/components/DataTable').then(m => m.DataTable), { ssr: false }) as typeof DataTableComponent
 
 
@@ -60,7 +63,7 @@ const searchFields: SearchField[] = [
 
 // 表格列配置
 const defaultColumns: TableColumn[] = [
-  { key: 'id', label: 'ID', visible: true, width: '80px'},
+  { key: 'id', label: 'ID', visible: false, width: '80px'},
   { key: 'configName', label: '参数名称', visible: true, width: '200px'},
   { key: 'configKey', label: '参数键名', visible: true, width: '240px'},
   { key: 'configValue', label: '参数键值', visible: true, width: ''},
@@ -117,12 +120,24 @@ export function ConfigListPanel({
 
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
+  const [detailItem, setDetailItem] = useState<SysConfig | null>(null)
+
+  const { hasPermission } = usePermission()
 
   const handleDelete = async (record: SysConfig) => {
     if (onDelete) {
       onDelete(record)
     } else {
       deleteDialog.openDialog(record)
+    }
+  }
+
+  const openDetailDialog = (record: SysConfig) => setDetailItem(record)
+
+  // 双击行查看详情同样需要「查看」权限，与操作菜单的 viewPermission 保持一致（fail-closed）
+  const handleRowDoubleClick = (record: SysConfig) => {
+    if (hasPermission('system:config:view')) {
+      openDetailDialog(record)
     }
   }
 
@@ -158,15 +173,32 @@ export function ConfigListPanel({
     }
   }
 
-  // 渲染操作菜单
+  const detailDate = (value?: string) =>
+    value ? formatDateTime(value) : <EmptyValue />
+
+  const detailFields: DetailField<SysConfig>[] = [
+    { label: '参数名称', key: 'configName' },
+    { label: '参数键名', key: 'configKey' },
+    { label: '参数键值', key: 'configValue', span: 2 },
+    { label: '备注', key: 'remark', span: 2 },
+    { label: '创建时间', key: 'created', render: (record) => detailDate(record.created) },
+    { label: '更新时间', key: 'updated', render: (record) => detailDate(record.updated) },
+  ]
+
+  // 操作配置（列表下拉与详情按钮组共用同一份定义）
+  const getActionProps = (record: SysConfig): ActionMenuProps<SysConfig> => ({
+    record,
+    onView: () => openDetailDialog(record),
+    onEdit: () => onEdit?.(record),
+    onDelete: () => handleDelete(record),
+    viewPermission: 'system:config:view',
+    editPermission: 'system:config:update',
+    deletePermission: 'system:config:delete',
+  })
+
+  // 渲染操作菜单（列表行）
   const renderActions = (record: SysConfig) => (
-    <ActionMenu
-      record={record}
-      onEdit={() => onEdit?.(record)}
-      onDelete={() => handleDelete(record)}
-      editPermission="system:config:update"
-      deletePermission="system:config:delete"
-    />
+    <ActionMenu {...getActionProps(record)} />
   )
 
   return (
@@ -219,6 +251,7 @@ export function ConfigListPanel({
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={renderActions}
+          onRowDoubleClick={handleRowDoubleClick}
           scrollMode="auto"
         />
       </div>
@@ -267,6 +300,37 @@ export function ConfigListPanel({
         selectedCount={selectedCount}
         onConfirm={confirmBatchDelete}
         loading={batchDeleteMutation.isPending}
+      />
+
+      {/* 双击行 / 查看详情 */}
+      <RecordDetailDialog
+        open={detailItem !== null}
+        onOpenChange={(open) => {
+          if (!open) setDetailItem(null)
+        }}
+        title="参数配置详情"
+        record={detailItem}
+        recordName={detailItem?.configName}
+        variant="descriptions"
+        subtitle={
+          detailItem
+            ? `${detailItem.configName} · ${detailItem.configKey}`
+            : undefined
+        }
+        icon={
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+            配
+          </div>
+        }
+        fields={detailFields}
+        footer={
+          detailItem ? (
+            <DetailActionButtons
+              {...getActionProps(detailItem)}
+              onBeforeAction={() => setDetailItem(null)}
+            />
+          ) : null
+        }
       />
     </div>
   )

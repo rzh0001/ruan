@@ -17,6 +17,7 @@ import com.ruanzh.sys.entity.dto.LoginByEmailReq;
 import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
+import com.ruanzh.sys.entity.dto.UpdateProfileReq;
 
 import com.ruanzh.sys.event.ActivateEvent;
 import com.ruanzh.sys.event.LoginEvent;
@@ -41,6 +42,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 
@@ -255,6 +258,141 @@ public class AuthServiceImpl implements AuthService {
         recordPasswordHistory(accountId, encrypted);
 
         log.info("账户改密成功: accountId={}", accountId);
+    }
+
+    /**
+     * 当前登录用户自助更新个人资料：仅更新请求中非 null 的字段，并同步会话中的登录账户。
+     *
+     * @param accountId 当前账户ID
+     * @param req       个人资料更新参数
+     * @return 更新后的登录账户（与 account-info 同结构）
+     */
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public LoginAccount updateProfile(UUID accountId, UpdateProfileReq req) {
+        if (req == null) {
+            throw new BusinessException(ErrorCode.DATA_INVALID, "请求参数不能为空");
+        }
+        if (accountId == null) {
+            throw new BusinessException(ErrorCode.DATA_INVALID, "账户ID不能为空");
+        }
+        // 防御纵深：service 层同样校验 accountId 与当前登录人一致，避免其他调用方传入他人 ID 越权修改
+        UUID loginId = SaTokenUtils.getLoginIdAsUuid();
+        if (!accountId.equals(loginId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "只能修改当前登录账户的资料");
+        }
+
+        SysAccount account = sysAccountService.getById(accountId);
+        if (account == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST, "用户不存在");
+        }
+
+        // 统一 trim 归一化：校验、写库、会话同步三处都使用归一化后的值，避免空白绕过查重或写入脏数据
+        String nickname = normalize(req.getNickname());
+        String mobile = normalize(req.getMobile());
+        String email = normalize(req.getEmail());
+        String avatar = normalize(req.getAvatar());
+        String realName = normalize(req.getRealName());
+
+        // 邮箱唯一性校验（排除自身）
+        if (email != null && !email.isEmpty()) {
+            sysAccountBizService.findByEmail(email).ifPresent(existing -> {
+                if (!accountId.equals(existing.getId())) {
+                    throw new BusinessException(ErrorCode.DATA_INVALID, "邮箱已被使用");
+                }
+            });
+        }
+
+        // 手机号唯一性校验（排除自身）
+        if (mobile != null && !mobile.isEmpty()) {
+            sysAccountBizService.findByMobile(mobile).ifPresent(existing -> {
+                if (!accountId.equals(existing.getId())) {
+                    throw new BusinessException(ErrorCode.DATA_INVALID, "手机号已被使用");
+                }
+            });
+        }
+
+        // 仅更新非 null 字段，避免空 SET 子句
+        UpdateChain<SysAccount> chain = UpdateChain.of(SysAccount.class);
+        boolean changed = false;
+        if (nickname != null) {
+            chain.set(SysAccount::getNickname, nickname);
+            changed = true;
+        }
+        if (mobile != null) {
+            chain.set(SysAccount::getMobile, mobile);
+            changed = true;
+        }
+        if (email != null) {
+            chain.set(SysAccount::getEmail, email);
+            changed = true;
+        }
+        if (avatar != null) {
+            chain.set(SysAccount::getAvatar, avatar);
+            changed = true;
+        }
+        if (realName != null) {
+            chain.set(SysAccount::getRealName, realName);
+            changed = true;
+        }
+        if (changed) {
+            chain.where(SysAccount::getId).eq(accountId).update();
+        }
+
+        // 取当前会话登录账户；会话缺失时按最新 DB 记录重建，保留当前部门等会话上下文。
+        LoginAccount sessionAccount = (LoginAccount) StpUtil.getSession().get(Constants.LOGIN_USER_KEY);
+        LoginAccount base = sessionAccount;
+        if (base == null) {
+            SysAccount fresh = sysAccountService.getById(accountId);
+            if (fresh == null) {
+                throw new BusinessException(ErrorCode.USER_NOT_EXIST, "用户不存在，无法同步登录会话");
+            }
+            base = permissionLoadService.buildLoginAccount(fresh);
+        }
+        if (!changed) {
+            // 没有字段实际变更，直接返回现有会话账户，不做无用会话写回
+            return base;
+        }
+
+        // 在现有会话对象的副本上应用变更，保证顶栏/侧边栏用户信息即时生效
+        LoginAccount updated = new LoginAccount();
+        BeanUtils.copyProperties(base, updated);
+        if (nickname != null) {
+            updated.setNickname(nickname);
+        }
+        if (mobile != null) {
+            updated.setMobile(mobile);
+        }
+        if (email != null) {
+            updated.setEmail(email);
+        }
+        if (avatar != null) {
+            updated.setAvatar(avatar);
+        }
+        if (realName != null) {
+            updated.setRealName(realName);
+        }
+
+        // 会话写回放到事务提交后，避免提交失败时会话与 DB 不一致
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    SaTokenUtils.updateLoginAccount(updated);
+                }
+            });
+        } else {
+            // 无事务上下文（如单元测试）直接写回
+            SaTokenUtils.updateLoginAccount(updated);
+        }
+
+        log.info("账户资料更新成功: accountId={}", accountId);
+        return updated;
+    }
+
+    /** 去除前后空白；null 保持不变。 */
+    private static String normalize(String value) {
+        return value == null ? null : value.trim();
     }
 
     /**

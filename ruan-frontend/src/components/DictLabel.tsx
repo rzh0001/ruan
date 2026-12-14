@@ -3,15 +3,17 @@
 import React from 'react'
 import { Badge } from '@/components/ui/badge'
 import { useDictDataMap } from '@/hooks/useDictData'
+import type { DictCode } from '@/lib/dictCodes'
 
 /**
  * 字典标签显示组件
- * 根据字典标识和值显示对应的标签
+ * 根据字典标识和值显示对应的标签。
+ * dictCode 优先传 DICT 常量（带类型提示），同时兼容任意后端字典编码字符串。
  */
 
 interface DictLabelProps {
-  /** 字典标识 */
-  dictCode: string
+  /** 字典标识（优先使用 DICT 常量） */
+  dictCode: DictCode | (string & {})
   /** 字典值 */
   value: string | number | undefined | null
   /** 显示模式 */
@@ -35,46 +37,46 @@ export function DictLabel({
   fallbackText = '-',
   useTagColor = false
 }: DictLabelProps) {
-  const { data, loading, getLabel } = useDictDataMap(dictCode)
-  
+  const { loading, getLabel, getTagColor } = useDictDataMap(dictCode)
+
   // 如果正在加载
   if (loading) {
     return <span className={className}>{loadingText}</span>
   }
-  
+
   // 获取标签文本
   const label = getLabel(value)
-  
+
   // 如果没有找到对应的字典项，显示原值或fallback
   if (label === String(value) && value !== undefined && value !== null && value !== '') {
     const displayText = fallbackText === '-' ? String(value) : fallbackText
     return <span className={className}>{displayText}</span>
   }
-  
-  // 获取字典项数据（用于获取标签颜色）
-  const dictItem = data?.find(item => item.dictValue === String(value))
-  
+
+  // 字典 tagColor 是配色的唯一来源（由 V10/V11/V12 种子维护）
+  const tagColor = useTagColor ? getTagColor(value) : undefined
+
   // 文本模式
   if (mode === 'text') {
     return (
-      <span 
+      <span
         className={className}
-        style={useTagColor && dictItem?.tagColor ? { color: dictItem.tagColor } : undefined}
+        style={tagColor ? { color: tagColor } : undefined}
       >
         {label}
       </span>
     )
   }
-  
-  // 徽章模式
+
+  // 徽章模式：用字典 tagColor 做淡底色 + 同色文字，避免纯色底白字在浅色主题下发灰。
   if (mode === 'badge') {
-    const badgeStyle = useTagColor && dictItem?.tagColor 
-      ? { backgroundColor: dictItem.tagColor, color: 'white' }
+    const badgeStyle = tagColor
+      ? { backgroundColor: `${tagColor}1A`, color: tagColor, borderColor: `${tagColor}55` }
       : undefined
-    
+
     return (
-      <Badge 
-        variant="secondary" 
+      <Badge
+        variant="secondary"
         className={className}
         style={badgeStyle}
       >
@@ -82,7 +84,7 @@ export function DictLabel({
       </Badge>
     )
   }
-  
+
   return <span className={className}>{label}</span>
 }
 
@@ -171,8 +173,8 @@ export function DictMultiLabel({
 interface StatusDictLabelProps extends Omit<DictLabelProps, 'mode' | 'useTagColor' | 'dictCode' | 'value'> {
   /** 状态值 */
   status: number | string | undefined | null
-  /** 状态字典标识 */
-  statusDictCode: string
+  /** 状态字典标识（优先使用 STATUS_DICT / DICT 常量） */
+  statusDictCode: DictCode | (string & {})
 }
 
 export function StatusDictLabel({

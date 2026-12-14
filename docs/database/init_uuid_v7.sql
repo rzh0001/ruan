@@ -811,7 +811,7 @@ VALUES (UUID_TO_BIN('018cc251-f40b-72c4-89c7-277b7831a72a'), '字典管理', 'sy
 
 INSERT IGNORE INTO sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, icon, permission_code, sort_order, status)
 VALUES (UUID_TO_BIN('018cc251-f40c-7d38-85ed-cb954c80458a'), '字典数据', 'system:dict-data',
-        UUID_TO_BIN('018cc251-f404-77e9-83f4-55363447d96b'), 2, '/system/sysDictData', '/system/sysDictData/page', 'List', 'system:dictData:view', 6, 1);
+        UUID_TO_BIN('018cc251-f404-77e9-83f4-55363447d96b'), 2, '/system/sysDict/data', '/system/sysDict/data/page', 'List', 'system:dictData:view', 6, 1);
 
 INSERT IGNORE INTO sys_menu (id, menu_name, menu_code, parent_id, menu_type, path, component, icon, permission_code, sort_order, status)
 VALUES (UUID_TO_BIN('018cc251-f40d-7465-87ba-4f7abe63fbcf'), '系统配置', 'system:config',
@@ -1080,6 +1080,58 @@ VALUES (UUID_TO_BIN(UUID()), 'file_storage_type', '本地存储',   'local', 1, 
 INSERT IGNORE INTO sys_dict_data (id, dict_code, dict_label, dict_value, sort_order, tag_color, remark)
 VALUES (UUID_TO_BIN(UUID()), 'file_share_type', '公开分享', '1', 1, '#52c41a', '无需密码可直接访问'),
        (UUID_TO_BIN(UUID()), 'file_share_type', '密码访问', '2', 2, '#faad14', '需要密码才能访问');
+
+-- 账户类型 / 是否字典（详情与表单 DictLabel 使用）
+INSERT IGNORE INTO sys_dict (id, dict_name, dict_code, description)
+VALUES (UUID_TO_BIN(UUID()), '账户类型', 'sys_account_account_type', '系统账户类型'),
+       (UUID_TO_BIN(UUID()), '是否', 'YES_NO', '通用是否字典');
+
+INSERT IGNORE INTO sys_dict_data (id, dict_code, dict_label, dict_value, sort_order, tag_color, remark)
+VALUES (UUID_TO_BIN(UUID()), 'sys_account_account_type', '管理员',   '1', 1, '#1677ff', '系统管理员'),
+       (UUID_TO_BIN(UUID()), 'sys_account_account_type', '普通用户', '2', 2, '#52c41a', '普通用户'),
+       (UUID_TO_BIN(UUID()), 'sys_account_account_type', '部门管理员', '3', 3, '#faad14', '部门管理员'),
+       (UUID_TO_BIN(UUID()), 'sys_account_account_type', '审计员',   '4', 4, '#722ed1', '审计员'),
+       (UUID_TO_BIN(UUID()), 'sys_account_account_type', '访客',     '5', 5, '#8c8c8c', '访客'),
+       (UUID_TO_BIN(UUID()), 'YES_NO', '是', '1', 1, '#52c41a', '是'),
+       (UUID_TO_BIN(UUID()), 'YES_NO', '否', '0', 2, '#ff4d4f', '否');
+
+-- 状态类字典（与迁移 V11 等价；本文件为文档种子脚本，不在 Flyway 管辖）
+INSERT IGNORE INTO sys_dict (id, dict_name, dict_code, description)
+VALUES (UUID_TO_BIN(UUID()), '账户状态',     'sys_account_status',      '账户数据状态'),
+       (UUID_TO_BIN(UUID()), '数据权限范围', 'sys_account_data_scope',  '账户/角色的数据权限范围'),
+       (UUID_TO_BIN(UUID()), '菜单类型',     'sys_menu_menu_type',      '菜单节点类型'),
+       (UUID_TO_BIN(UUID()), '启用状态',     'ENABLE_STATUS',           '通用启用/停用状态'),
+       (UUID_TO_BIN(UUID()), '角色状态',     'sys_role_status',         '角色状态');
+
+-- 账户状态（1正常 / 0未激活 / -1冻结，与 STATUS_INACTIVATE=0 对齐）
+INSERT IGNORE INTO sys_dict_data (id, dict_code, dict_label, dict_value, sort_order, tag_color, remark)
+VALUES (UUID_TO_BIN(UUID()), 'sys_account_status', '正常',   '1',  1, '#52c41a', '账户正常'),
+       (UUID_TO_BIN(UUID()), 'sys_account_status', '冻结',   '-1', 2, '#ff4d4f', '账户冻结'),
+       (UUID_TO_BIN(UUID()), 'sys_account_status', '未激活', '0',  3, '#faad14', '账户未激活（与 STATUS_INACTIVATE=0 对齐）');
+
+-- 数据权限范围（与 DataScopeConstants 一致）
+INSERT IGNORE INTO sys_dict_data (id, dict_code, dict_label, dict_value, sort_order, tag_color, remark)
+VALUES (UUID_TO_BIN(UUID()), 'sys_account_data_scope', '全部数据',     '1', 1, '#1677ff', '超级管理员'),
+       (UUID_TO_BIN(UUID()), 'sys_account_data_scope', '本部门及下级', '2', 2, '#52c41a', '部门主管'),
+       (UUID_TO_BIN(UUID()), 'sys_account_data_scope', '仅本部门',     '3', 3, '#faad14', '部门员工'),
+       (UUID_TO_BIN(UUID()), 'sys_account_data_scope', '仅本人',       '4', 4, '#722ed1', '普通员工'),
+       (UUID_TO_BIN(UUID()), 'sys_account_data_scope', '自定义',       '5', 5, '#8c8c8c', '特殊分配');
+
+-- 菜单类型
+INSERT IGNORE INTO sys_dict_data (id, dict_code, dict_label, dict_value, sort_order, tag_color, remark)
+VALUES (UUID_TO_BIN(UUID()), 'sys_menu_menu_type', '目录', '1', 1, '#1677ff', '目录'),
+       (UUID_TO_BIN(UUID()), 'sys_menu_menu_type', '菜单', '2', 2, '#52c41a', '菜单'),
+       (UUID_TO_BIN(UUID()), 'sys_menu_menu_type', '按钮', '3', 3, '#faad14', '按钮');
+
+-- 通用启用状态
+INSERT IGNORE INTO sys_dict_data (id, dict_code, dict_label, dict_value, sort_order, tag_color, remark)
+VALUES (UUID_TO_BIN(UUID()), 'ENABLE_STATUS', '启用', '1', 1, '#52c41a', '启用'),
+       (UUID_TO_BIN(UUID()), 'ENABLE_STATUS', '停用', '0', 2, '#ff4d4f', '停用');
+
+-- 角色状态
+INSERT IGNORE INTO sys_dict_data (id, dict_code, dict_label, dict_value, sort_order, tag_color, remark)
+VALUES (UUID_TO_BIN(UUID()), 'sys_role_status', '正常', '1', 1, '#52c41a', '正常'),
+       (UUID_TO_BIN(UUID()), 'sys_role_status', '停用', '0', 2, '#ff4d4f', '停用');
 
 -- 默认文件存储配置
 INSERT INTO sys_file_config (id, config_name, storage_type, is_default, status, base_path, max_file_size, allowed_extensions)

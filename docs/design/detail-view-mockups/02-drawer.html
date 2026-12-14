@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>B 右侧抽屉</title>
+  <link rel="stylesheet" href="mock.css">
+</head>
+<body>
+  <div class="drawer-stage">
+    <div class="fake-table">
+      <h2>角色管理</h2>
+      <div class="fake-row head"><span>角色名称</span><span>角色编码</span><span>数据权限</span><span>操作</span></div>
+      <div class="fake-row active"><span>超级管理员</span><span>admin</span><span>全部数据</span><span>查看 编辑</span></div>
+      <div class="fake-row"><span>普通用户</span><span>user</span><span>仅本人</span><span>查看 编辑</span></div>
+      <div class="fake-row"><span>部门管理员</span><span>dept_admin</span><span>本部门及下级</span><span>查看 编辑</span></div>
+      <div class="fake-row"><span>审计员</span><span>auditor</span><span>本部门</span><span>查看 编辑</span></div>
+      <div class="fake-row"><span>访客</span><span>guest</span><span>仅本人</span><span>查看 编辑</span></div>
+    </div>
+    <div class="backdrop" style="background:rgba(24,24,27,.18)"></div>
+
+    <aside class="drawer">
+      <div class="drawer-head">
+        <div class="icon-tile">角</div>
+        <div>
+          <h1>角色详情</h1>
+          <div class="sub">超级管理员 · admin</div>
+        </div>
+        <button class="x" aria-label="关闭">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="drawer-section">
+          <h3>身份</h3>
+          <div class="drawer-field">
+            <div class="label">角色 ID</div>
+            <div class="id-row"><span class="mono" style="max-width:300px">018cc251-f400-71d7-834f-5e1cc912b79f</span><span class="copy">复制</span></div>
+          </div>
+          <div class="drawer-field"><div class="label">角色名称</div><div class="value">超级管理员</div></div>
+          <div class="drawer-field"><div class="label">角色编码</div><div class="value mono">admin</div></div>
+        </div>
+
+        <div class="drawer-section">
+          <h3>权限</h3>
+          <div class="drawer-field"><div class="label">数据权限范围</div><div class="value">全部数据</div></div>
+          <div class="drawer-field"><div class="label">状态</div><div><span class="status">正常</span></div></div>
+        </div>
+
+        <div class="drawer-section">
+          <h3>说明</h3>
+          <div class="drawer-field"><div class="label">角色描述</div><div class="value">系统超级管理员，拥有所有权限</div></div>
+          <div class="drawer-field"><div class="label">显示顺序</div><div class="value dash">—</div></div>
+        </div>
+      </div>
+
+      <div class="footer drawer-footer">
+        <button class="btn">关闭</button>
+        <button class="btn primary">编辑</button>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

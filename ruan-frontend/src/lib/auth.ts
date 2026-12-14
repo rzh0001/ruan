@@ -5,7 +5,9 @@ import type {
   RegisterReq, 
   LoginRes,
   LoginAccount,
-  SwitchDeptReq
+  SwitchDeptReq,
+  ProfileUpdateReq,
+  ChangePasswordReq
 } from '../types/auth'
 
 export const authApi = {
@@ -54,6 +56,18 @@ export const authApi = {
    */
   switchDept: (data: SwitchDeptReq) =>
     apiClient.post<LoginAccount>('/api/auth/switch-dept', data),
+
+  /**
+   * 修改当前登录用户的个人信息
+   */
+  updateProfile: (data: ProfileUpdateReq) =>
+    apiClient.put<LoginAccount>('/api/auth/profile', data),
+
+  /**
+   * 修改当前登录用户的密码（需原密码）
+   */
+  changePassword: (data: ChangePasswordReq) =>
+    apiClient.post<string>('/api/auth/change-password', data),
 
   /**
    * 检查登录状态

@@ -33,7 +33,6 @@ export interface SearchField {
   type: 'text' | 'select' | 'number'
   placeholder?: string
   options?: { label: string; value: string | number }[]
-  width?: string
 }
 
 interface SearchFormProps {
@@ -102,9 +101,7 @@ export function SearchForm({
 
   const renderField = (field: SearchField) => {
     const value = values[field.key]
-    // 统一的默认宽度，让所有字段看起来更整齐
-    const defaultWidth = field.width || '160px'
-    
+
     switch (field.type) {
       case 'select':
         return (
@@ -115,9 +112,8 @@ export function SearchForm({
               setValues(prev => ({ ...prev, [field.key]: newValue || undefined }))
             }
           >
-              <SelectClearTrigger 
-              className="bg-card" 
-              style={{ width: defaultWidth }}
+              <SelectClearTrigger
+              className="bg-card w-full"
               hasValue={Boolean(value !== undefined && value !== null && value !== '')}
               onClear={() => setValues(prev => ({ ...prev, [field.key]: undefined }))}
             >
@@ -147,11 +143,10 @@ export function SearchForm({
                 [field.key]: e.target.value === '' ? undefined : Number(e.target.value) 
               }))
             }
-            className="bg-card"
-            style={{ width: defaultWidth }}
+            className="bg-card w-full"
           />
         )
-      
+
       default:
         return (
           <Input
@@ -162,8 +157,7 @@ export function SearchForm({
             onChange={(e) => 
               setValues(prev => ({ ...prev, [field.key]: e.target.value || undefined }))
             }
-            className="bg-card"
-            style={{ width: defaultWidth }}
+            className="bg-card w-full"
           />
         )
     }
@@ -171,8 +165,8 @@ export function SearchForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      {/* 上方：输入字段区域 */}
-      <div className="flex items-center gap-3 flex-wrap">
+      {/* 上方：输入字段区域 —— CSS Grid 等宽分列，响应式换行严格对齐，不再依赖各字段写死的 width */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {/* 显示的字段（默认字段 + 展开时的额外字段） */}
         {(shouldShowCollapse && !isExpanded ? visibleFields : fields).map(renderField)}
       </div>

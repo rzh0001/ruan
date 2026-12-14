@@ -132,7 +132,7 @@ export function DictCodePicker({
       const mockData: SysDict[] = [
         {
           id: '1',
-          dictCode: 'sys_yes_no',
+          dictCode: 'YES_NO',
           dictName: '是否', 
           description: '通用是否选项',
           created: new Date().toISOString(),
@@ -225,7 +225,7 @@ export function DictCodePicker({
     if (!value) return
     
     // 在新页面中打开字典数据管理页面，并传递字典编码参数
-    const url = `/system/sysDictData?dictCode=${encodeURIComponent(value)}`
+    const url = `/system/sysDict/data?dictCode=${encodeURIComponent(value)}`
     window.open(url, '_blank')
   }
 

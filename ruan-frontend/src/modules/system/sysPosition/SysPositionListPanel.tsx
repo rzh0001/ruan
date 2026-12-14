@@ -7,7 +7,8 @@ import {BatchActions} from '@/components/BatchActions'
 import {formatDateTime} from '@/modules/commons/utils/date-utils'
 import dynamic from 'next/dynamic'
 import type {DataTable as DataTableComponent, TableColumn} from '@/components/DataTable'
-import {ActionMenu} from '@/components/ActionMenu'
+import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
+import { DetailActionButtons } from '@/components/DetailActionButtons'
 import {DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
 import {ColumnControl} from '@/components/ColumnControl'
 import {Pagination} from '@/components/Pagination'
@@ -15,6 +16,8 @@ import {useUrlSearchParams} from '@/hooks/useUrlSearchParams'
 import {useSelection} from '@/hooks/useSelection'
 import {useTableActions} from '@/hooks/useTableActions'
 import {useDictData} from '@/hooks/useDictData'
+import { DICT } from '@/lib/dictCodes'
+import { usePermission } from '@/hooks/usePermission'
 import {DictLabel} from '@/components/DictLabel'
 import type {SysPosition, SysPositionCreateDto, SysPositionUpdateDto} from './sysPosition.data'
 import {useForm} from 'react-hook-form'
@@ -23,6 +26,7 @@ import {z} from 'zod'
 import {Form} from '@/components/ui/form'
 import {Button} from '@/components/ui/button'
 import {TextField, NumberField, DictClearField} from '@/components/form'
+import {RecordDetailDialog, dataScopeLabel, statusBadge, EmptyValue, type DetailField} from '@/components/RecordDetailDialog'
 const DataTable = dynamic(() => import('@/components/DataTable').then(m => m.DataTable), { ssr: false }) as typeof DataTableComponent
 
 
@@ -44,8 +48,11 @@ export function SysPositionListPanel({
   onEdit, 
   onDelete,
 }: SysPositionListPanelProps) {
+  // 权限判断（双击行查看需校验查看权限）
+  const { hasPermission } = usePermission()
+
   // 加载字典数据
-  const { data: statusOptions } = useDictData('ENABLE_STATUS')
+  const { data: statusOptions } = useDictData(DICT.ENABLE_STATUS)
 
   // 构建搜索字段配置（动态加载字典选项）
   const searchFields: SearchField[] = React.useMemo(() => [
@@ -75,7 +82,7 @@ export function SysPositionListPanel({
 
   // 表格列配置
   const defaultColumns: TableColumn[] = [
-    { key: 'id', label: '职位ID', visible: true, width: '80'},
+    { key: 'id', label: '职位ID', visible: false, width: '80'},
     { key: 'positionName', label: '职位名称', visible: true, width: '150'},
     { key: 'positionCode', label: '职位编码', visible: true, width: '150'},
     { key: 'positionLevel', label: '职位级别', visible: true, width: '150'},
@@ -130,6 +137,7 @@ export function SysPositionListPanel({
 
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
+  const [detailItem, setDetailItem] = useState<SysPosition | null>(null)
 
   // CRUD 操作处理
   const openEditDialog = (record: SysPosition) => {
@@ -137,6 +145,8 @@ export function SysPositionListPanel({
       onEdit(record)
     }
   }
+
+  const openDetailDialog = (record: SysPosition) => setDetailItem(record)
 
   const handleDelete = async (record: SysPosition) => {
     if (onDelete) {
@@ -173,7 +183,7 @@ export function SysPositionListPanel({
       case 'status':
         return (
           <DictLabel 
-            dictCode="ENABLE_STATUS" 
+            dictCode={DICT.ENABLE_STATUS} 
             value={record.status}
             mode="badge"
             useTagColor={true}
@@ -188,15 +198,35 @@ export function SysPositionListPanel({
     }
   }
 
-  // 渲染操作菜单
+  const detailDate = (value?: string) =>
+    value ? formatDateTime(value) : <EmptyValue />
+
+  const detailFields: DetailField<SysPosition>[] = [
+    { label: '职位名称', key: 'positionName' },
+    { label: '职位编码', key: 'positionCode' },
+    { label: '职位级别', key: 'positionLevel' },
+    { label: '所属部门', key: 'deptName' },
+    { label: '数据权限范围', key: 'dataScope', render: (record) => dataScopeLabel(record.dataScope) },
+    { label: '状态', key: 'status', render: (record) => statusBadge(record.status, DICT.ENABLE_STATUS) },
+    { label: '职位描述', key: 'description', span: 2 },
+    { label: '创建时间', key: 'created', render: (record) => detailDate(record.created) },
+    { label: '更新时间', key: 'updated', render: (record) => detailDate(record.updated) },
+  ]
+
+  // 操作配置（列表下拉与详情按钮组共用同一份定义）
+  const getActionProps = (record: SysPosition): ActionMenuProps<SysPosition> => ({
+    record,
+    onView: () => openDetailDialog(record),
+    onEdit: () => openEditDialog(record),
+    onDelete: () => handleDelete(record),
+    viewPermission: 'system:position:view',
+    editPermission: 'system:position:update',
+    deletePermission: 'system:position:delete',
+  })
+
+  // 渲染操作菜单（列表行）
   const renderActions = (record: SysPosition) => (
-    <ActionMenu
-      record={record}
-      onEdit={() => openEditDialog(record)}
-      onDelete={() => handleDelete(record)}
-      editPermission="system:position:update"
-      deletePermission="system:position:delete"
-    />
+    <ActionMenu {...getActionProps(record)} />
   )
 
 
@@ -251,6 +281,7 @@ export function SysPositionListPanel({
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={renderActions}
+          onRowDoubleClick={(record) => hasPermission('system:position:view') && openDetailDialog(record)}
           scrollMode="auto"
         />
       </div>
@@ -297,6 +328,37 @@ export function SysPositionListPanel({
         selectedCount={selectedCount}
         onConfirm={confirmBatchDelete}
         loading={batchDeleteMutation.isPending}
+      />
+
+      {/* 双击行 / 查看详情 */}
+      <RecordDetailDialog
+        open={detailItem !== null}
+        onOpenChange={(open) => {
+          if (!open) setDetailItem(null)
+        }}
+        title="职位详情"
+        record={detailItem}
+        recordName={detailItem?.positionName}
+        variant="descriptions"
+        subtitle={
+          detailItem
+            ? `${detailItem.positionName} · ${detailItem.positionCode ?? detailItem.id}`
+            : undefined
+        }
+        icon={
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+            职
+          </div>
+        }
+        fields={detailFields}
+        footer={
+          detailItem ? (
+            <DetailActionButtons
+              {...getActionProps(detailItem)}
+              onBeforeAction={() => setDetailItem(null)}
+            />
+          ) : null
+        }
       />
     </div>
   )
@@ -384,7 +446,7 @@ export function SysPositionForm({ initialData, onSubmit, onCancel, loading }: Sy
               control={form.control}
               name="status"
               label="状态"
-              dictCode="ENABLE_STATUS"
+              dictCode={DICT.ENABLE_STATUS}
               placeholder="请选择状态"
               disabled={loading}
               valueType="number"

@@ -3,7 +3,7 @@
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
- * 系统配置实体类型 - 与后端SysConfig完全对应
+ * 系统配置视图对象（对应后端 Config VO）
  */
 export interface SysConfig extends BaseEntity {
   /** 主键ID */

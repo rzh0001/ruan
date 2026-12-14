@@ -1,13 +1,16 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import {ChevronDown, ChevronRight, Plus, Building2} from 'lucide-react'
+import {ChevronDown, ChevronRight, Plus, Building2, Eye} from 'lucide-react'
 import {Button} from '@/components/ui/button'
-import {ActionMenu} from '@/components/ActionMenu'
+import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
+import { DetailActionButtons } from '@/components/DetailActionButtons'
 import {Can} from '@/components/Can'
 import {DictLabel} from '@/components/DictLabel'
 import {TableDataState} from '@/components/DataState'
-import {useSysDeptTree} from './sysDept.data'
+import { DICT } from '@/lib/dictCodes'
+import { usePermission } from '@/hooks/usePermission'
+import {useSysDeptTree, sysDeptApi} from './sysDept.data'
 import type {SysDept, SysDeptTreeVO, SysDeptCreateDto, SysDeptUpdateDto} from './sysDept.data'
 import {useForm} from 'react-hook-form'
 import {zodResolver} from '@hookform/resolvers/zod'
@@ -15,6 +18,7 @@ import {z} from 'zod'
 import {Form} from '@/components/ui/form'
 import {TextField, NumberField, SelectClearField, PhoneField, DictClearField} from '@/components/form'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
+import {RecordDetailDialog, statusBadge, EmptyValue, type DetailField, type DetailTab} from '@/components/RecordDetailDialog'
 /**
  * 展开/折叠控制信号（由父组件触发）
  */
@@ -75,6 +79,18 @@ function collectVisibleParentIds(nodes: SysDeptTreeVO[], result: Set<string>) {
   })
 }
 
+/** 扁平化树节点（兼容接口返回层级或平铺结构） */
+function flattenTreeNodes(nodes: SysDeptTreeVO[]): SysDeptTreeVO[] {
+  const result: SysDeptTreeVO[] = []
+  nodes.forEach(node => {
+    result.push(node)
+    if (node.children && node.children.length > 0) {
+      result.push(...flattenTreeNodes(node.children))
+    }
+  })
+  return result
+}
+
 /**
  * 部门树形表格
  * 以表格形式展示部门层级结构，支持缩进、展开/折叠、搜索过滤
@@ -87,6 +103,51 @@ export function SysDeptTreeTable({
   onAddChild,
 }: SysDeptTreeTableProps) {
   const { data: treeData = [], isLoading } = useSysDeptTree()
+  const { hasPermission } = usePermission()
+
+  // 详情弹窗
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [detailItem, setDetailItem] = useState<SysDeptTreeVO | null>(null)
+  const openDetailDialog = (item: SysDeptTreeVO) => {
+    setDetailItem(item)
+    setDetailOpen(true)
+  }
+
+  const detailBasicFields: DetailField<SysDeptTreeVO>[] = [
+    { label: '部门名称', key: 'deptName' },
+    { label: '部门编码', key: 'deptCode' },
+    { label: '上级部门', key: 'parentName' },
+    { label: '部门主管', key: 'leaderName' },
+    { label: '状态', key: 'status', render: (record) => statusBadge(record.status, DICT.ENABLE_STATUS) },
+    { label: '显示顺序', key: 'sortOrder' },
+  ]
+
+  const detailTabs: DetailTab<SysDeptTreeVO>[] = [
+    { key: 'basic', label: '基本信息', fields: detailBasicFields },
+    {
+      key: 'children',
+      label: '下级部门',
+      load: async (record) => {
+        const response = await sysDeptApi.getTree()
+        const nodes = (response.data ?? []) as SysDeptTreeVO[]
+        const children = flattenTreeNodes(nodes).filter((node) => node.parentId === record.id)
+        if (children.length === 0) {
+          return <div className="py-6 text-center text-sm text-muted-foreground">暂无下级部门</div>
+        }
+        return (
+          <div className="divide-y rounded-md border">
+            {children.map((child) => (
+              <div key={child.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <span className="font-medium">{child.deptName || <EmptyValue />}</span>
+                <span className="text-muted-foreground">{child.deptCode || <EmptyValue />}</span>
+                <span className="ml-auto">{statusBadge(child.status, DICT.ENABLE_STATUS)}</span>
+              </div>
+            ))}
+          </div>
+        )
+      },
+    },
+  ]
 
   // 展开状态（默认全部展开）
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set())
@@ -162,6 +223,15 @@ export function SysDeptTreeTable({
     })
   }
 
+  // 编辑/删除操作配置（列表下拉与详情按钮组共用同一份定义）
+  const getActionProps = (item: SysDeptTreeVO): ActionMenuProps<SysDeptTreeVO> => ({
+    record: item,
+    onEdit: (item) => onEdit?.(item),
+    onDelete: (item) => onDelete?.(item),
+    editPermission: 'system:dept:update',
+    deletePermission: 'system:dept:delete',
+  })
+
   const renderActions = (row: TreeRow) => (
     <div className="flex items-center justify-center gap-1">
       <Can code="system:dept:create">
@@ -175,14 +245,19 @@ export function SysDeptTreeTable({
           添加下级
         </Button>
       </Can>
-      <ActionMenu
-        record={row.item}
-        showView={false}
-        onEdit={(item) => onEdit?.(item)}
-        onDelete={(item) => onDelete?.(item)}
-        editPermission="system:dept:update"
-        deletePermission="system:dept:delete"
-      />
+      <Can code="system:dept:view">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 px-1.5 text-muted-foreground hover:text-foreground"
+          onClick={() => openDetailDialog(row.item)}
+          title="详情"
+        >
+          <Eye className="h-3.5 w-3.5 mr-0.5" />
+          详情
+        </Button>
+      </Can>
+      <ActionMenu {...getActionProps(row.item)} />
     </div>
   )
 
@@ -218,7 +293,16 @@ export function SysDeptTreeTable({
               emptyText={searching ? '未找到匹配的部门' : '暂无部门数据'}
             >
               {rows.map((row) => (
-                <TableRow key={row.item.id} className="h-9 hover:bg-muted/50">
+                <TableRow
+                  key={row.item.id}
+                  className="h-9 hover:bg-muted/50 cursor-pointer"
+                  onDoubleClick={(event) => {
+                    const target = event.target as HTMLElement
+                    if (target.closest('button, a, input')) return
+                    if (!hasPermission('system:dept:view')) return
+                    openDetailDialog(row.item)
+                  }}
+                >
                   {/* 部门名称：缩进 + 展开箭头 + 图标 */}
                   <TableCell
                     className="py-1.5 px-3 whitespace-nowrap"
@@ -255,7 +339,7 @@ export function SysDeptTreeTable({
                   {/* 状态 */}
                   <TableCell className="py-1.5 px-3 whitespace-nowrap">
                     <DictLabel
-                      dictCode="YES_NO"
+                      dictCode={DICT.ENABLE_STATUS}
                       value={row.item.status}
                       mode="badge"
                       useTagColor={true}
@@ -275,6 +359,34 @@ export function SysDeptTreeTable({
           </TableBody>
         </Table>
       </div>
+      {/* 双击行 / 查看详情 */}
+      <RecordDetailDialog
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        title="部门详情"
+        record={detailItem}
+        recordName={detailItem?.deptName}
+        subtitle={
+          detailItem
+            ? `${detailItem.deptName ?? ''}${detailItem.deptCode ? ` · ${detailItem.deptCode}` : ''}`
+            : undefined
+        }
+        icon={
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+            部
+          </div>
+        }
+        variant="tabs"
+        tabs={detailTabs}
+        footer={
+          detailItem ? (
+            <DetailActionButtons
+              {...getActionProps(detailItem)}
+              onBeforeAction={() => setDetailOpen(false)}
+            />
+          ) : null
+        }
+      />
     </div>
   )
 }
@@ -438,7 +550,7 @@ export function SysDeptForm({ initialData, parentId, onSubmit, onCancel, loading
               control={form.control}
               name="status"
               label="状态"
-              dictCode="YES_NO"
+              dictCode={DICT.ENABLE_STATUS}
               placeholder="请选择状态"
               disabled={loading}
               valueType="number"

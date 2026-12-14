@@ -1,14 +1,17 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import {ChevronDown, ChevronRight, Plus} from 'lucide-react'
+import {ChevronDown, ChevronRight, Plus, Eye} from 'lucide-react'
 import {Button} from '@/components/ui/button'
-import {ActionMenu} from '@/components/ActionMenu'
+import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
+import { DetailActionButtons } from '@/components/DetailActionButtons'
 import {Can} from '@/components/Can'
 import {DictLabel} from '@/components/DictLabel'
 import {TableDataState} from '@/components/DataState'
 import {Icon} from '@/components/ui/Icon'
-import {useSysMenuTree} from './sysMenu.data'
+import { DICT } from '@/lib/dictCodes'
+import { usePermission } from '@/hooks/usePermission'
+import {useSysMenuTree, sysMenuApi} from './sysMenu.data'
 import type {SysMenu, SysMenuTreeVO, SysMenuCreateDto, SysMenuUpdateDto} from './sysMenu.data'
 import {useForm} from 'react-hook-form'
 import {zodResolver} from '@hookform/resolvers/zod'
@@ -16,6 +19,7 @@ import {z} from 'zod'
 import {Form} from '@/components/ui/form'
 import {TextField, NumberField, SelectClearField, DictClearField, IconField} from '@/components/form'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
+import {RecordDetailDialog, statusBadge, EmptyValue, type DetailField, type DetailTab} from '@/components/RecordDetailDialog'
 /**
  * 展开/折叠控制信号（由父组件触发）
  */
@@ -76,6 +80,18 @@ function collectVisibleParentIds(nodes: SysMenuTreeVO[], result: Set<string>) {
   })
 }
 
+/** 扁平化树节点（兼容接口返回层级或平铺结构） */
+function flattenTreeNodes(nodes: SysMenuTreeVO[]): SysMenuTreeVO[] {
+  const result: SysMenuTreeVO[] = []
+  nodes.forEach(node => {
+    result.push(node)
+    if (node.children && node.children.length > 0) {
+      result.push(...flattenTreeNodes(node.children))
+    }
+  })
+  return result
+}
+
 /**
  * 菜单树形表格
  * 以表格形式展示菜单层级结构，支持缩进、展开/折叠、搜索过滤
@@ -88,6 +104,81 @@ export function SysMenuTreeTable({
   onAddChild,
 }: SysMenuTreeTableProps) {
   const { data: treeData = [], isLoading } = useSysMenuTree()
+  const { hasPermission } = usePermission()
+
+  // 详情弹窗
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [detailItem, setDetailItem] = useState<SysMenuTreeVO | null>(null)
+  const openDetailDialog = (item: SysMenuTreeVO) => {
+    setDetailItem(item)
+    setDetailOpen(true)
+  }
+
+  // 菜单实体在当前类型定义中无 status 字段，按后端实际返回 conditionally 展示
+  const menuHasStatus =
+    detailItem != null && (detailItem as SysMenuTreeVO & { status?: number }).status !== undefined
+
+  const detailBasicFields: DetailField<SysMenuTreeVO>[] = [
+    { label: '菜单名称', key: 'menuName' },
+    { label: '菜单编码', key: 'menuCode' },
+    { label: '上级菜单', key: 'parentName' },
+    {
+      label: '菜单类型',
+      key: 'menuType',
+      render: (record) => (
+        <DictLabel
+          dictCode={DICT.MENU_TYPE}
+          value={record.menuType}
+          mode="badge"
+          useTagColor={true}
+        />
+      ),
+    },
+    { label: '显示顺序', key: 'sortOrder' },
+    ...(menuHasStatus
+      ? [{
+          label: '状态',
+          key: 'status',
+          render: (record: SysMenuTreeVO) =>
+            statusBadge((record as SysMenuTreeVO & { status?: number }).status, DICT.ENABLE_STATUS),
+        }]
+      : []),
+  ]
+
+  const detailTabs: DetailTab<SysMenuTreeVO>[] = [
+    { key: 'basic', label: '基本信息', fields: detailBasicFields },
+    {
+      key: 'children',
+      label: '下级菜单',
+      load: async (record) => {
+        const response = await sysMenuApi.getTree()
+        const nodes = (response.data ?? []) as SysMenuTreeVO[]
+        const children = flattenTreeNodes(nodes).filter((node) => node.parentId === record.id)
+        if (children.length === 0) {
+          return <div className="py-6 text-center text-sm text-muted-foreground">暂无下级菜单</div>
+        }
+        return (
+          <div className="divide-y rounded-md border">
+            {children.map((child) => (
+              <div key={child.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <span className="font-medium">{child.menuName || <EmptyValue />}</span>
+                <span className="text-muted-foreground">{child.menuCode || <EmptyValue />}</span>
+                <span className="ml-auto flex items-center gap-2">
+                  <DictLabel
+                    dictCode={DICT.MENU_TYPE}
+                    value={child.menuType}
+                    mode="badge"
+                    useTagColor={true}
+                  />
+                  {menuHasStatus && statusBadge((child as SysMenuTreeVO & { status?: number }).status, DICT.ENABLE_STATUS)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )
+      },
+    },
+  ]
 
   // 展开状态（默认全部展开）
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set())
@@ -163,6 +254,15 @@ export function SysMenuTreeTable({
     })
   }
 
+  // 编辑/删除操作配置（列表下拉与详情按钮组共用同一份定义）
+  const getActionProps = (item: SysMenuTreeVO): ActionMenuProps<SysMenuTreeVO> => ({
+    record: item,
+    onEdit: (item) => onEdit?.(item),
+    onDelete: (item) => onDelete?.(item),
+    editPermission: 'system:menu:update',
+    deletePermission: 'system:menu:delete',
+  })
+
   const renderActions = (row: TreeRow) => (
     <div className="flex items-center justify-center gap-1">
       <Can code="system:menu:create">
@@ -178,14 +278,19 @@ export function SysMenuTreeTable({
           </Button>
         )}
       </Can>
-      <ActionMenu
-        record={row.item}
-        showView={false}
-        onEdit={(item) => onEdit?.(item)}
-        onDelete={(item) => onDelete?.(item)}
-        editPermission="system:menu:update"
-        deletePermission="system:menu:delete"
-      />
+      <Can code="system:menu:view">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 px-1.5 text-muted-foreground hover:text-foreground"
+          onClick={() => openDetailDialog(row.item)}
+          title="详情"
+        >
+          <Eye className="h-3.5 w-3.5 mr-0.5" />
+          详情
+        </Button>
+      </Can>
+      <ActionMenu {...getActionProps(row.item)} />
     </div>
   )
 
@@ -220,7 +325,16 @@ export function SysMenuTreeTable({
               emptyText={searching ? '未找到匹配的菜单' : '暂无菜单数据'}
             >
               {rows.map((row) => (
-                <TableRow key={row.item.id} className="h-9 hover:bg-muted/50">
+                <TableRow
+                  key={row.item.id}
+                  className="h-9 hover:bg-muted/50 cursor-pointer"
+                  onDoubleClick={(event) => {
+                    const target = event.target as HTMLElement
+                    if (target.closest('button, a, input')) return
+                    if (!hasPermission('system:menu:view')) return
+                    openDetailDialog(row.item)
+                  }}
+                >
                   {/* 菜单名称：缩进 + 展开箭头 + 类型图标 */}
                   <TableCell
                     className="py-1.5 px-3 whitespace-nowrap"
@@ -254,7 +368,7 @@ export function SysMenuTreeTable({
                   {/* 菜单类型 */}
                   <TableCell className="py-1.5 px-3 whitespace-nowrap">
                     <DictLabel
-                      dictCode="sys_menu_menu_type"
+                      dictCode={DICT.MENU_TYPE}
                       value={row.item.menuType}
                       mode="badge"
                       useTagColor={true}
@@ -274,6 +388,34 @@ export function SysMenuTreeTable({
           </TableBody>
         </Table>
       </div>
+      {/* 双击行 / 查看详情 */}
+      <RecordDetailDialog
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        title="菜单详情"
+        record={detailItem}
+        recordName={detailItem?.menuName}
+        subtitle={
+          detailItem
+            ? `${detailItem.menuName ?? ''}${detailItem.menuCode ? ` · ${detailItem.menuCode}` : ''}`
+            : undefined
+        }
+        icon={
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+            菜
+          </div>
+        }
+        variant="tabs"
+        tabs={detailTabs}
+        footer={
+          detailItem ? (
+            <DetailActionButtons
+              {...getActionProps(detailItem)}
+              onBeforeAction={() => setDetailOpen(false)}
+            />
+          ) : null
+        }
+      />
     </div>
   )
 }
@@ -399,7 +541,7 @@ export function SysMenuForm({ initialData, parentId, treeData, onSubmit, onCance
               control={form.control}
               name="menuType"
               label="菜单类型"
-              dictCode="sys_menu_menu_type"
+              dictCode={DICT.MENU_TYPE}
               required
               placeholder="请选择菜单类型"
               disabled={loading}

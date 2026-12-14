@@ -7,6 +7,7 @@ import com.ruanzh.sys.entity.dto.LoginByEmailReq;
 import com.ruanzh.sys.entity.dto.LoginByPasswordReq;
 import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
+import com.ruanzh.sys.entity.dto.UpdateProfileReq;
 
 /**
  * AuthService 授权服务
@@ -67,4 +68,13 @@ public interface AuthService {
      * @return 切换到目标部门后重算数据权限的登录账户
      */
     LoginAccount switchDept(UUID accountId, UUID deptId);
+
+    /**
+     * 当前登录用户自助更新个人资料（仅更新非 null 字段），返回同步后的登录账户。
+     *
+     * @param accountId 当前账户ID
+     * @param req       个人资料更新参数
+     * @return 更新后的登录账户（与 account-info 同结构）
+     */
+    LoginAccount updateProfile(UUID accountId, UpdateProfileReq req);
 }

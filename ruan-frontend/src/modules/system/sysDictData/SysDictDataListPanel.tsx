@@ -8,7 +8,8 @@ import {BatchActions} from '@/components/BatchActions'
 import {formatDateTime} from '@/modules/commons/utils/date-utils'
 import dynamic from 'next/dynamic'
 import type {DataTable as DataTableComponent, TableColumn} from '@/components/DataTable'
-import {ActionMenu} from '@/components/ActionMenu'
+import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
+import { DetailActionButtons } from '@/components/DetailActionButtons'
 import {DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
 import {ColumnControl} from '@/components/ColumnControl'
 import {Pagination} from '@/components/Pagination'
@@ -17,6 +18,7 @@ import {useForceRefresh} from '@/hooks/useForceRefresh'
 import {useParamsUpdate} from '@/hooks/useParamsUpdate'
 import {useSelection} from '@/hooks/useSelection'
 import {useTableActions} from '@/hooks/useTableActions'
+import {usePermission} from '@/hooks/usePermission'
 import {useQuery} from '@tanstack/react-query'
 import {sysDictApi} from '@/modules/system/sysDict/sysDict.data'
 import type {SysDictData, SysDictDataTreeVO, SysDictDataCreateDto, SysDictDataUpdateDto} from './sysDictData.data'
@@ -29,6 +31,7 @@ import {Form, FormControl, FormField, FormItem, FormMessage} from '@/components/
 import {TextField, NumberField, SelectClearField} from '@/components/form'
 
 import {Input} from '@/components/ui/input'
+import {RecordDetailDialog, EmptyValue, type DetailField} from '@/components/RecordDetailDialog'
 
 
 
@@ -73,7 +76,7 @@ export function SysDictDataListPanel({
 
   // 表格列配置
   const defaultColumns: TableColumn[] = [
-    { key: 'id', label: '字典数据ID', visible: true, width: '80'},
+    { key: 'id', label: '字典数据ID', visible: false, width: '80'},
     { key: 'dictCode', label: '字典标识', visible: true, width: '150'},
     { key: 'dictLabel', label: '数据标签', visible: true, width: '150'},
     { key: 'dictValue', label: '数据键值', visible: true, width: '150'},
@@ -150,6 +153,9 @@ export function SysDictDataListPanel({
 
   // 选择状态
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
+  const [detailItem, setDetailItem] = useState<SysDictData | null>(null)
+
+  const { hasPermission } = usePermission()
 
   // 表格操作
   const handleSelectAll = (checked: boolean) => {
@@ -164,6 +170,15 @@ export function SysDictDataListPanel({
   const openEditDialog = (record: SysDictData) => {
     if (onEdit) {
       onEdit(record)
+    }
+  }
+
+  const openDetailDialog = (record: SysDictData) => setDetailItem(record)
+
+  // 双击行查看详情同样需要「查看」权限，与操作菜单的 viewPermission 保持一致（fail-closed）
+  const handleRowDoubleClick = (record: SysDictData) => {
+    if (hasPermission('system:dictData:view')) {
+      openDetailDialog(record)
     }
   }
 
@@ -219,15 +234,35 @@ export function SysDictDataListPanel({
     }
   }
 
-  // 渲染操作菜单
+  const detailDate = (value?: string) =>
+    value ? formatDateTime(value) : <EmptyValue />
+
+  const detailFields: DetailField<SysDictData>[] = [
+    { label: '字典标识', key: 'dictCode' },
+    { label: '数据标签', key: 'dictLabel' },
+    { label: '数据键值', key: 'dictValue' },
+    { label: '上级节点', key: 'parentLabel' },
+    { label: '显示顺序', key: 'sortOrder' },
+    { label: '标签颜色', key: 'tagColor', render: (record) => renderCell(record, 'tagColor') },
+    { label: '备注', key: 'remark', span: 2 },
+    { label: '创建时间', key: 'created', render: (record) => detailDate(record.created) },
+    { label: '更新时间', key: 'updated', render: (record) => detailDate(record.updated) },
+  ]
+
+  // 操作配置（列表下拉与详情按钮组共用同一份定义）
+  const getActionProps = (record: SysDictData): ActionMenuProps<SysDictData> => ({
+    record,
+    onView: () => openDetailDialog(record),
+    onEdit: () => openEditDialog(record),
+    onDelete: () => handleDelete(record),
+    viewPermission: 'system:dictData:view',
+    editPermission: 'system:dictData:update',
+    deletePermission: 'system:dictData:delete',
+  })
+
+  // 渲染操作菜单（列表行）
   const renderActions = (record: SysDictData) => (
-    <ActionMenu
-      record={record}
-      onEdit={() => openEditDialog(record)}
-      onDelete={() => handleDelete(record)}
-      editPermission="system:dictData:update"
-      deletePermission="system:dictData:delete"
-    />
+    <ActionMenu {...getActionProps(record)} />
   )
 
   // 获取当前选中字典的名称（用于显示过滤状态）
@@ -312,6 +347,7 @@ export function SysDictDataListPanel({
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={renderActions}
+          onRowDoubleClick={handleRowDoubleClick}
           scrollMode="auto"
         />
       </div>
@@ -358,6 +394,37 @@ export function SysDictDataListPanel({
         selectedCount={selectedCount}
         onConfirm={confirmBatchDeleteAction}
         loading={batchDeleteMutation.isPending}
+      />
+
+      {/* 双击行 / 查看详情 */}
+      <RecordDetailDialog
+        open={detailItem !== null}
+        onOpenChange={(open) => {
+          if (!open) setDetailItem(null)
+        }}
+        title="字典数据详情"
+        record={detailItem}
+        recordName={detailItem?.dictLabel}
+        variant="descriptions"
+        subtitle={
+          detailItem
+            ? `${detailItem.dictLabel} · ${detailItem.dictCode}`
+            : undefined
+        }
+        icon={
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+            项
+          </div>
+        }
+        fields={detailFields}
+        footer={
+          detailItem ? (
+            <DetailActionButtons
+              {...getActionProps(detailItem)}
+              onBeforeAction={() => setDetailItem(null)}
+            />
+          ) : null
+        }
       />
     </div>
   )

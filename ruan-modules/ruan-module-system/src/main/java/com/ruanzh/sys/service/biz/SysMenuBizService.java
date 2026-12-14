@@ -5,9 +5,11 @@ import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
 import com.ruanzh.sys.dao.SysMenuMapper;
 import com.ruanzh.sys.dao.SysRoleMapper;
+import com.ruanzh.sys.service.SysMenuService;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,10 @@ public class SysMenuBizService {
 
     private final SysMenuMapper sysMenuMapper;
     private final SysRoleMapper sysRoleMapper;
+
+    /** 仅用于解析父菜单名称；使用字段注入以保持既有构造函数签名不变。 */
+    @Autowired
+    private SysMenuService sysMenuService;
 
     /**
      * 获取用户的菜单权限（来自菜单表的 permissionCode）
@@ -123,6 +129,12 @@ public class SysMenuBizService {
         treeVO.setMenuName(menu.getMenuName());
         treeVO.setMenuCode(menu.getMenuCode());
         treeVO.setParentId(menu.getParentId());
+        if (sysMenuService != null && menu.getParentId() != null) {
+            SysMenu parent = sysMenuService.getById(menu.getParentId());
+            if (parent != null) {
+                treeVO.setParentName(parent.getMenuName());
+            }
+        }
         treeVO.setMenuType(menu.getMenuType());
         treeVO.setPath(menu.getPath());
         treeVO.setComponent(menu.getComponent());

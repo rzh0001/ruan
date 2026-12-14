@@ -4,7 +4,7 @@ import type { Page } from '@/types/api'
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
- * 字典表 实体类型
+ * 字典表 视图对象（对应后端 Dict VO）
  */
 export interface SysDict extends BaseEntity {
   /** 字典名称 */

@@ -9,15 +9,20 @@ import {useSelection} from '@/hooks/useSelection'
 import {useTableActions} from '@/hooks/useTableActions'
 import dynamic from 'next/dynamic'
 import type {DataTable as DataTableComponent, TableColumn} from '@/components/DataTable'
-import {ActionMenu} from '@/components/ActionMenu'
-import {commonStatusOptions} from '@/components/StatusBadge'
+import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
+import { DetailActionButtons } from '@/components/DetailActionButtons'
 import {DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
 import {ColumnControl} from '@/components/ColumnControl'
 import {Pagination} from '@/components/Pagination'
 import {useUrlSearchParams} from '@/hooks/useUrlSearchParams'
 import {DictLabel} from '@/components/DictLabel'
+import { DICT } from '@/lib/dictCodes'
+import { useDictDataMap } from '@/hooks/useDictData'
+import { usePermission } from '@/hooks/usePermission'
 import {formatDateTime} from '@/modules/commons/utils/date-utils'
 import type {SysAccount, AccountCreateDto, AccountUpdateDto} from './account.data'
+import {RecordDetailDialog, dataScopeLabel, statusBadge, EmptyValue, type DetailTab} from '@/components/RecordDetailDialog'
+import {sysDeptApi} from '@/modules/system/sysDept/sysDept.data'
 import {useForm} from 'react-hook-form'
 import {zodResolver} from '@hookform/resolvers/zod'
 import {z} from 'zod'
@@ -25,6 +30,7 @@ import {Form} from '@/components/ui/form'
 import {Label} from '@/components/ui/label'
 import {TextField, TextareaField, DictSelectField} from '@/components/form'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {useAuthStore} from '@/stores/auth'
 const DataTable = dynamic(() => import('@/components/DataTable').then(m => m.DataTable), { ssr: false }) as typeof DataTableComponent
 
 
@@ -44,120 +50,137 @@ interface AccountListPanelProps {
   onClearSelection?: () => void
 }
 
-// 搜索字段配置 - 按重要性排序，前4个为常用字段，统一宽度
-const searchFields: SearchField[] = [
-  {
-    key: 'loginName',
-    label: '登录账号',
-    type: 'text',
-    placeholder: '请输入登录账号',
-    width: '160px'
-  },
-  {
-    key: 'nickname',
-    label: '昵称',
-    type: 'text',
-    placeholder: '请输入昵称',
-    width: '160px'
-  },
-  {
-    key: 'status',
-    label: '状态',
-    type: 'select',
-    options: commonStatusOptions.enableDisable,
-    placeholder: '请选择状态',
-    width: '160px'
-  },
-  {
-    key: 'realName',
-    label: '真实姓名',
-    type: 'text',
-    placeholder: '请输入真实姓名',
-    width: '160px'
-  },
-  // 以下为展开后显示的字段
-  {
-    key: 'email',
-    label: '邮箱',
-    type: 'text',
-    placeholder: '请输入邮箱',
-    width: '200px'
-  },
-  {
-    key: 'mobile',
-    label: '手机号',
-    type: 'text',
-    placeholder: '请输入手机号',
-    width: '160px'
-  },
-  {
-    key: 'accountType',
-    label: '账户类型',
-    type: 'text',
-    placeholder: '请输入账户类型',
-    width: '160px'
-  },
-  {
-    key: 'dataScope',
-    label: '数据权限',
-    type: 'text',
-    placeholder: '请输入数据权限类型',
-    width: '160px'
-  },
-  {
-    key: 'deptId',
-    label: '部门ID',
-    type: 'number',
-    placeholder: '请输入部门ID',
-    width: '160px'
-  },
-  {
-    key: 'positionId',
-    label: '职位ID',
-    type: 'number',
-    placeholder: '请输入职位ID',
-    width: '160px'
-  },
-  {
-    key: 'isDeptLeader',
-    label: '部门主管',
-    type: 'select',
-    options: [
-      { label: '是', value: 1 },
-      { label: '否', value: 0 }
-    ],
-    placeholder: '请选择',
-    width: '160px'
-  },
-  {
-    key: 'remark',
-    label: '备注',
-    type: 'text',
-    placeholder: '请输入备注',
-    width: '160px'
-  },
-]
+// 搜索字段配置 - 由数据字典驱动下拉选项，前4个为常用字段
+function useSearchFields(): SearchField[] {
+  const statusDict = useDictDataMap(DICT.ACCOUNT_STATUS)
+  const accountTypeDict = useDictDataMap(DICT.ACCOUNT_TYPE)
+  const dataScopeDict = useDictDataMap(DICT.DATA_SCOPE)
+  const isDeptLeaderDict = useDictDataMap(DICT.YES_NO)
+
+  return [
+    { key: 'loginName', label: '登录账号', type: 'text', placeholder: '请输入登录账号' },
+    { key: 'nickname', label: '昵称', type: 'text', placeholder: '请输入昵称' },
+    { key: 'status', label: '状态', type: 'select', options: statusDict.getOptions(), placeholder: '请选择状态' },
+    { key: 'realName', label: '真实姓名', type: 'text', placeholder: '请输入真实姓名' },
+    // 以下为展开后显示的字段
+    { key: 'email', label: '邮箱', type: 'text', placeholder: '请输入邮箱' },
+    { key: 'mobile', label: '手机号', type: 'text', placeholder: '请输入手机号' },
+    { key: 'accountType', label: '账户类型', type: 'select', options: accountTypeDict.getOptions(), placeholder: '请输入账户类型' },
+    { key: 'dataScope', label: '数据权限', type: 'select', options: dataScopeDict.getOptions(), placeholder: '请输入数据权限类型' },
+    { key: 'deptId', label: '部门ID', type: 'number', placeholder: '请输入部门ID' },
+    { key: 'positionId', label: '职位ID', type: 'number', placeholder: '请输入职位ID' },
+    { key: 'isDeptLeader', label: '部门主管', type: 'select', options: isDeptLeaderDict.getOptions(), placeholder: '请选择' },
+    { key: 'remark', label: '备注', type: 'text', placeholder: '请输入备注' },
+  ]
+}
 
 // 表格列配置 - 优化默认显示列，避免表格过宽
 const defaultColumns: TableColumn[] = [
-  { key: 'id', label: 'ID', visible: true, width: '80px'},
+  { key: 'id', label: 'ID', visible: false, width: '80px'},
   { key: 'loginName', label: '登录账号', visible: true, width: '120px'},
-  { key: 'password', label: '密码', visible: false, width: '100px'},
-  { key: 'accountType', label: '账户类型', visible: false, width: '100px'},
+  { key: 'accountType', label: '账户类型', visible: false, width: '100px', dictCode: DICT.ACCOUNT_TYPE },
   { key: 'nickname', label: '昵称', visible: true, width: '100px'},
   { key: 'mobile', label: '手机电话', visible: true, width: '120px'},
   { key: 'email', label: '邮件', visible: true, width: '150px'},
   { key: 'avatar', label: '账户头像', visible: false, width: '100px'},
-  { key: 'dataScope', label: '数据权限类型', visible: false, width: '120px'},
-  { key: 'status', label: '数据状态', visible: true, width: '80px'},
+  { key: 'dataScope', label: '数据权限类型', visible: false, width: '120px', dictCode: DICT.DATA_SCOPE },
+  { key: 'status', label: '数据状态', visible: true, width: '80px', dictCode: DICT.ACCOUNT_STATUS },
   { key: 'remark', label: '备注', visible: false, width: '120px'},
-  { key: 'activationToken', label: '激活链接', visible: false, width: '120px'},
   { key: 'activationExpired', label: '过期时间', visible: false, width: '140px'},
   { key: 'activationDate', label: '激活时间', visible: false, width: '140px'},
-  { key: 'deptId', label: '所属部门ID', visible: false, width: '100px'},
-  { key: 'positionId', label: '职位ID', visible: false, width: '100px'},
   { key: 'realName', label: '真实姓名', visible: false, width: '100px'},
-  { key: 'isDeptLeader', label: '是否部门主管', visible: false, width: '120px'},
+  { key: 'isDeptLeader', label: '是否部门主管', visible: false, width: '120px', dictCode: DICT.YES_NO, dictMode: 'text' },
+]
+
+const accountDetailTabs: DetailTab<SysAccount>[] = [
+  {
+    key: 'basic',
+    label: '基本信息',
+    fields: [
+      { label: '登录账号', key: 'loginName' },
+      {
+        label: '账户类型',
+        key: 'accountType',
+        render: (record) => (
+          <DictLabel dictCode={DICT.ACCOUNT_TYPE} value={record.accountType} mode="badge" useTagColor={true} />
+        ),
+      },
+      { label: '昵称', key: 'nickname' },
+      { label: '手机电话', key: 'mobile' },
+      { label: '邮件', key: 'email' },
+      { label: '账户头像', key: 'avatar' },
+      { label: '数据权限类型', key: 'dataScope', render: (record) => dataScopeLabel(record.dataScope) },
+      { label: '数据状态', key: 'status', render: (record) => statusBadge(record.status, DICT.ACCOUNT_STATUS) },
+      {
+        label: '过期时间',
+        key: 'activationExpired',
+        render: (record) => (record.activationExpired ? formatDateTime(record.activationExpired) : <EmptyValue />),
+      },
+      {
+        label: '激活时间',
+        key: 'activationDate',
+        render: (record) => (record.activationDate ? formatDateTime(record.activationDate) : <EmptyValue />),
+      },
+      { label: '所属部门', key: 'deptName' },
+      { label: '职位', key: 'positionName' },
+      { label: '真实姓名', key: 'realName' },
+      {
+        label: '是否部门主管',
+        key: 'isDeptLeader',
+        render: (record) => <DictLabel dictCode={DICT.YES_NO} value={record.isDeptLeader} mode="text" />,
+      },
+      { label: '备注', key: 'remark', span: 2 },
+    ],
+  },
+  {
+    key: 'dept',
+    label: '所属部门',
+    load: async (record) => {
+      // 兼容 VO：deptName 直接来自 VO；有 deptId 时再懒加载补充部门编码/状态，失败则回退到 VO 的 deptName。
+      if (!record.deptId && !record.deptName) {
+        return (
+          <div className="flex items-center gap-2 rounded-md border border-dashed px-4 py-8 text-sm text-muted-foreground">
+            <EmptyValue />
+            该账户未关联部门
+          </div>
+        )
+      }
+      let dept: { deptName?: string; deptCode?: string; status?: number } | undefined
+      if (record.deptId) {
+        try {
+          dept = (await sysDeptApi.getById(record.deptId)).data
+        } catch {
+          // 懒加载失败时回退到 VO 中的部门名称
+          dept = undefined
+        }
+      }
+      const deptName = dept?.deptName || record.deptName
+      if (!deptName) {
+        return (
+          <div className="flex items-center gap-2 rounded-md border border-dashed px-4 py-8 text-sm text-muted-foreground">
+            <EmptyValue />
+            未查询到部门信息
+          </div>
+        )
+      }
+      return (
+        <div className="space-y-3 rounded-md border bg-muted/20 p-4 text-sm">
+          <div className="flex items-center gap-3">
+            <span className="w-20 shrink-0 text-xs text-muted-foreground">部门名称</span>
+            <span className="font-medium text-foreground">{deptName || <EmptyValue />}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="w-20 shrink-0 text-xs text-muted-foreground">部门编码</span>
+            <span className="font-mono text-[12.5px] text-foreground">{dept?.deptCode || <EmptyValue />}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="w-20 shrink-0 text-xs text-muted-foreground">状态</span>
+            <span>{statusBadge(dept?.status)}</span>
+          </div>
+        </div>
+      )
+    },
+  },
 ]
 
 export function AccountListPanel({ 
@@ -167,6 +190,11 @@ export function AccountListPanel({
   onAdd,
   onClearSelection
 }: AccountListPanelProps) {
+  const { hasPermission } = usePermission()
+
+  // 搜索字段配置（由数据字典驱动下拉选项）
+  const searchFields = useSearchFields()
+
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
@@ -237,6 +265,11 @@ export function AccountListPanel({
   // 详情查看状态
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [detailItem, setDetailItem] = useState<SysAccount | null>(null)
+  const currentUser = useAuthStore((s) => s.user)
+
+  // 超级管理员和当前登录账户不允许删除（后端也会再拦截一次）
+  const isProtectedAccount = (record: SysAccount) =>
+    record.loginName === 'admin' || (!!currentUser?.id && record.id === currentUser.id)
 
   // CRUD 操作处理
   const openEditDialog = (record: SysAccount) => {
@@ -252,6 +285,12 @@ export function AccountListPanel({
     setDetailItem(record)
     setIsDetailOpen(true)
   }
+
+  const detailSubtitle = detailItem
+    ? [detailItem.nickname || detailItem.realName || detailItem.loginName, detailItem.loginName]
+        .filter((value, index, values) => Boolean(value) && values.indexOf(value) === index)
+        .join(' · ')
+    : undefined
 
   const handleFormSubmit = async (data: AccountCreateDto | AccountUpdateDto) => {
     try {
@@ -296,7 +335,10 @@ export function AccountListPanel({
   }
 
   const handleBatchDelete = () => {
-    handleBatchDeleteCheck(selectedIds)
+    const protectedIds = selectedIds.filter((id) =>
+      data.some((item) => item.id === id && isProtectedAccount(item)),
+    )
+    handleBatchDeleteCheck(selectedIds, protectedIds)
   }
 
   const confirmBatchDelete = async () => {
@@ -306,43 +348,6 @@ export function AccountListPanel({
   // 渲染单元格内容
   const renderCell = (record: SysAccount, columnKey: string) => {
     switch (columnKey) {
-      case 'accountType':
-        return (
-          <DictLabel 
-            dictCode="sys_account_account_type" 
-            value={record.accountType}
-            mode="badge"
-            useTagColor={true}
-          />
-        )
-      case 'dataScope':
-        return (
-          <DictLabel 
-            dictCode="sys_account_data_scope" 
-            value={record.dataScope}
-            mode="text"
-          />
-        )
-      case 'status':
-        return (
-          <DictLabel 
-            dictCode="sys_account_status" 
-            value={record.status}
-            mode="badge"
-            useTagColor={true}
-          />
-        )
-      case 'isDeptLeader':
-        return (
-          <DictLabel 
-            dictCode="YES_NO" 
-            value={record.isDeptLeader}
-            mode="text"
-          />
-        )
-      case 'password':
-        // 密码字段不显示明文，只显示占位符
-        return '●●●●●●'
       case 'created':
         return record.created ? formatDateTime(record.created) : '-'
       case 'updated':
@@ -357,29 +362,34 @@ export function AccountListPanel({
     }
   }
 
-  // 渲染操作菜单
+  // 操作配置（列表下拉与详情按钮组共用同一份定义）
+  const getActionProps = (record: SysAccount): ActionMenuProps<SysAccount> => ({
+    record,
+    onView: () => openDetailDialog(record),
+    onEdit: () => {
+      if (onEdit) {
+        onEdit(record)
+      } else {
+        openEditDialog(record)
+      }
+    },
+    onDelete: isProtectedAccount(record)
+      ? undefined
+      : () => {
+          if (onDelete) {
+            onDelete(record)
+          } else {
+            handleDelete(record)
+          }
+        },
+    viewPermission: 'system:account:view',
+    editPermission: 'system:account:update',
+    deletePermission: 'system:account:delete',
+  })
+
+  // 渲染操作菜单（列表行）
   const renderActions = (record: SysAccount) => (
-    <ActionMenu
-      record={record}
-      onView={() => openDetailDialog(record)}
-      onEdit={() => {
-        if (onEdit) {
-          onEdit(record)
-        } else {
-          openEditDialog(record)
-        }
-      }}
-      onDelete={() => {
-        if (onDelete) {
-          onDelete(record)
-        } else {
-          handleDelete(record)
-        }
-      }}
-      viewPermission="system:account:view"
-      editPermission="system:account:update"
-      deletePermission="system:account:delete"
-    />
+    <ActionMenu {...getActionProps(record)} />
   )
 
   // 获取当前选中账户的名称（用于显示过滤状态）
@@ -467,6 +477,7 @@ export function AccountListPanel({
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={renderActions}
+          onRowDoubleClick={(record) => hasPermission('system:account:view') && openDetailDialog(record)}
         />
       </div>
 
@@ -515,138 +526,29 @@ export function AccountListPanel({
       )}
 
       {/* 详情查看对话框 */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>账户详情</DialogTitle>
-          </DialogHeader>
-          
-          {detailItem && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">主键</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.id || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">登录账号</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.loginName || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">密码</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    ●●●●●●
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">账户类型</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.accountType || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">昵称</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.nickname || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">手机电话</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.mobile || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">邮件</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.email || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">账户头像</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.avatar || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">数据权限类型</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.dataScope || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">数据状态</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.status === 1 ? '正常' : '停用'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">备注</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.remark || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">激活链接</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.activationToken || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">过期时间</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.activationExpired || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">激活时间</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.activationDate || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">所属部门ID</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.deptId || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">职位ID</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.positionId || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">真实姓名</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.realName || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">是否部门主管</label>
-                  <div className="mt-1">
-                    <DictLabel 
-                      dictCode="YES_NO" 
-                      value={detailItem.isDeptLeader}
-                      mode="text"
-                    />
-                  </div>
-                </div>
-              </div>
-              
-              <div className="flex justify-end pt-4">
-                <Button variant="outline" onClick={() => setIsDetailOpen(false)}>
-                  关闭
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <RecordDetailDialog<SysAccount>
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+        title="账户详情"
+        record={detailItem}
+        recordName={detailItem?.loginName}
+        subtitle={detailSubtitle}
+        icon={
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+            账
+          </div>
+        }
+        variant="tabs"
+        tabs={accountDetailTabs}
+        footer={
+          detailItem ? (
+            <DetailActionButtons
+              {...getActionProps(detailItem)}
+              onBeforeAction={() => setIsDetailOpen(false)}
+            />
+          ) : null
+        }
+      />
 
       {/* 删除确认对话框 */}
       <DeleteConfirmDialog
@@ -684,7 +586,6 @@ const accountSchema = z.object({
   dataScope: z.number().optional(),
   status: z.number().min(1, '数据状态不能为空'),
   remark: z.string().max(255, '备注长度不能超过255个字符').optional(),
-  activationToken: z.string().max(64, '激活链接长度不能超过64个字符').optional(),
   activationExpired: z.string().optional(),
   activationDate: z.string().optional(),
   deptId: z.string().nullable().optional(),
@@ -724,7 +625,6 @@ export function AccountForm({
       dataScope: initialData?.dataScope || 1,
       status: initialData?.status || 1,
       remark: initialData?.remark || '',
-      activationToken: initialData?.activationToken || '',
       activationExpired: initialData?.activationExpired || '',
       activationDate: initialData?.activationDate || '',
       deptId: initialData?.deptId,
@@ -768,7 +668,6 @@ export function AccountForm({
         // 默认值
         avatar: undefined,
         dataScope: 1, // 默认全部数据权限
-        activationToken: undefined,
         activationExpired: undefined,
         activationDate: undefined,
         deptId: undefined,
@@ -791,7 +690,6 @@ export function AccountForm({
         // 保持原有值
         avatar: initialData.avatar,
         dataScope: initialData.dataScope || 1,
-        activationToken: initialData.activationToken,
         activationExpired: initialData.activationExpired,
         activationDate: initialData.activationDate,
         deptId: initialData.deptId,
@@ -957,14 +855,6 @@ export function AccountForm({
           label="备注"
           placeholder="请输入备注"
           rows={3}
-          disabled={loading}
-        />
-        
-        <TextField
-          control={form.control}
-          name="activationToken"
-          label="激活链接"
-          placeholder="请输入激活链接"
           disabled={loading}
         />
         

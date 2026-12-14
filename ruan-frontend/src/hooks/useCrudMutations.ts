@@ -18,6 +18,7 @@ export function useCreateMutation<TData>(
   entityName: string,
   mutationFn: (data: TData) => Promise<unknown>,
   extraInvalidateKeys?: string[][],
+  onSuccessExtra?: () => void,
 ) {
   const queryClient = useQueryClient()
 
@@ -26,6 +27,7 @@ export function useCreateMutation<TData>(
     onSuccess: () => {
       toast.success(`创建${entityName}成功`)
       invalidateKeys(queryClient, queryKey, extraInvalidateKeys)
+      onSuccessExtra?.()
     },
     onError: (error: Error) => {
       toast.error(error.message || `创建${entityName}失败`)
@@ -40,6 +42,7 @@ export function useUpdateMutation<TData>(
   entityName: string,
   mutationFn: (data: TData) => Promise<unknown>,
   extraInvalidateKeys?: string[][],
+  onSuccessExtra?: () => void,
 ) {
   const queryClient = useQueryClient()
 
@@ -48,6 +51,7 @@ export function useUpdateMutation<TData>(
     onSuccess: () => {
       toast.success(`更新${entityName}成功`)
       invalidateKeys(queryClient, queryKey, extraInvalidateKeys)
+      onSuccessExtra?.()
     },
     onError: (error: Error) => {
       toast.error(error.message || `更新${entityName}失败`)
@@ -62,6 +66,7 @@ export function useDeleteMutation(
   entityName: string,
   mutationFn: (id: string) => Promise<unknown>,
   extraInvalidateKeys?: string[][],
+  onSuccessExtra?: () => void,
 ) {
   const queryClient = useQueryClient()
 
@@ -70,6 +75,7 @@ export function useDeleteMutation(
     onSuccess: () => {
       toast.success(`删除${entityName}成功`)
       invalidateKeys(queryClient, queryKey, extraInvalidateKeys)
+      onSuccessExtra?.()
     },
     onError: (error: Error) => {
       toast.error(error.message || `删除${entityName}失败`)
@@ -84,6 +90,7 @@ export function useBatchDeleteMutation(
   entityName: string,
   mutationFn: (ids: string[]) => Promise<unknown>,
   extraInvalidateKeys?: string[][],
+  onSuccessExtra?: () => void,
 ) {
   const queryClient = useQueryClient()
 
@@ -92,6 +99,7 @@ export function useBatchDeleteMutation(
     onSuccess: (_data, variables) => {
       toast.success(`成功删除 ${variables.length} 个${entityName}`)
       invalidateKeys(queryClient, queryKey, extraInvalidateKeys)
+      onSuccessExtra?.()
     },
     onError: (error: Error) => {
       toast.error(error.message || '批量删除失败')
@@ -105,6 +113,7 @@ export function useImportMutation(
   queryKey: string,
   mutationFn: (file: File) => Promise<unknown>,
   extraInvalidateKeys?: string[][],
+  onSuccessExtra?: () => void,
 ) {
   const queryClient = useQueryClient()
 
@@ -118,6 +127,7 @@ export function useImportMutation(
         toast.success(`导入成功：${data.successCount} 条数据`)
       }
       invalidateKeys(queryClient, queryKey, extraInvalidateKeys)
+      onSuccessExtra?.()
     },
     onError: (error: Error) => {
       toast.error(error.message || '导入失败')

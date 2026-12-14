@@ -42,6 +42,12 @@ public class SysDeptTreeVO {
     private UUID parentId;
 
     /**
+     * 父部门名称
+     */
+    @Schema(description = "父部门名称")
+    private String parentName;
+
+    /**
      * 部门编码
      */
     @Schema(description = "部门编码")
@@ -64,6 +70,12 @@ public class SysDeptTreeVO {
      */
     @Schema(description = "部门主管账户ID")
     private UUID leaderAccountId;
+
+    /**
+     * 部门主管名称
+     */
+    @Schema(description = "部门主管名称")
+    private String leaderName;
 
     /**
      * 联系电话

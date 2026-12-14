@@ -4,7 +4,7 @@ import type { Page } from '@/types/api'
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
- * 字典数据表 实体类型
+ * 字典数据表 视图对象（对应后端 DictData VO）
  */
 export interface SysDictData extends BaseEntity {
   /** 字典标识 */
@@ -15,6 +15,8 @@ export interface SysDictData extends BaseEntity {
   dictValue: string
   /** 上级ID：0表示顶级 */
   parentId?: string | null
+  /** 上级节点名称（对应后端 VO） */
+  parentLabel?: string
   /** 显示顺序 */
   sortOrder: number
   /** 标签颜色 */
@@ -183,6 +185,7 @@ import {
   useBatchDeleteMutation,
   useImportMutation,
 } from '@/hooks/useCrudMutations'
+import { useRefreshDictData } from '@/hooks/useDictData'
 
 export function useSysDictDataTableData(queryParams: SysDictDataQueryDto, forceRefreshTrigger?: number) {
   return useTableData('sysDictData', sysDictDataApi.getList, queryParams, forceRefreshTrigger)
@@ -210,22 +213,32 @@ export function useGetSysDictData(id: string, options?: { enabled?: boolean }) {
   })
 }
 
+/** 字典数据增改删后刷新全局字典缓存，保证所有 DictLabel/useDictData 消费方立即更新。 */
+function useDictRefreshCallback() {
+  return useRefreshDictData()
+}
+
 export function useCreateSysDictData() {
-  return useCreateMutation<SysDictDataCreateDto>('sysDictData', '字典数据表', sysDictDataApi.create, [['sysDictData', 'tree']])
+  const onSuccessExtra = useDictRefreshCallback()
+  return useCreateMutation<SysDictDataCreateDto>('sysDictData', '字典数据表', sysDictDataApi.create, [['sysDictData', 'tree']], onSuccessExtra)
 }
 
 export function useUpdateSysDictData() {
-  return useUpdateMutation<SysDictDataUpdateDto>('sysDictData', '字典数据表', sysDictDataApi.update, [['sysDictData', 'tree']])
+  const onSuccessExtra = useDictRefreshCallback()
+  return useUpdateMutation<SysDictDataUpdateDto>('sysDictData', '字典数据表', sysDictDataApi.update, [['sysDictData', 'tree']], onSuccessExtra)
 }
 
 export function useDeleteSysDictData() {
-  return useDeleteMutation('sysDictData', '字典数据表', sysDictDataApi.delete, [['sysDictData', 'tree']])
+  const onSuccessExtra = useDictRefreshCallback()
+  return useDeleteMutation('sysDictData', '字典数据表', sysDictDataApi.delete, [['sysDictData', 'tree']], onSuccessExtra)
 }
 
 export function useBatchDeleteSysDictDatas() {
-  return useBatchDeleteMutation('sysDictData', '字典数据表', sysDictDataApi.batchDelete, [['sysDictData', 'tree']])
+  const onSuccessExtra = useDictRefreshCallback()
+  return useBatchDeleteMutation('sysDictData', '字典数据表', sysDictDataApi.batchDelete, [['sysDictData', 'tree']], onSuccessExtra)
 }
 
 export function useImportSysDictDatas() {
-  return useImportMutation('sysDictData', sysDictDataApi.import)
+  const onSuccessExtra = useDictRefreshCallback()
+  return useImportMutation('sysDictData', sysDictDataApi.import, undefined, onSuccessExtra)
 }

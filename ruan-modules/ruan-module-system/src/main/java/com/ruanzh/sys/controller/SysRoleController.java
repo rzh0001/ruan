@@ -7,7 +7,9 @@ import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.annotation.OperationLog;
 import com.ruanzh.sys.entity.SysRole;
+import com.ruanzh.sys.entity.vo.SysRoleVO;
 import com.ruanzh.sys.service.SysRoleService;
+import com.ruanzh.sys.service.biz.SysVoConverter;
 import com.ruanzh.web.exception.BusinessException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +38,7 @@ import jakarta.validation.Valid;
 public class SysRoleController {
 
     private final SysRoleService sysRoleService;
+    private final SysVoConverter sysVoConverter;
 
     /**
      * 创建角色表
@@ -47,9 +50,9 @@ public class SysRoleController {
     @Operation(summary = "创建角色表")
     @OperationLog(module = "角色管理", action = "创建", description = "新增系统角色")
     @SaCheckPermission("system:role:create")
-    public SysRole create(@Valid @RequestBody @Parameter(description = "角色表创建参数")SysRoleCreateDto createDto) {
+    public SysRoleVO create(@Valid @RequestBody @Parameter(description = "角色表创建参数")SysRoleCreateDto createDto) {
         SysRole sysRole = createDto.toEntity();
-        return sysRoleService.createEntity(sysRole);
+        return sysVoConverter.toRoleVO(sysRoleService.createEntity(sysRole));
     }
 
     /**
@@ -90,13 +93,13 @@ public class SysRoleController {
     @Operation(summary = "更新角色表信息")
     @OperationLog(module = "角色管理", action = "更新", description = "修改系统角色信息")
     @SaCheckPermission("system:role:update")
-    public SysRole update(@Valid @RequestBody @Parameter(description = "角色表更新参数")SysRoleUpdateDto updateDto) {
+    public SysRoleVO update(@Valid @RequestBody @Parameter(description = "角色表更新参数")SysRoleUpdateDto updateDto) {
         SysRole existingSysRole = sysRoleService.getById(updateDto.id());
         if (existingSysRole == null) {
             throw new BusinessException("角色表不存在");
         }
         SysRole sysRole = updateDto.toEntity(existingSysRole);
-        return sysRoleService.updateEntity(sysRole);
+        return sysVoConverter.toRoleVO(sysRoleService.updateEntity(sysRole));
     }
 
     /**
@@ -108,9 +111,10 @@ public class SysRoleController {
     @GetMapping("/page")
     @Operation(summary = "分页查询角色表列表")
     @SaCheckPermission("system:role:view")
-    public Page<SysRole> page(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
+    public Page<SysRoleVO> page(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
         Page<SysRole> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        return sysRoleService.pageWithQuery(page, queryDto);
+        Page<SysRole> result = sysRoleService.pageWithQuery(page, queryDto);
+        return sysVoConverter.toPage(result, sysVoConverter::toRoleVO);
     }
 
     /**
@@ -122,8 +126,8 @@ public class SysRoleController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取角色表详情")
     @SaCheckPermission("system:role:view")
-    public SysRole getInfo(@PathVariable @Parameter(description = "角色表ID") UUID id) {
-        return sysRoleService.getEntityById(id);
+    public SysRoleVO getInfo(@PathVariable @Parameter(description = "角色表ID") UUID id) {
+        return sysVoConverter.toRoleVO(sysRoleService.getEntityById(id));
     }
 
     /**
@@ -135,8 +139,9 @@ public class SysRoleController {
     @GetMapping("/list")
     @Operation(summary = "获取角色表列表")
     @SaCheckPermission("system:role:view")
-    public List<SysRole> list(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
-        return sysRoleService.listWithQuery(queryDto);
+    public List<SysRoleVO> list(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
+        List<SysRole> list = sysRoleService.listWithQuery(queryDto);
+        return sysVoConverter.toList(list, sysVoConverter::toRoleVO);
     }
 
     /**

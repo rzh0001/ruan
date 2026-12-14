@@ -3,7 +3,7 @@
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
- * 账户实体类型 - 与后端SysAccount完全对应
+ * 账户视图对象（对应后端 SysAccount VO）
  */
 export interface SysAccount extends BaseEntity {
   /** 主键 */
@@ -26,16 +26,18 @@ export interface SysAccount extends BaseEntity {
   status: number
   /** 备注 */
   remark?: string
-  /** 激活链接 */
-  activationToken?: string
   /** 过期时间 */
   activationExpired?: string
   /** 激活时间 */
   activationDate?: string
-  /** 所属部门ID */
+  /** 所属部门ID（编辑表单需要；详情展示用 deptName） */
   deptId?: string
-  /** 职位ID */
+  /** 所属部门名称（对应后端 VO） */
+  deptName?: string
+  /** 职位ID（编辑表单需要；详情展示用 positionName） */
   positionId?: string
+  /** 职位名称（对应后端 VO） */
+  positionName?: string
   /** 真实姓名 */
   realName?: string
   /** 是否部门主管 */
@@ -66,8 +68,6 @@ export interface AccountCreateDto {
   status: number
   /** 备注 */
   remark?: string
-  /** 激活链接 */
-  activationToken?: string
   /** 过期时间 */
   activationExpired?: string
   /** 激活时间 */
@@ -115,8 +115,6 @@ export interface AccountQueryDto extends BaseQuery {
   status?: number
   /** 备注 */
   remark?: string
-  /** 激活链接 */
-  activationToken?: string
   /** 过期时间 */
   activationExpired?: string
   /** 激活时间 */

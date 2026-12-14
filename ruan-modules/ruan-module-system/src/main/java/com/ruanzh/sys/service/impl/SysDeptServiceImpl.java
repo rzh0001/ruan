@@ -1,9 +1,12 @@
 package com.ruanzh.sys.service.impl;
 import java.util.UUID;
+import java.util.Objects;
 
 import com.ruanzh.base.BaseServiceImpl;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.dao.SysDeptMapper;
+import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.ErrorCode;
@@ -11,6 +14,7 @@ import com.ruanzh.web.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.entity.vo.SysDeptTreeVO;
@@ -39,6 +43,12 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
      * 权限缓存失效服务：延迟解析以避免与 SysAccountBizService（依赖 SysDeptService）形成循环依赖。
      */
     private final ObjectProvider<SysAccountBizService> sysAccountBizServiceProvider;
+
+    /**
+     * 账户服务：仅用于解析部门主管的可读名称，不引入 SysAccountBizService 以避免循环依赖。
+     */
+    @Autowired
+    private SysAccountService sysAccountService;
 
     public SysDeptServiceImpl(@Qualifier("caffeineCacheManager") CacheManager cacheManager,
                               ObjectProvider<SysAccountBizService> sysAccountBizServiceProvider) {
@@ -92,7 +102,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         validateDeptUpdate(entity, existingDept);
         
         // 3. 检查父部门是否变更
-        boolean parentChanged = !existingDept.getParentId().equals(entity.getParentId());
+        boolean parentChanged = !Objects.equals(existingDept.getParentId(), entity.getParentId());
         
         if (parentChanged) {
             // 4. 重新生成层级和路径
@@ -305,10 +315,28 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
         treeVO.setId(entity.getId());
         treeVO.setDeptName(entity.getDeptName());
         treeVO.setParentId(entity.getParentId());
+        if (entity.getParentId() != null) {
+            SysDept parent = getById(entity.getParentId());
+            if (parent != null) {
+                treeVO.setParentName(parent.getDeptName());
+            }
+        }
         treeVO.setDeptCode(entity.getDeptCode());
         treeVO.setDeptLevel(entity.getDeptLevel());
         treeVO.setDeptPath(entity.getDeptPath());
         treeVO.setLeaderAccountId(entity.getLeaderAccountId());
+        if (sysAccountService != null && entity.getLeaderAccountId() != null) {
+            SysAccount leader = sysAccountService.getById(entity.getLeaderAccountId());
+            if (leader != null) {
+                if (leader.getNickname() != null && !leader.getNickname().trim().isEmpty()) {
+                    treeVO.setLeaderName(leader.getNickname());
+                } else if (leader.getRealName() != null && !leader.getRealName().trim().isEmpty()) {
+                    treeVO.setLeaderName(leader.getRealName());
+                } else {
+                    treeVO.setLeaderName(leader.getLoginName());
+                }
+            }
+        }
         treeVO.setPhone(entity.getPhone());
         treeVO.setEmail(entity.getEmail());
         treeVO.setStatus(entity.getStatus());

@@ -10,13 +10,18 @@ import {useSelection} from '@/hooks/useSelection'
 import {useTableActions} from '@/hooks/useTableActions'
 import dynamic from 'next/dynamic'
 import type {DataTable as DataTableComponent, TableColumn} from '@/components/DataTable'
-import {ActionMenu} from '@/components/ActionMenu'
-import {StatusBadge, commonStatusOptions} from '@/components/StatusBadge'
+import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
+import { DetailActionButtons } from '@/components/DetailActionButtons'
 import {DeleteConfirmDialog, BatchDeleteConfirmDialog, useDeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
 import {ColumnControl} from '@/components/ColumnControl'
 import {Pagination} from '@/components/Pagination'
 import {useUrlSearchParams} from '@/hooks/useUrlSearchParams'
 import type {SysRole, RoleCreateDto, RoleUpdateDto} from './role.data'
+import {RecordDetailDialog, dataScopeLabel, statusBadge, EmptyValue, type DetailTab} from '@/components/RecordDetailDialog'
+import { DICT } from '@/lib/dictCodes'
+import { useDictDataMap } from '@/hooks/useDictData'
+import { usePermission } from '@/hooks/usePermission'
+import {sysMenuApi, type SysMenu} from '@/modules/system/sysMenu/sysMenu.data'
 import {useForm} from 'react-hook-form'
 import {zodResolver} from '@hookform/resolvers/zod'
 import {z} from 'zod'
@@ -40,56 +45,108 @@ interface RoleListPanelProps {
   onClearSelection?: () => void
 }
 
-// 搜索字段配置
-const searchFields: SearchField[] = [
-  {
-    key: 'roleName',
-    label: '角色名称',
-    type: 'text',
-    placeholder: '请输入角色名称',
-  },
-  {
-    key: 'roleCode',
-    label: '角色编码',
-    type: 'text',
-    placeholder: '请输入角色编码',
-  },
-  {
-    key: 'description',
-    label: '角色描述',
-    type: 'text',
-    placeholder: '请输入角色描述',
-  },
-  {
-    key: 'dataScope',
-    label: '数据权限范围',
-    type: 'text',
-    placeholder: '请输入数据权限范围',
-  },
-  {
-    key: 'status',
-    label: '状态',
-    type: 'select',
-    options: commonStatusOptions.enableDisable,
-    placeholder: '请输入状态',
-  },
-  {
-    key: 'sortOrder',
-    label: '显示顺序',
-    type: 'text',
-    placeholder: '请输入显示顺序',
-  },
-]
+// 搜索字段配置（状态选项由数据字典驱动，需在组件内通过 hook 构建）
+function useSearchFields(): SearchField[] {
+  const { getOptions } = useDictDataMap(DICT.ROLE_STATUS)
+  return [
+    {
+      key: 'roleName',
+      label: '角色名称',
+      type: 'text',
+      placeholder: '请输入角色名称',
+    },
+    {
+      key: 'roleCode',
+      label: '角色编码',
+      type: 'text',
+      placeholder: '请输入角色编码',
+    },
+    {
+      key: 'description',
+      label: '角色描述',
+      type: 'text',
+      placeholder: '请输入角色描述',
+    },
+    {
+      key: 'dataScope',
+      label: '数据权限范围',
+      type: 'text',
+      placeholder: '请输入数据权限范围',
+    },
+    {
+      key: 'status',
+      label: '状态',
+      type: 'select',
+      options: getOptions(),
+      placeholder: '请输入状态',
+    },
+    {
+      key: 'sortOrder',
+      label: '显示顺序',
+      type: 'text',
+      placeholder: '请输入显示顺序',
+    },
+  ]
+}
 
 // 表格列配置
 const defaultColumns: TableColumn[] = [
-  { key: 'id', label: 'ID', visible: true, width: '80px'},
+  { key: 'id', label: 'ID', visible: false, width: '80px'},
   { key: 'roleName', label: '角色名称', visible: true, width: ''},
   { key: 'roleCode', label: '角色编码', visible: true, width: ''},
   { key: 'description', label: '角色描述', visible: true, width: ''},
   { key: 'dataScope', label: '数据权限范围', visible: true, width: ''},
-  { key: 'status', label: '状态', visible: true, width: '80px'},
+  { key: 'status', label: '状态', visible: true, width: '80px', dictCode: DICT.ROLE_STATUS, dictMode: 'badge'},
   { key: 'sortOrder', label: '显示顺序', visible: true, width: ''},
+]
+
+type MenuTreeNode = SysMenu & { children?: MenuTreeNode[] }
+
+const flattenMenus = (nodes: MenuTreeNode[]): MenuTreeNode[] =>
+  nodes.flatMap((node) => [node, ...flattenMenus(node.children ?? [])])
+
+const roleDetailTabs: DetailTab<SysRole>[] = [
+  {
+    key: 'basic',
+    label: '基本信息',
+    fields: [
+      { label: '角色名称', key: 'roleName' },
+      { label: '角色编码', key: 'roleCode' },
+      { label: '角色描述', key: 'description', span: 2 },
+      { label: '数据权限范围', key: 'dataScope', render: (record) => dataScopeLabel(record.dataScope) },
+      { label: '状态', key: 'status', render: (record) => statusBadge(record.status, DICT.ROLE_STATUS) },
+      { label: '显示顺序', key: 'sortOrder' },
+    ],
+  },
+  {
+    key: 'menus',
+    label: '系统菜单',
+    load: async () => {
+      const menus = (await sysMenuApi.getTree()).data as MenuTreeNode[] | undefined
+      const flat = flattenMenus(menus ?? [])
+      if (flat.length === 0) {
+        return (
+          <div className="flex items-center gap-2 rounded-md border border-dashed px-4 py-8 text-sm text-muted-foreground">
+            <EmptyValue />
+            暂无系统菜单
+          </div>
+        )
+      }
+      return (
+        <div className="space-y-2 text-sm">
+          <p className="text-xs text-muted-foreground">系统菜单（只读），并非该角色专属权限配置。</p>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-md border bg-muted/20 p-3">
+            {flat.map((menu) => (
+              <div key={menu.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-dashed py-1 last:border-0">
+                <span className="truncate text-foreground">{menu.menuName || <EmptyValue />}</span>
+                <span className="shrink-0 font-mono text-[12px] text-muted-foreground">{menu.menuCode || <EmptyValue />}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )
+    },
+  },
 ]
 
 export function RoleListPanel({ 
@@ -99,6 +156,12 @@ export function RoleListPanel({
   onAdd,
   onClearSelection
 }: RoleListPanelProps) {
+  // 权限判断（双击行查看需校验查看权限）
+  const { hasPermission } = usePermission()
+
+  // 搜索字段（状态选项来自数据字典）
+  const searchFields = useSearchFields()
+
   // URL 参数管理
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
 
@@ -185,6 +248,12 @@ export function RoleListPanel({
     setIsDetailOpen(true)
   }
 
+  const detailSubtitle = detailItem
+    ? [detailItem.roleName, detailItem.roleCode]
+        .filter((value, index, values) => Boolean(value) && values.indexOf(value) === index)
+        .join(' · ')
+    : undefined
+
   const handleFormSubmit = async (data: RoleCreateDto | RoleUpdateDto) => {
     try {
       if (editingItem) {
@@ -238,13 +307,6 @@ export function RoleListPanel({
   // 渲染单元格内容
   const renderCell = (record: SysRole, columnKey: string) => {
     switch (columnKey) {
-      case 'status':
-        return (
-          <StatusBadge 
-            status={record.status || 0} 
-            options={commonStatusOptions.enableDisable}
-          />
-        )
       case 'created':
         return record.created ? formatDateTime(record.created) : '-'
       case 'updated':
@@ -254,29 +316,32 @@ export function RoleListPanel({
     }
   }
 
-  // 渲染操作菜单
+  // 操作配置（列表下拉与详情按钮组共用同一份定义）
+  const getActionProps = (record: SysRole): ActionMenuProps<SysRole> => ({
+    record,
+    onView: () => openDetailDialog(record),
+    onEdit: () => {
+      if (onEdit) {
+        onEdit(record)
+      } else {
+        openEditDialog(record)
+      }
+    },
+    onDelete: () => {
+      if (onDelete) {
+        onDelete(record)
+      } else {
+        handleDelete(record)
+      }
+    },
+    viewPermission: 'system:role:view',
+    editPermission: 'system:role:update',
+    deletePermission: 'system:role:delete',
+  })
+
+  // 渲染操作菜单（列表行）
   const renderActions = (record: SysRole) => (
-    <ActionMenu
-      record={record}
-      onView={() => openDetailDialog(record)}
-      onEdit={() => {
-        if (onEdit) {
-          onEdit(record)
-        } else {
-          openEditDialog(record)
-        }
-      }}
-      onDelete={() => {
-        if (onDelete) {
-          onDelete(record)
-        } else {
-          handleDelete(record)
-        }
-      }}
-      viewPermission="system:role:view"
-      editPermission="system:role:update"
-      deletePermission="system:role:delete"
-    />
+    <ActionMenu {...getActionProps(record)} />
   )
 
   // 获取当前选中角色的名称（用于显示过滤状态）
@@ -363,6 +428,7 @@ export function RoleListPanel({
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={renderActions}
+          onRowDoubleClick={(record) => hasPermission('system:role:view') && openDetailDialog(record)}
         />
       </div>
 
@@ -410,68 +476,29 @@ export function RoleListPanel({
       )}
 
       {/* 详情查看对话框 */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>角色详情</DialogTitle>
-          </DialogHeader>
-          
-          {detailItem && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">角色ID</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.id || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">角色名称</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.roleName || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">角色编码</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.roleCode || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">角色描述</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.description || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">数据权限范围</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.dataScope || '-'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">状态</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.status === 1 ? '正常' : '停用'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">显示顺序</label>
-                  <p className="mt-1 text-sm text-foreground">
-                    {detailItem.sortOrder || '-'}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="flex justify-end pt-4">
-                <Button variant="outline" onClick={() => setIsDetailOpen(false)}>
-                  关闭
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <RecordDetailDialog<SysRole>
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+        title="角色详情"
+        record={detailItem}
+        recordName={detailItem?.roleName}
+        subtitle={detailSubtitle}
+        icon={
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background">
+            角
+          </div>
+        }
+        variant="tabs"
+        tabs={roleDetailTabs}
+        footer={
+          detailItem ? (
+            <DetailActionButtons
+              {...getActionProps(detailItem)}
+              onBeforeAction={() => setIsDetailOpen(false)}
+            />
+          ) : null
+        }
+      />
 
       {/* 删除确认对话框 */}
       <DeleteConfirmDialog
@@ -590,7 +617,7 @@ export function RoleForm({
           control={form.control}
           name="status"
           label="状态"
-          dictCode="sys_role_status"
+          dictCode={DICT.ROLE_STATUS}
           valueType="number"
           placeholder="请选择状态"
           disabled={loading}

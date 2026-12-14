@@ -1,0 +1,181 @@
+/* 通用详情弹窗头：四种不同方向，覆盖在 banner-variants.css 之上 */
+
+.close.light {
+  border-color: var(--border);
+  background: #fff;
+  color: var(--muted);
+  z-index: 3;
+}
+
+/* I1 · 深色渐变 + 巨型 DETAIL 水印，标题直接写在 banner 上 */
+.h-watermark {
+  position: relative;
+  height: 124px;
+  overflow: hidden;
+  background: linear-gradient(120deg, #1f2937 0%, #111827 58%, #0f766e 145%);
+  border-radius: 14px 14px 0 0;
+}
+.h-watermark::after {
+  content: "DETAIL";
+  position: absolute;
+  right: 26px;
+  top: 18px;
+  font-size: 68px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1;
+  color: rgba(255, 255, 255, .065);
+}
+.h-watermark .title-wrap {
+  position: absolute;
+  left: 32px;
+  bottom: 26px;
+  color: #fff;
+}
+.h-watermark h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2; }
+.h-watermark p { margin: 7px 0 0; font-size: 13px; color: rgba(255, 255, 255, .76); }
+.h-watermark .banner-chips { right: 28px; bottom: 28px; }
+
+/* I2 · 浅色强调条 + 点阵图标块，轻量现代 */
+.h-accent {
+  position: relative;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 28px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+.h-accent .bar {
+  width: 4px;
+  height: 46px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #18181b, #0f766e);
+}
+.h-accent .dot-tile {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #111827, #0f766e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.h-accent .dot-tile::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background-image: radial-gradient(#fff 1.6px, transparent 1.6px);
+  background-size: 7px 7px;
+}
+.h-accent h1 { margin: 0; font-size: 20px; font-weight: 700; }
+.h-accent p { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+.h-accent .chips-right { margin-left: auto; margin-right: 44px; display: flex; gap: 8px; }
+
+/* I3 · 柔光背景 + 磨砂玻璃浮层卡片 */
+.h-glass {
+  position: relative;
+  height: 108px;
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  background:
+    radial-gradient(circle at 14% 18%, rgba(15, 118, 110, .22), transparent 42%),
+    radial-gradient(circle at 86% 82%, rgba(17, 24, 39, .18), transparent 46%),
+    #f8fafc;
+}
+.h-glass .glass-card {
+  width: 100%;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .9);
+  background: rgba(255, 255, 255, .72);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, .08);
+}
+.h-glass .status-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: #0f766e;
+  box-shadow: 0 0 0 5px rgba(15, 118, 110, .12);
+}
+.h-glass h1 { margin: 0; font-size: 20px; font-weight: 700; }
+.h-glass p { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+.h-glass .chips-right { margin-left: auto; margin-right: 44px; display: flex; gap: 8px; }
+
+/* I4 · 极简编辑式：细顶线 + 大标题 + 大留白 */
+.h-editorial {
+  position: relative;
+  padding: 26px 32px 20px;
+  background: #fff;
+  border-top: 4px solid #18181b;
+}
+.h-editorial .row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.h-editorial h1 {
+  margin: 0;
+  display: inline;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+}
+.h-editorial .subtitle {
+  margin-left: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.h-editorial .chips { display: flex; gap: 8px; align-items: center; margin-right: 44px; }
+
+/* I1 紧凑版：降低 banner 高度，账号/角色与标题同行 */
+.h-watermark-inline { height: 82px; padding: 0 36px; display: flex; align-items: center; }
+.h-watermark-inline::after { font-size: 72px; right: 150px; top: 50%; transform: translateY(-50%); }
+.h-watermark-inline .close { z-index: 3; }
+.h-watermark-inline .title-wrap { position: static; display: flex; flex-direction: row; align-items: baseline; gap: 14px; }
+.h-watermark-inline .title-wrap h1 { font-size: 28px; }
+.h-watermark-inline .title-wrap p { font-size: 15px; opacity: 0.78; letter-spacing: 0.02em; margin: 0; }
+.h-watermark-inline .banner-chips { position: static; margin-left: auto; margin-right: 44px; }
+
+/* I1 名称版：去掉状态/权限/角色，只留记录名称并突出显示 */
+.h-watermark-name .title-wrap { gap: 18px; }
+.h-watermark-name h1 { font-size: 24px; font-weight: 650; color: rgba(255, 255, 255, .82); }
+.h-watermark-name .record-name {
+  padding-left: 18px;
+  border-left: 1px solid rgba(255, 255, 255, .24);
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1;
+  color: #fff;
+  letter-spacing: .01em;
+}
+
+/* I1 标题竖条版：标题前加强调竖条，名称缩小且弱于标题 */
+.h-watermark-titlebar .title-wrap { gap: 16px; }
+.h-watermark-titlebar .accent-bar {
+  width: 4px;
+  height: 30px;
+  flex: none;
+  align-self: center;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #2dd4bf, #0f766e);
+  box-shadow: 0 0 12px rgba(45, 212, 191, .3);
+}
+.h-watermark-titlebar h1 { font-size: 28px; font-weight: 750; color: #fff; }
+.h-watermark-titlebar .record-name {
+  padding-left: 16px;
+  border-left: 1px solid rgba(255, 255, 255, .18);
+  font-size: 18px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, .72);
+}

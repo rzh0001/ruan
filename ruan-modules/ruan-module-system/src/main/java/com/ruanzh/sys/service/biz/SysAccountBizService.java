@@ -94,6 +94,23 @@ public class SysAccountBizService {
         SysAccount account = sysAccountService.getMapper().selectOneByQuery(queryWrapper);
         return Optional.ofNullable(account);
     }
+
+    /**
+     * 根据手机号查找账户
+     * @param mobile 手机号
+     * @return 账户信息
+     */
+    public Optional<SysAccount> findByMobile(String mobile) {
+        if (mobile == null || mobile.trim().isEmpty()) {
+            return Optional.empty();
+        }
+
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .where(SYS_ACCOUNT.MOBILE.eq(mobile.trim()));
+
+        SysAccount account = sysAccountService.getMapper().selectOneByQuery(queryWrapper);
+        return Optional.ofNullable(account);
+    }
     
     /**
      * 根据激活令牌查找账户

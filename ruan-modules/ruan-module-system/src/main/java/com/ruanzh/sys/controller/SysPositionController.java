@@ -6,7 +6,9 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.sys.entity.SysPosition;
+import com.ruanzh.sys.entity.vo.SysPositionVO;
 import com.ruanzh.sys.service.SysPositionService;
+import com.ruanzh.sys.service.biz.SysVoConverter;
 import com.ruanzh.web.exception.BusinessException;
 
 import com.ruanzh.base.BaseController;
@@ -36,6 +38,7 @@ import jakarta.validation.Valid;
 public class SysPositionController extends BaseController {
 
     private final SysPositionService sysPositionService;
+    private final SysVoConverter sysVoConverter;
 
     /**
      * 创建职位表
@@ -46,9 +49,9 @@ public class SysPositionController extends BaseController {
     @PostMapping
     @Operation(summary = "创建职位表")
     @SaCheckPermission("system:position:create")
-    public SysPosition create(@Valid @RequestBody @Parameter(description = "职位表创建参数")SysPositionCreateDto createDto) {
+    public SysPositionVO create(@Valid @RequestBody @Parameter(description = "职位表创建参数")SysPositionCreateDto createDto) {
         SysPosition sysPosition = createDto.toEntity();
-        return sysPositionService.createEntity(sysPosition);
+        return sysVoConverter.toPositionVO(sysPositionService.createEntity(sysPosition));
     }
 
     /**
@@ -86,13 +89,13 @@ public class SysPositionController extends BaseController {
     @PutMapping
     @Operation(summary = "更新职位表信息")
     @SaCheckPermission("system:position:update")
-    public SysPosition update(@Valid @RequestBody @Parameter(description = "职位表更新参数")SysPositionUpdateDto updateDto) {
+    public SysPositionVO update(@Valid @RequestBody @Parameter(description = "职位表更新参数")SysPositionUpdateDto updateDto) {
         SysPosition existingSysPosition = sysPositionService.getById(updateDto.id());
         if (existingSysPosition == null) {
             throw new BusinessException("职位表不存在");
         }
         SysPosition sysPosition = updateDto.toEntity(existingSysPosition);
-        return sysPositionService.updateEntity(sysPosition);
+        return sysVoConverter.toPositionVO(sysPositionService.updateEntity(sysPosition));
     }
 
     /**
@@ -104,9 +107,10 @@ public class SysPositionController extends BaseController {
     @GetMapping("/page")
     @Operation(summary = "分页查询职位表列表")
     @SaCheckPermission("system:position:view")
-    public Page<SysPosition> page(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
+    public Page<SysPositionVO> page(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
         Page<SysPosition> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
-        return sysPositionService.pageWithQuery(page, queryDto);
+        Page<SysPosition> result = sysPositionService.pageWithQuery(page, queryDto);
+        return sysVoConverter.toPage(result, sysVoConverter::toPositionVO);
     }
 
     /**
@@ -118,8 +122,8 @@ public class SysPositionController extends BaseController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取职位表详情")
     @SaCheckPermission("system:position:view")
-    public SysPosition getInfo(@PathVariable @Parameter(description = "职位表ID") UUID id) {
-        return sysPositionService.getEntityById(id);
+    public SysPositionVO getInfo(@PathVariable @Parameter(description = "职位表ID") UUID id) {
+        return sysVoConverter.toPositionVO(sysPositionService.getEntityById(id));
     }
 
     /**
@@ -131,8 +135,9 @@ public class SysPositionController extends BaseController {
     @GetMapping("/list")
     @Operation(summary = "获取职位表列表")
     @SaCheckPermission("system:position:view")
-    public List<SysPosition> list(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
-        return sysPositionService.listWithQuery(queryDto);
+    public List<SysPositionVO> list(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
+        List<SysPosition> list = sysPositionService.listWithQuery(queryDto);
+        return sysVoConverter.toList(list, sysVoConverter::toPositionVO);
     }
 
     /**

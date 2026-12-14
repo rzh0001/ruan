@@ -27,6 +27,11 @@ public class LoginAccount {
     private String nickname;
 
     /**
+     * 真实姓名
+     */
+    private String realName;
+
+    /**
      * 手机电话
      */
     private String mobile;

@@ -48,6 +48,12 @@ public class SysMenuTreeVO {
     private UUID parentId;
 
     /**
+     * 父菜单名称
+     */
+    @Schema(description = "父菜单名称")
+    private String parentName;
+
+    /**
      * 菜单类型
      */
     @Schema(description = "菜单类型")

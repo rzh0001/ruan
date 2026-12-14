@@ -60,6 +60,7 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         loginAccount.setLoginName(sysAccount.getLoginName());
         loginAccount.setAccountType(sysAccount.getAccountType());
         loginAccount.setNickname(sysAccount.getNickname());
+        loginAccount.setRealName(sysAccount.getRealName());
         loginAccount.setMobile(sysAccount.getMobile());
         loginAccount.setEmail(sysAccount.getEmail());
         loginAccount.setAvatar(sysAccount.getAvatar());

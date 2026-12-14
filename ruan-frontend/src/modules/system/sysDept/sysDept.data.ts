@@ -4,13 +4,15 @@ import type { Page } from '@/types/api'
 import { BaseQuery, BaseEntity } from '@/types/api'
 
 /**
- * 部门表 实体类型
+ * 部门表 实体类型（树形 VO 对应后端 Dept 树 VO）
  */
 export interface SysDept extends BaseEntity {
   /** 部门名称 */
   deptName: string
   /** 父部门ID：0表示顶级部门 */
   parentId?: string | null
+  /** 父部门名称（对应后端 VO） */
+  parentName?: string
   /** 部门编码 */
   deptCode?: string
   /** 部门层级：1为顶级 */
@@ -19,6 +21,8 @@ export interface SysDept extends BaseEntity {
   deptPath?: string
   /** 部门主管账户ID */
   leaderAccountId?: string | null
+  /** 部门主管名称（对应后端 VO） */
+  leaderName?: string
   /** 联系电话 */
   phone?: string
   /** 邮箱 */
@@ -83,6 +87,10 @@ export interface SysDeptQueryDto extends BaseQuery {
 export interface SysDeptTreeVO extends SysDept {
   /** 子节点列表 */
   children?: SysDeptTreeVO[]
+  /** 上级部门名称（对应后端 VO） */
+  parentName?: string
+  /** 部门主管名称（对应后端 VO） */
+  leaderName?: string
 }
 
 import { apiClient } from '@/lib/client'

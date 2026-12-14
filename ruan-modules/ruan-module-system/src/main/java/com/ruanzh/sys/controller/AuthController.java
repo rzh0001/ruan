@@ -14,6 +14,7 @@ import com.ruanzh.sys.entity.dto.LoginRes;
 import com.ruanzh.sys.entity.dto.RegisterReq;
 import com.ruanzh.sys.entity.dto.ChangePasswordReq;
 import com.ruanzh.sys.entity.dto.SwitchDeptReq;
+import com.ruanzh.sys.entity.dto.UpdateProfileReq;
 
 import com.ruanzh.sys.service.AuthService;
 import com.ruanzh.sys.service.biz.EmailVerificationCodeService;
@@ -99,6 +100,17 @@ public class AuthController {
         UUID accountId = SaTokenUtils.getLoginIdAsUuid();
         authService.changePassword(accountId, req);
         return "密码修改成功";
+    }
+
+    @PutMapping("/profile")
+    @Operation(summary = "更新个人资料", description = "当前登录用户更新昵称/手机号/邮箱/头像/真实姓名，仅非 null 字段生效")
+    @com.ruanzh.annotation.OperationLog(module = "账号安全", action = "更新个人资料", recordParams = false)
+    public LoginAccount updateProfile(@Valid @RequestBody UpdateProfileReq req) {
+        UUID accountId = SaTokenUtils.getLoginIdAsUuid();
+        if (accountId == null) {
+            throw new BusinessException("未登录或登录已失效");
+        }
+        return authService.updateProfile(accountId, req);
     }
 
     @PostMapping("/reset-password")

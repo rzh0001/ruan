@@ -341,7 +341,7 @@ export function RecordDetailDialog<T>({
   ) : null
 
   const bannerBlock = banner ? (
-    <div className="relative mb-3 h-[82px] shrink-0 overflow-hidden rounded-t-[--radius-ui-dialog] bg-[linear-gradient(120deg,#1f2937_0%,#111827_58%,#0f766e_145%)]">
+    <div className="relative h-[82px] shrink-0 overflow-hidden bg-[linear-gradient(120deg,#1f2937_0%,#111827_58%,#0f766e_145%)]">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute right-[150px] top-1/2 -translate-y-1/2 select-none text-[72px] font-extrabold leading-none tracking-[0.08em] text-white/[0.065]"
@@ -432,14 +432,15 @@ export function RecordDetailDialog<T>({
       <DialogContent
         width="60%"
         showCloseButton={!banner}
-        className="gap-0 p-0"
+        contentClassName="min-h-0 flex-1"
+        className="gap-0 overflow-hidden rounded-xl border-0 p-0 shadow-2xl"
       >
         {banner ? (
-          <div className="-mx-6 -mt-6 -mb-6">
+          <>
             {bannerBlock}
             {tabsOrBody}
             {footerBlock}
-          </div>
+          </>
         ) : (
           <>
             <div className="border-b px-5 py-4">{header}</div>

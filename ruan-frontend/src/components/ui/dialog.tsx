@@ -51,10 +51,13 @@ function DialogContent({
   children,
   showCloseButton = true,
   width = "default",
+  contentClassName = "overflow-y-auto p-6",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
   width?: "default" | "50%" | "60%" | "70%" | "80%" | "90%" | "95%" | "full" | string
+  /** 内部滚动容器的类名；需要全幅自定义弹窗（如详情横幅）时传 "min-h-0 flex-1" 去掉默认 p-6 */
+  contentClassName?: string
 }) {
   // 根据width属性确定宽度样式
   const getWidthClasses = (width: string) => {
@@ -110,7 +113,7 @@ function DialogContent({
         
         {/* 可滚动的内容区域 */}
         <div className="flex flex-col min-h-0 flex-1">
-          <div className="overflow-y-auto p-6">
+          <div className={contentClassName}>
             {children}
           </div>
         </div>

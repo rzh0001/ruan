@@ -172,7 +172,7 @@ export default function SharePreviewPage() {
         {fileInfo && !loading && (
           <div className="space-y-6">
             {/* 文件信息卡片 */}
-            <div className="bg-card border rounded-xl p-6 shadow-sm">
+            <div className="bg-card border rounded-(--radius-ui-card) p-6 shadow-sm">
               <div className="flex items-start gap-4">
                 <div className="p-3 bg-primary/10 rounded-lg shrink-0">
                   {isImage ? (
@@ -230,7 +230,7 @@ export default function SharePreviewPage() {
 
             {/* 密码验证 */}
             {needsPassword && (
-              <div className="bg-card border rounded-xl p-6 shadow-sm">
+              <div className="bg-card border rounded-(--radius-ui-card) p-6 shadow-sm">
                 <div className="flex flex-col gap-3">
                   <label className="text-sm font-medium flex items-center gap-2">
                     <Lock className="h-4 w-4 text-yellow-500" />
@@ -258,7 +258,7 @@ export default function SharePreviewPage() {
 
             {/* 预览区域 */}
             {verified && previewSupported && (
-              <div className="bg-card border rounded-xl p-2 shadow-sm">
+              <div className="bg-card border rounded-(--radius-ui-card) p-2 shadow-sm">
                 {isImage && (
                   <div className="flex items-center justify-center p-4 bg-muted/20 rounded-lg min-h-[300px]">
                     {/* 预览图来自后端动态接口（含密码查询参数），尺寸未知且无需 CDN 优化，保留原生 img */}
@@ -325,7 +325,7 @@ export default function SharePreviewPage() {
 
             {/* 不支持的预览类型 */}
             {verified && !previewSupported && (
-              <div className="bg-card border rounded-xl p-8 shadow-sm">
+              <div className="bg-card border rounded-(--radius-ui-card) p-8 shadow-sm">
                 <div className="flex flex-col items-center gap-3 text-muted-foreground">
                   <File className="h-12 w-12 opacity-40" />
                   <p>该文件类型不支持在线预览</p>

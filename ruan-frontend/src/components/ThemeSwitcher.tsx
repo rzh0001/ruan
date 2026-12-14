@@ -2,7 +2,7 @@
 
 import { Palette, Sun, Moon, Monitor } from 'lucide-react'
 import { useThemeStore } from '@/stores/theme'
-import type { ThemeId, ColorMode } from '@/stores/theme'
+import type { ThemeId, ColorMode, RadiusMode } from '@/stores/theme'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -27,11 +27,20 @@ const modes: { id: ColorMode; icon: React.ReactNode; label: string }[] = [
   { id: 'system', icon: <Monitor className="h-4 w-4" />, label: '跟随系统' },
 ]
 
+const radiusModes: { id: RadiusMode; label: string }[] = [
+  { id: 'theme', label: '跟随主题' },
+  { id: 'sharp', label: '直角' },
+  { id: 'soft', label: '柔和圆角' },
+  { id: 'rounded', label: '明显圆角' },
+]
+
 export function ThemeSwitcher() {
   const themeId = useThemeStore((s) => s.themeId)
   const colorMode = useThemeStore((s) => s.colorMode)
   const setTheme = useThemeStore((s) => s.setTheme)
   const setColorMode = useThemeStore((s) => s.setColorMode)
+  const radiusMode = useThemeStore((s) => s.radiusMode)
+  const setRadiusMode = useThemeStore((s) => s.setRadiusMode)
 
   return (
     <DropdownMenu>
@@ -52,6 +61,20 @@ export function ThemeSwitcher() {
           {themes.map((t) => (
             <DropdownMenuRadioItem key={t.id} value={t.id}>
               {t.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+
+        <DropdownMenuSeparator />
+
+        {/* 圆角风格选择 */}
+        <DropdownMenuRadioGroup
+          value={radiusMode}
+          onValueChange={(val) => setRadiusMode(val as RadiusMode)}
+        >
+          {radiusModes.map((r) => (
+            <DropdownMenuRadioItem key={r.id} value={r.id}>
+              圆角：{r.label}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

@@ -433,7 +433,7 @@ export function RecordDetailDialog<T>({
         width="60%"
         showCloseButton={!banner}
         contentClassName="min-h-0 flex-1"
-        className="gap-0 overflow-hidden rounded-xl border-0 p-0 shadow-2xl"
+        className="gap-0 overflow-hidden rounded-(--radius-ui-dialog) border-0 p-0 shadow-2xl"
       >
         {banner ? (
           <>

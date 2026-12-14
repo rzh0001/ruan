@@ -16,6 +16,7 @@ import {
 
 import { useAuthStore } from '@/stores/auth'
 import { DeptSwitcher } from '@/components/DeptSwitcher'
+import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 import { useTabSync } from '@/hooks/useTabSync'
 import { useNavigationMenu, getMenuBreadcrumb } from '@/hooks/useNavigationMenu'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
@@ -228,6 +229,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             
             {/* 当前部门展示 + 多部门切换（右上角） */}
             <div className="flex items-center gap-2">
+              <ThemeSwitcher />
               <div className="hidden sm:flex items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
                 <Building2 className="h-3.5 w-3.5" />
                 <span className="max-w-[180px] truncate font-medium text-foreground">

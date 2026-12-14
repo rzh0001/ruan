@@ -144,7 +144,7 @@ export function ShareManagePage() {
               <div className="h-1.5 bg-muted animate-pulse" />
               <CardContent className="p-5 space-y-4">
                 <div className="flex items-start gap-4">
-                  <div className="h-12 w-12 rounded-xl bg-muted animate-pulse" />
+                  <div className="h-12 w-12 rounded-(--radius-ui-card) bg-muted animate-pulse" />
                   <div className="flex-1 space-y-2 pt-1">
                     <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
                     <div className="h-3 w-1/3 rounded bg-muted animate-pulse" />
@@ -196,7 +196,7 @@ export function ShareManagePage() {
                   <CardContent className="p-5 space-y-4">
                     {/* 头部：图标 + 信息 + 状态 */}
                     <div className="flex items-start gap-4">
-                      <div className={`h-12 w-12 shrink-0 rounded-xl ${meta.bg} flex items-center justify-center`}>
+                      <div className={`h-12 w-12 shrink-0 rounded-(--radius-ui-card) ${meta.bg} flex items-center justify-center`}>
                         <Icon className={`h-6 w-6 ${meta.color}`} />
                       </div>
                       <div className="min-w-0 flex-1 pt-0.5">

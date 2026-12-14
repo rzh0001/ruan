@@ -6,6 +6,7 @@ import { useThemeStore, resolveColorMode } from '@/stores/theme'
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const themeId = useThemeStore((s) => s.themeId)
   const colorMode = useThemeStore((s) => s.colorMode)
+  const radiusMode = useThemeStore((s) => s.radiusMode)
   const initialized = useRef(false)
 
   useEffect(() => {
@@ -14,6 +15,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     // 设置主题标识
     root.setAttribute('data-theme', themeId)
+    // 设置圆角风格标识（theme=跟随主题，其余模式在 CSS 中覆盖 --radius）
+    root.setAttribute('data-radius', radiusMode)
 
     // 设置亮/暗模式
     if (actual === 'dark') {
@@ -23,7 +26,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
 
     initialized.current = true
-  }, [themeId, colorMode])
+  }, [themeId, colorMode, radiusMode])
 
   // 监听系统主题变化（system mode 时）
   useEffect(() => {

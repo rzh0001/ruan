@@ -3,12 +3,16 @@ import { persist } from 'zustand/middleware'
 
 export type ThemeId = 'default' | 'linear' | 'matrix' | 'cyber' | 'natural'
 export type ColorMode = 'light' | 'dark' | 'system'
+/** 圆角风格：theme=跟随主题，sharp=全直角，soft=小圆角，rounded=大圆角 */
+export type RadiusMode = 'theme' | 'sharp' | 'soft' | 'rounded'
 
 interface ThemeState {
   themeId: ThemeId
   colorMode: ColorMode
+  radiusMode: RadiusMode
   setTheme: (themeId: ThemeId) => void
   setColorMode: (mode: ColorMode) => void
+  setRadiusMode: (mode: RadiusMode) => void
 }
 
 export const useThemeStore = create<ThemeState>()(
@@ -16,8 +20,10 @@ export const useThemeStore = create<ThemeState>()(
     (set) => ({
       themeId: 'default',
       colorMode: 'light',
+      radiusMode: 'theme',
       setTheme: (themeId) => set({ themeId }),
       setColorMode: (colorMode) => set({ colorMode }),
+      setRadiusMode: (radiusMode) => set({ radiusMode }),
     }),
     { name: 'theme-preference' }
   )

@@ -95,7 +95,7 @@ const defaultColumns: TableColumn[] = [
   { key: 'roleName', label: '角色名称', visible: true, width: ''},
   { key: 'roleCode', label: '角色编码', visible: true, width: ''},
   { key: 'description', label: '角色描述', visible: true, width: ''},
-  { key: 'dataScope', label: '数据权限范围', visible: true, width: ''},
+  { key: 'dataScope', label: '数据权限范围', visible: true, width: '', dictCode: DICT.DATA_SCOPE, dictMode: 'text'},
   { key: 'status', label: '状态', visible: true, width: '80px', dictCode: DICT.ROLE_STATUS, dictMode: 'badge'},
   { key: 'sortOrder', label: '显示顺序', visible: true, width: ''},
 ]

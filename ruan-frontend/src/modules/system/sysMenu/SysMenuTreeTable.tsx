@@ -18,7 +18,13 @@ import {zodResolver} from '@hookform/resolvers/zod'
 import {z} from 'zod'
 import {Form} from '@/components/ui/form'
 import {TextField, NumberField, SelectClearField, DictClearField, IconField} from '@/components/form'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
+import {Table, TableBody, TableCell, TableHeader, TableRow} from '@/components/ui/table'
+import {
+  SortableTableHead,
+  nextSortState,
+  sortTreeByKey,
+  type TableSortState,
+} from '@/components/TableSortHead'
 import {RecordDetailDialog, statusBadge, EmptyValue, type DetailField, type DetailTab} from '@/components/RecordDetailDialog'
 /**
  * 展开/折叠控制信号（由父组件触发）
@@ -223,6 +229,13 @@ export function SysMenuTreeTable({
     return ids
   }, [searching, filteredTree])
 
+  // 表头排序：当前数据客户端排序，升 → 降 → 取消
+  const [sort, setSort] = useState<TableSortState | null>(null)
+  const handleSort = React.useCallback((key: string) => {
+    setSort(current => nextSortState(current, key))
+  }, [])
+  const sortedTree = useMemo(() => sortTreeByKey(filteredTree, sort), [filteredTree, sort])
+
   // 扁平化可见行
   const rows = useMemo(() => {
     const expanded = searching ? searchExpandedIds : expandedKeys
@@ -237,9 +250,9 @@ export function SysMenuTreeTable({
         }
       })
     }
-    walk(filteredTree, 0)
+    walk(sortedTree, 0)
     return result
-  }, [filteredTree, expandedKeys, searching, searchExpandedIds])
+  }, [sortedTree, expandedKeys, searching, searchExpandedIds])
 
   // 切换单个节点展开状态
   const toggleExpand = (id: string) => {
@@ -295,7 +308,7 @@ export function SysMenuTreeTable({
   )
 
   return (
-    <div className="border bg-card relative">
+    <div className="border bg-card relative rounded-(--radius-ui-card)">
       {/* 加载遮罩 */}
       {isLoading && (
         <div className="absolute inset-0 bg-card/75 flex items-center justify-center z-20">
@@ -309,11 +322,11 @@ export function SysMenuTreeTable({
         <Table className="w-full">
           <TableHeader>
             <TableRow>
-              <TableHead className="py-2 px-3 whitespace-nowrap min-w-[240px]">菜单名称</TableHead>
-              <TableHead className="py-2 px-3 whitespace-nowrap">菜单编码</TableHead>
-              <TableHead className="py-2 px-3 whitespace-nowrap">菜单类型</TableHead>
-              <TableHead className="py-2 px-3 whitespace-nowrap">显示顺序</TableHead>
-              <TableHead className="py-2 px-3 text-center whitespace-nowrap w-40">操作</TableHead>
+              <SortableTableHead sortKey="menuName" sort={sort} onSort={handleSort} className="min-w-[240px]">菜单名称</SortableTableHead>
+              <SortableTableHead sortKey="menuCode" sort={sort} onSort={handleSort}>菜单编码</SortableTableHead>
+              <SortableTableHead sortKey="menuType" sort={sort} onSort={handleSort}>菜单类型</SortableTableHead>
+              <SortableTableHead sortKey="sortOrder" sort={sort} onSort={handleSort}>显示顺序</SortableTableHead>
+              <SortableTableHead className="w-40">操作</SortableTableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

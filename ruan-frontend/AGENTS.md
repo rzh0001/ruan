@@ -1,0 +1,26 @@
+# ruan-frontend AGENTS.md
+
+> 前端目录 AI 行为入口。全局规则见 `../AGENTS.md`；本文件只放前端目录必加载规则与按需索引，技术细则放 `../docs/`。
+
+## 必读顺序
+
+1. `../AGENTS.md`：全局行为、worktree 强制规则、提交与报告格式。
+2. `../docs/前端开发规范.md`：前端细则；改列表页时**必须**读「列表页 UI 约定（AI 必读）」。
+
+## 前端硬规则
+
+- 所有回复、文档、提交说明用简体中文。
+- 每次修改必须在从 `master` 新建的 worktree 内完成，禁止在主工作区 `master` 直接改代码（见 `../AGENTS.md` 第 3 节）。
+- 列表页**必须**复用 `src/components/` 下的 `SearchForm`、`ColumnControl`、`DataTable`、`Pagination`、`BatchActions`、`RecordDetailDialog` 与 `useCrudPage`；**禁止**另造分页、搜索、批量条或详情弹窗。
+- 分页**必须**作为 `DataTable` 的 `footer` 传入：`<DataTable footer={<Pagination {...paginationProps} />} />`，禁止在表格卡片外再套一层。
+- 圆角只用 `rounded-(--radius-ui-*)`；间距、滚动模式、导航配色按 `../docs/前端开发规范.md` 的「列表页 UI 约定」执行，不写魔法值。
+- 提交前必须跑 `npm run lint`、`npx tsc --noEmit`、`npm test -- --runInBand`、`npm run build`；ESLint 警告按错误处理。
+
+## 按需索引
+
+| 任务 | 必读 |
+|---|---|
+| 列表页 / 组件 / 间距 / 分页 / 导航配色 | `../docs/前端开发规范.md` |
+| 字典码 | `../docs/前端开发规范.md`「字典与主题」+ `src/lib/dictCodes.ts` |
+| React Query 查询键与刷新 | `MIGRATION_GUIDE.md` |
+| 验收命令与已知遗留 | `../docs/项目经验与规范.md` |

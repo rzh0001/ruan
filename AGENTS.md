@@ -41,7 +41,7 @@
 |---|---|
 | 所有任务 | 本文件即可；需技术细节再按下面行读 |
 | 后端开发 | `docs/后端开发规范.md` |
-| 前端开发 | `docs/前端开发规范.md` |
+| 前端开发 | `ruan-frontend/AGENTS.md`（细则见 `docs/前端开发规范.md`） |
 | 数据库 / 迁移 | `docs/数据库设计规范.md`、`docs/uuid_v7_delivery.md` |
 | 语言/术语 | `docs/语言与术语规范.md` |
 | 权限相关 | `docs/permission-system-contract.md` |

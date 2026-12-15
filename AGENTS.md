@@ -26,17 +26,18 @@
 - 代码标识符、配置键、数据库对象、API 路径、框架名、日志级别保持英文。
 - 业务异常提示、参数校验消息、验证错误必须用中文。
 
-### 2.2 account 术语统一
-- 系统统一使用 `account` 术语，**禁止**使用 `user` 相关命名。
+### 2.2 account 术语规范（按语义区分，禁止批量替换）
+- **账户主体**（登录/认证/权限主体）统一用 `account`，不用 `user`：
 
 | 错误 | 正确 |
 |---|---|
-| user / userId / user_id | account / accountId / account_id |
 | username | loginName（数据库 login_name） |
-| userInfo | accountInfo |
-| UserService | AccountService |
+| UserService / userInfo | AccountService / accountInfo（指账户主体时） |
+| user_id（指登录账户时） | account_id |
 
 - 前后端与数据库保持一致：Java `loginName/accountId/SysAccount`，TS `loginName/accountId/AccountInfo`，DB `login_name/account_id/sys_account`。
+- **例外：用户侧业务对象、框架 API 保留 `user`**，不要批量重命名。例如 `SysUserFile`（"我的文件"）、`userId`/`userPermissions` 在用户侧语义下、HTTP `User-Agent`、`getCurrentUserId()` 等既有命名。
+- 新增命名前先判断语义：是"登录账户"用 account，是"用户侧业务归属"或框架术语用 user；拿不准时沿用同类既有代码的命名风格。
 
 ---
 
@@ -75,7 +76,7 @@
 |---|---|
 | 后端 | Maven 多模块，Spring Boot 4.1.0，Java 25，MyBatis-Flex 1.11.6，Sa-Token，Redis，Caffeine，Flyway，JaCoCo |
 | 前端 | `ruan-frontend`：Next.js 16 App Router，React 19，TS 5，Tailwind 4，shadcn/ui，Zustand，TanStack Query，React Hook Form + Zod，Axios，Jest |
-| 数据库 | MySQL 8 + `utf8mb4`；主键为 UUID v7 字符串；当前迁移至 V14 |
+| 数据库 | MySQL 8 + `utf8mb4`；主键用 UUID v7，存储为 `BINARY(16)`，JSON/前端为字符串；当前迁移至 V14 |
 | 默认端口 | 后端 8000，前端 3000；默认账号 `admin/admin123` |
 | 可运行 jar | `ruan-starter/target/ruan-starter-1.0-exec.jar` |
 | CI | 后端 Java 25 + `mvn -B test`；前端 Node 24 + `npm ci && npm run lint && npm test -- --runInBand && npm run build` |
@@ -122,8 +123,8 @@ com.ruanzh.{module}
 ### 6.3 DTO / VO / 参数校验
 - Controller 入参**必须**用 DTO + `@Valid`，**禁止**直接用 Entity；DTO 用 JSR-303 注解校验，错误消息中文。
 - DTO **优先** Java `record`（不可变、线程安全）；需要可变/继承/复杂 setter 时才用 class。命名：`{Entity}CreateDto`、`{Entity}UpdateDto`、`{Entity}QueryDto`、`{Action}{Entity}Req`。
-- VO：**不另建 VO**，直接返回 Entity，敏感字段加 `@JsonIgnore` 等忽略注解。
-- 数据转换：MapStruct 或手动转换处理 Record 与 Entity 之间映射。
+- VO：本项目**广泛使用 VO**（如 `SysAccountVO`、各类 `*TreeVO`、`ServerMonitorVO`），用于脱敏、树形/聚合结构、前后端契约隔离。新增 VO 放 `entity/vo/`；简单场景可直接返回 Entity 并对敏感字段加 `@JsonIgnore`。不要一刀切禁用 VO。
+- 数据转换：MapStruct 或手动转换处理 Record / Entity / VO 之间映射。
 
 ### 6.4 返回值与异常
 - Controller **必须**返回 `Result<T>`：`Result.success(data)`、`Result.error(message)`、空数据 `Result.success(Collections.emptyList())`、布尔 `Result.success(true/false)`。禁止依赖全局包装器隐式包装。
@@ -206,14 +207,14 @@ com.ruanzh.{module}
 - 字段注释格式 `COMMENT '字段描述：具体说明'`；状态/枚举字段列出全部取值含义；外键说明关联表与业务含义。
 
 ### 8.2 类型与索引
-- 短串 `VARCHAR(100)`、中串 `VARCHAR(500)`、长文 `TEXT`、固定编码 `CHAR(n)`；主键/外键 `BIGINT`（本项目主键实际为 UUID v7 字符串）；状态 `TINYINT`；金额 `DECIMAL(10,2)`；业务时间 `DATETIME`，系统时间 `TIMESTAMP`。
+- 短串 `VARCHAR(100)`、中串 `VARCHAR(500)`、长文 `TEXT`、固定编码 `CHAR(n)`；主键/外键 `BIGINT`（本项目主键实际为 `BINARY(16)` 的 UUID v7，外键同理）；状态 `TINYINT`；金额 `DECIMAL(10,2)`；业务时间 `DATETIME`，系统时间 `TIMESTAMP`。
 - 必建：主键索引、业务唯一 `uk_{字段}`、高频状态 `idx_status`、外键 `idx_{字段}`；组合索引 `idx_{字段1}_{字段2}`。
 - 索引只加在有真实查询支撑的路径；无支撑的索引属写放大，应删除。
 - 引擎 InnoDB，字符集 `utf8mb4` / `utf8mb4_unicode_ci`。
 
 ### 8.3 迁移与数据
 - 所有 DDL 纳入版本控制，增量升级，重要变更给回滚方案；设计评审 → 测试验证 → 部署 → 监控。
-- 主键 UUID v7 字符串；parent/id 比较禁止用 `0L`（历史 NPE 根因）。
+- 主键为 UUID v7，DB 存储 `BINARY(16)`、Java 用 `java.util.UUID`、JSON/前端用字符串；parent/id 比较禁止用 `0L`（历史 NPE 根因）。
 - Flyway 版本递增，**禁止改写已发布迁移**；版本须连续；修复用新版本迁移。曾出现 V3 checksum mismatch（未发布时可 `flyway repair`）。
 - 字典统一：前端标签/颜色从后端字典读取，`tagColor` 是颜色真相源；新增状态字段须同步数据库种子 + 后端常量/VO 注释 + 前端类型 + 契约测试。
 - 关键字典：`sys_account_status` 正常 1 / 冻结 -1 / 未激活 0；`account_type` 管理员 1 / 新注册用户 2；超管唯一来源为角色含 admin。

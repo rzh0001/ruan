@@ -1,5 +1,9 @@
 # React Query 数据刷新问题修复指南
 
+> **历史文档（React Query 修复指南）**：本文记录当时的刷新问题修复，`cacheTime` 在 TanStack Query v5 中已改名 `gcTime`，`dict/`、`dictData/` 等模块路径现已调整为 `sysDict/`、`sysDictData/`。当前规则以根目录 `AGENTS.md` 为准。
+
+
+
 ## 概述
 
 我们修复了React Query数据刷新不一致的问题，采用最简单直接的方案：

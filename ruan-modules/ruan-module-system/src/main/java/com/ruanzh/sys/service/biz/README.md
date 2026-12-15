@@ -23,7 +23,7 @@ Mapper层 (数据访问)
 
 ### 3. 稳定性保证
 - BizService中的代码不会因为基础Service重新生成而丢失
-- 基础Service可能会被重新生成覆盖，因此不能在其中添加自定义业务逻辑
+- 基础Service只承担 CRUD，不得在其中添加自定义业务逻辑（保持分层清晰、便于维护与测试）
 
 ## 命名规范
 
@@ -105,7 +105,7 @@ public class SysAccountController {
      * 简单查询 - 使用生成的Service
      */
     @GetMapping("/{id}")
-    public Result<SysAccount> getById(@PathVariable Long id) {
+    public Result<SysAccount> getById(@PathVariable UUID id) {
         SysAccount account = sysAccountService.getById(id);
         return Result.success(account);
     }
@@ -175,9 +175,9 @@ public class SysAccountBizService {
 
 ### 4. 缓存管理
 ```java
-public void clearUserPermissionCache(Long userId) {
+public void clearAccountPermissionCache(UUID accountId) {
     // 清除相关缓存
-    log.debug("清除用户权限缓存: userId={}", userId);
+    log.debug("清除账户权限缓存: accountId={}", accountId);
     // 实现缓存清除逻辑
 }
 ```

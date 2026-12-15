@@ -30,7 +30,7 @@ ruan（父 pom）
 - **Spring Boot 4.1.0** / **Java 25**（Spring 7 / Tomcat 11 / Jackson 3，jakarta 体系）
 - **MyBatis-Flex 1.11.6**（ORM）+ HikariCP
 - **Sa-Token 1.45.0**（认证，会话存 Redis）
-- **MySQL 8** + **Flyway**（V1 建表与种子数据、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移、V8 操作审计日志表）
+- **MySQL 8** + **Flyway**（V1 建表与种子数据（UUID v7/BINARY(16)）、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移、V8 操作审计日志、V9 菜单路径、V10–V12 数据字典与状态、V13–V14 乱码修复；当前 V14）
 - **Quartz 2.5.2**（集群 JDBC 存储，11 张 QRTZ_ 表）
 - **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
 - 工具：Lombok、Hutool
@@ -38,7 +38,7 @@ ruan（父 pom）
 
 ### 前端（`ruan-frontend`）
 - **Next.js 16.0.10**（App Router，开发端口 3000）+ **React 19.2.1** + TypeScript
-- Tailwind CSS v4、Radix UI、TanStack Query v5、React Hook Form + Zod、Zustand、Monaco 编辑器、Lucide 图标
+- Tailwind CSS v4、Radix UI、TanStack Query v5、React Hook Form + Zod、Zustand、Lucide 图标
 
 ### 已实现特性亮点
 - **操作审计日志**：`@OperationLog` 注解 + AOP 自动记录关键变更（账号 / 角色 / 字典），参数自动脱敏（密码、令牌、验证码等），异常请求同样落库；管理员可通过 `GET /api/system/sys-operation-log/page` 分页查询；迁移脚本 `V8__operation_log.sql`。
@@ -118,4 +118,4 @@ npm run dev      # 开发服务器，默认端口 3000
 ## 相关文档
 - Agent 与项目规范（唯一规定源）：[`AGENTS.md`](./AGENTS.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
-- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（V1–V8；V4–V7 为权限体系与数据权限，V8 为操作审计日志表）
+- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（当前 V1–V14；V4–V7 权限与数据权限，V8 操作审计，V9–V14 菜单/字典/乱码修复）

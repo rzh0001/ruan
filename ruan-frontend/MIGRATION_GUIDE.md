@@ -1,171 +1,38 @@
-# React Query 数据刷新问题修复指南
+# React Query 数据刷新规范
 
-> **历史文档（React Query 修复指南）**：本文记录当时的刷新问题修复，`cacheTime` 在 TanStack Query v5 中已改名 `gcTime`，`dict/`、`dictData/` 等模块路径现已调整为 `sysDict/`、`sysDictData/`。当前规则以根目录 `AGENTS.md` 为准。
+> 本文档描述前端当前的服务端状态与刷新约定。行为规则以根目录 `AGENTS.md` 为准。
 
+## 查询与刷新约定
 
+- 使用 TanStack Query v5 管理服务端状态，查询键直接写在各模块 `*.data.ts` 的 hook 内，不单独建查询键管理文件。
+- CRUD mutation 成功后，用 `queryClient.invalidateQueries` 刷新当前列表及相关联数据（如账户操作后刷新部门树、字典操作后刷新字典缓存）。
+- 所有模块共享 `defaultQueryConfig`。
 
-## 概述
-
-我们修复了React Query数据刷新不一致的问题，采用最简单直接的方案：
-- **直接在hooks中写死查询键** - 不需要额外的管理文件
-- **统一的配置** - 只提供一个通用的配置对象
-- **确保相关数据刷新** - 在mutation的onSuccess中刷新所有相关查询
-
-## 已完成修复的模块
-
-✅ **字典管理** (`src/modules/system/dict/`)
-- 查询键：`['dicts', params]`, `['dict-tree']`
-- 新增、修改、删除后自动刷新相关数据
-
-✅ **字典数据管理** (`src/modules/system/dictData/`)
-- 查询键：`['dictDatas', params]`, `['dictData-tree', dictCode?]`, `['dictData-by-type', dictCode]`
-- 支持按字典类型过滤，操作后自动刷新
-
-✅ **账户管理** (`src/modules/system/account/`)
-- 查询键：`['account', params]`
-- 账户操作会同时刷新部门树数据（因为可能影响部门统计）
-
-## 解决方案特点
-
-### 1. 简单直接
 ```typescript
-// 直接写死查询键，简单明了
-export function useDictTableData(queryParams: DictQueryDto) {
-  return useQuery({
-    queryKey: ['dicts', queryParams],
-    queryFn: () => dictApi.getList(queryParams),
-    ...defaultQueryConfig,
-  })
-}
-```
-
-### 2. 统一配置
-```typescript
-// 只有一个通用配置，所有模块共享
-import { defaultQueryConfig } from '@/modules/commons/utils/query-utils'
-
 export const defaultQueryConfig = {
-  staleTime: 30 * 1000, // 30秒内不重新获取
-  cacheTime: 5 * 60 * 1000, // 5分钟缓存时间
-  refetchOnWindowFocus: false, // 窗口聚焦时不自动刷新
-  retry: 1, // 失败时重试1次
+  staleTime: 30 * 1000,
+  gcTime: 5 * 60 * 1000,
+  refetchOnWindowFocus: false,
+  retry: 1,
 }
 ```
 
-### 3. 确保数据刷新
-```typescript
-// 在mutation的onSuccess中刷新相关查询
-export function useCreateDict() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (data: DictCreateDto) => dictApi.create(data),
-    onSuccess: () => {
-      toast.success('创建字典成功')
-      // 刷新相关查询
-      queryClient.invalidateQueries({ queryKey: ['dicts'] })
-      queryClient.invalidateQueries({ queryKey: ['dict-tree'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '创建字典失败')
-    },
-  })
-}
-```
+> 注意：TanStack Query v5 中缓存时间字段为 `gcTime`（旧版 `cacheTime` 已废弃）。
 
-## 待修复的模块
+## 当前各模块查询键
 
-### 🔄 高优先级
+| 模块 | 目录 | 查询键 |
+|---|---|---|
+| 字典 | `system/sysDict` | `['dicts', params]`、`['dict-tree']` |
+| 字典数据 | `system/sysDictData` | `['dictDatas', params]`、`['dictData-tree', dictCode?]` |
+| 账户 | `system/account` | `['account', params]` |
+| 角色 | `system/role` | `['role', params]` |
+| 部门 | `system/sysDept` | `['dept', params]` |
+| 菜单 | `system/sysMenu` | `['menu', params]` |
+| 配置 | `system/config` | `['config', params]` |
 
-1. **部门管理** (`src/modules/system/sysDept/`)
-   - 当前使用自定义的useTableData hook
-   - 需要迁移到React Query
+## 新增模块时
 
-2. **角色管理** (`src/modules/system/role/`)
-   - 当前查询键：`['role', params]`
-   - 已使用React Query，只需检查数据刷新逻辑
-
-### 🔄 中优先级
-
-3. **菜单管理** (`src/modules/system/menu/`)
-   - 当前使用自定义的useTableData hook
-   - 需要完全迁移到React Query
-
-4. **系统配置** (`src/modules/system/config/`)
-   - 当前查询键：`['config', params]`
-   - 已使用React Query，只需检查数据刷新逻辑
-
-## 迁移步骤（针对未修复的模块）
-
-### 1. 检查当前实现
-- 如果已使用React Query，只需检查mutation的onSuccess是否正确刷新数据
-- 如果使用自定义useTableData，需要完全迁移
-
-### 2. 迁移到React Query（如果需要）
-```typescript
-// 旧的方式（使用自定义hook）
-const {
-  data,
-  total,
-  loading,
-  error,
-  updateParams,
-} = useTableData(queryParams)
-
-// 新的方式（使用React Query）
-const {
-  data: queryResult,
-  isLoading: loading,
-  error,
-} = useQuery({
-  queryKey: ['moduleName', queryParams],
-  queryFn: () => api.getList(queryParams),
-  ...defaultQueryConfig,
-})
-
-const data = queryResult?.data?.records || []
-const total = queryResult?.data?.totalRow || 0
-```
-
-### 3. 确保mutation刷新数据
-```typescript
-export function useCreateModule() {
-  const queryClient = useQueryClient()
-  
-  return useMutation({
-    mutationFn: (data: CreateDto) => api.create(data),
-    onSuccess: () => {
-      toast.success('创建成功')
-      // 刷新相关查询
-      queryClient.invalidateQueries({ queryKey: ['moduleName'] })
-      // 如果影响其他模块，也要刷新
-      queryClient.invalidateQueries({ queryKey: ['relatedModule'] })
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || '创建失败')
-    },
-  })
-}
-```
-
-## 验证修复效果
-
-1. **数据刷新测试**：
-   - 新增一条记录，检查列表是否立即更新 ✅
-   - 修改一条记录，检查列表和详情是否立即更新 ✅
-   - 删除一条记录，检查列表是否立即更新 ✅
-
-2. **关联数据刷新测试**：
-   - 账户操作后，部门树是否更新 ✅
-   - 字典操作后，字典树是否更新 ✅
-
-## 总结
-
-通过这个简单直接的方案，我们解决了数据刷新问题：
-- ✅ 不需要复杂的查询键管理文件
-- ✅ 不需要学习新的API
-- ✅ 直接在hooks中写死查询键，简单明了
-- ✅ 确保所有相关数据都会被刷新
-- ✅ 用户操作后立即看到最新数据
-
-现在用户在进行新增、修改、删除操作后，相关页面的数据会立即刷新，无需手动刷新页面。
+1. 在 `*.data.ts` 中定义查询键并使用 `useQuery` + `defaultQueryConfig`。
+2. 在 mutation 的 `onSuccess` 中刷新自身列表及所有受影响的关联查询。
+3. 用 `useRefreshDictData()` 刷新字典缓存（字典变更后）。

@@ -116,6 +116,6 @@ npm run dev      # 开发服务器，默认端口 3000
 ---
 
 ## 相关文档
-- 项目规范：[`PROJECT_SPECIFICATION.md`](./PROJECT_SPECIFICATION.md)
+- Agent 与项目规范（唯一规定源）：[`AGENTS.md`](./AGENTS.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
 - 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（V1–V8；V4–V7 为权限体系与数据权限，V8 为操作审计日志表）

@@ -14,13 +14,14 @@
 - 列表页**必须**复用 `src/components/` 下的 `SearchForm`、`ColumnControl`、`DataTable`、`Pagination`、`BatchActions`、`RecordDetailDialog` 与 `useCrudPage`；**禁止**另造分页、搜索、批量条或详情弹窗。
 - 分页**必须**作为 `DataTable` 的 `footer` 传入：`<DataTable footer={<Pagination {...paginationProps} />} />`，禁止在表格卡片外再套一层。
 - 圆角只用 `rounded-(--radius-ui-*)`；间距、滚动模式、导航配色按 `../docs/前端开发规范.md` 的「列表页 UI 约定」执行，不写魔法值。
+- 表头统一用 `src/components/TableSortHead.tsx` 的 `SortableTableHead`，全部居中、列间有分隔线；可排序列走升 → 降 → 取消三态客户端排序，只排当前已加载数据，禁止为此扩展后端接口或改 `queryParams`。
 - 提交前必须跑 `npm run lint`、`npx tsc --noEmit`、`npm test -- --runInBand`、`npm run build`；ESLint 警告按错误处理。
 
 ## 按需索引
 
 | 任务 | 必读 |
 |---|---|
-| 列表页 / 组件 / 间距 / 分页 / 导航配色 | `../docs/前端开发规范.md` |
+| 列表页 / 组件 / 表头排序 / 间距 / 分页 / 导航配色 | `../docs/前端开发规范.md` |
 | 字典码 | `../docs/前端开发规范.md`「字典与主题」+ `src/lib/dictCodes.ts` |
 | React Query 查询键与刷新 | `MIGRATION_GUIDE.md` |
 | 验收命令与已知遗留 | `../docs/项目经验与规范.md` |

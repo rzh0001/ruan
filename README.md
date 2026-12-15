@@ -16,7 +16,7 @@ ruan（父 pom）
 │   ├── ruan-module-file      文件管理 / 分享 / 公开访问                        34 java
 │   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）                 23 java
 │   └── ruan-module-message   消息模块（当前仅邮件，Enjoy 模板）                 5 java
-├── ruan-starter           启动入口 + Flyway 迁移脚本（V1–V3）
+├── ruan-starter           启动入口 + Flyway 迁移脚本（V1–V14）
 └── ruan-frontend          Next.js 管理后台（独立前端工程）
 ```
 

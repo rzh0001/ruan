@@ -64,7 +64,7 @@ export function SysDeptPage() {
   return (
     <div className="h-full flex flex-col">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-border">
         <div>
           <h1 className="text-2xl font-bold text-foreground whitespace-nowrap">部门管理</h1>
         </div>

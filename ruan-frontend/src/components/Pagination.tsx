@@ -1,7 +1,7 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   Select,
   SelectContent,
@@ -20,6 +20,7 @@ interface PaginationProps {
   pageSizeOptions?: number[]
 }
 
+/** 方案 A：低高度、幽灵箭头、当前页下划线、内联跳页输入。 */
 export function Pagination({
   current,
   total,
@@ -29,308 +30,158 @@ export function Pagination({
   showSizeChanger = true,
   pageSizeOptions = [10, 20, 50, 100]
 }: PaginationProps) {
+  const [jumpValue, setJumpValue] = useState('')
   const totalPages = Math.ceil(total / pageSize)
-  const startRecord = (current - 1) * pageSize + 1
+  const hasData = total > 0
+  const startRecord = hasData ? (current - 1) * pageSize + 1 : 0
   const endRecord = Math.min(current * pageSize, total)
 
-  // 生成页码数组
+  // 最多平铺 7 个页码，超出部分用省略号收敛
   const getPageNumbers = () => {
     const pages: (number | string)[] = []
-    const maxVisible = 7 // 最多显示7个页码
+    const maxVisible = 7
 
     if (totalPages <= maxVisible) {
-      // 如果总页数不超过最大显示数，显示所有页码
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i)
-      }
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    } else if (current <= 4) {
+      for (let i = 1; i <= 5; i++) pages.push(i)
+      pages.push('...', totalPages)
+    } else if (current >= totalPages - 3) {
+      pages.push(1, '...')
+      for (let i = totalPages - 4; i <= totalPages; i++) pages.push(i)
     } else {
-      // 复杂分页逻辑
-      if (current <= 4) {
-        // 当前页在前面
-        for (let i = 1; i <= 5; i++) {
-          pages.push(i)
-        }
-        pages.push('...')
-        pages.push(totalPages)
-      } else if (current >= totalPages - 3) {
-        // 当前页在后面
-        pages.push(1)
-        pages.push('...')
-        for (let i = totalPages - 4; i <= totalPages; i++) {
-          pages.push(i)
-        }
-      } else {
-        // 当前页在中间
-        pages.push(1)
-        pages.push('...')
-        for (let i = current - 1; i <= current + 1; i++) {
-          pages.push(i)
-        }
-        pages.push('...')
-        pages.push(totalPages)
-      }
+      pages.push(1, '...')
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i)
+      pages.push('...', totalPages)
     }
 
     return pages
   }
 
-  // 没有数据时也显示完整的分页器结构
-  if (total === 0) {
-    return (
-      <div className="flex items-center justify-between py-1 bg-card">
-        <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-          <span>共 0 条记录</span>
-          
-          {showSizeChanger && onPageSizeChange && (
-            <div className="flex items-center space-x-2">
-              <span>每页显示</span>
-              <Select
-                value={pageSize.toString()}
-                onValueChange={(value) => onPageSizeChange(parseInt(value))}
-              >
-                <SelectTrigger className="w-20">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {pageSizeOptions.map((size) => (
-                    <SelectItem key={size} value={size.toString()}>
-                      {size}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <span>条</span>
-            </div>
-          )}
-        </div>
-        
-        <div className="flex items-center space-x-2">
-          {/* 首页 */}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={true}
-          >
-            <ChevronsLeft className="h-4 w-4" />
-          </Button>
-
-          {/* 上一页 */}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={true}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-
-          {/* 页码 - 显示第1页但禁用 */}
-          <Button
-            variant="outline"
-            size="sm"
-            className="min-w-10"
-            disabled={true}
-          >
-            1
-          </Button>
-
-          {/* 下一页 */}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={true}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-
-          {/* 末页 */}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={true}
-          >
-            <ChevronsRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-    )
+  const commitJump = () => {
+    const parsed = Number.parseInt(jumpValue, 10)
+    setJumpValue('')
+    if (!Number.isFinite(parsed) || totalPages <= 1) return
+    const page = Math.min(Math.max(parsed, 1), totalPages)
+    if (page !== current) onPageChange(page)
   }
 
-  // 如果只有一页，也显示分页按钮（但禁用状态）
-  if (totalPages <= 1 && total > 0) {
-    return (
-      <div className="flex items-center justify-between py-4 bg-card">
-        <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-          <span>
-            显示第 {startRecord} 到 {endRecord} 条，共 {total} 条记录
-          </span>
-          
-          {showSizeChanger && onPageSizeChange && (
-            <div className="flex items-center space-x-2">
-              <span>每页显示</span>
-              <Select
-                value={pageSize.toString()}
-                onValueChange={(value) => onPageSizeChange(parseInt(value))}
-              >
-                <SelectTrigger className="w-20">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {pageSizeOptions.map((size) => (
-                    <SelectItem key={size} value={size.toString()}>
-                      {size}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <span>条</span>
-            </div>
-          )}
-        </div>
-        
-        <div className="flex items-center space-x-2">
-          {/* 首页 */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onPageChange(1)}
-            disabled={true}
-          >
-            <ChevronsLeft className="h-4 w-4" />
-          </Button>
-
-          {/* 上一页 */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onPageChange(current - 1)}
-            disabled={true}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-
-          {/* 页码 - 只显示第1页 */}
-          <Button
-            variant="default"
-            size="sm"
-            className="min-w-10"
-          >
-            1
-          </Button>
-
-          {/* 下一页 */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onPageChange(current + 1)}
-            disabled={true}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-
-          {/* 末页 */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onPageChange(totalPages)}
-            disabled={true}
-          >
-            <ChevronsRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-    )
-  }
+  const navBtn =
+    'grid h-7 w-7 place-items-center rounded text-muted-foreground transition-colors ' +
+    'enabled:hover:bg-muted enabled:hover:text-foreground disabled:opacity-40 ' +
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
   return (
-    <div className="flex items-center justify-between py-4 bg-card">
-      <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-        <span>
-          显示第 {startRecord} 到 {endRecord} 条，共 {total} 条记录
+    <div className="sticky bottom-0 z-20 flex min-h-[38px] items-center gap-4 rounded-b-(--radius-ui-card) border-t border-border bg-card px-3.5">
+      {/* 范围提示 */}
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+        <span className="font-semibold text-foreground">
+          {hasData ? `${startRecord}–${endRecord}` : '0'}
         </span>
-        
+        {' / 共 '}
+        <span className="font-semibold text-foreground">{total}</span>
+        {' 条'}
+      </span>
+
+      <div className="ml-auto flex items-center gap-4">
+        {/* 每页条数 */}
         {showSizeChanger && onPageSizeChange && (
-          <div className="flex items-center space-x-2">
-            <span>每页显示</span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
             <Select
               value={pageSize.toString()}
-              onValueChange={(value) => onPageSizeChange(parseInt(value))}
+              onValueChange={(value) => onPageSizeChange(Number.parseInt(value, 10))}
             >
-              <SelectTrigger className="w-20">
+              <SelectTrigger
+                aria-label="每页显示条数"
+                className="h-6 w-auto gap-1 rounded-none border-0 border-b border-dashed border-input bg-transparent px-0 text-xs text-foreground shadow-none focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {pageSizeOptions.map((size) => (
                   <SelectItem key={size} value={size.toString()}>
-                    {size}
+                    {size} 条/页
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <span>条</span>
-          </div>
+          </span>
         )}
-      </div>
 
-      <div className="flex items-center space-x-2">
-        {/* 首页 */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(1)}
-          disabled={current <= 1}
-        >
-          <ChevronsLeft className="h-4 w-4" />
-        </Button>
+        {/* 上一页 / 页码 / 下一页 */}
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            aria-label="上一页"
+            className={navBtn}
+            disabled={!hasData || current <= 1}
+            onClick={() => onPageChange(current - 1)}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
 
-        {/* 上一页 */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(current - 1)}
-          disabled={current <= 1}
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-
-        {/* 页码 */}
-        <div className="flex items-center space-x-1">
-          {getPageNumbers().map((page, index) => (
-            <div key={index}>
-              {page === '...' ? (
-                <span className="px-3 py-1 text-muted-foreground">...</span>
+          {hasData ? (
+            getPageNumbers().map((page, index) =>
+              page === '...' ? (
+                <span key={`gap-${index}`} className="px-1 text-xs text-muted-foreground">…</span>
               ) : (
-                <Button
-                  variant={current === page ? "default" : "outline"}
-                  size="sm"
+                <button
+                  key={page}
+                  type="button"
+                  aria-label={`第 ${page} 页`}
+                  aria-current={current === page ? 'page' : undefined}
+                  disabled={current === page}
                   onClick={() => onPageChange(page as number)}
-                  className="min-w-10"
+                  className={
+                    'grid h-7 min-w-7 place-items-center rounded px-1 text-xs tabular-nums transition-colors ' +
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ' +
+                    (current === page
+                      ? 'rounded-none border-b-2 border-primary font-semibold text-primary'
+                      : 'text-muted-foreground enabled:hover:bg-muted enabled:hover:text-foreground')
+                  }
                 >
                   {page}
-                </Button>
-              )}
-            </div>
-          ))}
+                </button>
+              )
+            )
+          ) : (
+            <button type="button" disabled className="grid h-7 min-w-7 place-items-center text-xs text-muted-foreground opacity-40">1</button>
+          )}
+
+          <button
+            type="button"
+            aria-label="下一页"
+            className={navBtn}
+            disabled={!hasData || current >= totalPages}
+            onClick={() => onPageChange(current + 1)}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
 
-        {/* 下一页 */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(current + 1)}
-          disabled={current >= totalPages}
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-
-        {/* 末页 */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(totalPages)}
-          disabled={current >= totalPages}
-        >
-          <ChevronsRight className="h-4 w-4" />
-        </Button>
+        {/* 跳页 */}
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
+          跳至
+          <input
+            type="text"
+            inputMode="numeric"
+            aria-label="跳至页码"
+            value={jumpValue}
+            disabled={totalPages <= 1}
+            onChange={(event) => setJumpValue(event.target.value.replace(/[^\d]/g, ''))}
+            onBlur={commitJump}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                // 只触发 blur 提交，避免与 onBlur 重复调用 onPageChange
+                event.currentTarget.blur()
+              }
+            }}
+            placeholder={hasData ? String(current) : '—'}
+            className="h-[26px] w-9 rounded-(--radius-ui-input) border border-input bg-background text-center text-xs tabular-nums text-foreground outline-none placeholder:text-muted-foreground/50 focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-40"
+          />
+          页
+        </span>
       </div>
     </div>
   )

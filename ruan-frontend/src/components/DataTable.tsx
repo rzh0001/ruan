@@ -48,7 +48,8 @@ const DataTableHeader = memo(function DataTableHeader({
   isAllSelected,
   onSelectAll,
   loading,
-  dataLength
+  dataLength,
+  stickyHeader
 }: {
   columns: TableColumn[]
   showSelection: boolean
@@ -57,15 +58,16 @@ const DataTableHeader = memo(function DataTableHeader({
   onSelectAll?: (checked: boolean) => void
   loading: boolean
   dataLength: number
+  stickyHeader: boolean
 }) {
   const visibleColumns = columns.filter(col => col.visible)
   
   return (
-    <TableHeader>
+    <TableHeader className={stickyHeader ? 'sticky top-0 z-20 bg-card' : undefined}>
       <TableRow>
         {/* 选择列 */}
         {showSelection && (
-          <TableHead className="w-12 pl-6 py-1.5">
+          <TableHead className="w-12 pl-4 py-1.5">
             <Checkbox
               checked={isAllSelected}
               onCheckedChange={onSelectAll}
@@ -78,7 +80,7 @@ const DataTableHeader = memo(function DataTableHeader({
         {visibleColumns.map(column => (
           <TableHead 
             key={column.key} 
-            className="py-1.5 px-3 whitespace-nowrap"
+            className="py-1.5 px-2.5 whitespace-nowrap"
             style={{ 
               width: column.width,
               textAlign: column.align || 'left'
@@ -90,7 +92,7 @@ const DataTableHeader = memo(function DataTableHeader({
         
         {/* 操作列 - 固定在右侧 */}
         {showActions && (
-          <TableHead className="text-center py-1.5 sticky right-0 bg-card border-l shadow-sm z-10 w-16 whitespace-nowrap">
+          <TableHead className="text-center py-1.5 sticky right-0 bg-card border-l shadow-sm z-30 w-16 whitespace-nowrap">
             操作
           </TableHead>
         )}
@@ -105,7 +107,8 @@ const DataTableHeader = memo(function DataTableHeader({
     prevProps.showSelection === nextProps.showSelection &&
     prevProps.showActions === nextProps.showActions &&
     prevProps.isAllSelected === nextProps.isAllSelected &&
-    prevProps.onSelectAll === nextProps.onSelectAll
+    prevProps.onSelectAll === nextProps.onSelectAll &&
+    prevProps.stickyHeader === nextProps.stickyHeader
   )
 })
 
@@ -136,6 +139,9 @@ interface DataTableProps<T> {
   
   // 滚动模式配置
   scrollMode?: 'fixed' | 'auto' // 'fixed' 为固定高度内部滚动，'auto' 为自适应高度页面滚动
+
+  /** 表格底部内容（如分页），会与表格合并为同一张卡片 */
+  footer?: ReactNode
 }
 
 export function DataTable<T>({
@@ -156,6 +162,7 @@ export function DataTable<T>({
   onRetry,
   onRowDoubleClick,
   scrollMode = 'fixed', // 默认使用固定高度模式
+  footer,
 }: DataTableProps<T>) {
   const visibleColumns = columns.filter(col => col.visible)
   
@@ -168,15 +175,15 @@ export function DataTable<T>({
   const totalColumns = (showSelection ? 1 : 0) + visibleColumns.length + (showActions ? 1 : 0)
 
   // 根据滚动模式选择不同的容器样式
-  const containerClassName = scrollMode === 'fixed' 
-    ? "overflow-x-auto max-h-[calc(100vh-280px)] min-h-[400px] relative"
-    : "overflow-x-auto relative"
+  const containerClassName = scrollMode === 'fixed'
+    ? "data-table-scroll overflow-x-auto max-h-[calc(100vh-280px)] relative rounded-t-(--radius-ui-card)"
+    : `data-table-scroll overflow-x-auto relative rounded-t-(--radius-ui-card) ${data.length > 10 ? 'pb-[38px]' : ''}`
 
   return (
-    <div className="border bg-card relative">
+    <div className="border bg-card relative flex flex-col rounded-(--radius-ui-card)">
       {/* 加载遮罩 */}
       {loading && (
-        <div className="absolute inset-0 bg-card/75 flex items-center justify-center z-20">
+        <div className="absolute inset-0 bg-card/75 flex items-center justify-center z-40">
           <div className="flex items-center space-x-2">
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
             <span className="text-muted-foreground">{loadingText}</span>
@@ -185,8 +192,8 @@ export function DataTable<T>({
       )}
       
       {/* 表格容器 - 根据滚动模式调整样式 */}
-      <div className={containerClassName}>
-        <Table className="w-full">
+      <div className={containerClassName} data-scroll-mode={scrollMode}>
+        <Table className="w-full [&_tbody>tr:last-child]:border-b-0">
           <DataTableHeader
             columns={columns}
             showSelection={showSelection}
@@ -195,6 +202,7 @@ export function DataTable<T>({
             onSelectAll={onSelectAll}
             loading={loading || false}
             dataLength={data.length}
+            stickyHeader={scrollMode === 'fixed'}
           />
           
           <TableBody>
@@ -222,7 +230,7 @@ export function DataTable<T>({
                   >
                     {/* 选择列 */}
                     {showSelection && (
-                      <TableCell className="pl-6 py-1.5 w-12">
+                      <TableCell className="pl-4 py-1.5 w-12">
                         <Checkbox
                           checked={selectedIds.includes(rowId)}
                           onCheckedChange={(checked) => onSelectOne?.(rowId, checked as boolean)}
@@ -256,7 +264,7 @@ export function DataTable<T>({
                             width: column.width,
                             minWidth: column.width || '100px'
                           }}
-                          className="py-1.5 px-3 whitespace-nowrap overflow-hidden text-ellipsis"
+                          className="py-1.5 px-2.5 whitespace-nowrap overflow-hidden text-ellipsis"
                           title={titleText}
                         >
                           {cellContent}
@@ -277,6 +285,7 @@ export function DataTable<T>({
           </TableBody>
         </Table>
       </div>
+      {footer}
     </div>
   )
 }

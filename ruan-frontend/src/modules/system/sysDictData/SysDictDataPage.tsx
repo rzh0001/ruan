@@ -57,7 +57,7 @@ export function SysDictDataPage() {
   return (
     <div className="h-full flex flex-col bg-card">
       {/* 页面标题和操作栏 */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-border">
         <div>
           <h1 className="text-2xl font-bold text-foreground whitespace-nowrap">字典数据表管理</h1>
         </div>

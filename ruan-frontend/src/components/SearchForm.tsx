@@ -164,9 +164,9 @@ export function SearchForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-2">
       {/* 上方：输入字段区域 —— CSS Grid 等宽分列，响应式换行严格对齐，不再依赖各字段写死的 width */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {/* 显示的字段（默认字段 + 展开时的额外字段） */}
         {(shouldShowCollapse && !isExpanded ? visibleFields : fields).map(renderField)}
       </div>

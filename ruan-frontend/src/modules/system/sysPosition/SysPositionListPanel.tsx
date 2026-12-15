@@ -234,7 +234,7 @@ export function SysPositionListPanel({
     <div className="h-full flex flex-col">
 
       {/* 搜索表单 */}
-      <div className="mb-4 shrink-0">
+      <div className="mb-3 shrink-0">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}
@@ -269,7 +269,7 @@ export function SysPositionListPanel({
       </div>
 
       {/* 数据表格 */}
-      <div className="flex-1 overflow-y-auto">
+      <div>
         <DataTable
           data={data || []}
           columns={visibleColumns}
@@ -283,20 +283,18 @@ export function SysPositionListPanel({
           renderActions={renderActions}
           onRowDoubleClick={(record) => hasPermission('system:position:view') && openDetailDialog(record)}
           scrollMode="auto"
-        />
-      </div>
-
-      {/* 分页 */}
-      <div className="mt-4 flex-shrink-0">
-        <Pagination
-          current={Number((queryParams).pageNum) || 1}
-          pageSize={Number((queryParams).pageSize) || 10}
-          total={total}
-          onPageChange={(pageNum: number) => 
-            handleParamsUpdate({ pageNum })
-          }
-          onPageSizeChange={(pageSize: number) => 
-            handleParamsUpdate({ pageNum: 1, pageSize })
+          footer={
+            <Pagination
+              current={Number((queryParams).pageNum) || 1}
+              pageSize={Number((queryParams).pageSize) || 10}
+              total={total}
+              onPageChange={(pageNum: number) =>
+                handleParamsUpdate({ pageNum })
+              }
+              onPageSizeChange={(pageSize: number) =>
+                handleParamsUpdate({ pageNum: 1, pageSize })
+              }
+            />
           }
         />
       </div>

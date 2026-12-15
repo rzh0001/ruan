@@ -138,7 +138,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
                     'w-full flex items-center justify-center px-3 py-2 text-sm font-medium mb-1',
                     isActive(child.path)
                       ? 'text-primary bg-primary/10'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                      : 'text-foreground hover:text-primary hover:bg-muted'
                   )}
                   title={child.menuName}
                 >
@@ -163,7 +163,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
             'w-full flex items-center justify-center px-3 py-2 text-sm font-medium mb-1',
             isItemActive
               ? 'text-primary bg-primary/10'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+              : 'text-foreground hover:text-primary hover:bg-muted'
           )}
           title={menu.menuName}
         >
@@ -187,7 +187,7 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
               'w-full flex items-center justify-between px-3 py-2 text-left text-sm font-medium',
               isParentItemActive 
                 ? 'text-primary bg-primary/5' 
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                : 'text-foreground hover:text-primary hover:bg-muted'
             )}
           >
             <div className="flex items-center">
@@ -218,8 +218,8 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
           'w-full flex items-center px-3 py-2 text-sm font-medium text-left border-l-2',
           level > 0 ? 'pl-6' : 'pl-3',
           isItemActive
-            ? 'border-primary text-primary bg-primary/5'
-            : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
+            ? 'border-primary text-primary bg-primary/10'
+            : 'border-transparent text-foreground hover:text-primary hover:bg-muted'
         )}
       >
         <IconComponent className="mr-3 h-4 w-4 shrink-0" />

@@ -356,7 +356,7 @@ export function RoleListPanel({
     <div className="h-full flex flex-col">
       {/* 过滤状态提示 */}
       {selectedRoleId && (
-        <div className="bg-primary/5 border border-primary/20 p-3 mb-4">
+        <div className="bg-primary/5 border border-primary/20 p-3 mb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-primary">
@@ -381,7 +381,7 @@ export function RoleListPanel({
       )}
 
       {/* 搜索表单 */}
-      <div className="mb-4">
+      <div className="mb-3">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}
@@ -416,7 +416,7 @@ export function RoleListPanel({
       </div>
 
       {/* 数据表格 */}
-      <div className="flex-1">
+      <div>
         <DataTable
           data={data || []}
           columns={visibleColumns}
@@ -429,20 +429,18 @@ export function RoleListPanel({
           renderCell={renderCell}
           renderActions={renderActions}
           onRowDoubleClick={(record) => hasPermission('system:role:view') && openDetailDialog(record)}
-        />
-      </div>
-
-      {/* 分页 */}
-      <div className="mt-4 flex-shrink-0">
-        <Pagination
-          current={Number((queryParams).pageNum) || 1}
-          pageSize={Number((queryParams).pageSize) || 10}
-          total={total}
-          onPageChange={(pageNum: number) => 
-            handleParamsUpdate({ pageNum })
-          }
-          onPageSizeChange={(pageSize: number) => 
-            handleParamsUpdate({ pageNum: 1, pageSize })
+          footer={
+            <Pagination
+              current={Number((queryParams).pageNum) || 1}
+              pageSize={Number((queryParams).pageSize) || 10}
+              total={total}
+              onPageChange={(pageNum: number) =>
+                handleParamsUpdate({ pageNum })
+              }
+              onPageSizeChange={(pageSize: number) =>
+                handleParamsUpdate({ pageNum: 1, pageSize })
+              }
+            />
           }
         />
       </div>

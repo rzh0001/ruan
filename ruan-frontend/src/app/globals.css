@@ -297,3 +297,9 @@ html[data-radius="round"] {
 .modern-tab.closing {
   animation: modernTabSlideOut 0.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
+
+/* DataTable 自身的外层容器负责滚动；内层 Table 包裹层不能产生滚动上下文，
+   否则 thead 的 sticky top-0 会相对内层容器定位而失效。 */
+.data-table-scroll[data-scroll-mode="fixed"] [data-slot="table-container"] {
+  overflow: visible;
+}

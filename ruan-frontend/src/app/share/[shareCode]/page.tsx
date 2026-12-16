@@ -43,14 +43,11 @@ export default function SharePreviewPage() {
     if (!shareCode) return
 
     // 分享码（路由参数）变化时必须同步重置加载态与错误态，避免展示上一个分享的残留内容。
-    // 这是对路由变化的副作用响应，故局部关闭 set-state-in-effect 规则。
-    /* eslint-disable react-hooks/set-state-in-effect */
     setLoading(true)
     setError(null)
     setVerified(false)
     setFileInfo(null)
     setTextContent(null)
-    /* eslint-enable react-hooks/set-state-in-effect */
 
     publicShareApi.getInfo(shareCode)
       .then(res => {
@@ -109,7 +106,6 @@ export default function SharePreviewPage() {
   useEffect(() => {
     if (!shouldLoadText) {
       // 派生条件不成立时清空旧文本，避免跨分享/跨文件残留
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTextContent(null)
       return
     }

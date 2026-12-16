@@ -2,6 +2,7 @@ package com.ruanzh.sys.service.impl;
 import java.util.UUID;
 
 import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.entity.vo.PasswordPolicyVO;
 import com.ruanzh.sys.service.PasswordPolicyService;
 import com.ruanzh.sys.service.SysConfigService;
 import com.ruanzh.sys.service.SysPasswordHistoryService;
@@ -179,6 +180,21 @@ public class PasswordPolicyServiceImpl implements PasswordPolicyService {
     @Override
     public int getPasswordHistoryCount() {
         return getInt(KEY_HISTORY_COUNT, 5);
+    }
+
+    @Override
+    public PasswordPolicyVO getPolicy() {
+        return new PasswordPolicyVO(
+                getInt(KEY_MIN_LENGTH, 8),
+                getInt(KEY_MAX_LENGTH, 32),
+                getBool(KEY_REQUIRE_UPPER, true),
+                getBool(KEY_REQUIRE_LOWER, true),
+                getBool(KEY_REQUIRE_DIGIT, true),
+                getBool(KEY_REQUIRE_SPECIAL, false),
+                getInt(KEY_EXPIRE_DAYS, 90),
+                getInt(KEY_HISTORY_COUNT, 5),
+                getBool(KEY_REGISTER_ENABLED, true)
+        );
     }
 
 }

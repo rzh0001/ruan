@@ -96,6 +96,23 @@ export interface ChangePasswordReq {
 }
 
 /**
+ * 密码强度策略（后端 /api/public/password-policy 下发）
+ * 字段与服务端 security.password.* 配置一一对应，前端据此实时校验，
+ * 避免写死阈值导致与服务端校验不一致。
+ */
+export interface PasswordPolicy {
+  minLength: number
+  maxLength: number
+  requireUpper: boolean
+  requireLower: boolean
+  requireDigit: boolean
+  requireSpecial: boolean
+  expireDays: number
+  historyCount: number
+  registerEnabled: boolean
+}
+
+/**
  * 登录响应数据
  */
 export interface LoginRes {

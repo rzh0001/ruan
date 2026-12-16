@@ -37,13 +37,13 @@ export function ThemePanel() {
 
   return (
     <ProfileSection step="03" title="外观主题" description="设置立即生效并保存在本机">
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 text-sm font-medium">
             <Palette className="size-4 text-muted-foreground" aria-hidden="true" />
             主题风格
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {themes.map((theme) => {
               const active = themeId === theme.id
               return (
@@ -52,25 +52,25 @@ export function ThemePanel() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setTheme(theme.id)}
-                  className={cn(
-                    'flex flex-col gap-3 rounded-(--radius-ui-card) border p-4 text-left transition-colors hover:border-primary/60',
-                    active ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-border bg-background'
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium">{theme.label}</span>
-                    {active && <Check className="size-4 text-primary" aria-hidden="true" />}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {theme.swatches.map((color) => (
-                      <span
-                        key={color}
-                        className="size-5 rounded-full border border-black/10"
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                  <span className="text-xs text-muted-foreground">{theme.description}</span>
+                    className={cn(
+                      'flex flex-col gap-1.5 rounded-(--radius-ui-card) border p-2.5 text-left transition-colors hover:border-primary/60',
+                      active ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-border bg-background'
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium">{theme.label}</span>
+                      {active && <Check className="size-4 text-primary" aria-hidden="true" />}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {theme.swatches.map((color) => (
+                        <span
+                          key={color}
+                          className="size-4 rounded-full border border-black/10"
+                          style={{ backgroundColor: color }}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[11px] text-muted-foreground">{theme.description}</span>
                 </button>
               )
             })}

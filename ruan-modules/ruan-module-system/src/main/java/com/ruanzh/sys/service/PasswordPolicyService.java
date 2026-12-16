@@ -2,6 +2,7 @@ package com.ruanzh.sys.service;
 import java.util.UUID;
 
 import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.entity.vo.PasswordPolicyVO;
 
 /**
  * 密码策略服务
@@ -69,5 +70,10 @@ public interface PasswordPolicyService {
      * 读取禁用历史密码条数。
      */
     int getPasswordHistoryCount();
+
+    /**
+     * 读取当前密码强度策略，供前端实时校验使用。
+     */
+    PasswordPolicyVO getPolicy();
 
 }

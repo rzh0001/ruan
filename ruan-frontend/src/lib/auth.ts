@@ -7,7 +7,8 @@ import type {
   LoginAccount,
   SwitchDeptReq,
   ProfileUpdateReq,
-  ChangePasswordReq
+  ChangePasswordReq,
+  PasswordPolicy
 } from '../types/auth'
 
 export const authApi = {
@@ -80,4 +81,10 @@ export const authApi = {
    */
   activate: (token: string) => 
     apiClient.get<string>(`/auth/activate/${token}`),
+
+  /**
+   * 获取密码强度策略（公开接口，无需登录）
+   */
+  getPasswordPolicy: () =>
+    apiClient.get<PasswordPolicy>('/api/public/password-policy'),
 }

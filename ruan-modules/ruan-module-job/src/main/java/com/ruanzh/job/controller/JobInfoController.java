@@ -15,9 +15,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 
+import org.quartz.SchedulerException;
+
 import com.ruanzh.job.entity.dto.JobInfoCreateDto;
 import com.ruanzh.job.entity.dto.JobInfoUpdateDto;
 import com.ruanzh.job.entity.dto.JobInfoQueryDto;
+import com.ruanzh.job.entity.dto.JobStatusChangeReq;
 import jakarta.validation.Valid;
 
 /**
@@ -140,6 +143,71 @@ public class JobInfoController extends BaseController {
     @SaCheckPermission("job:jobInfo:export")
     public List<JobInfo> export(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
         return jobInfoService.exportData(queryDto);
+    }
+
+    /**
+     * 立即执行定时任务
+     *
+     * @param id 定时任务调度表ID
+     * @return 执行结果
+     */
+    @PostMapping("/{id}/run")
+    @Operation(summary = "立即执行定时任务")
+    @SaCheckPermission("job:jobInfo:update")
+    public boolean run(@PathVariable @Parameter(description = "定时任务调度表ID") UUID id) throws SchedulerException {
+        JobInfo jobInfo = new JobInfo();
+        jobInfo.setId(id);
+        jobInfoService.run(jobInfo);
+        return true;
+    }
+
+    /**
+     * 暂停定时任务
+     *
+     * @param id 定时任务调度表ID
+     * @return 更新后的定时任务调度表
+     */
+    @PostMapping("/{id}/pause")
+    @Operation(summary = "暂停定时任务")
+    @SaCheckPermission("job:jobInfo:update")
+    public JobInfo pause(@PathVariable @Parameter(description = "定时任务调度表ID") UUID id) throws SchedulerException {
+        JobInfo jobInfo = jobInfoService.getEntityById(id);
+        jobInfoService.pauseJob(jobInfo);
+        return jobInfo;
+    }
+
+    /**
+     * 恢复定时任务
+     *
+     * @param id 定时任务调度表ID
+     * @return 更新后的定时任务调度表
+     */
+    @PostMapping("/{id}/resume")
+    @Operation(summary = "恢复定时任务")
+    @SaCheckPermission("job:jobInfo:update")
+    public JobInfo resume(@PathVariable @Parameter(description = "定时任务调度表ID") UUID id) throws SchedulerException {
+        JobInfo jobInfo = jobInfoService.getEntityById(id);
+        jobInfoService.resumeJob(jobInfo);
+        return jobInfo;
+    }
+
+    /**
+     * 切换定时任务状态
+     *
+     * @param id  定时任务调度表ID
+     * @param req 目标状态
+     * @return 更新后的定时任务调度表
+     */
+    @PostMapping("/{id}/change-status")
+    @Operation(summary = "切换定时任务状态")
+    @SaCheckPermission("job:jobInfo:update")
+    public JobInfo changeStatus(@PathVariable @Parameter(description = "定时任务调度表ID") UUID id,
+                                @Valid @RequestBody @Parameter(description = "状态变更参数") JobStatusChangeReq req) throws SchedulerException {
+        JobInfo jobInfo = new JobInfo();
+        jobInfo.setId(id);
+        jobInfo.setStatus(req.status());
+        jobInfoService.changeStatus(jobInfo);
+        return jobInfoService.getEntityById(id);
     }
 
     /**

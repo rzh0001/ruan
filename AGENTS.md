@@ -50,7 +50,6 @@
 ## 3. Worktree 强制规则（用户习惯，必须遵守）
 
 - 每次修改都必须从 `master` 新建 worktree，禁止直接在主工作区 `/Users/ruanzh/Projects/future/ruan` 的 master 上改代码。
-- worktree 路径：`/Users/ruanzh/.codex/worktrees/<有意义名称>/ruan`。
 - 命名要有意义（如 `agent-spec`、`dict-unify`、`permission-fix`），禁止 `test`/`tmp`/`a` 等无意义名。
 - 修改在 worktree 内完成并提交；主工作区只查看、不承载改动。
 - push / 合并 PR / 删分支 / 重置历史 / 改已发布迁移 / 操作生产库 / 发真实通知 / 改密钥配置 / 大范围删除 / 升级主框架：必须先获用户确认。

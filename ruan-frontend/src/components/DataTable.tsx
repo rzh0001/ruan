@@ -179,7 +179,7 @@ export function DataTable<T>({
   // 根据滚动模式选择不同的容器样式
   const containerClassName = scrollMode === 'fixed'
     ? "data-table-scroll overflow-x-auto max-h-[calc(100vh-280px)] relative rounded-t-(--radius-ui-card)"
-    : `data-table-scroll overflow-x-auto relative rounded-t-(--radius-ui-card) ${sortedData.length > 10 ? 'pb-[38px]' : ''}`
+    : `data-table-scroll relative rounded-t-(--radius-ui-card) ${data.length > 10 ? 'pb-[38px]' : ''}`
 
   return (
     <div className="border bg-card relative flex flex-col rounded-(--radius-ui-card)">

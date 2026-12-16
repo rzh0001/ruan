@@ -113,7 +113,7 @@ export function SysDeptPage() {
       </div>
 
       {/* 主要内容区域 */}
-      <div className="flex-1 min-h-0 p-4">
+      <div className="flex-1 min-h-0 py-2 px-4">
         <SysDeptTreeTable
           keyword={keyword}
           expandSignal={expandSignal}

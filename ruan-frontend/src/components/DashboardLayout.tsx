@@ -248,7 +248,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </div>
 
         {/* 页面内容 */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-background p-3 w-full">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-background py-2 px-3 w-full">
           <div className="h-full w-full">
             <ErrorBoundary>
               {children}

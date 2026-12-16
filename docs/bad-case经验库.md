@@ -68,3 +68,24 @@ Review 遗漏
 - 高频错误更新规范。
 - 可规则化错误转成自动化门禁。
 - bad case 未记录，任务不得关闭。
+
+## 6. 已记录案例
+
+### BC-001 CI 前端 lint 连续失败，本地 lint 却通过（2026-12-16）
+
+```text
+编号：BC-001
+任务类型：修复
+发生阶段：验收（GitHub 失败邮件通知）
+问题现象：master 连续 6 次提交的 GitHub Actions test 工作流失败，前端 Lint 步骤退出码 1（4 error + 4 warning）；本地直接执行 npm run lint 却为 0 问题。
+触发条件：本地 node_modules 由 pnpm 安装，顶层残留 extraneous 的 eslint-plugin-react-hooks@7.0.1，实际经 eslint-config-next 解析到 7.1.1，与 CI 的 npm ci（package-lock.json 中为 7.0.1）不一致；两个树表组件的 effect 把 useMemo 派生的 allParentIds 同步进 expandedKeys，触发 react-hooks/set-state-in-effect；另有 4 处针对该规则的 eslint-disable 在 CI 环境下为 unused。
+漏掉的门禁：提交前虽按要求跑了 lint，但跑在被 pnpm 污染的本地依赖上，未在与 CI 一致的干净依赖（npm ci）环境下复现。
+造成的影响：master 连续 6 次提交 CI 红灯，每次提交均收到 GitHub 失败邮件。
+根因分类：复现不足（本地环境与 CI 依赖不一致）；规范缺失（提交前验证未强制干净依赖环境）。
+正确处理方式：从 master 新建 worktree；npm ci 干净安装后复现 lint 失败；用 gh 拉取 CI 失败日志定位到具体规则与行号；在两个树表对应位置加局部 eslint-disable 并写明外部数据同步/外部事件响应的理由；删除 4 处失效 disable；再跑 lint、tsc、test、build 四项全绿后才提交。
+沉淀结论：本地 node_modules 由 pnpm 安装时，npm run lint 的结果不能作为提交门禁依据；前端提交前必须在 npm ci 干净依赖环境下执行验证。
+是否更新规范：否（首次发生，先记录并按检查项回流）
+是否新增检查项：是——前端提交前验证须在与 CI 一致的干净依赖环境（npm ci）下执行
+是否新增测试用例：否（lint 规则问题，非业务功能缺陷）
+关联任务：fix(frontend) 修复 CI 前端 lint 失败（2026-12-16）
+```

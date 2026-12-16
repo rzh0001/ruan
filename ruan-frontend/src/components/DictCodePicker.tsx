@@ -174,9 +174,6 @@ export function DictCodePicker({
   }
 
   useEffect(() => {
-    // 挂载时拉取外部字典数据：加载态由异步请求驱动，这里必须发起一次同步初始化调用，
-    // 属于 effect 与外部系统同步的合法场景，故局部关闭该规则。
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadDictCodes()
   }, [])
 

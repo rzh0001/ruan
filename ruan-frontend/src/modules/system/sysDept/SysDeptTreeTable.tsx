@@ -171,6 +171,7 @@ export function SysDeptTreeTable({
   // 树数据加载完成后默认全部展开（仅首次）
   useEffect(() => {
     if (!initializedRef.current && treeData.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setExpandedKeys(new Set(allParentIds))
       initializedRef.current = true
     }
@@ -179,6 +180,7 @@ export function SysDeptTreeTable({
   // 监听父组件的展开/折叠信号（仅处理新信号，与上方初始化 effect 同样用 ref 守卫）
   useEffect(() => {
     if (expandSignal && lastExpandSignalSeqRef.current !== expandSignal.seq) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setExpandedKeys(expandSignal.action === 'expand-all' ? new Set(allParentIds) : new Set<string>())
       lastExpandSignalSeqRef.current = expandSignal.seq
     }

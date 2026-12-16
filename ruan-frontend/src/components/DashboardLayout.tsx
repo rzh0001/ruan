@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { Menu, X, LogOut, Settings, ChevronLeft, ChevronRight, ChevronUp, Building2 } from 'lucide-react'
 
@@ -53,11 +54,12 @@ function ProfileFooter({ user, collapsed, onOpenSettings, onLogout }: ProfileFoo
             }`}
           >
             {user?.avatar ? (
-              // 头像为远程 URL，尺寸固定且远小于 contentful 图片，无需 next/image 优化。
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={user.avatar}
                 alt=""
+                width={24}
+                height={24}
+                unoptimized
                 className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-border"
               />
             ) : (

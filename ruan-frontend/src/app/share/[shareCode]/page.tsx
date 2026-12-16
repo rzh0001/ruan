@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { useParams } from 'next/navigation'
+import Image from 'next/image'
 import { publicShareApi } from '@/modules/file/file.api'
 import type { ShareFileVO } from '@/modules/file/file.types'
 import { formatDateOnly } from '@/modules/commons/utils/date-utils'
@@ -257,12 +258,13 @@ export default function SharePreviewPage() {
               <div className="bg-card border rounded-(--radius-ui-card) p-2 shadow-sm">
                 {isImage && (
                   <div className="flex items-center justify-center p-4 bg-muted/20 rounded-(--radius-ui-card) min-h-[300px]">
-                    {/* 预览图来自后端动态接口（含密码查询参数），尺寸未知且无需 CDN 优化，保留原生 img */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <Image
                       src={previewUrl}
                       alt={fileInfo.fileName}
-                      className="max-w-full max-h-[65vh] object-contain rounded-(--radius-ui-card)"
+                      width={1200}
+                      height={800}
+                      unoptimized
+                      className="max-w-full max-h-[65vh] w-auto h-auto object-contain rounded-(--radius-ui-card)"
                     />
                   </div>
                 )}

@@ -258,15 +258,15 @@ export function RecordDetailDialog<T>({
   const inFlightRef = useRef<Set<string>>(new Set())
 
   const id = record ? recordId(record) : ''
+  const firstTabKey = resolvedTabs[0]?.key ?? ''
   const tabKeys = resolvedTabs.map((tab) => tab.key).join('|')
 
   useEffect(() => {
     let cancelled = false
-    // 异步重置，避免在 effect 内同步 setState 触发级联渲染。
     queueMicrotask(() => {
       if (cancelled) return
       inFlightRef.current.clear()
-      setActiveKey(resolvedTabs[0]?.key ?? '')
+      setActiveKey(firstTabKey)
       setCache({})
       setLoading({})
       setErrors({})
@@ -274,8 +274,7 @@ export function RecordDetailDialog<T>({
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, id, tabKeys])
+  }, [open, id, tabKeys, firstTabKey])
 
   const activeTab = resolvedTabs.find((tab) => tab.key === activeKey)
 

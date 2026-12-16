@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import Image from 'next/image'
 import { toast } from 'sonner'
 import {
   Upload, FolderPlus, File, Trash2, Star, Download, Eye,
@@ -779,12 +780,13 @@ export function FilePage() {
               <p className="text-destructive">{previewError}</p>
             )}
             {previewBlobUrl && previewMimeType.startsWith('image/') && !previewLoading && (
-              // 预览图是后端返回的临时 blob URL，原始尺寸未知且无需 CDN 优化，保留原生 img 以完整展示
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={previewBlobUrl}
                 alt="文件预览"
-                className="max-w-full max-h-[62vh] object-contain"
+                width={1200}
+                height={800}
+                unoptimized
+                className="max-w-full max-h-[62vh] w-auto h-auto object-contain"
               />
             )}
             {previewBlobUrl && previewMimeType === 'application/pdf' && !previewLoading && (

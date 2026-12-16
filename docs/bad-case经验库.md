@@ -82,7 +82,7 @@ Review 遗漏
 漏掉的门禁：提交前虽按要求跑了 lint，但跑在被 pnpm 污染的本地依赖上，未在与 CI 一致的干净依赖（npm ci）环境下复现。
 造成的影响：master 连续 6 次提交 CI 红灯，每次提交均收到 GitHub 失败邮件。
 根因分类：复现不足（本地环境与 CI 依赖不一致）；规范缺失（提交前验证未强制干净依赖环境）。
-正确处理方式：从 master 新建 worktree；npm ci 干净安装后复现 lint 失败；用 gh 拉取 CI 失败日志定位到具体规则与行号；在两个树表对应位置加局部 eslint-disable 并写明外部数据同步/外部事件响应的理由；删除 4 处失效 disable；再跑 lint、tsc、test、build 四项全绿后才提交。
+正确处理方式：从 master 新建 worktree；npm ci 干净安装后复现 lint 失败；用 gh 拉取 CI 失败日志定位到具体规则与行号；两个树表用派生状态（userExpandedKeys 为 null 时跟随 allParentIds）消除"数据加载后 setExpandedKeys"的初始化 effect，用 ref 命令式句柄（expandAll/collapseAll）替代信号 prop 与 seq 去重，从根上移除 set-state-in-effect 违规、无需 eslint-disable；删除其余 4 处失效 disable；再跑 lint、tsc、test、build 四项全绿后才提交。
 沉淀结论：本地 node_modules 由 pnpm 安装时，npm run lint 的结果不能作为提交门禁依据；前端提交前必须在 npm ci 干净依赖环境下执行验证。
 是否更新规范：否（首次发生，先记录并按检查项回流）
 是否新增检查项：是——前端提交前验证须在与 CI 一致的干净依赖环境（npm ci）下执行

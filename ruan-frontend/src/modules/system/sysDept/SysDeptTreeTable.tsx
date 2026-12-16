@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { forwardRef, useImperativeHandle, useMemo, useState } from 'react'
 import {ChevronDown, ChevronRight, Plus, Building2, Eye} from 'lucide-react'
 import {Button} from '@/components/ui/button'
 import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
@@ -25,19 +25,14 @@ import {
   type TableSortState,
 } from '@/components/TableSortHead'
 import {RecordDetailDialog, statusBadge, EmptyValue, type DetailField, type DetailTab} from '@/components/RecordDetailDialog'
-/**
- * 展开/折叠控制信号（由父组件触发）
- */
-export interface ExpandSignal {
-  action: 'expand-all' | 'collapse-all'
-  seq: number
+export interface SysDeptTreeTableRef {
+  expandAll: () => void
+  collapseAll: () => void
 }
 
 interface SysDeptTreeTableProps {
   /** 搜索关键词（客户端过滤，匹配部门名称/编码） */
   keyword?: string
-  /** 展开/折叠控制信号 */
-  expandSignal?: ExpandSignal
   onEdit?: (item: SysDept) => void
   onDelete?: (item: SysDept) => void
   onAddChild?: (parent: SysDept) => void
@@ -101,13 +96,10 @@ function flattenTreeNodes(nodes: SysDeptTreeVO[]): SysDeptTreeVO[] {
  * 部门树形表格
  * 以表格形式展示部门层级结构，支持缩进、展开/折叠、搜索过滤
  */
-export function SysDeptTreeTable({
-  keyword,
-  expandSignal,
-  onEdit,
-  onDelete,
-  onAddChild,
-}: SysDeptTreeTableProps) {
+export const SysDeptTreeTable = forwardRef<SysDeptTreeTableRef, SysDeptTreeTableProps>(function SysDeptTreeTable(
+  { keyword, onEdit, onDelete, onAddChild },
+  ref
+) {
   const { data: treeData = [], isLoading } = useSysDeptTree()
   const { hasPermission } = usePermission()
 
@@ -155,12 +147,6 @@ export function SysDeptTreeTable({
     },
   ]
 
-  // 展开状态（默认全部展开）
-  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set())
-  const initializedRef = useRef(false)
-  // 记录已处理信号的单调序号，用 ref 守卫避免同一信号因 allParentIds 变化被重复处理
-  const lastExpandSignalSeqRef = useRef<number | null>(null)
-
   // 所有含子节点的 ID（用于「全部展开」）
   const allParentIds = useMemo(() => {
     const ids = new Set<string>()
@@ -168,23 +154,16 @@ export function SysDeptTreeTable({
     return ids
   }, [treeData])
 
-  // 树数据加载完成后默认全部展开（仅首次）
-  useEffect(() => {
-    if (!initializedRef.current && treeData.length > 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setExpandedKeys(new Set(allParentIds))
-      initializedRef.current = true
-    }
-  }, [treeData, allParentIds])
+  const [userExpandedKeys, setUserExpandedKeys] = useState<Set<string> | null>(null)
+  const expandedKeys = useMemo(
+    () => userExpandedKeys ?? new Set(allParentIds),
+    [userExpandedKeys, allParentIds]
+  )
 
-  // 监听父组件的展开/折叠信号（仅处理新信号，与上方初始化 effect 同样用 ref 守卫）
-  useEffect(() => {
-    if (expandSignal && lastExpandSignalSeqRef.current !== expandSignal.seq) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setExpandedKeys(expandSignal.action === 'expand-all' ? new Set(allParentIds) : new Set<string>())
-      lastExpandSignalSeqRef.current = expandSignal.seq
-    }
-  }, [expandSignal, allParentIds])
+  useImperativeHandle(ref, () => ({
+    expandAll: () => setUserExpandedKeys(new Set(allParentIds)),
+    collapseAll: () => setUserExpandedKeys(new Set<string>()),
+  }), [allParentIds])
 
   // 搜索过滤：有关键词时自动展开匹配路径
   const searching = Boolean(keyword && keyword.trim())
@@ -225,10 +204,10 @@ export function SysDeptTreeTable({
     return result
   }, [sortedTree, expandedKeys, searching, searchExpandedIds])
 
-  // 切换单个节点展开状态
   const toggleExpand = (id: string) => {
-    setExpandedKeys(prev => {
-      const next = new Set(prev)
+    setUserExpandedKeys(prev => {
+      const base = prev ?? new Set(allParentIds)
+      const next = new Set(base)
       if (next.has(id)) {
         next.delete(id)
       } else {
@@ -404,7 +383,7 @@ export function SysDeptTreeTable({
       />
     </div>
   )
-}
+})
 
 // 表单验证模式
 const sysDeptSchema = z.object({

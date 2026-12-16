@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {DeleteConfirmDialog} from '@/components/DeleteConfirmDialog'
 import {ActionButtons} from '@/components/ActionButtons'
-import {SysDeptTreeTable, type ExpandSignal} from './SysDeptTreeTable'
+import {SysDeptTreeTable, type SysDeptTreeTableRef} from './SysDeptTreeTable'
 import {Input} from '@/components/ui/input'
 import {Button} from '@/components/ui/button'
 import {Search, RotateCcw, UnfoldVertical, FoldVertical} from 'lucide-react'
@@ -19,10 +19,7 @@ export function SysDeptPage() {
   const [parentId, setParentId] = useState<string | undefined>(undefined)
   // 树形视图搜索关键词（客户端过滤）
   const [keyword, setKeyword] = useState('')
-  // 树形视图展开/折叠控制信号
-  const [expandSignal, setExpandSignal] = useState<ExpandSignal>({ action: 'expand-all', seq: 0 })
-  // 单调序号：保证同一毫秒内连续点击也产生不同信号，避免用时间戳去重时丢事件
-  const expandSeqRef = useRef(0)
+  const treeTableRef = useRef<SysDeptTreeTableRef>(null)
 
   // CRUD 操作
   const createMutation = useCreateSysDept()
@@ -53,12 +50,6 @@ export function SysDeptPage() {
   const openEditDialog = (item: SysDept) => {
     setParentId(undefined)
     crud.openEditDialog(item)
-  }
-
-  // 触发树形视图全部展开/折叠
-  const triggerExpand = (action: 'expand-all' | 'collapse-all') => {
-    expandSeqRef.current += 1
-    setExpandSignal({ action, seq: expandSeqRef.current })
   }
 
   return (
@@ -96,11 +87,11 @@ export function SysDeptPage() {
         </div>
 
         {/* 展开/折叠 */}
-        <Button variant="ghost" size="sm" className="h-8" onClick={() => triggerExpand('expand-all')}>
+        <Button variant="ghost" size="sm" className="h-8" onClick={() => treeTableRef.current?.expandAll()}>
           <UnfoldVertical className="h-4 w-4 mr-1" />
           展开
         </Button>
-        <Button variant="ghost" size="sm" className="h-8" onClick={() => triggerExpand('collapse-all')}>
+        <Button variant="ghost" size="sm" className="h-8" onClick={() => treeTableRef.current?.collapseAll()}>
           <FoldVertical className="h-4 w-4 mr-1" />
           折叠
         </Button>
@@ -115,8 +106,8 @@ export function SysDeptPage() {
       {/* 主要内容区域 */}
       <div className="flex-1 min-h-0 py-2 px-4">
         <SysDeptTreeTable
+          ref={treeTableRef}
           keyword={keyword}
-          expandSignal={expandSignal}
           onEdit={openEditDialog}
           onDelete={crud.handleDelete}
           onAddChild={(parent) => openCreateDialog(parent.id)}

@@ -77,7 +77,7 @@ export function SysDictDataManagePage({ dictCode, dictName }: SysDictDataManageP
       </div>
 
       {/* 数据列表面板 */}
-      <div className="flex-1 min-h-0 p-4">
+      <div className="flex-1 min-h-0 py-2 px-4">
           <SysDictDataListPanel
             selectedDictCode={dictCode}
             onEdit={crud.openEditDialog}

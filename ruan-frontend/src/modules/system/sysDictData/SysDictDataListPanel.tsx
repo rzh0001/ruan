@@ -276,7 +276,7 @@ export function SysDictDataListPanel({
       {/* 过滤状态提示 */}
       {showFilterBanner && selectedDictCode && (
         <div className="shrink-0">
-          <div className="bg-primary/5 border border-primary/20 p-3 mb-3">
+          <div className="bg-primary/5 border border-primary/20 p-3 mb-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium text-primary">
@@ -300,7 +300,7 @@ export function SysDictDataListPanel({
       )}
 
       {/* 搜索表单 */}
-      <div className="mb-3 shrink-0">
+      <div className="mb-2 shrink-0">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}

@@ -404,7 +404,7 @@ export function AccountListPanel({
     <div className="h-full flex flex-col">
       {/* 过滤状态提示 */}
       {selectedAccountId && (
-        <div className="bg-primary/5 border border-primary/20 p-3 mb-3">
+        <div className="bg-primary/5 border border-primary/20 p-3 mb-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-primary">
@@ -429,7 +429,7 @@ export function AccountListPanel({
       )}
 
       {/* 搜索表单 - 包含所有按钮 */}
-      <div className="mb-3">
+      <div className="mb-2">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}

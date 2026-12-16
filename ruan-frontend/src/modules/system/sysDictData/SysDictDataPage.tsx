@@ -75,7 +75,7 @@ export function SysDictDataPage() {
       </div>
 
       {/* 主要内容区域 */}
-      <div className="flex-1 min-h-0 p-4">
+      <div className="flex-1 min-h-0 py-2 px-4">
         <div className="h-full flex gap-6">
           {/* 左侧字典列表面板 */}
           <div className="w-64 shrink-0">

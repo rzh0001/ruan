@@ -204,7 +204,7 @@ export function ConfigListPanel({
   return (
     <div className="h-full flex flex-col">
       {/* 搜索表单 */}
-      <div className="mb-3 shrink-0">
+      <div className="mb-2 shrink-0">
         <SearchForm
           fields={searchFields}
           initialValues={queryParams as Record<string, string | number | undefined>}

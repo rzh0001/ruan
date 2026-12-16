@@ -15,6 +15,7 @@
 - 分页**必须**作为 `DataTable` 的 `footer` 传入：`<DataTable footer={<Pagination {...paginationProps} />} />`，禁止在表格卡片外再套一层。
 - 圆角只用 `rounded-(--radius-ui-*)`；间距、滚动模式、导航配色按 `../docs/前端开发规范.md` 的「列表页 UI 约定」执行，不写魔法值。
 - 表头统一用 `src/components/TableSortHead.tsx` 的 `SortableTableHead`，全部居中、列间有分隔线；可排序列走升 → 降 → 取消三态客户端排序，只排当前已加载数据，禁止为此扩展后端接口或改 `queryParams`。
+- 列表页各区块垂直间距统一为 8px（等于查询条件与搜索按钮的间距）；主容器 `py-2 px-3`、内容区 `py-2 px-4`、搜索区 `mb-2 shrink-0`，水平 padding 不动。
 - 提交前必须跑 `npm run lint`、`npx tsc --noEmit`、`npm test -- --runInBand`、`npm run build`；ESLint 警告按错误处理。
 
 ## 按需索引

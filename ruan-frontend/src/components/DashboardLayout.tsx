@@ -37,18 +37,19 @@ interface ProfileFooterProps {
   onLogout: () => void
 }
 
-/** 侧边栏底部个人信息入口：点击头像/昵称可进入个人设置或退出登录 */
+/** 侧边栏底部个人入口：紧凑单行，点击头像/昵称可进入个人设置或退出登录 */
 function ProfileFooter({ user, collapsed, onOpenSettings, onLogout }: ProfileFooterProps) {
   const displayName = user?.nickname || user?.loginName || '用户'
 
   return (
-    <div className={`border-t border-border p-3 ${collapsed ? 'lg:px-2' : ''}`}>
+    <div className="border-t border-border px-2 py-1.5">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className={`flex w-full items-center rounded-(--radius-ui-btn) text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              collapsed ? 'lg:justify-center' : 'gap-3 px-2 py-2'
+            aria-label="个人设置与退出登录"
+            className={`group flex w-full items-center rounded-(--radius-ui-btn) text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              collapsed ? 'lg:justify-center lg:p-1.5' : 'gap-2 px-1.5 py-1'
             }`}
           >
             {user?.avatar ? (
@@ -57,27 +58,31 @@ function ProfileFooter({ user, collapsed, onOpenSettings, onLogout }: ProfileFoo
               <img
                 src={user.avatar}
                 alt=""
-                className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-border"
+                className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-border"
               />
             ) : (
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
                 {displayName.slice(0, 1)}
               </span>
             )}
             {!collapsed && (
               <>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-foreground">{displayName}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {user?.loginName || '个人设置'}
-                  </span>
+                <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
+                  {displayName}
                 </span>
-                <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <ChevronUp className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
               </>
             )}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" className="w-56">
+          <div className="px-2 py-1.5">
+            <p className="truncate text-sm font-medium">{displayName}</p>
+            {user?.loginName && (
+              <p className="truncate text-xs text-muted-foreground">{user.loginName}</p>
+            )}
+          </div>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onOpenSettings}>
             <Settings className="h-4 w-4" />
             <span>个人设置</span>
@@ -151,7 +156,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         w-64
       `}>
         <div className="flex flex-col h-full">
-          {/* Logo区域 */}
+          {/* Logo区域：与右侧 header(h-14) 等高对齐；下方 spacer 与右侧 TabBar(h-10) 等高，使底边横线在竖线处贯通对齐 */}
           <div className="flex items-center justify-between h-14 px-4 border-b border-border">
             <div className={`flex items-center ${sidebarCollapsed ? 'lg:justify-center lg:w-full' : ''}`}>
               <div className="w-8 h-8 bg-primary flex items-center justify-center shrink-0">
@@ -188,6 +193,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               )}
             </Button>
           </div>
+
+          {/* 与右侧 TabBar 等高的 spacer，底边横线与 TabBar 底边在同一水平线 */}
+          <div className="h-10 shrink-0 border-b border-border" />
           
           {/* 导航菜单 */}
           <div className="flex-1 min-h-0">

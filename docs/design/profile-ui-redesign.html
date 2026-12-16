@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人设置页 UI 改造设计稿</title>
+<style>
+  :root{
+    --teal-50:#f0fdfa; --teal-100:#ccfbf1; --teal-200:#99f6e4;
+    --teal-500:#14b8a6; --teal-600:#0d9488; --teal-700:#0f766e;
+    --ink:#0f172a; --slate-700:#334155; --slate-500:#64748b; --slate-400:#94a3b8;
+    --line:#e8edf2; --bg:#f1f5f9; --card:#ffffff;
+    --r-card:14px; --r-ctl:9px; --r-pill:999px;
+    --shadow:0 1px 2px rgba(15,23,42,.03),0 8px 28px rgba(15,23,42,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:#e9eef3;color:var(--ink);padding:34px 30px 46px;-webkit-font-smoothing:antialiased;
+  }
+  .frame{max-width:1140px;margin:0 auto;background:var(--bg);border-radius:16px;box-shadow:0 20px 60px rgba(15,23,42,.12);overflow:hidden}
+  /* 顶部面包屑 */
+  .crumb{height:42px;display:flex;align-items:center;gap:8px;padding:0 26px;background:#fff;border-bottom:1px solid var(--line);font-size:12px;color:var(--slate-400)}
+  .crumb b{color:var(--slate-700);font-weight:500}
+  .crumb .sep{color:#cbd5e1}
+  /* 页面头 */
+  .page-head{display:flex;align-items:center;justify-content:space-between;padding:26px 30px 22px}
+  .eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.16em;color:var(--teal-600);text-transform:uppercase}
+  .page-title{margin-top:7px;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+  .page-sub{margin-top:6px;font-size:13px;color:var(--slate-500)}
+  .head-mark{
+    width:58px;height:58px;flex-shrink:0;border-radius:18px;
+    background:linear-gradient(140deg,#14b8a6,#0f766e);
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    box-shadow:0 8px 20px rgba(13,148,136,.28);position:relative;overflow:hidden;
+  }
+  .head-mark::after{content:"";position:absolute;width:70px;height:70px;border:14px solid rgba(255,255,255,.14);border-radius:50%;top:-28px;right:-24px}
+  .head-mark svg{width:27px;height:27px;position:relative;z-index:1}
+  /* 主体两栏 */
+  .layout{display:grid;grid-template-columns:252px 1fr;gap:22px;padding:0 30px 30px;align-items:start}
+  /* 左栏账户卡 */
+  .rail{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+  .rail-banner{height:74px;background:linear-gradient(120deg,#0f766e 0%,#14b8a6 100%);position:relative}
+  .rail-banner::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1px);background-size:12px 12px;opacity:.5}
+  .rail-user{padding:0 18px 18px;margin-top:-30px;position:relative;z-index:1}
+  .rail-avatar{
+    width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#2dd4bf,#0f766e);
+    border:4px solid #fff;box-shadow:0 4px 12px rgba(15,23,42,.15);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:23px;font-weight:600;
+  }
+  .rail-name{margin-top:10px;font-size:15px;font-weight:650;color:var(--ink)}
+  .rail-account{margin-top:2px;font-size:12px;color:var(--slate-500)}
+  .role-chip{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:3px 9px;border-radius:var(--r-pill);background:var(--teal-50);border:1px solid var(--teal-100);color:var(--teal-700);font-size:11px;font-weight:600}
+  .role-chip .dot{width:5px;height:5px;border-radius:50%;background:var(--teal-500)}
+  .rail-divider{height:1px;background:var(--line);margin:2px 18px 12px}
+  .nav-cap{padding:0 18px;margin-bottom:7px;font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--slate-400)}
+  .nav{display:flex;flex-direction:column;gap:4px;padding:0 10px 12px}
+  .nav-item{position:relative;display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:10px;cursor:pointer}
+  .nav-item .ico{width:34px;height:34px;flex-shrink:0;border-radius:9px;background:#f4f6f8;color:var(--slate-500);display:flex;align-items:center;justify-content:center}
+  .nav-item .ico svg{width:17px;height:17px}
+  .nav-item .txt{min-width:0}
+  .nav-item .lbl{font-size:13px;font-weight:550;color:var(--slate-700)}
+  .nav-item .desc{margin-top:2px;font-size:10.5px;color:var(--slate-400)}
+  .nav-item.active{background:var(--teal-50)}
+  .nav-item.active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--teal-600)}
+  .nav-item.active .ico{background:var(--teal-600);color:#fff;box-shadow:0 3px 8px rgba(13,148,136,.25)}
+  .nav-item.active .lbl{color:var(--teal-700);font-weight:650}
+  .rail-foot{display:flex;align-items:center;gap:7px;padding:12px 18px;border-top:1px solid var(--line);font-size:11px;color:var(--slate-500)}
+  .rail-foot .dot{width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+  /* 右栏主卡 */
+  .main{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+  .main-head{display:flex;align-items:center;gap:13px;padding:19px 24px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fbfdfd,#fff)}
+  .step{width:34px;height:34px;flex-shrink:0;border-radius:10px;background:var(--teal-50);border:1px solid var(--teal-100);color:var(--teal-700);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:.02em}
+  .main-head .t{font-size:17px;font-weight:680}
+  .main-head .d{margin-left:auto;font-size:12px;color:var(--slate-400)}
+  .main-body{padding:24px}
+  /* 身份横幅 */
+  .id-banner{display:flex;align-items:center;gap:16px;padding:18px;border-radius:12px;background:linear-gradient(100deg,#f0fdfa,#f8fafc 70%);border:1px solid var(--teal-100);margin-bottom:24px}
+  .id-avatar{position:relative;width:64px;height:64px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#2dd4bf,#0f766e);display:flex;align-items:center;justify-content:center;color:#fff;font-size:25px;font-weight:600;box-shadow:0 4px 14px rgba(13,148,136,.25)}
+  .id-avatar .cam{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--teal-600);border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff}
+  .id-avatar .cam svg{width:11px;height:11px}
+  .id-meta{flex:1;min-width:0}
+  .id-name{font-size:16px;font-weight:680}
+  .id-sub{margin-top:4px;font-size:12px;color:var(--slate-500)}
+  .id-sub b{color:var(--slate-700);font-weight:600}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border-radius:var(--r-ctl);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn svg{width:14px;height:14px}
+  .btn-outline{border:1px solid #d7dee6;background:#fff;color:var(--slate-700)}
+  .btn-primary{border:none;background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;box-shadow:0 4px 12px rgba(13,148,136,.24)}
+  /* 表单 */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
+  .field{display:flex;flex-direction:column;gap:7px}
+  .field label{font-size:12.5px;font-weight:600;color:var(--slate-700)}
+  .inp{height:42px;display:flex;align-items:center;gap:9px;padding:0 12px;border:1px solid #dde4eb;border-radius:var(--r-ctl);background:#fff;transition:.15s}
+  .inp:focus-within{border-color:var(--teal-500);box-shadow:0 0 0 3px rgba(20,184,166,.12)}
+  .inp svg{width:15px;height:15px;color:var(--slate-400);flex-shrink:0}
+  .inp input{border:none;outline:none;width:100%;font-size:13px;color:var(--ink);background:transparent;font-family:inherit}
+  .inp input::placeholder{color:#b4bfcb}
+  .actions{display:flex;align-items:center;justify-content:space-between;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+  .actions .hint{font-size:11.5px;color:var(--slate-400)}
+  .actions .hint b{color:var(--teal-600)}
+  /* 底部：另外两屏预览 */
+  .more{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:0 30px 30px}
+  .mini{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+  .mini-head{display:flex;align-items:center;gap:11px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .mini-head .step{width:29px;height:29px;font-size:11px}
+  .mini-head .t{font-size:14px;font-weight:660}
+  .mini-head .d{margin-left:auto;font-size:10.5px;color:var(--slate-400)}
+  .mini-body{padding:18px}
+  .mini .field label{font-size:11.5px}
+  .mini .inp{height:38px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .strength{display:flex;align-items:center;gap:5px;margin:14px 0}
+  .strength .seg{height:5px;flex:1;border-radius:3px;background:#e8edf2}
+  .strength .seg.on{background:var(--teal-500)}
+  .strength .lbl{font-size:11px;color:var(--slate-500);width:26px;text-align:right}
+  .theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .theme{padding:10px;border-radius:10px;border:1px solid var(--line);text-align:left}
+  .theme.sel{border-color:var(--teal-500);background:var(--teal-50);box-shadow:0 0 0 2px rgba(20,184,166,.14)}
+  .theme .bars{display:flex;height:26px;border-radius:6px;overflow:hidden;margin-bottom:8px}
+  .theme .bars i{flex:1}
+  .theme .nm{font-size:10.5px;font-weight:600;color:var(--slate-700)}
+  .seg-ctl{display:inline-flex;border:1px solid var(--line);border-radius:9px;background:#f6f8fa;padding:3px;gap:3px;margin-top:6px}
+  .seg-ctl span{padding:5px 11px;border-radius:6px;font-size:11px;color:var(--slate-500)}
+  .seg-ctl span.on{background:#fff;color:var(--teal-700);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+  .mini-actions{display:flex;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+  .cap{font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--slate-500);padding:2px 30px 0}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="crumb"><span>主页</span><span class="sep">/</span><span>系统管理</span><span class="sep">/</span><b>个人设置</b></div>
+
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Account Settings</div>
+      <div class="page-title">个人设置</div>
+      <div class="page-sub">管理你的账户资料、登录安全与界面偏好</div>
+    </div>
+    <div class="head-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- 左侧账户导航 -->
+    <aside class="rail">
+      <div class="rail-banner"></div>
+      <div class="rail-user">
+        <div class="rail-avatar">超</div>
+        <div class="rail-name">超级管理员</div>
+        <div class="rail-account">@admin</div>
+        <div class="role-chip"><span class="dot"></span>系统管理员</div>
+      </div>
+      <div class="rail-divider"></div>
+      <div class="nav-cap">设置项</div>
+      <nav class="nav">
+        <div class="nav-item active">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></div>
+          <div class="txt"><div class="lbl">个人资料</div><div class="desc">昵称、联系方式与头像</div></div>
+        </div>
+        <div class="nav-item">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 8-8 2 2-2 2 1.5 1.5-2 2-1.5-1.5-2 1.8"/></svg></div>
+          <div class="txt"><div class="lbl">修改密码</div><div class="desc">登录安全与密码强度</div></div>
+        </div>
+        <div class="nav-item">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.7 0-1-.8-1.6-1.7-1.6H11a2.2 2.2 0 0 1 0-4.4h6.2A3.8 3.8 0 0 0 21 10c0-3.9-4-7-9-7Z"/><circle cx="7.6" cy="11.2" r=".9" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.6" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="8" r=".9" fill="currentColor" stroke="none"/></svg></div>
+          <div class="txt"><div class="lbl">外观主题</div><div class="desc">主题风格与明暗模式</div></div>
+        </div>
+      </nav>
+      <div class="rail-foot"><span class="dot"></span>账户状态正常 · 最后登录 今天 09:24</div>
+    </aside>
+
+    <!-- 右侧主面板：个人资料 -->
+    <main class="main">
+      <div class="main-head">
+        <div class="step">01</div>
+        <div class="t">个人资料</div>
+        <div class="d">用于展示与联系方式</div>
+      </div>
+      <div class="main-body">
+        <div class="id-banner">
+          <div class="id-avatar">超<span class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2Z"/><circle cx="12" cy="12.5" r="3"/></svg></span></div>
+          <div class="id-meta">
+            <div class="id-name">超级管理员</div>
+            <div class="id-sub">登录账号：<b>admin</b> · 不可修改</div>
+          </div>
+          <button class="btn btn-outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2Z"/><circle cx="12" cy="12.5" r="3"/></svg>上传头像</button>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>昵称</label><div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg><input value="超级管理员"></div></div>
+          <div class="field"><label>真实姓名</label><div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg><input value="系统管理员"></div></div>
+          <div class="field"><label>手机号</label><div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><input value="138 8888 8888"></div></div>
+          <div class="field"><label>邮箱</label><div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input value="admin@example.com"></div></div>
+        </div>
+        <div class="actions">
+          <span class="hint"><b>提示</b> · 修改后点击保存即时生效</span>
+          <button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>保存修改</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="cap">另外两个 Tab 采用同一套面板语言（下方为预览）</div>
+  <div class="more">
+    <!-- 修改密码 -->
+    <div class="mini">
+      <div class="mini-head"><div class="step">02</div><div class="t">修改密码</div><div class="d">留空表示不修改</div></div>
+      <div class="mini-body">
+        <div class="grid3">
+          <div class="field"><label>原密码</label><div class="inp"><input type="password" value="········"></div></div>
+          <div class="field"><label>新密码</label><div class="inp"><input type="password" value="········"></div></div>
+          <div class="field"><label>确认新密码</label><div class="inp"><input type="password" value="········"></div></div>
+        </div>
+        <div class="strength"><span class="seg on"></span><span class="seg on"></span><span class="seg on"></span><span class="seg"></span><span class="lbl">中</span></div>
+        <div class="mini-actions"><button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 8-8 2 2-2 2 1.5 1.5-2 2-1.5-1.5-2 1.8"/></svg>修改密码</button></div>
+      </div>
+    </div>
+    <!-- 外观主题 -->
+    <div class="mini">
+      <div class="mini-head"><div class="step">03</div><div class="t">外观主题</div><div class="d">即时生效，保存在本机</div></div>
+      <div class="mini-body">
+        <div class="theme-grid">
+          <div class="theme sel"><div class="bars"><i style="background:#2563eb"></i><i style="background:#fff;border:1px solid #eee"></i><i style="background:#0f172a"></i></div><div class="nm">默认主题</div></div>
+          <div class="theme"><div class="bars"><i style="background:#5e6ad2"></i><i style="background:#1c1c1f"></i><i style="background:#8a8f98"></i></div><div class="nm">Linear</div></div>
+          <div class="theme"><div class="bars"><i style="background:#22c55e"></i><i style="background:#000"></i><i style="background:#14532d"></i></div><div class="nm">Matrix</div></div>
+        </div>
+        <div style="margin-top:14px;font-size:11.5px;font-weight:600;color:#334155">明暗模式</div>
+        <div class="seg-ctl"><span class="on">☀ 浅色</span><span>☾ 深色</span><span>▣ 跟随系统</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

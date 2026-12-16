@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { Camera, Loader2, Save } from 'lucide-react'
+import { Camera, Contact, Loader2, Mail, Phone, Save, UserRound } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,7 +23,6 @@ interface ProfileFormState {
 
 interface ProfileInfoFormProps {
   initial: ProfileFormState
-  loginName: string
 }
 
 /** auth store 在 Providers 中延迟 rehydrate；user 就绪后以 key={user.id} 挂载表单，直接由 props 初始化状态 */
@@ -41,7 +40,6 @@ export function ProfileInfoPanel() {
   return (
     <ProfileInfoForm
       key={user.id}
-      loginName={user.loginName ?? ''}
       initial={{
         nickname: user.nickname ?? '',
         mobile: user.mobile ?? '',
@@ -53,7 +51,7 @@ export function ProfileInfoPanel() {
   )
 }
 
-function ProfileInfoForm({ initial, loginName }: ProfileInfoFormProps) {
+function ProfileInfoForm({ initial }: ProfileInfoFormProps) {
   const updateUser = useAuthStore((s) => s.updateUser)
   const [form, setForm] = useState<ProfileFormState>(initial)
   const [saving, setSaving] = useState(false)
@@ -108,94 +106,109 @@ function ProfileInfoForm({ initial, loginName }: ProfileInfoFormProps) {
     }
   }
 
-  const displayName = form.nickname || loginName || '当前用户'
-  const initialLetter = displayName.trim().charAt(0).toUpperCase() || '?'
-
   return (
     <ProfileSection step="01" title="个人资料" description="用于展示与联系方式">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <div className="flex items-center gap-3">
-            <div
-              role="img"
-              aria-label={`${displayName} 的头像`}
-              className={cn(
-                'flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10 text-xl font-semibold text-primary',
-                form.avatar && 'bg-cover bg-center'
-              )}
-              style={form.avatar ? { backgroundImage: `url("${form.avatar}")` } : undefined}
-            >
-              {!form.avatar && initialLetter}
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleAvatarSelect}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={uploading}
-                onClick={() => fileInputRef.current?.click()}
-                className="h-7"
-              >
-                {uploading ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
-                上传头像
-              </Button>
-              <p className="w-full truncate text-xs text-muted-foreground">
-                登录账号：<span className="font-medium text-foreground">{loginName}</span> · 不可修改
-              </p>
-            </div>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* 头像上传：紧凑单行，身份信息已在左侧账户卡展示，此处不重复 */}
+        <div className="flex items-center gap-3 rounded-(--radius-ui-card) border border-border bg-muted/30 px-4 py-2.5">
+          <div
+            role="img"
+            aria-label="头像预览"
+            className={cn(
+              'flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary',
+              form.avatar && 'bg-cover bg-center'
+            )}
+            style={form.avatar ? { backgroundImage: `url("${form.avatar}")` } : undefined}
+          >
+            {!form.avatar && <Camera className="size-4" aria-hidden="true" />}
           </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-foreground">头像</p>
+            <p className="truncate text-[11px] text-muted-foreground">建议正方形图片，保存后生效</p>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleAvatarSelect}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={uploading}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {uploading ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
+            上传
+          </Button>
+        </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="profile-nickname">昵称</Label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2">
+            <Label htmlFor="profile-nickname">昵称</Label>
+            <div className="relative">
+              <UserRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 id="profile-nickname"
                 value={form.nickname}
                 onChange={(e) => setField('nickname', e.target.value)}
                 placeholder="请输入昵称"
+                className="pl-9"
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="profile-realName">真实姓名</Label>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="profile-realName">真实姓名</Label>
+            <div className="relative">
+              <Contact className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 id="profile-realName"
                 value={form.realName}
                 onChange={(e) => setField('realName', e.target.value)}
                 placeholder="请输入真实姓名"
+                className="pl-9"
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="profile-mobile">手机号</Label>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="profile-mobile">手机号</Label>
+            <div className="relative">
+              <Phone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 id="profile-mobile"
                 value={form.mobile}
                 onChange={(e) => setField('mobile', e.target.value)}
                 placeholder="请输入手机号"
+                className="pl-9"
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="profile-email">邮箱</Label>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="profile-email">邮箱</Label>
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 id="profile-email"
                 type="email"
                 value={form.email}
                 onChange={(e) => setField('email', e.target.value)}
                 placeholder="请输入邮箱"
+                className="pl-9"
               />
             </div>
           </div>
-          <div className="flex justify-end border-t border-border pt-4">
-          <Button type="submit" disabled={saving}>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+          <span className="text-xs text-muted-foreground">
+            <span className="font-semibold text-primary">提示</span> · 修改后点击保存即时生效
+          </span>
+          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground hover:from-primary/90 hover:to-primary/70">
             {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
             保存修改
           </Button>
-          </div>
+        </div>
       </form>
     </ProfileSection>
   )

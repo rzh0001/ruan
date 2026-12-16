@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
 import { IconPicker } from '@/components/IconPicker'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -9,10 +9,9 @@ import * as LucideIcons from 'lucide-react'
 export default function IconPickerTestPage() {
   const [selectedIcon, setSelectedIcon] = useState<string>('Home')
 
-  // 获取图标组件
   const getIconComponent = (iconName: string, size: number = 24) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const IconComponent = (LucideIcons as any)[iconName] as React.ComponentType<{ className?: string; size?: number }> | undefined
+    const icons = LucideIcons as unknown as Record<string, ComponentType<{ className?: string; size?: number }>>
+    const IconComponent = icons[iconName]
     return IconComponent ? <IconComponent size={size} /> : null
   }
 

@@ -1,17 +1,22 @@
 'use client'
 
-import React, { ReactNode, memo } from 'react'
+import React, { ReactNode, memo, useCallback } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
 import { DictLabel } from '@/components/DictLabel'
 import { TableDataState } from './DataState'
+import {
+  SortableTableHead,
+  nextSortState,
+  sortRowsByKey,
+  type TableSortState,
+} from './TableSortHead'
 
 /**
  * 通用数据表格组件
@@ -49,7 +54,9 @@ const DataTableHeader = memo(function DataTableHeader({
   onSelectAll,
   loading,
   dataLength,
-  stickyHeader
+  stickyHeader,
+  sort,
+  onSort,
 }: {
   columns: TableColumn[]
   showSelection: boolean
@@ -59,6 +66,8 @@ const DataTableHeader = memo(function DataTableHeader({
   loading: boolean
   dataLength: number
   stickyHeader: boolean
+  sort: TableSortState | null
+  onSort: (key: string) => void
 }) {
   const visibleColumns = columns.filter(col => col.visible)
   
@@ -67,48 +76,36 @@ const DataTableHeader = memo(function DataTableHeader({
       <TableRow>
         {/* 选择列 */}
         {showSelection && (
-          <TableHead className="w-12 pl-4 py-1.5">
+          <SortableTableHead className="w-12 pl-4">
             <Checkbox
               checked={isAllSelected}
               onCheckedChange={onSelectAll}
               disabled={loading || dataLength === 0}
             />
-          </TableHead>
+          </SortableTableHead>
         )}
         
         {/* 数据列 */}
         {visibleColumns.map(column => (
-          <TableHead 
-            key={column.key} 
-            className="py-1.5 px-2.5 whitespace-nowrap"
-            style={{ 
-              width: column.width,
-              textAlign: column.align || 'left'
-            }}
+          <SortableTableHead
+            key={column.key}
+            sortKey={column.key}
+            sort={sort}
+            onSort={onSort}
+            style={{ width: column.width }}
           >
             {column.label}
-          </TableHead>
+          </SortableTableHead>
         ))}
         
         {/* 操作列 - 固定在右侧 */}
         {showActions && (
-          <TableHead className="text-center py-1.5 sticky right-0 bg-card border-l shadow-sm z-30 w-16 whitespace-nowrap">
+          <SortableTableHead className="sticky right-0 bg-card border-l shadow-sm z-30 w-16">
             操作
-          </TableHead>
+          </SortableTableHead>
         )}
       </TableRow>
     </TableHeader>
-  )
-}, (prevProps, nextProps) => {
-  // 自定义比较函数：只有当列配置真正改变时才重新渲染
-  // 忽略loading和dataLength的变化，避免因为数据加载导致表头重新渲染
-  return (
-    JSON.stringify(prevProps.columns) === JSON.stringify(nextProps.columns) &&
-    prevProps.showSelection === nextProps.showSelection &&
-    prevProps.showActions === nextProps.showActions &&
-    prevProps.isAllSelected === nextProps.isAllSelected &&
-    prevProps.onSelectAll === nextProps.onSelectAll &&
-    prevProps.stickyHeader === nextProps.stickyHeader
   )
 })
 
@@ -165,11 +162,16 @@ export function DataTable<T>({
   footer,
 }: DataTableProps<T>) {
   const visibleColumns = columns.filter(col => col.visible)
+  const [sort, setSort] = React.useState<TableSortState | null>(null)
+  const handleSort = useCallback((key: string) => {
+    setSort(current => nextSortState(current, key))
+  }, [])
+  const sortedData = React.useMemo(() => sortRowsByKey(data, sort), [data, sort])
   
   // 使用useMemo优化isAllSelected计算，避免不必要的重新渲染
   const isAllSelected = React.useMemo(() => {
-    return data.length > 0 && selectedIds.length === data.length
-  }, [data.length, selectedIds.length])
+    return sortedData.length > 0 && selectedIds.length === sortedData.length
+  }, [sortedData.length, selectedIds.length])
 
   // 计算总列数（选择列 + 数据列 + 操作列）
   const totalColumns = (showSelection ? 1 : 0) + visibleColumns.length + (showActions ? 1 : 0)
@@ -177,7 +179,7 @@ export function DataTable<T>({
   // 根据滚动模式选择不同的容器样式
   const containerClassName = scrollMode === 'fixed'
     ? "data-table-scroll overflow-x-auto max-h-[calc(100vh-280px)] relative rounded-t-(--radius-ui-card)"
-    : `data-table-scroll overflow-x-auto relative rounded-t-(--radius-ui-card) ${data.length > 10 ? 'pb-[38px]' : ''}`
+    : `data-table-scroll overflow-x-auto relative rounded-t-(--radius-ui-card) ${sortedData.length > 10 ? 'pb-[38px]' : ''}`
 
   return (
     <div className="border bg-card relative flex flex-col rounded-(--radius-ui-card)">
@@ -203,6 +205,8 @@ export function DataTable<T>({
             loading={loading || false}
             dataLength={data.length}
             stickyHeader={scrollMode === 'fixed'}
+            sort={sort}
+            onSort={handleSort}
           />
           
           <TableBody>
@@ -210,12 +214,12 @@ export function DataTable<T>({
               colSpan={totalColumns}
               loading={loading}
               error={error}
-              empty={data.length === 0}
+              empty={sortedData.length === 0}
               emptyText={emptyText}
               loadingText={loadingText}
               onRetry={onRetry}
             >
-              {data.map((item) => {
+              {sortedData.map((item) => {
                 const rowId = getRowId(item)
                 return (
                   <TableRow

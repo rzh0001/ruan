@@ -106,6 +106,13 @@ app:
 
 ############## 开发调试日志 ##############
 logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/ruan-application.log
+    max-size: 100MB
+    max-history: 7
   level:
     com.ruanzh: DEBUG
     org.springframework.mail: DEBUG

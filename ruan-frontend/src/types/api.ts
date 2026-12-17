@@ -54,4 +54,6 @@ export interface ApiResponse<T = unknown> {
   data: T
   /** 时间戳 */
   timestamp?: number
+  /** 链路追踪编号，后端从 MDC 注入；旧版本后端可能不返回 */
+  traceId?: string
 }

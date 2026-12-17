@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import com.ruanzh.job.entity.JobInfo;
+import com.ruanzh.validation.ValidCron;
 
 
 /**
@@ -39,6 +40,7 @@ public record JobInfoUpdateDto(
         @Schema(description = "任务参数")
         String jobParams,
         /* cron执行表达式 */
+        @ValidCron(message = "Cron 表达式格式非法，应为 Quartz 6/7 位：秒 分 时 日 月 周 [年]")
         @Size(max = 255)
         @Schema(description = "cron执行表达式")
         String cronExpression,

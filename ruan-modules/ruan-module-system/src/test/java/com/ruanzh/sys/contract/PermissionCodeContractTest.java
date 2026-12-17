@@ -47,7 +47,7 @@ class PermissionCodeContractTest {
     /** 捕获括号内的字符串字面量。 */
     private static final Pattern QUOTED = Pattern.compile("\"([^\"]+)\"");
     /** 匹配形如 'x:y:z' 的权限码字面量（中文名称/描述不含冒号，天然排除）。 */
-    private static final Pattern CODE_LITERAL = Pattern.compile("'([a-z]+:[a-zA-Z]+:[a-z]+)'");
+    private static final Pattern CODE_LITERAL = Pattern.compile("'([a-z]+:[a-zA-Z]+:[a-zA-Z]+)'");
     /** 契约文档第 3 节分组清单行，如 "- system:account: {create,update,...} (6)"。 */
     private static final Pattern DOC_GROUP_LINE = Pattern.compile(
             "(?m)^[ \\t]*-[ \\t]+([a-z]+:[a-zA-Z]+)[ \\t]*:[ \\t]*\\{([^}]*)\\}");
@@ -58,10 +58,10 @@ class PermissionCodeContractTest {
     private static final String USER_ROLE_UUID = "018cc251-f401-7c58-8b8d-7f32383c0581";
 
     @Test
-    void contractCodeList_has96UniqueCodes() {
+    void contractCodeList_hasUniqueCodes() {
         List<String> codes = ContractPermissionCodes.all();
-        assertEquals(96, codes.size(),
-                "契约第 3 节展开后应为 96 个权限码（文档旧标题的 90 是笔误）");
+        assertEquals(97, codes.size(),
+                "V5/V7 基线 96 个 + V16 扩展 1 个 = 97 个权限码");
         assertEquals(codes.size(), new HashSet<>(codes).size(), "契约权限码不得重复");
     }
 
@@ -71,7 +71,7 @@ class PermissionCodeContractTest {
         for (String code : ContractPermissionCodes.all()) {
             checks.add(() -> {
                 assertTrue(ContractPermissionCodes.THREE_SEGMENT.matcher(code).matches(),
-                        "权限码必须匹配 ^[a-z]+:[a-zA-Z]+:[a-z]+$ : " + code);
+                        "权限码必须匹配 ^[a-z]+:[a-zA-Z]+:[a-zA-Z]+$ : " + code);
                 String[] parts = code.split(":", -1);
                 assertEquals(3, parts.length, "权限码必须恰好三段: " + code);
                 assertTrue(ContractPermissionCodes.ALLOWED_MODULES.contains(parts[0]),
@@ -91,9 +91,9 @@ class PermissionCodeContractTest {
     void contractDoc_section3CodesMatchFixture() throws IOException {
         Set<String> docCodes = docSection3Codes();
         assertEquals(96, docCodes.size(),
-                "契约文档第 3 节应展开出 96 个权限码");
-        assertEquals(new HashSet<>(ContractPermissionCodes.all()), docCodes,
-                "契约文档第 3 节权限码集合必须与 ContractPermissionCodes.all() 完全相等");
+                "契约文档第 3 节应展开出 96 个基线权限码（V16 扩展码在 2.4/3 注释中单独说明）");
+        assertEquals(new HashSet<>(ContractPermissionCodes.base()), docCodes,
+                "契约文档第 3 节权限码集合必须与 ContractPermissionCodes.base() 完全相等");
     }
 
     @Test
@@ -160,10 +160,10 @@ class PermissionCodeContractTest {
         String seedSegment = v5Segment(v5, "INSERT IGNORE INTO sys_permission");
         List<String> codes = extractCodes(seedSegment);
 
-        assertEquals(96, codes.size(), "V5 sys_permission 种子段应恰好写入 96 个权限码");
+        assertEquals(96, codes.size(), "V5 sys_permission 种子段应恰好写入 96 个基线权限码");
         assertEquals(codes.size(), new LinkedHashSet<>(codes).size(), "V5 种子权限码不得重复");
-        assertEquals(new HashSet<>(ContractPermissionCodes.all()), new HashSet<>(codes),
-                "V5 sys_permission 种子码集合必须与契约清单完全相等");
+        assertEquals(new HashSet<>(ContractPermissionCodes.base()), new HashSet<>(codes),
+                "V5 sys_permission 种子码集合必须与基线清单完全相等");
     }
 
     /** 解析 V5 授权 INSERT：admin 恰好 96 个、user 恰好 18 个，且集合精确匹配。 */
@@ -174,17 +174,17 @@ class PermissionCodeContractTest {
         String adminSegment = v5GrantSegment(v5, ADMIN_ROLE_UUID);
         assertNotNull(adminSegment, "V5 中未找到 admin 角色授权 INSERT");
         List<String> adminCodes = extractCodes(adminSegment);
-        assertEquals(96, adminCodes.size(), "admin 授权 IN 列表应恰好包含 96 个权限码");
+        assertEquals(96, adminCodes.size(), "admin 授权 IN 列表应恰好包含 96 个基线权限码");
         assertEquals(96, new HashSet<>(adminCodes).size(), "admin 授权 IN 列表不得重复");
-        assertEquals(new HashSet<>(ContractPermissionCodes.all()), new HashSet<>(adminCodes),
-                "admin 授权码集合必须与契约清单完全相等");
+        assertEquals(new HashSet<>(ContractPermissionCodes.base()), new HashSet<>(adminCodes),
+                "admin 授权码集合必须与基线清单完全相等");
 
         String userSegment = v5GrantSegment(v5, USER_ROLE_UUID);
         assertNotNull(userSegment, "V5 中未找到 user 角色授权 INSERT");
         List<String> userCodes = extractCodes(userSegment);
         assertEquals(18, userCodes.size(), "user 授权 IN 列表应恰好包含 18 个只读权限码");
         assertEquals(18, new HashSet<>(userCodes).size(), "user 授权 IN 列表不得重复");
-        Set<String> expectedViewCodes = ContractPermissionCodes.all().stream()
+        Set<String> expectedViewCodes = ContractPermissionCodes.base().stream()
                 .filter(code -> code.endsWith(":view"))
                 .collect(Collectors.toSet());
         assertEquals(18, expectedViewCodes.size(), "契约中 :view 权限码应为 18 个");
@@ -199,12 +199,51 @@ class PermissionCodeContractTest {
         Set<String> seedCodes = new HashSet<>(extractCodes(v5Segment(v5, "INSERT IGNORE INTO sys_permission")));
 
         List<String> missing = new ArrayList<>();
-        for (String code : ContractPermissionCodes.all()) {
+        for (String code : ContractPermissionCodes.base()) {
             if (!seedCodes.contains(code)) {
                 missing.add(code);
             }
         }
         assertTrue(missing.isEmpty(), "V5 种子段缺少契约权限码: " + missing);
+    }
+
+    /** V16 扩展动作：解析 INSERT 字段与 WHERE 条件，锁定 logView 仅种子并授予 admin。 */
+    @Test
+    void v16Extension_seededAndGrantedToAdminOnly() throws IOException {
+        Path v16 = ContractPermissionCodes.findProjectRoot()
+                .resolve("ruan-starter/src/main/resources/db/migration/V16__seed_runtime_log_permission.sql");
+        assertTrue(Files.isRegularFile(v16), "未找到 V16 运行日志权限迁移");
+        String sql = Files.readString(v16, StandardCharsets.UTF_8);
+
+        String seed = extractInsertSegment(sql, "sys_permission");
+        assertTrue(seed.toUpperCase(Locale.ROOT).contains("INSERT IGNORE INTO SYS_PERMISSION (ID, PERMISSION_NAME, PERMISSION_CODE"),
+                "V16 sys_permission INSERT 字段不符合契约");
+        assertEquals(List.of("job:jobLog:logView"), extractCodes(seed),
+                "V16 必须种子唯一的 logView 权限码");
+        assertTrue(seed.contains("UUID_TO_BIN('018cc251-f420-7001-8000-000000000001')"),
+                "V16 权限主键必须使用固定 UUID v7");
+
+        List<String> permissionGrants = grantSegments(sql, "sys_role_permission").stream()
+                .filter(segment -> segment.contains("job:jobLog:logView"))
+                .toList();
+        assertEquals(1, permissionGrants.size(), "V16 只能有一条 logView 权限授权");
+        assertTrue(permissionGrants.get(0).toUpperCase(Locale.ROOT).contains("INSERT IGNORE INTO SYS_ROLE_PERMISSION (ID, ROLE_ID, PERMISSION_ID)"),
+                "V16 权限授权 INSERT 字段不符合契约");
+        assertTrue(permissionGrants.get(0).contains(ADMIN_ROLE_UUID), "V16 必须给 admin 授予 logView");
+        assertFalse(permissionGrants.get(0).contains(USER_ROLE_UUID), "V16 不得给普通用户授予 logView");
+        assertTrue(permissionGrants.get(0).matches("(?is).*WHERE\\s+p\\.permission_code\\s*=\\s*'job:jobLog:logView'\\s*;.*"),
+                "V16 权限授权 WHERE 条件必须精确匹配 logView");
+
+        List<String> menuGrants = grantSegments(sql, "sys_role_menu");
+        assertEquals(1, menuGrants.size(), "V16 只能有一条运行日志菜单授权");
+        assertTrue(menuGrants.get(0).toUpperCase(Locale.ROOT).contains("INSERT IGNORE INTO SYS_ROLE_MENU (ID, ROLE_ID, MENU_ID)"),
+                "V16 菜单授权 INSERT 字段不符合契约");
+        assertTrue(menuGrants.get(0).contains(ADMIN_ROLE_UUID), "V16 必须给 admin 授予运行日志菜单");
+        assertFalse(menuGrants.get(0).contains(USER_ROLE_UUID), "V16 不得给普通用户授予运行日志菜单");
+        assertTrue(menuGrants.get(0).matches("(?is).*WHERE\\s+m\\.menu_code\\s*=\\s*'job:runtimeLog'\\s*;.*"),
+                "V16 菜单授权 WHERE 条件必须精确匹配运行日志菜单");
+
+        assertFalse(sql.contains("UUID_TO_BIN(UUID())"), "V16 授权主键必须使用固定 UUID v7");
     }
 
     @Test
@@ -217,22 +256,52 @@ class PermissionCodeContractTest {
         Set<String> contract = new HashSet<>(ContractPermissionCodes.all());
         String v5 = Files.readString(findV5Seed(root), StandardCharsets.UTF_8);
         Set<String> v5SeedCodes = new HashSet<>(extractCodes(v5Segment(v5, "INSERT IGNORE INTO sys_permission")));
+        Set<String> extensionCodes = new HashSet<>(ContractPermissionCodes.extension());
 
         List<String> notInContract = new ArrayList<>();
-        List<String> notInV5 = new ArrayList<>();
+        List<String> notSeeded = new ArrayList<>();
         for (String code : codes) {
             if (!contract.contains(code)) {
                 notInContract.add(code);
             }
-            if (!v5SeedCodes.contains(code)) {
-                notInV5.add(code);
+            // 基线码由 V5 种子；扩展码由 V16 种子（v16Extension_seededAndGranted 单独校验）。
+            if (!v5SeedCodes.contains(code) && !extensionCodes.contains(code)) {
+                notSeeded.add(code);
             }
         }
         assertAll("main 源码权限注解反向校验",
                 () -> assertTrue(notInContract.isEmpty(),
                         "@SaCheckPermission 注解码不在契约清单中: " + notInContract),
-                () -> assertTrue(notInV5.isEmpty(),
-                        "@SaCheckPermission 注解码不在 V5 种子中: " + notInV5));
+                () -> assertTrue(notSeeded.isEmpty(),
+                        "@SaCheckPermission 注解码既不在 V5 种子也不在 V16 扩展清单中: " + notSeeded));
+    }
+
+    /** 提取 V16 中指定表的完整 INSERT 语句（不含前置注释）。 */
+    private static String extractInsertSegment(String sql, String table) {
+        List<String> segments = extractInserts(sql, table);
+        assertFalse(segments.isEmpty(), "V16 中未找到表 " + table + " 的 INSERT 语句");
+        return segments.get(0);
+    }
+
+    /** 提取 V16 中指定表的所有 INSERT 语句。 */
+    private static List<String> extractInserts(String sql, String table) {
+        List<String> segments = new ArrayList<>();
+        Matcher m = Pattern.compile("INSERT\\s+IGNORE\\s+INTO\\s+" + table + "[\\s\\S]*?;",
+                Pattern.CASE_INSENSITIVE).matcher(stripSqlComments(sql));
+        while (m.find()) {
+            segments.add(m.group());
+        }
+        return segments;
+    }
+
+    private static List<String> grantSegments(String sql, String table) {
+        List<String> segments = new ArrayList<>();
+        Matcher m = Pattern.compile("INSERT\\s+IGNORE\\s+INTO\\s+" + table + "[\\s\\S]*?;",
+                Pattern.CASE_INSENSITIVE).matcher(stripSqlComments(sql));
+        while (m.find()) {
+            segments.add(m.group());
+        }
+        return segments;
     }
 
     /**

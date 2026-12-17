@@ -29,6 +29,9 @@ export const ROUTE_PERMISSIONS: ReadonlyArray<RoutePermissionRule> = [
   // 文件配置页后端要 file:config:view，必须先于 /file 通配规则命中
   { prefix: '/file/config', codes: ['file:config:view'] },
   { prefix: '/file', codes: ['file:my:view'] },
+  // 任务日志与任务管理属于 job 模块的不同资源，各自匹配独立查看权限码
+  { prefix: '/job/runtime-log', codes: ['job:jobLog:logView'] },
+  { prefix: '/job/job-log', codes: ['job:jobLog:view'] },
   { prefix: '/job', codes: ['job:jobInfo:view'] },
   { prefix: '/dev', codes: ['dev:tableConfig:view'] },
   // 测试/诊断页不对普通登录用户放行，仅超管可见

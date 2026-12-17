@@ -24,6 +24,15 @@ import java.time.LocalDateTime;
 public class Result<T> {
 
     /**
+     * 链路追踪编号常量：MDC、响应头与响应体统一使用此键名。
+     *
+     * @author ruanzh
+     * @since 1.0
+     */
+    public static final String TRACE_ID_KEY = "traceId";
+
+
+    /**
      * 状态码
      */
     @Schema(description = "状态码：200-成功，其他-失败", example = "200")
@@ -47,6 +56,12 @@ public class Result<T> {
     @Schema(description = "时间戳")
     @Builder.Default
     private LocalDateTime timestamp = LocalDateTime.now();
+
+    /**
+     * 链路追踪编号，由全局响应包装器从 MDC 注入；未开启链路追踪时可为空。
+     */
+    @Schema(description = "链路追踪编号")
+    private String traceId;
 
     /**
      * 成功返回（无数据）

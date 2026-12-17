@@ -9,6 +9,7 @@ import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/Can'
 import { useCrudPage } from '@/hooks/useCrudPage'
+import { useRouter } from 'next/navigation'
 
 import { jobLogApi, useClearJobLogs, type JobLog } from './jobLog.data'
 import type { JobLogListPanel as JobLogListPanelType } from './JobLogListPanel'
@@ -19,6 +20,7 @@ const ListPanel = dynamic(
 ) as typeof JobLogListPanelType
 
 export function JobLogPage() {
+  const router = useRouter()
   const [clearOpen, setClearOpen] = useState(false)
   const clearMutation = useClearJobLogs()
 
@@ -55,6 +57,11 @@ export function JobLogPage() {
       <div className="flex items-center justify-between px-4 py-2 border-b border-border">
         <h1 className="text-2xl font-bold text-foreground whitespace-nowrap">定时任务日志</h1>
         <div className="flex items-center gap-2">
+          <Can code="job:jobLog:logView">
+            <Button variant="outline" onClick={() => router.push('/job/runtime-log')}>
+              查看运行日志
+            </Button>
+          </Can>
           <Can code="job:jobLog:delete">
             <Button variant="outline" onClick={() => setClearOpen(true)}>
               清空日志

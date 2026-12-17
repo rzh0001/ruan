@@ -5,6 +5,7 @@ import com.ruanzh.job.dao.JobInfoMapper;
 import com.ruanzh.job.entity.JobInfo;
 import com.ruanzh.job.factory.TaskFactory;
 import com.ruanzh.job.service.JobInfoService;
+import com.ruanzh.validation.CronExpressionValidator;
 import com.ruanzh.job.util.ScheduleUtils;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.web.exception.BusinessException;
@@ -24,6 +25,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> implements JobInfoService {
+
+    private static final CronExpressionValidator CRON_EXPRESSION_VALIDATOR = new CronExpressionValidator();
 
     private final Scheduler scheduler;
     private final TaskFactory taskFactory;
@@ -70,14 +73,26 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
         List<JobInfo> jobList = list();
         log.info("Quartz Init: Found {} jobs in database.", jobList.size());
         for (JobInfo job : jobList) {
-            log.info("Quartz Init: Scheduling job {} ({})", job.getJobName(), job.getJobGroup());
-            ScheduleUtils.createScheduleJob(scheduler, job);
+            try {
+                // 启动时只读取数据库，不修改存量脏数据；单条校验或调度失败只告警跳过，避免中止整个应用启动。
+                if (!isValidCronExpression(job.getCronExpression())) {
+                    log.warn("Quartz Init: 跳过非法 cron 任务，任务 id={}, name={}, cron={}",
+                            job.getId(), job.getJobName(), job.getCronExpression());
+                    continue;
+                }
+                log.info("Quartz Init: Scheduling job {} ({})", job.getJobName(), job.getJobGroup());
+                ScheduleUtils.createScheduleJob(scheduler, job);
+            } catch (Exception e) {
+                log.warn("Quartz Init: 跳过调度失败任务，任务 id={}, name={}, cron={}, invokeTarget={}",
+                        job.getId(), job.getJobName(), job.getCronExpression(), job.getInvokeTarget(), e);
+            }
         }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(@NonNull JobInfo job) {
+        validateCronExpression(job);
         // 验证任务配置
         if (!taskFactory.validateTask(job)) {
             throw new BusinessException("任务配置验证失败: " + job.getInvokeTarget());
@@ -98,6 +113,7 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateById(JobInfo job) {
+        validateCronExpression(job);
         // 验证任务配置
         if (!taskFactory.validateTask(job)) {
             throw new BusinessException("任务配置验证失败: " + job.getInvokeTarget());
@@ -176,5 +192,20 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
                 ScheduleUtils.resumeJob(scheduler, dbJob.getId(), dbJob.getJobGroup());
             }
         }
+    }
+
+    /** 在触发调度器前统一校验 cron，避免 Quartz 抛出的运行时异常被包装成 500。 */
+    private void validateCronExpression(JobInfo job) {
+        String expression = job.getCronExpression();
+        if (expression == null || expression.isBlank()) {
+            throw new BusinessException("Cron 表达式不能为空");
+        }
+        if (!isValidCronExpression(expression)) {
+            throw new BusinessException("Cron 表达式格式非法，应为 Quartz 6/7 位：秒 分 时 日 月 周 [年]");
+        }
+    }
+
+    private boolean isValidCronExpression(String expression) {
+        return CRON_EXPRESSION_VALIDATOR.isValid(expression, null);
     }
 }

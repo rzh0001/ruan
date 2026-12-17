@@ -23,8 +23,8 @@ import java.util.regex.Pattern;
  */
 public final class ContractPermissionCodes {
 
-    /** 契约第 1 节规定的三段式格式。 */
-    public static final Pattern THREE_SEGMENT = Pattern.compile("^[a-z]+:[a-zA-Z]+:[a-z]+$");
+    /** 契约第 1 节规定的三段式格式，动作允许驼峰（如 V16 扩展动作 logView）。 */
+    public static final Pattern THREE_SEGMENT = Pattern.compile("^[a-z]+:[a-zA-Z]+:[a-zA-Z]+$");
 
     /** 契约第 1 节：模块白名单。 */
     public static final Set<String> ALLOWED_MODULES =
@@ -32,7 +32,7 @@ public final class ContractPermissionCodes {
 
     /** 契约第 1 节：动作白名单。 */
     public static final Set<String> ALLOWED_ACTIONS =
-            Set.of("view", "create", "update", "delete", "export", "count");
+            Set.of("view", "create", "update", "delete", "export", "count", "logView");
 
     private static final String[] FULL = {"create", "update", "delete", "view", "export", "count"};
     private static final String[] CRUD = {"create", "update", "delete", "view"};
@@ -63,14 +63,26 @@ public final class ContractPermissionCodes {
     private ContractPermissionCodes() {
     }
 
-    /** 契约第 3 节逐项展开的全部 96 个权限码。 */
-    public static List<String> all() {
+    /** V5/V7 基线权限码：契约第 3 节逐项展开的 96 个码。 */
+    public static List<String> base() {
         List<String> codes = new ArrayList<>(96);
         GROUPS.forEach((prefix, actions) -> {
             for (String action : actions) {
                 codes.add(prefix + ":" + action);
             }
         });
+        return codes;
+    }
+
+    /** V16 扩展动作：运行日志正文查看（三段式，不修改 V1–V15 已发布迁移）。 */
+    public static List<String> extension() {
+        return List.of("job:jobLog:logView");
+    }
+
+    /** 当前契约全部权限码：V5/V7 基线 96 个 + V16 扩展 1 个。 */
+    public static List<String> all() {
+        List<String> codes = new ArrayList<>(base());
+        codes.addAll(extension());
         return codes;
     }
 

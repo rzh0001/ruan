@@ -37,6 +37,10 @@ import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import type { DataTable as DataTableComponent, TableColumn } from '@/components/DataTable'
 
 import {
+  CRON_EXAMPLES,
+  validateCronExpression,
+} from '../cronValidation'
+import {
   JOB_CONCURRENT,
   JOB_STATUS,
   MISFIRE_POLICY,
@@ -333,7 +337,13 @@ const jobSchema = z.object({
   jobGroup: z.string().min(1, '任务组名不能为空').max(64, '任务组名长度不能超过 64 个字符'),
   invokeTarget: z.string().min(1, '调用目标不能为空').max(256, '调用目标长度不能超过 256 个字符'),
   jobParams: z.string().max(500, '任务参数长度不能超过 500 个字符').optional(),
-  cronExpression: z.string().max(255, 'Cron 表达式长度不能超过 255 个字符').optional(),
+  cronExpression: z
+    .string()
+    .min(1, 'Cron 表达式不能为空')
+    .max(255, 'Cron 表达式长度不能超过 255 个字符')
+    .refine((value) => validateCronExpression(value) === null, {
+      message: 'Cron 表达式格式非法，应为 Quartz 6/7 位：秒 分 时 日 月 周 [年]',
+    }),
   misfirePolicy: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   concurrent: z.union([z.literal(0), z.literal(1)]).optional(),
   status: z.union([z.literal(0), z.literal(1)]).optional(),
@@ -392,7 +402,15 @@ export function JobInfoForm({
           <TextField control={form.control} name="jobName" label="任务名称" required placeholder="请输入任务名称" disabled={loading} />
           <TextField control={form.control} name="jobGroup" label="任务组名" required placeholder="请输入任务组名" disabled={loading} />
           <TextField control={form.control} name="invokeTarget" label="调用目标" required placeholder="如 sysJobTest.task" disabled={loading} />
-          <TextField control={form.control} name="cronExpression" label="Cron 表达式" placeholder="如 0 0/5 * * * ?" disabled={loading} />
+          <TextField
+            control={form.control}
+            name="cronExpression"
+            label="Cron 表达式"
+            required
+            placeholder="如 0 0/5 * * * ?"
+            description={`Quartz 6/7 位：秒 分 时 日 月 周 [年]；示例：${CRON_EXAMPLES[0]}`}
+            disabled={loading}
+          />
           <SelectClearField
             control={form.control}
             name="misfirePolicy"

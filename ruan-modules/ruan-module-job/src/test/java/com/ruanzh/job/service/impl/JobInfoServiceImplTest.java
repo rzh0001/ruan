@@ -20,7 +20,12 @@ import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 import org.quartz.Scheduler;
 import org.quartz.SchedulerException;
+import org.slf4j.LoggerFactory;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 import java.util.List;
 import java.util.UUID;
@@ -91,6 +96,81 @@ class JobInfoServiceImplTest {
         service.init();
         verify(scheduler).clear();
         verify(scheduler, times(2)).scheduleJob(any(org.quartz.JobDetail.class), any(org.quartz.Trigger.class));
+    }
+
+    @Test
+    void init_skipsInvalidCronJobsAndSchedulesValidJobs() throws Exception {
+        JobInfo valid = job();
+        valid.setJobName("validJob");
+        JobInfo invalid = job();
+        invalid.setId(UUID.randomUUID());
+        invalid.setJobName("dirtyCronJob");
+        invalid.setCronExpression("0 60 * * * ?");
+        when(mapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(invalid, valid));
+        Logger logger = (Logger) LoggerFactory.getLogger(JobInfoServiceImpl.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            assertDoesNotThrow(() -> service.init());
+            assertTrue(appender.list.stream().anyMatch(event -> event.getLevel().isGreaterOrEqual(ch.qos.logback.classic.Level.WARN)
+                    && event.getFormattedMessage().contains(invalid.getId().toString())
+                    && event.getFormattedMessage().contains(invalid.getJobName())
+                    && event.getFormattedMessage().contains(invalid.getCronExpression())),
+                    "非法 cron 应记录包含任务 id/name/cron 的 WARN 日志");
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+
+        verify(scheduler).clear();
+        verify(scheduler, times(1)).scheduleJob(any(org.quartz.JobDetail.class), any(org.quartz.Trigger.class));
+        verify(scheduler).scheduleJob(argThat(detail -> detail.getKey().equals(ScheduleUtils.getJobKey(valid.getId(), valid.getJobGroup()))),
+                any(org.quartz.Trigger.class));
+        verify(scheduler, never()).scheduleJob(argThat(detail -> detail.getKey().equals(ScheduleUtils.getJobKey(invalid.getId(), invalid.getJobGroup()))),
+                any(org.quartz.Trigger.class));
+    }
+
+    @Test
+    void init_skipsInvalidInvokeTargetAndSchedulerFailures() throws Exception {
+        JobInfo badTarget = job();
+        badTarget.setJobName("badTarget");
+        badTarget.setInvokeTarget("notExistingBean");
+        JobInfo schedulerFailure = job();
+        schedulerFailure.setJobName("schedulerFailure");
+        JobInfo valid = job();
+        valid.setJobName("validJob");
+
+        when(taskFactory.getTaskClass(argThat(j -> "notExistingBean".equals(j.getInvokeTarget()))))
+                .thenThrow(new IllegalArgumentException("任务 Bean 不存在"));
+        doThrow(new SchedulerException("调度器故障"))
+                .when(scheduler).scheduleJob(argThat((org.quartz.JobDetail detail) ->
+                        detail.getKey().equals(ScheduleUtils.getJobKey(schedulerFailure.getId(), schedulerFailure.getJobGroup()))),
+                        any(org.quartz.Trigger.class));
+        when(mapper.selectListByQuery(any(QueryWrapper.class)))
+                .thenReturn(List.of(badTarget, schedulerFailure, valid));
+
+        Logger logger = (Logger) LoggerFactory.getLogger(JobInfoServiceImpl.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            assertDoesNotThrow(() -> service.init());
+            assertTrue(appender.list.stream().anyMatch(event -> event.getLevel().isGreaterOrEqual(ch.qos.logback.classic.Level.WARN)
+                    && event.getFormattedMessage().contains(badTarget.getId().toString())
+                    && event.getFormattedMessage().contains(badTarget.getInvokeTarget())));
+            assertTrue(appender.list.stream().anyMatch(event -> event.getLevel().isGreaterOrEqual(ch.qos.logback.classic.Level.WARN)
+                    && event.getFormattedMessage().contains(schedulerFailure.getId().toString())
+                    && event.getFormattedMessage().contains(schedulerFailure.getCronExpression())));
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+
+        verify(scheduler).clear();
+        verify(scheduler).scheduleJob(argThat((org.quartz.JobDetail detail) ->
+                        detail.getKey().equals(ScheduleUtils.getJobKey(valid.getId(), valid.getJobGroup()))),
+                any(org.quartz.Trigger.class));
     }
 
     @Test

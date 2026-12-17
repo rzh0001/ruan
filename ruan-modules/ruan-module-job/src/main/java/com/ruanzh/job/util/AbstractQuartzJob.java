@@ -1,6 +1,8 @@
 package com.ruanzh.job.util;
 import java.util.UUID;
 
+import com.ruanzh.web.config.TraceIdFilter;
+import com.ruanzh.web.domain.Result;
 import cn.hutool.extra.spring.SpringUtil;
 import com.ruanzh.context.SystemContext;
 import com.ruanzh.job.entity.JobInfo;
@@ -10,6 +12,7 @@ import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -32,19 +35,25 @@ public abstract class AbstractQuartzJob implements Job {
 
     @Override
     public final void execute(JobExecutionContext context) {
-        UUID jobId = (UUID) context.getMergedJobDataMap().get(ScheduleConstants.TASK_ID);
-        JobInfo job = SpringUtil.getBean(com.ruanzh.job.service.JobInfoService.class).getById(jobId);
-
-        log.debug("Quartz任务开始执行: {} - {}", job.getJobName(), getTaskName());
-
+        String traceId = UUID.randomUUID().toString().replace("-", "");
+        MDC.put(Result.TRACE_ID_KEY, traceId);
         try {
-            before(context, job);
-            executeTask();
-            after(context, job, null);
-        } catch (Exception e) {
-            log.error("任务执行异常: {} - {}", job.getJobName(), getTaskName(), e);
-            onError(e);
-            after(context, job, e);
+            UUID jobId = (UUID) context.getMergedJobDataMap().get(ScheduleConstants.TASK_ID);
+            JobInfo job = SpringUtil.getBean(com.ruanzh.job.service.JobInfoService.class).getById(jobId);
+
+            log.debug("Quartz任务开始执行: {} - {}", job.getJobName(), getTaskName());
+
+            try {
+                before(context, job);
+                executeTask();
+                after(context, job, null);
+            } catch (Exception e) {
+                log.error("任务执行异常: {} - {}", job.getJobName(), getTaskName(), e);
+                onError(e);
+                after(context, job, e);
+            }
+        } finally {
+            MDC.remove(Result.TRACE_ID_KEY);
         }
     }
 

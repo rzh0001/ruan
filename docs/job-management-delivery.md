@@ -53,7 +53,6 @@
 - 浏览器验收（Playwright Chromium，1440×900，真实 admin 登录）：2 行数据时两页各显示 2 行、分页显示 `1–2 / 共 2 条`；超过 10 行数据时两页各显示 10 行、分页分别显示 `1–10 / 共 25 条` 与 `1–10 / 共 27 条`，最后一行底边等于分页顶边，无遮挡。
 - 浏览器验收确认：表头全部居中且有列分隔线；卡片与分页圆角均为 `12px`、卡片 `overflow: visible`，无双圆角卡片；点击「任务名称」表头依次出现升序、降序、取消三态。
 - 浏览器验收确认：空数据时两页分页均显示 `0 / 共 0 条`。
-- 截图与验收结果路径：`.tmp-job-acceptance/screenshots/`、`.tmp-job-acceptance/check-final-accept.json`、`.tmp-job-acceptance/check-final-over10-accept.json`、`.tmp-job-acceptance/check-empty.json`、`.tmp-job-acceptance/check-layout-two.json`、`.tmp-job-acceptance/check-layout-many-final.json`。
 
 ## 遗留问题
 

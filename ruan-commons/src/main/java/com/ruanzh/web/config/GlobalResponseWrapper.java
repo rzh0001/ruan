@@ -4,6 +4,7 @@ import com.ruanzh.web.domain.Result;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
@@ -42,8 +43,9 @@ public class GlobalResponseWrapper implements ResponseBodyAdvice<Object> {
             return false;
         }
 
-        // 2. 排除已经是 Result 类型的返回
-        return !returnType.getParameterType().equals(Result.class);
+        // 2. Result 也必须进入 beforeBodyWrite，才能把当前 MDC 的 traceId 写进响应体；
+        //    beforeBodyWrite 中对已是 Result 的返回值只补 traceId，不再二次包装。
+        return true;
     }
 
     @Override
@@ -54,10 +56,10 @@ public class GlobalResponseWrapper implements ResponseBodyAdvice<Object> {
                                   @NonNull ServerHttpRequest request,
                                   @NonNull ServerHttpResponse response) {
         if (body == null) {
-            return Result.success();
+            return applyTraceId(Result.success());
         }
-        if (body instanceof Result) {
-            return body;
+        if (body instanceof Result<?> result) {
+            return applyTraceId(result);
         }
         // StringHttpMessageConverter 会把返回值强转为 String；直接返回 Result 会触发
         // ClassCastException（health 等返回纯字符串的接口 500）。改为自己序列化成 JSON 字符串，
@@ -65,12 +67,21 @@ public class GlobalResponseWrapper implements ResponseBodyAdvice<Object> {
         if (body instanceof String text) {
             response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
             try {
-                return objectMapper.writeValueAsString(Result.success(text));
+                return objectMapper.writeValueAsString(applyTraceId(Result.success(text)));
             } catch (JacksonException e) {
                 log.error("序列化字符串响应失败", e);
-                return Result.success(text);
+                return applyTraceId(Result.success(text));
             }
         }
-        return Result.success(body);
+        return applyTraceId(Result.success(body));
+    }
+
+    /** 从当前 MDC 读取 traceId 并写入 Result；非 HTTP 线程没有 traceId 时保持字段为空。 */
+    private Result<?> applyTraceId(Result<?> result) {
+        String traceId = MDC.get(Result.TRACE_ID_KEY);
+        if (traceId != null && !traceId.isBlank()) {
+            result.setTraceId(traceId);
+        }
+        return result;
     }
 }

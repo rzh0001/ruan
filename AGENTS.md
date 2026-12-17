@@ -66,6 +66,7 @@
 | 数据库 / 迁移 | `docs/数据库设计规范.md`、`docs/uuid_v7_delivery.md` |
 | 语言/术语 | `docs/语言与术语规范.md` |
 | 权限相关 | `docs/permission-system-contract.md` |
+| 链路追踪编号 | `docs/trace-id.md` |
 | MyBatis-Flex 查询 | `docs/MyBatis-Flex查询规范.md` |
 | 技术栈/包结构/配置基线 | `docs/项目规范.md` |
 | 历史经验/已知遗留/缓存决策/验收基线 | `docs/项目经验与规范.md` |

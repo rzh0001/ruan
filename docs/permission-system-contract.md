@@ -9,7 +9,7 @@
 
 - 模块：`system` / `job` / `file` / `dev` / `dashboard`
 - 资源：与 `sys_menu.permission_code` 的资源段对齐，采用驼峰，如 `account` / `role` / `dictData` / `jobInfo` / `fileConfig`
-- 动作：`view` / `create` / `update` / `delete` / `export` / `count`
+- 动作：`view` / `create` / `update` / `delete` / `export` / `count`，以及扩展动作 `logView`（仅 `job:jobLog:logView`，仅授予 admin 角色）
 - 举例：`file:config:view`（文件配置-查看，资源为 `config` 而非 `fileConfig`，故第二段是 `config`）、`system:dictData:export`、`job:jobInfo:count`。种子与注解中的码一律用这种三段式，第二段严格取资源前缀表（见第 2 节）。
 
 **禁止**：任何两段式码（如 `user:export`、`job:count`、`dict_data:export`、`loginLog:export`）一律消除。
@@ -71,6 +71,9 @@
 | JobInfoController | `job:jobInfo` | `job:export`→`job:jobInfo:export`, `job:count`→`job:jobInfo:count` |
 | JobLogController | `job:jobLog` | `jobLog:export`→`job:jobLog:export`, `jobLog:count`→`job:jobLog:count` |
 
+**扩展动作（V16 新增，不修改 V1–V15 已发布迁移）**：
+- `RuntimeLogController` `GET /api/job/runtime-log`、`GET /api/job/runtime-log/files` → `job:jobLog:logView`（任务日志的扩展动作，查看后台运行日志正文；种子与仅 admin 授权见 `V16__seed_runtime_log_permission.sql`，`INSERT IGNORE` 幂等，不纳入 V5 的 96 码基线）。
+
 ### 2.5 file 模块
 
 **FileController**（`/api/file/sys-file`，用户文件操作，资源前缀 `file:my`）：
@@ -112,6 +115,8 @@
 - job:jobLog: {create,update,delete,view,export,count} (6)
 - file:my: {create,update,delete,view} (4)
 - file:config: {create,update,delete,view} (4)
+
+**扩展码 1 个（V16）**：`job:jobLog:logView`（任务日志-查看运行日志，三段式扩展动作 `logView`，由 V16 种子并仅授予 admin；不改写 V5 的 96 码基线）。当前契约全集为基线 96 + 扩展 1 = 97 个。
 
 注：`:view` 类码在 sys_menu.permission_code 中也存在同名字段的场景——sys_permission 表与 sys_menu 是两个独立表，允许同 code 分别存在；`loadUserPermissions` 取并集去重。但为审计清晰，sys_permission 种子仍完整写入全部 96 个码（含 view）。
 

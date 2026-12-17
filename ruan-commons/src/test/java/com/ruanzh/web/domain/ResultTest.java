@@ -13,6 +13,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class ResultTest {
 
     @Test
+    void traceIdKey_isStableContractConstant() {
+        assertEquals("traceId", Result.TRACE_ID_KEY);
+    }
+
+    @Test
     void success_withoutData() {
         Result<String> result = Result.success();
         assertEquals(200, result.getCode());
@@ -65,18 +70,20 @@ class ResultTest {
     @Test
     void dataClass_gettersSettersEqualsHashCode() {
         LocalDateTime now = LocalDateTime.now();
-        Result<String> a = new Result<>(200, "ok", "data", now);
+        Result<String> a = new Result<>(200, "ok", "data", now, null);
         Result<String> b = new Result<>();
         b.setCode(200);
         b.setMessage("ok");
         b.setData("data");
         b.setTimestamp(now);
+        b.setTraceId("trace-1");
+        a.setTraceId("trace-1");
 
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
         assertTrue(a.toString().contains("ok"));
 
-        Result<String> c = new Result<>(400, "bad", null, now);
+        Result<String> c = new Result<>(400, "bad", null, now, null);
         assertNotEquals(a, c);
     }
 }

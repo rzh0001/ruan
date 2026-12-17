@@ -1,6 +1,8 @@
 package com.ruanzh.web.config;
 import java.util.UUID;
 
+import com.ruanzh.web.domain.Result;
+import java.util.regex.Pattern;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,8 +37,11 @@ public class TraceIdFilter extends OncePerRequestFilter {
     /** 响应头名称 */
     public static final String TRACE_ID_HEADER = "X-Trace-Id";
 
-    /** MDC 键名，与 Result.TRACE_ID_KEY 保持一致 */
-    public static final String TRACE_ID_KEY = "traceId";
+    /** MDC 键名，统一复用 Result 中的契约常量。 */
+    public static final String TRACE_ID_KEY = Result.TRACE_ID_KEY;
+
+    private static final Pattern HEX_32 = Pattern.compile("[0-9a-fA-F]{32}");
+    private static final Pattern SAFE_CHARACTERS = Pattern.compile("[A-Za-z0-9._-]{1,64}");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -45,7 +50,7 @@ public class TraceIdFilter extends OncePerRequestFilter {
         try {
             // 尝试复用请求头中上游传入的 traceId（网关透传场景）
             String traceId = request.getHeader(TRACE_ID_HEADER);
-            if (traceId == null || traceId.isBlank()) {
+            if (!isValidUpstreamTraceId(traceId)) {
                 traceId = UUID.randomUUID().toString().replace("-", "");
             }
 
@@ -60,5 +65,16 @@ public class TraceIdFilter extends OncePerRequestFilter {
         } finally {
             MDC.remove(TRACE_ID_KEY);
         }
+    }
+
+    /** 上游 traceId 只接受 32 位十六进制或有界白名单，防止控制字符/超长值污染日志。 */
+    private boolean isValidUpstreamTraceId(String traceId) {
+        if (traceId == null || traceId.isEmpty() || traceId.length() > 64) {
+            return false;
+        }
+        if (HEX_32.matcher(traceId).matches()) {
+            return true;
+        }
+        return SAFE_CHARACTERS.matcher(traceId).matches();
     }
 }

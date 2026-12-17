@@ -73,7 +73,7 @@ export function JobInfoPage() {
       </div>
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent width="80%">
           <DialogHeader>
             <DialogTitle>{editingItem ? '编辑定时任务' : '新增定时任务'}</DialogTitle>
           </DialogHeader>

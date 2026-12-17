@@ -115,6 +115,13 @@ describe('RoutePermissionGuard 路由权限映射', () => {
       expect(screen.getByTestId('route-children')).not.toBeNull()
     })
 
+    it('/job/runtime-log 仅超管可见，持有 logView 的普通用户不能进入', () => {
+      setUser(['job:jobLog:logView'])
+      renderGuard('/job/runtime-log')
+      expect(screen.queryByTestId('route-children')).toBeNull()
+      expect(screen.getByText('无权限访问')).not.toBeNull()
+    })
+
     it('/test 诊断页仅超管可见', () => {
       setUser(['system:config:view', 'file:my:view'])
       renderGuard('/test/icon-picker')

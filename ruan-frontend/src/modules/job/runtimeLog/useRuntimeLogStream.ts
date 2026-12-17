@@ -21,12 +21,13 @@ export interface RuntimeLogStreamOptions {
   fileName: string
   keyword: string
   jobName: string
+  traceId?: string
   realtime: boolean
 }
 
 /** 运行日志流：历史加载完成后再启动轮询，过期响应一律丢弃。 */
 export function useRuntimeLogStream(options: RuntimeLogStreamOptions) {
-  const { fileName, keyword, jobName, realtime } = options
+  const { fileName, keyword, jobName, traceId, realtime } = options
   const [content, setContent] = useState('')
   const [loading, setLoading] = useState(false)
   const [running, setRunning] = useState(false)
@@ -51,6 +52,7 @@ export function useRuntimeLogStream(options: RuntimeLogStreamOptions) {
         fileName,
         keyword: keyword || undefined,
         jobName: jobName || undefined,
+        traceId: traceId || undefined,
         lineLimit: LINE_LIMIT,
       })
       if (generation !== generationRef.current || requestId !== requestSeqRef.current) return
@@ -62,7 +64,7 @@ export function useRuntimeLogStream(options: RuntimeLogStreamOptions) {
     } finally {
       if (generation === generationRef.current && requestId === requestSeqRef.current) setLoading(false)
     }
-  }, [fileName, keyword, jobName])
+  }, [fileName, keyword, jobName, traceId])
 
   const poll = useCallback(async () => {
     if (!fileName || running || offsetRef.current == null) return
@@ -75,6 +77,7 @@ export function useRuntimeLogStream(options: RuntimeLogStreamOptions) {
         fileName,
         keyword: keyword || undefined,
         jobName: jobName || undefined,
+        traceId: traceId || undefined,
         lineLimit: LINE_LIMIT,
         offset: requestOffset,
       })
@@ -95,12 +98,15 @@ export function useRuntimeLogStream(options: RuntimeLogStreamOptions) {
     } finally {
       if (generation === generationRef.current && requestId === requestSeqRef.current) setRunning(false)
     }
-  }, [fileName, keyword, jobName, running])
+  }, [fileName, keyword, jobName, traceId, running])
 
   useEffect(() => {
     if (!realtime || !fileName) return
-    void loadHistory()
-  }, [realtime, fileName, keyword, jobName, loadHistory])
+    const timer = window.setTimeout(() => {
+      void loadHistory()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [realtime, fileName, keyword, jobName, traceId, loadHistory])
 
   useEffect(() => {
     if (!realtime || !fileName || loading) return

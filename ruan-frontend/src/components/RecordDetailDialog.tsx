@@ -56,7 +56,11 @@ interface RecordDetailDialogProps<T> {
   /** 横幅下方的 chips；非空时完全替代 status，避免状态 chip 重复。 */
   bannerMeta?: ReactNode[]
   tabs?: DetailTab<T>[]
+  /** 打开弹窗时默认选中的标签；关闭或切换记录后重新生效，未传时默认第一个标签。 */
+  initialTab?: string
   footer?: ReactNode
+  /** 详情弹窗宽度，沿用通用 DialogContent 的宽度选项。 */
+  width?: 'default' | '50%' | '60%' | '70%' | '80%' | '90%' | '95%' | 'full' | string
 }
 
 /**
@@ -238,7 +242,9 @@ export function RecordDetailDialog<T>({
   status,
   banner = true,
   tabs,
+  initialTab,
   footer,
+  width = '60%',
 }: RecordDetailDialogProps<T>) {
   const resolvedTabs: DetailTab<T>[] =
     tabs && tabs.length > 0
@@ -250,7 +256,10 @@ export function RecordDetailDialog<T>({
 
   const displayName = recordName ?? fallbackRecordName(record)
 
-  const [activeKey, setActiveKey] = useState(resolvedTabs[0]?.key ?? '')
+  const defaultTabKey = resolvedTabs.some((tab) => tab.key === initialTab)
+    ? initialTab ?? ''
+    : (resolvedTabs[0]?.key ?? '')
+  const [activeKey, setActiveKey] = useState(defaultTabKey)
   const [cache, setCache] = useState<Record<string, ReactNode>>({})
   const [loading, setLoading] = useState<Record<string, boolean>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -258,7 +267,7 @@ export function RecordDetailDialog<T>({
   const inFlightRef = useRef<Set<string>>(new Set())
 
   const id = record ? recordId(record) : ''
-  const firstTabKey = resolvedTabs[0]?.key ?? ''
+  const firstTabKey = defaultTabKey
   const tabKeys = resolvedTabs.map((tab) => tab.key).join('|')
 
   useEffect(() => {
@@ -429,7 +438,7 @@ export function RecordDetailDialog<T>({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        width="60%"
+        width={width}
         showCloseButton={!banner}
         contentClassName="flex min-h-0 flex-1 flex-col"
         className="h-[680px] max-h-[82vh] gap-0 overflow-hidden rounded-(--radius-ui-dialog) border-0 p-0 shadow-2xl"

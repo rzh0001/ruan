@@ -60,20 +60,39 @@ class RuntimeLogServiceImplTest {
         Files.writeString(log, "INFO traceId=abc123 任务开始\n"
                 + "INFO password=secret123 token=abc.def 登录\n", StandardCharsets.UTF_8);
 
-        RuntimeLogVO result = service.read(null, "traceId", null, 200, null);
+        RuntimeLogVO result = service.read(null, "traceId", null, null, 200, null);
 
         assertEquals("INFO traceId=abc123 任务开始", result.content());
         assertNotNull(result.nextOffset());
     }
 
     @Test
+    void traceIdReadMatchesLogFieldExactly() throws IOException {
+        Path log = tempDir.resolve("logs/ruan-application.log");
+        String target = "0123456789abcdef0123456789abcdef";
+        String decoy = "abcdef0123456789abcdef0123456789";
+        Files.writeString(log,
+                "2026-12-17 10:00:00 [main] [" + target + "] INFO 目标日志\n"
+                        + "2026-12-17 10:00:01 [main] [" + decoy + "] INFO 提及 " + target + " 的正文\n"
+                        + "2026-12-17 10:00:02 [main] [" + target + "extra] INFO 前缀相同但不是同一字段\n"
+                        + "2026-12-17 10:00:03 [main] [] INFO " + target + " 出现在内容里\n",
+                StandardCharsets.UTF_8);
+
+        RuntimeLogVO result = service.read(null, null, null, target, 200, null);
+
+        assertEquals("2026-12-17 10:00:00 [main] [" + target + "] INFO 目标日志",
+                result.content());
+        assertFalse(result.content().contains(decoy));
+    }
+
+    @Test
     void incrementalReadReturnsOnlyNewBytes() throws IOException {
         Path log = tempDir.resolve("logs/ruan-application.log");
         Files.writeString(log, "第一行\n", StandardCharsets.UTF_8);
-        RuntimeLogVO first = service.read(null, null, null, 200, null);
+        RuntimeLogVO first = service.read(null, null, null, null, 200, null);
 
         Files.writeString(log, "第一行\n第二行\n", StandardCharsets.UTF_8);
-        RuntimeLogVO second = service.read(null, null, null, 200, first.nextOffset());
+        RuntimeLogVO second = service.read(null, null, null, null, 200, first.nextOffset());
 
         assertEquals("第二行", second.content().trim());
         assertFalse(second.hasMore());
@@ -82,8 +101,8 @@ class RuntimeLogServiceImplTest {
     @Test
     void rejectsPathTraversalAndUnexpectedFiles() throws IOException {
         Files.writeString(tempDir.resolve("secret.txt"), "机密", StandardCharsets.UTF_8);
-        assertThrows(Exception.class, () -> service.read("../secret.txt", null, null, 200, null));
-        assertThrows(Exception.class, () -> service.read("other.log", null, null, 200, null));
+        assertThrows(Exception.class, () -> service.read("../secret.txt", null, null, null, 200, null));
+        assertThrows(Exception.class, () -> service.read("other.log", null, null, null, 200, null));
     }
 
     @Test
@@ -122,7 +141,7 @@ class RuntimeLogServiceImplTest {
                         + "{\"user\":{\"password\":\"p@ss\",\"email\":\"hidden@example.com\"}}\n",
                 StandardCharsets.UTF_8);
 
-        RuntimeLogVO result = service.read(null, null, null, 200, null);
+        RuntimeLogVO result = service.read(null, null, null, null, 200, null);
 
         assertTrue(result.content().contains("email=******"));
         assertTrue(result.content().contains("mobile=******"));
@@ -149,14 +168,14 @@ class RuntimeLogServiceImplTest {
             zipOut.closeEntry();
         }
 
-        RuntimeLogVO gzResult = service.read(gz.getFileName().toString(), null, null, 200, null);
+        RuntimeLogVO gzResult = service.read(gz.getFileName().toString(), null, null, null, 200, null);
         assertTrue(gzResult.content().contains("password=******"));
-        RuntimeLogVO gzIncremental = service.read(gz.getFileName().toString(), null, null, 200,
+        RuntimeLogVO gzIncremental = service.read(gz.getFileName().toString(), null, null, null, 200,
                 gzResult.nextOffset());
         assertEquals("", gzIncremental.content());
         assertFalse(gzIncremental.hasMore());
 
-        RuntimeLogVO zipResult = service.read(zip.getFileName().toString(), "xyz", null, 200, null);
+        RuntimeLogVO zipResult = service.read(zip.getFileName().toString(), "xyz", null, null, 200, null);
         assertEquals("zip traceId=xyz 内容", zipResult.content());
     }
 }

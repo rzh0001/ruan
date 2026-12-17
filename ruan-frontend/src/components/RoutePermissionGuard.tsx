@@ -30,7 +30,8 @@ export const ROUTE_PERMISSIONS: ReadonlyArray<RoutePermissionRule> = [
   { prefix: '/file/config', codes: ['file:config:view'] },
   { prefix: '/file', codes: ['file:my:view'] },
   // 任务日志与任务管理属于 job 模块的不同资源，各自匹配独立查看权限码
-  { prefix: '/job/runtime-log', codes: ['job:jobLog:logView'] },
+  // 运行日志正文仅超级管理员可查看；权限码只是后端接口门禁，不单独作为前端放行条件
+  { prefix: '/job/runtime-log', codes: [], superAdminOnly: true },
   { prefix: '/job/job-log', codes: ['job:jobLog:view'] },
   { prefix: '/job', codes: ['job:jobInfo:view'] },
   { prefix: '/dev', codes: ['dev:tableConfig:view'] },

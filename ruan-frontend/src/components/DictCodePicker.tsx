@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Check, ChevronsUpDown, X, Plus, ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -118,7 +118,7 @@ export function DictCodePicker({
   }
 
   // 从API获取数据字典编码列表
-  const loadDictCodes = async () => {
+  const loadDictCodes = useCallback(async () => {
     setLoading(true)
     try {
       const { data } = await sysDictApi.getList({
@@ -171,11 +171,14 @@ export function DictCodePicker({
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
-    loadDictCodes()
-  }, [])
+    const timer = window.setTimeout(() => {
+      void loadDictCodes()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [loadDictCodes])
 
   const selectedDict = dictCodes.find(dict => dict.dictCode === value)
   const { dictCode: suggestedCode, dictName: suggestedName } = generateDictInfo()

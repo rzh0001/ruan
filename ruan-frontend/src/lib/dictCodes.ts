@@ -9,6 +9,7 @@
  *   - V10__seed_common_dicts.sql  账户类型、是否
  *   - V11__seed_status_dicts.sql  账户状态、数据权限、菜单类型、启用状态、角色状态
  *   - V12__add_account_inactive_status.sql  账户状态 0=未激活
+ *   - V19__seed_job_exec_status_dict.sql  任务执行状态 0=成功 / 1=失败
  */
 
 export const DICT = {
@@ -26,6 +27,8 @@ export const DICT = {
   ENABLE_STATUS: 'ENABLE_STATUS',
   /** 通用是否：1 是 / 0 否 */
   YES_NO: 'YES_NO',
+  /** 任务执行状态：0 成功 / 1 失败 */
+  JOB_EXEC_STATUS: 'job_exec_status',
 } as const
 
 /** 已登记字典编码的联合类型，用于防漂移：业务字段声明字典时优先使用该类型。 */

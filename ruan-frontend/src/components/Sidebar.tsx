@@ -61,14 +61,16 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
   
   // 当菜单数据加载完成或路径变化时，更新展开状态
   React.useEffect(() => {
-    if (menuTree) {
-      const newExpandedItems = getInitialExpandedItems(menuTree)
+    if (!menuTree) return
+    const newExpandedItems = getInitialExpandedItems(menuTree)
+    const timer = window.setTimeout(() => {
       setExpandedItems(prev => {
         // 合并当前展开的项目和新的展开项目，避免折叠用户手动展开的菜单
         const combined = [...new Set([...prev, ...newExpandedItems])]
         return combined
       })
-    }
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [currentPath, menuTree, getInitialExpandedItems])
 
   // 鼠标悬停时预加载目标页面

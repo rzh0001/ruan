@@ -22,10 +22,14 @@ public record RuntimeLogQueryDto(
         @Size(max = 100)
         @Schema(description = "关键字过滤（脱敏后按整行匹配）")
         String keyword,
-        /* 任务名/traceId 过滤：匹配日志中的任务名称、调用目标或 traceId */
+        /* 任务名过滤：匹配日志中的任务名称或调用目标 */
         @Size(max = 100)
-        @Schema(description = "任务名或 traceId 过滤")
+        @Schema(description = "任务名过滤（按整行匹配）")
         String jobName,
+        /* traceId 过滤：按日志行中的 [%X{traceId}] 字段精确匹配 */
+        @Size(max = 64)
+        @Schema(description = "链路追踪编号过滤（精确匹配日志行中的 traceId）")
+        String traceId,
         /* 最大返回行数 */
         @Min(1)
         @Max(500)

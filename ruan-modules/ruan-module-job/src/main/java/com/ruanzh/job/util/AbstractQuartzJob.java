@@ -1,7 +1,6 @@
 package com.ruanzh.job.util;
 import java.util.UUID;
 
-import com.ruanzh.web.config.TraceIdFilter;
 import com.ruanzh.web.domain.Result;
 import cn.hutool.extra.spring.SpringUtil;
 import com.ruanzh.context.SystemContext;
@@ -93,6 +92,7 @@ public abstract class AbstractQuartzJob implements Job {
         jobLog.setJobGroup(job.getJobGroup());
         jobLog.setInvokeTarget(job.getInvokeTarget());
         jobLog.setJobParams(job.getJobParams());
+        jobLog.setTraceId(MDC.get(Result.TRACE_ID_KEY));
         jobLog.setStartTime(startTime);
         jobLog.setStopTime(LocalDateTime.now());
         long runMs = ChronoUnit.MILLIS.between(jobLog.getStartTime(), jobLog.getStopTime());

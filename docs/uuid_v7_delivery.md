@@ -32,6 +32,5 @@ private UUID id;
 
 ## 数据库初始化
 
-- 全量脚本：`docs/database/init_uuid_v7.sql`（含全部建表与种子数据）。
-- Flyway 增量脚本：`ruan-starter/src/main/resources/db/migration/`（当前 V1–V14）。
-- 全量脚本已包含迁移结果，二者选其一使用，不要重复执行。
+- Flyway 迁移脚本：`ruan-starter/src/main/resources/db/migration/` 下 V1…Vn（当前 V1–V19），是数据库结构的唯一事实来源，顺序执行即全库初始化。
+- 数据库初始化或重建从空库执行 Flyway 迁移（baseline-version=0，V1 顺序执行至最新版本），不另维护全量初始化脚本。

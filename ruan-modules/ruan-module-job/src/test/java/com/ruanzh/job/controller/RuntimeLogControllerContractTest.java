@@ -1,6 +1,7 @@
 package com.ruanzh.job.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaCheckRole;
 import com.ruanzh.job.entity.dto.RuntimeLogQueryDto;
 import com.ruanzh.job.entity.vo.RuntimeLogVO;
 import com.ruanzh.job.service.RuntimeLogService;
@@ -25,17 +26,21 @@ class RuntimeLogControllerContractTest {
         assertNotNull(view.getAnnotation(GetMapping.class));
         assertArrayEquals(new String[]{"job:jobLog:logView"},
                 view.getAnnotation(SaCheckPermission.class).value());
+        assertArrayEquals(new String[]{"admin"},
+                view.getAnnotation(SaCheckRole.class).value());
 
         Method listFiles = RuntimeLogController.class.getMethod("listFiles");
         assertNotNull(listFiles.getAnnotation(GetMapping.class));
         assertArrayEquals(new String[]{"job:jobLog:logView"},
                 listFiles.getAnnotation(SaCheckPermission.class).value());
+        assertArrayEquals(new String[]{"admin"},
+                listFiles.getAnnotation(SaCheckRole.class).value());
     }
 
     @Test
     void serviceContractAcceptsFileNameAndOffset() throws Exception {
         Method read = RuntimeLogService.class.getMethod("read",
-                String.class, String.class, String.class, Integer.class, Long.class);
+                String.class, String.class, String.class, String.class, Integer.class, Long.class);
         assertNotNull(read.getReturnType().getSimpleName().equals("RuntimeLogVO"));
     }
 }

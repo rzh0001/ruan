@@ -3,6 +3,7 @@ package com.ruanzh.job.controller;
 import java.util.List;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaCheckRole;
 import com.ruanzh.annotation.OperationLog;
 import com.ruanzh.job.entity.dto.RuntimeLogQueryDto;
 import com.ruanzh.job.entity.vo.RuntimeLogFileVO;
@@ -38,6 +39,7 @@ public class RuntimeLogController {
     @GetMapping("/files")
     @Operation(summary = "列出可查看的运行日志文件")
     @SaCheckPermission("job:jobLog:logView")
+    @SaCheckRole("admin")
     public List<RuntimeLogFileVO> listFiles() {
         return runtimeLogService.listFiles();
     }
@@ -51,9 +53,10 @@ public class RuntimeLogController {
     @GetMapping
     @Operation(summary = "查看定时任务运行日志正文")
     @SaCheckPermission("job:jobLog:logView")
+    @SaCheckRole("admin")
     @OperationLog(module = "任务日志", action = "查看运行日志", description = "查看定时任务后台运行日志正文", recordParams = false)
     public RuntimeLogVO view(@Valid RuntimeLogQueryDto queryDto) {
         return runtimeLogService.read(queryDto.fileName(), queryDto.keyword(), queryDto.jobName(),
-                queryDto.lineLimit(), queryDto.offset());
+                queryDto.traceId(), queryDto.lineLimit(), queryDto.offset());
     }
 }

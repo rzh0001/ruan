@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play, RotateCcw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -9,28 +9,42 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 
-
 import { useRuntimeLogFiles } from './runtimeLog.data'
 import { useRuntimeLogStream } from './useRuntimeLogStream'
 
-/** 运行日志查看页：历史模式读全量尾部，实时模式轮询活动文件增量。 */
-export function RuntimeLogPage() {
-  return <RuntimeLogContent />
+export interface RuntimeLogPageProps {
+  /** 从任务日志“查看运行日志”入口带入的 traceId；作为过滤条件立即加载。 */
+  initialTraceId?: string
 }
 
-function RuntimeLogContent() {
+/** 运行日志查看页：历史模式读全量尾部，实时模式轮询活动文件增量。 */
+export function RuntimeLogPage({ initialTraceId }: RuntimeLogPageProps = {}) {
+  return <RuntimeLogContent initialTraceId={initialTraceId} />
+}
+
+function RuntimeLogContent({ initialTraceId }: RuntimeLogPageProps) {
   const { data: files = [], isLoading: filesLoading } = useRuntimeLogFiles()
   const [fileName, setFileName] = useState<string>('')
   const [realtime, setRealtime] = useState(false)
   const [following, setFollowing] = useState(true)
   const [keyword, setKeyword] = useState('')
   const [jobName, setJobName] = useState('')
+  const [traceId, setTraceId] = useState(initialTraceId ?? '')
   const preRef = useRef<HTMLPreElement>(null)
 
-  const selectedFile = fileName || files.find((item) => item.active)?.fileName || files[0]?.fileName || ''
+  const selectedFile = useMemo(
+    () => fileName || files.find((item) => item.active)?.fileName || files[0]?.fileName || '',
+    [fileName, files],
+  )
   const selectedIsArchive = selectedFile.endsWith('.gz') || selectedFile.endsWith('.zip')
   const realtimeEnabled = realtime && !selectedIsArchive
-  const stream = useRuntimeLogStream({ fileName: selectedFile, keyword, jobName, realtime: realtimeEnabled })
+  const stream = useRuntimeLogStream({
+    fileName: selectedFile,
+    keyword,
+    jobName,
+    traceId,
+    realtime: realtimeEnabled,
+  })
 
   const scrollToBottom = useCallback(() => {
     if (!following) return
@@ -47,6 +61,17 @@ function RuntimeLogContent() {
     stream.resetStream()
     void stream.loadHistory()
   }
+
+  // 从任务日志带 traceId 进入时，文件列表就绪后自动加载一次，避免用户再手点“加载日志”。
+  const autoLoadRef = useRef(false)
+  useEffect(() => {
+    if (autoLoadRef.current || !initialTraceId || !selectedFile || stream.loading) return
+    autoLoadRef.current = true
+    const timer = window.setTimeout(() => {
+      void stream.loadHistory()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [initialTraceId, selectedFile, stream])
 
   const handleClear = () => {
     stream.resetStream()
@@ -109,9 +134,14 @@ function RuntimeLogContent() {
               placeholder="按日志内容过滤" onKeyDown={(event) => { if (event.key === 'Enter') handleSearch() }} />
           </div>
           <div className="flex flex-col gap-1 min-w-[180px]">
-            <Label htmlFor="runtime-log-job">任务名 / traceId</Label>
+            <Label htmlFor="runtime-log-job">任务名</Label>
             <Input id="runtime-log-job" value={jobName} onChange={(event) => setJobName(event.target.value)}
-              placeholder="按任务名或 traceId 过滤" onKeyDown={(event) => { if (event.key === 'Enter') handleSearch() }} />
+              placeholder="按任务名过滤" onKeyDown={(event) => { if (event.key === 'Enter') handleSearch() }} />
+          </div>
+          <div className="flex flex-col gap-1 min-w-[240px]">
+            <Label htmlFor="runtime-log-trace">traceId</Label>
+            <Input id="runtime-log-trace" value={traceId} onChange={(event) => setTraceId(event.target.value)}
+              placeholder="按 traceId 精确过滤" onKeyDown={(event) => { if (event.key === 'Enter') handleSearch() }} />
           </div>
           <Button onClick={handleSearch} disabled={stream.loading || !selectedFile}>加载日志</Button>
         </div>

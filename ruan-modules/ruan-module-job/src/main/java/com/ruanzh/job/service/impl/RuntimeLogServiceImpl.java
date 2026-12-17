@@ -37,7 +37,7 @@ import org.springframework.stereotype.Service;
  * 应用运行日志读取实现。
  *
  * <p>安全边界：目录与文件名均来自服务端配置与白名单，禁止路径穿越与任意文件读取；
- * 日志正文先脱敏，再按关键字/traceId 过滤，最后按行数与字节数双重限量。
+ * 日志正文先按 traceId 精确过滤或按关键字/任务名过滤，再脱敏，最后按行数与字节数双重限量。
  * 归档文件（.gz/.zip）先解压到内存，读取上限仍受单次字节上限约束。</p>
  *
  * @author ruanzh
@@ -54,6 +54,8 @@ public class RuntimeLogServiceImpl implements RuntimeLogService {
                     + "(\\s*[:=]\\s*|\"\\s*:\\s*)(\"[^,\"}\\s]*\"|(?:Bearer\\s+)?[^\\s,;&}\"]+)");
     private static final Pattern BEARER_PATTERN = Pattern.compile("(?i)(?<=Bearer\\s+)[A-Za-z0-9._-]{6,}");
     private static final Pattern BASIC_PATTERN = Pattern.compile("(?i)Basic\\s+[A-Za-z0-9+/=]{8,}");
+    /** 日志 pattern 中的 traceId 字段：形如 [8123ab...]，只允许十六进制字符或横线。 */
+    private static final Pattern TRACE_ID_PATTERN = Pattern.compile("(?i)\\[([0-9a-f-]{8,64})\\]");
     private static final int DEFAULT_LINE_LIMIT = 200;
     private static final int MAX_LINE_LIMIT = 500;
     private static final int MAX_ARCHIVE_BYTES = 16L * 1024 * 1024 > Integer.MAX_VALUE
@@ -129,7 +131,8 @@ public class RuntimeLogServiceImpl implements RuntimeLogService {
     }
 
     @Override
-    public RuntimeLogVO read(String fileName, String keyword, String jobName, Integer lineLimit, Long offset) {
+    public RuntimeLogVO read(String fileName, String keyword, String jobName, String traceId,
+                             Integer lineLimit, Long offset) {
         String targetName = fileName == null || fileName.isBlank()
                 ? properties.getFilePrefix() : fileName.trim();
         if (!properties.isAllowedFileName(targetName)) {
@@ -145,7 +148,7 @@ public class RuntimeLogServiceImpl implements RuntimeLogService {
         byte[] content = archive ? readArchive(logFile) : readFileTail(logFile, offset, lineLimit);
         String segment = new String(content, StandardCharsets.UTF_8);
         List<String> lines = splitLines(segment);
-        List<String> matched = filterAndMask(lines, keyword, jobName, normalizeLineLimit(lineLimit));
+        List<String> matched = filterAndMask(lines, keyword, jobName, traceId, normalizeLineLimit(lineLimit));
         String text = String.join("\n", matched);
         if (archive) {
             // 归档内容不变：首次返回全文，后续增量一律为空，避免实时轮询重复追加。
@@ -260,19 +263,27 @@ public class RuntimeLogServiceImpl implements RuntimeLogService {
         return lines;
     }
 
-    private List<String> filterAndMask(List<String> lines, String keyword, String jobName, int limit) {
+    private List<String> filterAndMask(List<String> lines, String keyword, String jobName,
+                                        String traceId, int limit) {
         String normalizedKeyword = normalize(keyword);
         String normalizedJobName = normalize(jobName);
+        String normalizedTraceId = normalize(traceId);
         List<String> matched = new ArrayList<>();
         for (String line : lines) {
             if (line.isEmpty()) {
                 continue;
             }
-            String masked = maskLine(line);
-            if (!normalizedKeyword.isEmpty() && !masked.toLowerCase(Locale.ROOT).contains(normalizedKeyword)) {
+            // traceId 单独传入时只按日志字段精确匹配，忽略 keyword/jobName，避免正文误命中。
+            if (!normalizedTraceId.isEmpty() && !matchesTraceId(line, normalizedTraceId)) {
                 continue;
             }
-            if (!normalizedJobName.isEmpty() && !masked.toLowerCase(Locale.ROOT).contains(normalizedJobName)) {
+            String masked = maskLine(line);
+            if (normalizedTraceId.isEmpty() && !normalizedKeyword.isEmpty()
+                    && !masked.toLowerCase(Locale.ROOT).contains(normalizedKeyword)) {
+                continue;
+            }
+            if (normalizedTraceId.isEmpty() && !normalizedJobName.isEmpty()
+                    && !masked.toLowerCase(Locale.ROOT).contains(normalizedJobName)) {
                 continue;
             }
             matched.add(masked);
@@ -281,6 +292,17 @@ public class RuntimeLogServiceImpl implements RuntimeLogService {
             }
         }
         return matched;
+    }
+
+    /** 提取日志行方括号内的 traceId 并做完整值比较，不使用正文 substring 匹配。 */
+    private boolean matchesTraceId(String line, String expectedTraceId) {
+        Matcher matcher = TRACE_ID_PATTERN.matcher(line);
+        while (matcher.find()) {
+            if (expectedTraceId.equals(matcher.group(1).toLowerCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String maskLine(String line) {

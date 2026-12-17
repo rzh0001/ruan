@@ -72,6 +72,12 @@ public class JobLog extends BaseEntity {
     private String jobMessage;
 
     /**
+     * 链路追踪编号（Quartz 任务执行入口写入 MDC，与后台运行日志关联）
+     */
+    @Schema(description = "链路追踪编号")
+    private String traceId;
+
+    /**
      * 执行状态（0正常 1失败）
      */
     @Schema(description = "执行状态（0正常 1失败）")

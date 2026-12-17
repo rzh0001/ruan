@@ -39,16 +39,20 @@ export default function SharePreviewPage() {
   const [verifying, setVerifying] = useState(false)
   const [textContent, setTextContent] = useState<string | null>(null)
   const [textLoading, setTextLoading] = useState(false)
+  const [loadedShareCode, setLoadedShareCode] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!shareCode) return
-
-    // 分享码（路由参数）变化时必须同步重置加载态与错误态，避免展示上一个分享的残留内容。
+  if (loadedShareCode !== shareCode) {
+    // 分享码（路由参数）变化时同步重置状态，避免渲染上一个分享的残留内容。
+    setLoadedShareCode(shareCode)
     setLoading(true)
     setError(null)
     setVerified(false)
     setFileInfo(null)
     setTextContent(null)
+  }
+
+  useEffect(() => {
+    if (!shareCode) return
 
     publicShareApi.getInfo(shareCode)
       .then(res => {
@@ -104,16 +108,19 @@ export default function SharePreviewPage() {
   /** 文本文件预览：校验通过且体积合规的文本文件才需要 fetch（派生条件） */
   const shouldLoadText = Boolean(verified && fileInfo && isText && fileInfo.fileSize <= MAX_TEXT_PREVIEW_SIZE)
 
+  const [textLoadKey, setTextLoadKey] = useState('')
+  const currentTextLoadKey = shouldLoadText ? `${shareCode}:${fileInfo?.fileId ?? ''}` : ''
+  if (textLoadKey !== currentTextLoadKey) {
+    setTextLoadKey(currentTextLoadKey)
+    setTextContent(null)
+    setTextLoading(shouldLoadText)
+  }
   useEffect(() => {
     if (!shouldLoadText) {
-      // 派生条件不成立时清空旧文本，避免跨分享/跨文件残留
-      setTextContent(null)
       return
     }
 
     const controller = new AbortController()
-    // 文本预览由派生条件触发，加载态需要在发起请求前同步置位
-    setTextLoading(true)
     fetch(previewUrl, { signal: controller.signal })
       .then(res => {
         if (!res.ok) throw new Error()

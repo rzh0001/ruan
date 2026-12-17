@@ -38,6 +38,10 @@ public record JobLogCreateDto(
         @Size(max = 500)
         @Schema(description = "日志信息")
         String jobMessage,
+        /* 链路追踪编号 */
+        @Size(max = 64)
+        @Schema(description = "链路追踪编号")
+        String traceId,
         /* 执行状态（0正常 1失败） */
         @Schema(description = "执行状态（0正常 1失败）")
         Integer status,
@@ -63,6 +67,7 @@ public record JobLogCreateDto(
         entity.setInvokeTarget(invokeTarget());
         entity.setJobParams(jobParams());
         entity.setJobMessage(jobMessage());
+        entity.setTraceId(traceId());
         entity.setStatus(status());
         entity.setExceptionInfo(exceptionInfo());
         entity.setStartTime(startTime());

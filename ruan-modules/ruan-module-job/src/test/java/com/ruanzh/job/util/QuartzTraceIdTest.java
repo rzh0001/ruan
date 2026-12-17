@@ -89,7 +89,7 @@ class QuartzTraceIdTest {
         assertEquals(32, traceId.length());
         assertFalse(traceId.contains("-"));
         assertNull(MDC.get(TraceIdFilter.TRACE_ID_KEY));
-        verify(jobLogService).save(any());
+        verify(jobLogService).save(argThat(log -> traceId.equals(log.getTraceId())));
     }
 
     @Test
@@ -111,6 +111,7 @@ class QuartzTraceIdTest {
 
         assertDoesNotThrow(() -> job.execute(context));
         assertNull(MDC.get(TraceIdFilter.TRACE_ID_KEY));
-        verify(jobLogService).save(argThat(log -> log.getStatus() == 1));
+        verify(jobLogService).save(argThat(log ->
+                log.getStatus() == 1 && log.getTraceId() != null && log.getTraceId().length() == 32));
     }
 }

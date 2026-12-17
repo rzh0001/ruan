@@ -25,6 +25,7 @@ export interface RuntimeLogQuery {
   fileName?: string
   keyword?: string
   jobName?: string
+  traceId?: string
   lineLimit?: number
   offset?: number
 }
@@ -40,6 +41,7 @@ export const runtimeLogApi = {
     if (query.fileName) params.fileName = query.fileName
     if (query.keyword) params.keyword = query.keyword
     if (query.jobName) params.jobName = query.jobName
+    if (query.traceId) params.traceId = query.traceId
     if (query.lineLimit != null) params.lineLimit = query.lineLimit
     if (query.offset != null) params.offset = query.offset
     const response = await apiClient.get<RuntimeLogResult>('/api/job/runtime-log', { params })

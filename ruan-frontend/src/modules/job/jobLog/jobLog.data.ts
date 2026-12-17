@@ -22,6 +22,7 @@ export interface JobLog {
   invokeTarget: string
   jobParams?: string
   jobMessage?: string
+  traceId?: string
   status?: JobLogStatusValue
   exceptionInfo?: string
   startTime?: string

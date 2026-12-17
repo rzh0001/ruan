@@ -26,9 +26,11 @@ public interface RuntimeLogService {
      * @param fileName  日志文件名（仅允许配置目录内的合法名称）
      * @param keyword   关键字过滤
      * @param jobName   任务名过滤
+     * @param traceId   链路追踪编号过滤（精确匹配）
      * @param lineLimit 最大返回行数
      * @param offset    起始字节偏移，历史模式传 null
      * @return 日志正文与增量偏移
      */
-    RuntimeLogVO read(String fileName, String keyword, String jobName, Integer lineLimit, Long offset);
+    RuntimeLogVO read(String fileName, String keyword, String jobName, String traceId,
+                      Integer lineLimit, Long offset);
 }

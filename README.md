@@ -16,7 +16,7 @@ ruan（父 pom）
 │   ├── ruan-module-file      文件管理 / 分享 / 公开访问                        34 java
 │   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）                 23 java
 │   └── ruan-module-message   消息模块（当前仅邮件，Enjoy 模板）                 5 java
-├── ruan-starter           启动入口 + Flyway 迁移脚本（V1–V14）
+├── ruan-starter           启动入口 + Flyway 迁移脚本（V1–V19）
 └── ruan-frontend          Next.js 管理后台（独立前端工程）
 ```
 
@@ -30,7 +30,7 @@ ruan（父 pom）
 - **Spring Boot 4.1.0** / **Java 25**（Spring 7 / Tomcat 11 / Jackson 3，jakarta 体系）
 - **MyBatis-Flex 1.11.6**（ORM）+ HikariCP
 - **Sa-Token 1.45.0**（认证，会话存 Redis）
-- **MySQL 8** + **Flyway**（V1 建表与种子数据（UUID v7/BINARY(16)）、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移、V8 操作审计日志、V9 菜单路径、V10–V12 数据字典与状态、V13–V14 乱码修复；当前 V14）
+- **MySQL 8** + **Flyway**（V1 建表与种子数据（UUID v7/BINARY(16)）、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移、V8 操作审计日志、V9 菜单路径、V10–V12 数据字典与状态、V13–V14 乱码修复、V15–V16 定时任务菜单/权限、V17 任务日志 trace_id、V18 运维工具菜单调整、V19 job_exec_status 字典；当前 V19）
 - **Quartz 2.5.2**（集群 JDBC 存储，11 张 QRTZ_ 表）
 - **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
 - 工具：Lombok、Hutool
@@ -118,4 +118,4 @@ npm run dev      # 开发服务器，默认端口 3000
 ## 相关文档
 - Agent 与项目规范（唯一规定源）：[`AGENTS.md`](./AGENTS.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
-- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（当前 V1–V14；V4–V7 权限与数据权限，V8 操作审计，V9–V14 菜单/字典/乱码修复）
+- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（当前 V1–V19；V4–V7 权限与数据权限，V8 操作审计，V9–V14 菜单/字典/乱码修复，V15–V18 定时任务菜单/权限/trace_id/运维工具菜单，V19 任务执行状态字典）

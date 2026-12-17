@@ -72,7 +72,7 @@
 | JobLogController | `job:jobLog` | `jobLog:export`→`job:jobLog:export`, `jobLog:count`→`job:jobLog:count` |
 
 **扩展动作（V16 新增，不修改 V1–V15 已发布迁移）**：
-- `RuntimeLogController` `GET /api/job/runtime-log`、`GET /api/job/runtime-log/files` → `job:jobLog:logView`（任务日志的扩展动作，查看后台运行日志正文；种子与仅 admin 授权见 `V16__seed_runtime_log_permission.sql`，`INSERT IGNORE` 幂等，不纳入 V5 的 96 码基线）。
+- `RuntimeLogController` `GET /api/job/runtime-log`、`GET /api/job/runtime-log/files` → `job:jobLog:logView` + `admin` 角色双门禁（运行日志正文仅超管可看；权限码种子见 `V16__seed_runtime_log_permission.sql`，`V18__adjust_job_menus.sql` 清理历史非 admin 授权，不纳入 V5 的 96 码基线）。
 
 ### 2.5 file 模块
 
@@ -117,6 +117,9 @@
 - file:config: {create,update,delete,view} (4)
 
 **扩展码 1 个（V16）**：`job:jobLog:logView`（任务日志-查看运行日志，三段式扩展动作 `logView`，由 V16 种子并仅授予 admin；不改写 V5 的 96 码基线）。当前契约全集为基线 96 + 扩展 1 = 97 个。
+
+- **V18 菜单授权**：`sys_role_menu` 对 `job:jobInfo`、`job:jobLog`、`job:runtimeLog` 分别使用独立固定 UUID v7 授权给超管，避免 `INSERT ... SELECT ... WHERE menu_code IN (...)` 共用主键只生效一条。
+- **V19 数据字典**：新增 `job_exec_status`，`0=成功`（绿）/`1=失败`（红）；`job_log.status` 使用该字典，禁止复用语义相反的 `YES_NO`。
 
 注：`:view` 类码在 sys_menu.permission_code 中也存在同名字段的场景——sys_permission 表与 sys_menu 是两个独立表，允许同 code 分别存在；`loadUserPermissions` 取并集去重。但为审计清晰，sys_permission 种子仍完整写入全部 96 个码（含 view）。
 

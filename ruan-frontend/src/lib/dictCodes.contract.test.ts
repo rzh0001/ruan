@@ -22,7 +22,8 @@ describe('字典契约：前端 DICT 常量 ↔ 后端种子迁移', () => {
   const seeds =
     readMigration('V10__seed_common_dicts.sql') +
     readMigration('V11__seed_status_dicts.sql') +
-    readMigration('V12__add_account_inactive_status.sql')
+    readMigration('V12__add_account_inactive_status.sql') +
+    readMigration('V19__seed_job_exec_status_dict.sql')
 
   it('DICT 中的每个 dictCode 都在后端种子中登记为 dict_type', () => {
     for (const [name, code] of Object.entries(DICT)) {
@@ -34,6 +35,19 @@ describe('字典契约：前端 DICT 常量 ↔ 后端种子迁移', () => {
   it('YES_NO / ENABLE_STATUS 通用字典存在', () => {
     expect(seeds).toContain("'YES_NO'")
     expect(seeds).toContain("'ENABLE_STATUS'")
+  })
+
+  it('任务执行状态字典 0=成功(绿)、1=失败(红)，不使用 YES_NO', () => {
+    const v19 = readMigration('V19__seed_job_exec_status_dict.sql')
+    expect(DICT.JOB_EXEC_STATUS).toBe('job_exec_status')
+    expect(v19).toContain("'job_exec_status'")
+    expect(v19).toContain("'成功', '0', 1, '#52c41a'")
+    expect(v19).toContain("'失败', '1', 2, '#ff4d4f'")
+    const jobLogPanel = fs.readFileSync(
+      path.join(repoRoot, 'ruan-frontend/src/modules/job/jobLog/JobLogListPanel.tsx'),
+      'utf-8',
+    )
+    expect(jobLogPanel).not.toContain('DICT.YES_NO')
   })
 
   it('账户类型字典 1..5 与常量语义对齐', () => {

@@ -52,6 +52,15 @@ describe('定时任务 API 封装', () => {
     })
   })
 
+  it('运行日志查询透传 traceId 过滤器', async () => {
+    mockedClient.get.mockResolvedValue({ data: { content: '', nextOffset: 0, fileName: 'x', bytesRead: 0, hasMore: false } } as never)
+    const { runtimeLogApi } = await import('./runtimeLog/runtimeLog.data')
+    await runtimeLogApi.read({ jobName: '任务名', traceId: 'abc123', lineLimit: 200 })
+    expect(mockedClient.get).toHaveBeenCalledWith('/api/job/runtime-log', {
+      params: { jobName: '任务名', traceId: 'abc123', lineLimit: 200 },
+    })
+  })
+
   it('日志清空先查询列表再批量删除', async () => {
     mockedClient.get.mockResolvedValue({
       data: [

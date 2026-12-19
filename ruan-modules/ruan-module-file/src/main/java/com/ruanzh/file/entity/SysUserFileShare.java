@@ -1,4 +1,5 @@
 package com.ruanzh.file.entity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mybatisflex.annotation.Column;
 import com.ruanzh.base.UuidBinaryTypeHandler;
 import java.util.UUID;
@@ -38,7 +39,8 @@ public class SysUserFileShare extends BaseEntity {
     /** 分享类型：1公开 2密码访问 */
     private Integer shareType;
 
-    /** 访问密码（BCrypt 加密） */
+    /** 访问密码（BCrypt 哈希存储，禁止明文；历史明文在首次校验成功后升级） */
+    @JsonIgnore
     private String password;
 
     /** 过期时间 */

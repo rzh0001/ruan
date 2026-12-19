@@ -1,20 +1,23 @@
-﻿'use client'
+'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Eye, EyeOff, LogIn } from 'lucide-react'
+import { LogIn } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 
 import { useAuthStore } from '@/stores/auth'
 import { authApi } from '@/lib/auth'
 import { ButtonLoading } from '@/components/Loading'
+import { resolveRedirectTarget } from '@/utils/auth-utils'
 
 const loginSchema = z.object({
   loginName: z.string().min(3, '登录名至少3个字符').max(20, '登录名最多20个字符'),
@@ -26,7 +29,6 @@ type LoginFormData = z.infer<typeof loginSchema>
 export function LoginForm() {
   const router = useRouter()
   const login = useAuthStore(state => state.login)
-  const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -45,10 +47,15 @@ export function LoginForm() {
       
       const response = await authApi.login(data)
       login(response.data)
+
+      // 首登/重置密码/密码过期：后端返回 mustChangePassword=true 且会话被 MustChangePasswordInterceptor 拦截，
+      // 此时不能进入业务页面（菜单等接口会被拒），停留在登录页由全局强制改密弹窗引导改密。
+      if (response.data.mustChangePassword === true) {
+        return
+      }
       
-      // 检查是否有重定向参数
-      const urlParams = new URLSearchParams(window.location.search)
-      const redirectTo = urlParams.get('redirect') || '/dashboard'
+      // 检查是否有重定向参数（站内路径白名单，防止开放重定向）
+      const redirectTo = resolveRedirectTarget(window.location.search)
       
       // 使用replace而不是push，避免用户按返回键回到登录页
       router.replace(redirectTo)
@@ -96,28 +103,11 @@ export function LoginForm() {
                 <FormItem>
                   <FormLabel>密码</FormLabel>
                   <FormControl>
-                    <div className="relative">
-                      <Input
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="请输入密码"
-                        {...field}
-                        disabled={isLoading}
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                        onClick={() => setShowPassword(!showPassword)}
-                        disabled={isLoading}
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </div>
+                    <PasswordInput
+                      placeholder="请输入密码"
+                      {...field}
+                      disabled={isLoading}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -144,6 +134,13 @@ export function LoginForm() {
                 </>
               )}
             </Button>
+
+            <p className="text-center text-sm text-muted-foreground">
+              没有账号？
+              <Link href="/register" className="ml-1 text-primary underline-offset-4 hover:underline">
+                立即注册
+              </Link>
+            </p>
           </form>
         </Form>
       </CardContent>

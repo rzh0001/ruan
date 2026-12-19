@@ -351,7 +351,7 @@ public class SysAccountBizService {
         String id = userId.toString();
         // Spring Cache 的 Redis key 由 RedisSerializer.string() 生成，RedisUtil 使用 JDK 序列化键，
         // 直接 delete 字面量键是无效操作；必须通过 CacheManager 按缓存名 evict。
-        String[] cacheNames = {"permission:codes", "menu:permissions", "menu:tree"};
+        String[] cacheNames = {"permission:codes", "permission:codes:empty", "menu:permissions", "menu:tree"};
         for (String cacheName : cacheNames) {
             try {
                 Cache cache = cacheManager.getCache(cacheName);
@@ -373,7 +373,7 @@ public class SysAccountBizService {
      * 故通过 {@link CacheManager} 逐缓存 evict。</p>
      */
     public void clearAllUsersPermissionCache() {
-        String[] cacheNames = {"permission:codes", "menu:permissions", "menu:tree"};
+        String[] cacheNames = {"permission:codes", "permission:codes:empty", "menu:permissions", "menu:tree"};
         for (String cacheName : cacheNames) {
             try {
                 Cache cache = cacheManager.getCache(cacheName);

@@ -5,10 +5,11 @@ import { toast } from 'sonner'
 import { AlertCircle, Check, Circle, KeyRound, Loader2, LockKeyhole, ShieldCheck } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
 import { authApi } from '@/lib/auth'
 import type { PasswordPolicy } from '@/types/auth'
+import { buildPasswordChecks, firstPasswordError, passwordStrength } from '@/utils/password-policy'
 import { ProfileSection } from './ProfileSection'
 
 interface PasswordFormState {
@@ -17,50 +18,10 @@ interface PasswordFormState {
   confirmPassword: string
 }
 
-interface PasswordCheck {
-  label: string
-  passed: boolean
-}
-
 const emptyForm: PasswordFormState = {
   oldPassword: '',
   newPassword: '',
   confirmPassword: '',
-}
-
-/** 按启用的规则生成校验项，文案与后端 PasswordPolicyServiceImpl 保持一致 */
-function buildChecks(password: string, policy: PasswordPolicy): PasswordCheck[] {
-  const checks: PasswordCheck[] = [
-    {
-      label: `长度 ${policy.minLength}-${policy.maxLength} 位`,
-      passed: password.length >= policy.minLength && password.length <= policy.maxLength,
-    },
-  ]
-  if (policy.requireUpper) {
-    checks.push({ label: '大写字母', passed: /[A-Z]/.test(password) })
-  }
-  if (policy.requireLower) {
-    checks.push({ label: '小写字母', passed: /[a-z]/.test(password) })
-  }
-  if (policy.requireDigit) {
-    checks.push({ label: '数字', passed: /[0-9]/.test(password) })
-  }
-  if (policy.requireSpecial) {
-    checks.push({ label: '特殊字符', passed: /[^A-Za-z0-9]/.test(password) })
-  }
-  return checks
-}
-
-/** 返回第一个不满足的规则文案（与后端校验错误一致），全部满足返回 null */
-function firstPasswordError(password: string, policy: PasswordPolicy): string | null {
-  if (!password) return '密码不能为空'
-  if (password.length < policy.minLength) return `密码长度不能少于 ${policy.minLength} 个字符`
-  if (password.length > policy.maxLength) return `密码长度不能超过 ${policy.maxLength} 个字符`
-  if (policy.requireUpper && !/[A-Z]/.test(password)) return '密码必须包含至少一个大写字母'
-  if (policy.requireLower && !/[a-z]/.test(password)) return '密码必须包含至少一个小写字母'
-  if (policy.requireDigit && !/[0-9]/.test(password)) return '密码必须包含至少一个数字'
-  if (policy.requireSpecial && !/[^A-Za-z0-9]/.test(password)) return '密码必须包含至少一个特殊字符'
-  return null
 }
 
 export function PasswordPanel() {
@@ -88,14 +49,12 @@ export function PasswordPanel() {
   }
 
   const checks = useMemo(
-    () => (policy && form.newPassword ? buildChecks(form.newPassword, policy) : []),
+    () => (policy && form.newPassword ? buildPasswordChecks(form.newPassword, policy) : []),
     [form.newPassword, policy],
   )
 
   // 强度按已满足规则占比计算（而非写死长度阈值），与后端配置联动
-  const strength = !form.newPassword || checks.length === 0
-    ? 0
-    : Math.max(1, Math.ceil((checks.filter((c) => c.passed).length / checks.length) * 4))
+  const strength = !form.newPassword || checks.length === 0 ? 0 : passwordStrength(checks)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -104,7 +63,7 @@ export function PasswordPanel() {
       return
     }
     if (!policy) {
-      toast.error('密码策略加载失败，请刷新页面重试')
+      toast.error('密码策略加载失败，后端服务可能不可用，请稍后重试')
       return
     }
     const passwordError = firstPasswordError(form.newPassword, policy)
@@ -139,9 +98,8 @@ export function PasswordPanel() {
             <Label htmlFor="pwd-old">原密码</Label>
             <div className="relative">
               <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input
+              <PasswordInput
                 id="pwd-old"
-                type="password"
                 autoComplete="current-password"
                 value={form.oldPassword}
                 onChange={(e) => setField('oldPassword', e.target.value)}
@@ -154,9 +112,8 @@ export function PasswordPanel() {
             <Label htmlFor="pwd-new">新密码</Label>
             <div className="relative">
               <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input
+              <PasswordInput
                 id="pwd-new"
-                type="password"
                 autoComplete="new-password"
                 value={form.newPassword}
                 onChange={(e) => setField('newPassword', e.target.value)}
@@ -187,7 +144,7 @@ export function PasswordPanel() {
             {policyState === 'error' && (
               <p className="flex items-center gap-1.5 pt-1 text-xs text-destructive">
                 <AlertCircle className="size-3.5" />
-                密码策略加载失败，请刷新页面重试
+                密码策略加载失败，后端服务可能不可用，请稍后重试
               </p>
             )}
           </div>
@@ -195,9 +152,8 @@ export function PasswordPanel() {
             <Label htmlFor="pwd-confirm">确认新密码</Label>
             <div className="relative">
               <ShieldCheck className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input
+              <PasswordInput
                 id="pwd-confirm"
-                type="password"
                 autoComplete="new-password"
                 value={form.confirmPassword}
                 onChange={(e) => setField('confirmPassword', e.target.value)}

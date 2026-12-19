@@ -25,10 +25,10 @@ public class JobLogFileProperties {
     /** 允许读取的日志目录，相对路径以应用工作目录为基准。 */
     private String directory = "logs";
 
-    /** 允许读取的文件名前缀，与 Spring Boot 日志文件保持一致。 */
+    /** 允许读取的文件名前缀，与 logback-spring.xml 的日志文件名（logs/ruan-application.log）保持一致。 */
     private String filePrefix = "ruan-application.log";
 
-    /** 归档保留天数，与 logging.file.max-history 对齐。 */
+    /** 归档保留天数，与 logback-spring.xml 的 maxHistory（7 天）对齐。 */
     private int retentionDays = 7;
 
     /** 单次读取返回的最大字节数。 */

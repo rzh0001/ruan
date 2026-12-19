@@ -15,6 +15,7 @@ import com.ruanzh.file.entity.dto.ShareCreateDto;
 import com.ruanzh.file.entity.dto.ShareQueryDto;
 import com.ruanzh.file.entity.vo.FileUploadVO;
 import com.ruanzh.file.entity.vo.ShareListVO;
+import com.ruanzh.file.service.FileOrchestrationService;
 import com.ruanzh.file.service.FileService;
 import com.ruanzh.file.service.impl.SysFileConfigServiceImpl;
 import com.ruanzh.file.service.impl.SysFileFolderServiceImpl;
@@ -28,7 +29,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -51,6 +51,7 @@ import java.util.Set;
 public class FileController extends BaseController {
 
     private final FileService fileService;
+    private final FileOrchestrationService fileOrchestrationService;
     private final SysFileConfigServiceImpl configService;
     private final SysFileFolderServiceImpl folderService;
     private final SysUserFileServiceImpl userFileService;
@@ -61,15 +62,12 @@ public class FileController extends BaseController {
     @PostMapping("/upload")
     @Operation(summary = "上传文件")
     @SaCheckPermission("file:my:create")
-    @Transactional(rollbackFor = Exception.class)
     public FileUploadVO upload(
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "configId", required = false) UUID configId,
             @RequestParam(value = "folderId", required = false) UUID folderId) {
-        FileUploadVO vo = fileService.upload(file, configId);
-        UUID userId = getRequiredUserId();
-        userFileService.addUserFile(userId, vo.getFileId(), folderId, vo.getFileName());
-        return vo;
+        // 事务边界在应用层编排 Service，Controller 仅做参数绑定
+        return fileOrchestrationService.upload(file, configId, folderId, getRequiredUserId());
     }
 
     @PostMapping("/upload/batch")
@@ -78,9 +76,8 @@ public class FileController extends BaseController {
     public List<FileUploadVO> uploadBatch(
             @RequestParam("files") List<MultipartFile> files,
             @RequestParam(value = "configId", required = false) UUID configId) {
-        return files.stream()
-                .map(f -> upload(f, configId, null))
-                .toList();
+        // 不再 this.upload(...) 自调用：整批一次进入编排 Service 的同一事务
+        return fileOrchestrationService.uploadBatch(files, configId, null, getRequiredUserId());
     }
 
     // ==================== 文件下载/预览 ====================

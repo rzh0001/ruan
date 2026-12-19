@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -108,7 +110,7 @@ public class SysDictController extends BaseController {
     @Operation(summary = "分页查询字典表列表")
     @SaCheckPermission("system:dict:view")
     public Page<SysDictVO> page(@Parameter(description = "查询参数") SysDictQueryDto queryDto) {
-        Page<SysDict> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysDict> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         Page<SysDict> result = sysDictService.pageWithQuery(page, queryDto);
         return sysVoConverter.toPage(result, sysVoConverter::toDictVO);
     }

@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -112,7 +114,7 @@ public class SysRoleController {
     @Operation(summary = "分页查询角色表列表")
     @SaCheckPermission("system:role:view")
     public Page<SysRoleVO> page(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
-        Page<SysRole> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysRole> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         Page<SysRole> result = sysRoleService.pageWithQuery(page, queryDto);
         return sysVoConverter.toPage(result, sysVoConverter::toRoleVO);
     }

@@ -90,6 +90,16 @@ app:
   company: RUANZH
   support: rzh0001@qq.com
   host: http://127.0.0.1:8080
+  # 前端访问 origin：邮件里的激活链接/登录入口/解封入口都指向前端（dev 前端 3000，后端 8000）
+  frontend-url: ${APP_FRONTEND_URL:http://localhost:3000}
+  # 开发环境：仅本地前端 localhost 白名单（不使用 "*"；通配 + 携带凭证会被任意站点读取数据）
+  cors:
+    allowed-origin-patterns:
+      - http://localhost:*
+      - http://127.0.0.1:*
+  security:
+    # 开发环境不信任任何转发头（直接使用 remoteAddr）；本地若前置反向代理可在此配置代理地址
+    trusted-proxies: []
   # Sa-Token 额外排除路径配置（测试性、环境特定的配置）
   excludes:
     # 开发环境专用 - Swagger文档
@@ -103,16 +113,16 @@ app:
     mock-enabled: false
     from: ${MAIL_FROM:noreply@ruanzh.com}
     personal: RuanZH 团队
+  register:
+    # true=注册后直接激活（本地开发便捷）；false=发送激活邮件（生产默认）
+    auto-activate: true
+  bootstrap-admin:
+    # 仅本地开发使用的出厂超管初始口令；生产禁止提供默认值
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:admin123}
 
 ############## 开发调试日志 ##############
+# pattern/文件滚动统一在 ruan-starter/src/main/resources/logback-spring.xml（含 MDC traceId），此处只设级别
 logging:
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
-    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
-  file:
-    name: logs/ruan-application.log
-    max-size: 100MB
-    max-history: 7
   level:
     com.ruanzh: DEBUG
     org.springframework.mail: DEBUG

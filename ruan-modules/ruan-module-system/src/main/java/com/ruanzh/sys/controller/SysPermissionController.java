@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -99,7 +101,7 @@ public class SysPermissionController extends BaseController {
     @Operation(summary = "分页查询权限表列表")
     @SaCheckPermission("system:permission:view")
     public Page<SysPermission> page(@Parameter(description = "查询参数") SysPermissionQueryDto queryDto) {
-        Page<SysPermission> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysPermission> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         return sysPermissionService.pageWithQuery(page, queryDto);
     }
 

@@ -91,10 +91,10 @@ class JobInfoServiceImplTest {
     }
 
     @Test
-    void init_clearsSchedulerAndSchedulesAllPersistedJobs() throws Exception {
+    void init_doesNotClearSchedulerButUpsertsAllPersistedJobs() throws Exception {
         when(mapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(job(), job()));
         service.init();
-        verify(scheduler).clear();
+        verify(scheduler, never()).clear();
         verify(scheduler, times(2)).scheduleJob(any(org.quartz.JobDetail.class), any(org.quartz.Trigger.class));
     }
 
@@ -123,7 +123,7 @@ class JobInfoServiceImplTest {
             appender.stop();
         }
 
-        verify(scheduler).clear();
+        verify(scheduler, never()).clear();
         verify(scheduler, times(1)).scheduleJob(any(org.quartz.JobDetail.class), any(org.quartz.Trigger.class));
         verify(scheduler).scheduleJob(argThat(detail -> detail.getKey().equals(ScheduleUtils.getJobKey(valid.getId(), valid.getJobGroup()))),
                 any(org.quartz.Trigger.class));
@@ -167,7 +167,7 @@ class JobInfoServiceImplTest {
             appender.stop();
         }
 
-        verify(scheduler).clear();
+        verify(scheduler, never()).clear();
         verify(scheduler).scheduleJob(argThat((org.quartz.JobDetail detail) ->
                         detail.getKey().equals(ScheduleUtils.getJobKey(valid.getId(), valid.getJobGroup()))),
                 any(org.quartz.Trigger.class));

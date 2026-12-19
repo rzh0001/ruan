@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -117,9 +119,9 @@ public class SysDictDataController extends BaseController {
     @Operation(summary = "分页查询字典数据表列表")
     @SaCheckPermission("system:dictData:view")
     public Page<SysDictDataVO> page(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
-        Page<SysDictData> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysDictData> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         Page<SysDictData> result = sysDictDataService.pageWithQuery(page, queryDto);
-        return sysVoConverter.toPage(result, sysVoConverter::toDictDataVO);
+        return sysVoConverter.toDictDataVOPage(result);
     }
 
     /**
@@ -146,7 +148,7 @@ public class SysDictDataController extends BaseController {
     @SaCheckPermission("system:dictData:view")
     public List<SysDictDataVO> list(@Parameter(description = "查询参数") SysDictDataQueryDto queryDto) {
         List<SysDictData> list = sysDictDataService.listWithQuery(queryDto);
-        return sysVoConverter.toList(list, sysVoConverter::toDictDataVO);
+        return sysVoConverter.toDictDataVOList(list);
     }
 
     /**
@@ -223,7 +225,7 @@ public class SysDictDataController extends BaseController {
     public List<SysDictDataVO> getListByDictCode(
             @PathVariable @Parameter(description = "字典标识") String dictCode) {
         List<SysDictData> list = sysDictDataBizService.getListByDictCode(dictCode);
-        return sysVoConverter.toList(list, sysVoConverter::toDictDataVO);
+        return sysVoConverter.toDictDataVOList(list);
     }
 
     /**
@@ -237,7 +239,7 @@ public class SysDictDataController extends BaseController {
     public Map<String, List<SysDictDataVO>> getAllGroupedByDictCode() {
         Map<String, List<SysDictData>> grouped = sysDictDataBizService.getAllGroupedByDictCode();
         Map<String, List<SysDictDataVO>> result = new java.util.LinkedHashMap<>();
-        grouped.forEach((key, value) -> result.put(key, sysVoConverter.toList(value, sysVoConverter::toDictDataVO)));
+        grouped.forEach((key, value) -> result.put(key, sysVoConverter.toDictDataVOList(value)));
         return result;
     }
 

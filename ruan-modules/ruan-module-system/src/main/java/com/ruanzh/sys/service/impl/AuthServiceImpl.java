@@ -5,9 +5,11 @@ import java.util.UUID;
 import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpUtil;
 import com.mybatisflex.core.update.UpdateChain;
+import com.ruanzh.AppProperties;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.constant.Constants;
+import com.ruanzh.context.SystemContext;
 import com.ruanzh.sys.SysAccountConstant;
 import com.ruanzh.sys.dao.AccountMapper;
 import com.ruanzh.sys.entity.SysAccount;
@@ -31,6 +33,7 @@ import com.ruanzh.sys.service.SysPasswordHistoryService;
 import com.ruanzh.sys.service.biz.SysAccountBizService;
 import com.ruanzh.sys.service.biz.DataScopeMergeService;
 import com.ruanzh.sys.service.biz.EmailVerificationCodeService;
+import com.ruanzh.sys.service.biz.LoginAttemptLimiter;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.SaTokenUtils;
 import com.ruanzh.util.PasswordUtil;
@@ -42,6 +45,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -69,9 +73,17 @@ public class AuthServiceImpl implements AuthService {
     private final SysPasswordHistoryService sysPasswordHistoryService;
     private final DataScopeMergeService dataScopeMergeService;
     private final EmailVerificationCodeService emailVerificationCodeService;
+    private final AppProperties appProperties;
+    private final LoginAttemptLimiter loginAttemptLimiter;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean register(RegisterReq registerReq) {
+        // 注册是匿名入口：查重与配置读取属于已授权的业务查询，显式声明内部身份
+        return SystemContext.callAsInternal(() -> doRegister(registerReq));
+    }
+
+    private boolean doRegister(RegisterReq registerReq) {
 
         // 注册开关：security.register.enabled=false 时关闭自助注册
         if (!passwordPolicyService.isRegisterEnabled()) {
@@ -95,49 +107,91 @@ public class AuthServiceImpl implements AuthService {
         String encryptedPassword = PasswordUtil.encryptPassword(registerReq.getPassword());
         sysAccount.setPassword(encryptedPassword);
         sysAccount.setPwdUpdateTime(LocalDateTime.now());
-        
-        // 直接设置为激活状态，用于测试
-        sysAccount.setStatus(SysAccountConstant.STATUS_ACTIVATE)
-                  .setAccountType(SysAccountConstant.ACCOUNT_TYPE_USER)
-                  .setActivationToken(null)
-                  .setActivationExpired(null);
+        sysAccount.setAccountType(SysAccountConstant.ACCOUNT_TYPE_USER);
+
+        // 注册激活策略：true 保持直接激活（本地测试）；false 走邮件激活流程（生产默认）
+        if (appProperties.getRegister().isAutoActivate()) {
+            sysAccount.setStatus(SysAccountConstant.STATUS_ACTIVATE)
+                      .setActivationToken(null)
+                      .setActivationExpired(null);
+        } else {
+            sysAccount.setStatus(SysAccountConstant.STATUS_INACTIVATE)
+                      .setActivationToken(randomUtil.randomString(64))
+                      .setActivationExpired(LocalDateTime.now().plusDays(SysAccountConstant.EXPIRED_DAYS));
+        }
         accountMapper.insert(sysAccount);
 
-        // 写入初始密码历史
+        // 写入初始密码历史：与账户 INSERT 同属注册事务，历史写入失败则整个注册回滚
         recordPasswordHistory(sysAccount.getId(), encryptedPassword);
 
-        // 发布事件
+        // 事件放到事务提交后发布，避免异步监听器在回滚的注册上发出激活邮件
         RegisterEvent event = new RegisterEvent(this, sysAccount);
-        eventPublisher.publishEvent(event);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    eventPublisher.publishEvent(event);
+                }
+            });
+        } else {
+            // 无事务上下文（如单元测试）直接发布
+            eventPublisher.publishEvent(event);
+        }
         return true;
     }
 
     @Override
     public LoginRes login(LoginByPasswordReq loginReq) {
-        SysAccount byLoginName = sysAccountBizService.findByLoginName(loginReq.getLoginName())
-                                                  .orElseThrow(() -> new BusinessException("账户名或密码错误"));
+        // 限流前置在账号查询之前：账号/IP 锁定对「存在/不存在」的账号返回同样文案，避免被用作账号枚举 oracle
+        loginAttemptLimiter.checkLocked(loginReq.getLoginName(), ipUtil.getIp());
+        // 登录前尚未建立会话：账号查询显式声明为内部业务查询，避免匿名 1=0 误伤
+        SysAccount byLoginName = SystemContext.callAsInternal(() ->
+                sysAccountBizService.findByLoginName(loginReq.getLoginName())
+                        .orElseThrow(() -> new BusinessException("账户名或密码错误")));
         return doLogin(byLoginName, loginReq.getPassword());
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean activate(String token) {
+        // 激活链接是匿名入口：查账号 + 按 id 更新账户状态都必须以内部查询身份执行。
+        // 只包查询不够——UpdateChain 的 UPDATE 若不在内部身份下，数据权限方言会对匿名请求注入 1=0，
+        // 导致有效 token 也「更新 0 行」并恒抛「激活链接已失效」。
+        return SystemContext.callAsInternal(() -> doActivate(token));
+    }
+
+    private boolean doActivate(String token) {
         SysAccount sysAccount = sysAccountBizService.findByActivationToken(token)
-                                                 .orElseThrow(() -> new BusinessException("激活链接错误"));
+                .orElseThrow(() -> new BusinessException("激活链接错误"));
         if (sysAccount.getActivationExpired().isBefore(LocalDateTime.now())) {
             throw new BusinessException("激活链接失效");
         }
 
-        UpdateChain.of(SysAccount.class)
-                   // .from(ACCOUNT)
-                   .set(SysAccount::getStatus, 1)
-                   .set(SysAccount::getActivationToken, null)
-                   .set(SysAccount::getActivationExpired, null)
-                   .set(SysAccount::getActivationDate, LocalDateTime.now())
-                   .where(SysAccount::getId).eq(sysAccount.getId())
-                   .update();
+        if (!UpdateChain.of(SysAccount.class)
+                // .from(ACCOUNT)
+                .set(SysAccount::getStatus, 1)
+                .set(SysAccount::getActivationToken, null)
+                .set(SysAccount::getActivationExpired, null)
+                .set(SysAccount::getActivationDate, LocalDateTime.now())
+                .where(SysAccount::getId).eq(sysAccount.getId())
+                .update()) {
+            // 并发激活/令牌已失效时无行可改，不能当成功发布事件
+            throw new BusinessException("激活链接已失效");
+        }
 
+        // 事件放到事务提交后发布：监听器会发欢迎邮件，回滚的激活绝不能发
         ActivateEvent event = new ActivateEvent(this, sysAccount);
-        eventPublisher.publishEvent(event);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    eventPublisher.publishEvent(event);
+                }
+            });
+        } else {
+            // 无事务上下文直接发布
+            eventPublisher.publishEvent(event);
+        }
         return true;
     }
 
@@ -146,18 +200,34 @@ public class AuthServiceImpl implements AuthService {
         // 先校验 Redis 中的邮箱验证码（一次性、常量时间比较），绝不回退为密码校验。
         // 验证码校验通过后再查账户；账户不存在也返回统一的「邮箱或验证码错误」，避免用户枚举。
         emailVerificationCodeService.verifyCode(loginReq.getEmail(), loginReq.getCode());
-        SysAccount byEmail = sysAccountBizService.findByEmail(loginReq.getEmail())
-                                              .orElseThrow(() -> new BusinessException("邮箱或验证码错误"));
+        // 验证码校验通过后才按邮箱查账号，显式声明内部业务查询身份
+        SysAccount byEmail = SystemContext.callAsInternal(() ->
+                sysAccountBizService.findByEmail(loginReq.getEmail())
+                        .orElseThrow(() -> new BusinessException("邮箱或验证码错误")));
         return finishLogin(byEmail);
     }
 
     private LoginRes doLogin(SysAccount sysAccount,
                              String rawPassword) {
+        String ip = ipUtil.getIp();
         if (!PasswordUtil.verifyPassword(rawPassword, sysAccount.getPassword())) {
-            LoginFailedEvent event = new LoginFailedEvent(this, sysAccount, ipUtil.getIp());
+            // 密码错误：Redis INCR 原子计数（账号 + IP 两维度），达阈值当次即同步锁定生效，
+            // 不再依赖异步监听器事后 disable（原实现本次请求不受限、并发窗口内可继续爆破）
+            LoginAttemptLimiter.FailureResult failure =
+                    loginAttemptLimiter.recordFailure(sysAccount.getLoginName(), ip);
+            if (failure.accountLocked()) {
+                // 与原有账号锁定语义一致：踢下线 + Sa-Token 封禁（同 TTL），后续请求由 checkDisable 拒绝
+                StpUtil.kickout(sysAccount.getId());
+                StpUtil.disable(sysAccount.getId(), failure.lockSeconds());
+            }
+            // 事件仅做异步审计日志与（账号锁定时）封禁通知邮件，不再参与计数/锁定
+            LoginFailedEvent event = new LoginFailedEvent(this, sysAccount, ip,
+                    failure.accountLocked(), failure.lockSeconds());
             eventPublisher.publishEvent(event);
             throw new PasswordErrorEx();
         }
+        // 登录成功：清除该账号的失败计数，避免历史失败累计误锁
+        loginAttemptLimiter.clearAccountFailures(sysAccount.getLoginName());
         return finishLogin(sysAccount);
     }
 
@@ -168,6 +238,12 @@ public class AuthServiceImpl implements AuthService {
      * @return 登录响应
      */
     private LoginRes finishLogin(SysAccount sysAccount) {
+        // 会话尚未建立时的角色/部门权限加载属于内部身份解析，显式放行；
+        // 否则匿名 1=0 会让普通用户算出空部门集合（超管恰好不受影响，易被忽略）
+        return SystemContext.callAsInternal(() -> doFinishLogin(sysAccount));
+    }
+
+    private LoginRes doFinishLogin(SysAccount sysAccount) {
         StpUtil.checkDisable(sysAccount.getId()); // 检查封禁
 
         String ip = ipUtil.getIp();
@@ -187,6 +263,12 @@ public class AuthServiceImpl implements AuthService {
         if (sysAccount.getPwdUpdateTime() == null) {
             sysAccount.setPwdUpdateTime(LocalDateTime.now());
         }
+
+        // 密码过期（pwdUpdateTime + security.password.expire.days <= now）与首登/重置场景共用
+        // 同一套「强制改密」机制：不拒绝登录，而是签发受限会话（MustChangePasswordInterceptor 只放行
+        // 改密/账户信息/密码状态/登出），响应 mustChangePassword=true 供前端引导。
+        // 新建/刚改密/刚重置账户 pwdUpdateTime=now → 不会误伤；expire.days<=0 或 pwdUpdateTime=null → 不过期。
+        boolean passwordExpired = passwordPolicyService.isPasswordExpired(sysAccount);
 
         // 先构建完整的登录账户信息，全部成功后再建立 Sa-Token 会话。
         // 避免 StpUtil.login 已建会话但 buildLoginAccount 抛异常时，
@@ -214,8 +296,13 @@ public class AuthServiceImpl implements AuthService {
         LoginEvent event = new LoginEvent(this, sysAccount, ip);
         eventPublisher.publishEvent(event);
 
-        // 返回包含token和用户信息的登录响应
-        return new LoginRes(tokenInfo.getTokenValue(), loginAccount);
+        // 出厂超管/重置密码后强制首登改密、或密码已过期：会话打标记供接口层拦截，响应带标记供前端引导
+        LoginRes loginRes = new LoginRes(tokenInfo.getTokenValue(), loginAccount);
+        if (Boolean.TRUE.equals(sysAccount.getMustChangePassword()) || passwordExpired) {
+            StpUtil.getSession().set(Constants.MUST_CHANGE_PASSWORD_KEY, Boolean.TRUE);
+            loginRes.setMustChangePassword(true);
+        }
+        return loginRes;
     }
 
 
@@ -226,7 +313,7 @@ public class AuthServiceImpl implements AuthService {
      * @param req       改密参数（旧密码、新密码）
      */
     @Override
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void changePassword(UUID accountId, ChangePasswordReq req) {
         SysAccount account = sysAccountService.getById(accountId);
         if (account == null) {
@@ -251,13 +338,34 @@ public class AuthServiceImpl implements AuthService {
                 // .from(ACCOUNT)
                 .set(SysAccount::getPassword, encrypted)
                 .set(SysAccount::getPwdUpdateTime, LocalDateTime.now())
+                .set(SysAccount::getMustChangePassword, false)
                 .where(SysAccount::getId).eq(accountId)
                 .update();
 
-        // 写入历史并清理超出保留数量的旧记录
+        // 写入历史并清理超出保留数量的旧记录：与密码更新同事务，历史失败则改密回滚
         recordPasswordHistory(accountId, encrypted);
 
+        // 改密成功后清除会话级强制标记，恢复全部接口访问；放事务提交后，避免回滚后误清会话
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    clearMustChangePasswordSessionFlag();
+                }
+            });
+        } else {
+            // 无事务上下文直接清理
+            clearMustChangePasswordSessionFlag();
+        }
+
         log.info("账户改密成功: accountId={}", accountId);
+    }
+
+    /** 清除当前会话的强制改密标记（仅当登录态存在时）。 */
+    private void clearMustChangePasswordSessionFlag() {
+        if (StpUtil.isLogin()) {
+            StpUtil.getSession().delete(Constants.MUST_CHANGE_PASSWORD_KEY);
+        }
     }
 
     /**
@@ -402,7 +510,7 @@ public class AuthServiceImpl implements AuthService {
      * @param newPassword 新密码
      */
     @Override
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void resetPassword(UUID accountId, String newPassword) {
         if (accountId == null) {
             throw new BusinessException("账户ID不能为空");
@@ -414,12 +522,24 @@ public class AuthServiceImpl implements AuthService {
         UpdateChain.of(SysAccount.class)
                 .set(SysAccount::getPassword, encrypted)
                 .set(SysAccount::getPwdUpdateTime, LocalDateTime.now())
+                .set(SysAccount::getMustChangePassword, true)
                 .where(SysAccount::getId).eq(accountId)
                 .update();
 
+        // 写入历史：与密码更新同事务，历史失败则重置回滚
         recordPasswordHistory(accountId, encrypted);
-        // 重置密码后强制该账户重新登录
-        StpUtil.kickout(accountId);
+        // 重置密码后强制该账户重新登录：放事务提交后，避免回滚后把用户踢下线
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    StpUtil.kickout(accountId);
+                }
+            });
+        } else {
+            // 无事务上下文直接踢出
+            StpUtil.kickout(accountId);
+        }
 
         log.info("账户密码已重置: accountId={}", accountId);
     }
@@ -492,19 +612,17 @@ public class AuthServiceImpl implements AuthService {
 
     /**
      * 写入一条密码历史，并清理该账户超出保留数量的最旧记录。
+     * <p>密码历史是「最近 N 次不可复用」策略的唯一依据：写入失败若被吞掉，
+     * 策略会静默失效。因此不再捕获异常，而是让异常向上抛出，由调用方事务整体回滚——
+     * 改密/重置/注册时，账户密码更新与历史写入要么都成功，要么都不生效。</p>
      */
     private void recordPasswordHistory(UUID accountId, String encryptedPassword) {
-        try {
-            SysPasswordHistory history = SysPasswordHistory.builder()
-                    .accountId(accountId)
-                    .password(encryptedPassword)
-                    .build();
-            sysPasswordHistoryService.save(history);
-            sysPasswordHistoryService.pruneHistory(accountId, passwordPolicyService.getPasswordHistoryCount());
-        } catch (Exception e) {
-            // 历史记录失败不阻断登录/改密主流程，仅记日志
-            log.warn("记录密码历史失败: accountId={}", accountId, e);
-        }
+        SysPasswordHistory history = SysPasswordHistory.builder()
+                .accountId(accountId)
+                .password(encryptedPassword)
+                .build();
+        sysPasswordHistoryService.save(history);
+        sysPasswordHistoryService.pruneHistory(accountId, passwordPolicyService.getPasswordHistoryCount());
     }
 
 

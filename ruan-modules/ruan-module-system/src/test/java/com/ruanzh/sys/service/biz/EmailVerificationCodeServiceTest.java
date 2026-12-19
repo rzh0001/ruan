@@ -4,6 +4,9 @@ import com.ruanzh.message.email.EmailService;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.RedisUtil;
 import com.ruanzh.web.exception.BusinessException;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -104,6 +107,56 @@ class EmailVerificationCodeServiceTest {
         verify(redisUtil, never()).setIfAbsent(org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong());
         verifyNoInteractions(emailService);
+    }
+
+    @Test
+    void sendCode_forgedXffFromUntrustedPeer_doesNotBypassIpRateLimit() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("203.0.113.10");
+        request.addHeader("X-Forwarded-For", "1.2.3.4"); // 攻击者伪造
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            IpUtil realIpUtil = new IpUtil(); // 无可信代理：必须以 remoteAddr 为准
+            EmailVerificationCodeService ipService = new EmailVerificationCodeService(
+                    redisUtil, emailService, secureRandom, realIpUtil);
+            when(redisUtil.isAvailable()).thenReturn(true);
+            String realIpKey = "email:code:ip:203.0.113.10";
+            when(redisUtil.increment(realIpKey, 1L))
+                    .thenReturn((long) EmailVerificationCodeService.MAX_SENDS_PER_IP + 1);
+
+            BusinessException ex = assertThrows(BusinessException.class, () -> ipService.sendCode(EMAIL));
+            assertTrue(ex.getMessage().contains("频繁"));
+            verify(redisUtil).increment(realIpKey, 1L);
+            verify(redisUtil, never()).increment("email:code:ip:1.2.3.4", 1L);
+            verify(redisUtil, never()).setIfAbsent(org.mockito.ArgumentMatchers.anyString(),
+                    org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong());
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
+    }
+
+    @Test
+    void sendCode_trustedProxyWithSpoofedLeftmostXff_bucketsByRealClientAtRight() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("10.0.0.1"); // 可信反向代理
+        request.addHeader("X-Forwarded-For", "1.2.3.4, 203.0.113.10"); // 左为伪造，右为代理追加的真实客户端
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            IpUtil proxyAware = new IpUtil(java.util.List.of("10.0.0.1"));
+            EmailVerificationCodeService ipService = new EmailVerificationCodeService(
+                    redisUtil, emailService, secureRandom, proxyAware);
+            when(redisUtil.isAvailable()).thenReturn(true);
+            String realIpKey = "email:code:ip:203.0.113.10";
+            when(redisUtil.increment(realIpKey, 1L))
+                    .thenReturn((long) EmailVerificationCodeService.MAX_SENDS_PER_IP + 1);
+
+            BusinessException ex = assertThrows(BusinessException.class, () -> ipService.sendCode(EMAIL));
+            assertTrue(ex.getMessage().contains("频繁"));
+            verify(redisUtil).increment(realIpKey, 1L);
+            verify(redisUtil, never()).increment("email:code:ip:1.2.3.4", 1L);
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
     }
 
     @Test

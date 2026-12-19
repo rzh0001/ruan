@@ -87,7 +87,7 @@ class SampleLogTaskTest {
         new SampleLogTask().execute(context);
 
         ArgumentCaptor<JobLog> logCaptor = ArgumentCaptor.forClass(JobLog.class);
-        verify(jobLogService).save(logCaptor.capture());
+        verify(jobLogService).saveAsync(logCaptor.capture());
         JobLog saved = logCaptor.getValue();
         assertEquals("示例日志任务", saved.getJobName());
         assertEquals(0, saved.getStatus());

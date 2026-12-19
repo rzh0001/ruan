@@ -54,25 +54,12 @@ spring:
             enable: true
             required: true
 
-  # 缓存配置
-  cache:
-    type: caffeine
-    caffeine:
-      spec: maximumSize=1000,expireAfterWrite=300s
-
-# 日志配置
+# 日志配置（pattern/文件滚动统一在 logback-spring.xml，含 MDC traceId；此处只设级别）
 logging:
   level:
     root: INFO
     com.ruanzh: DEBUG  # 测试环境开启DEBUG日志
     org.springframework.security: INFO
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
-    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
-  file:
-    name: logs/ruan-application.log
-    max-size: 100MB
-    max-history: 7
 
 # Swagger配置
 springdoc:
@@ -98,6 +85,8 @@ app:
   company: RUANZH
   support: test@ruanzh.com
   host: ${APP_HOST:http://test.ruanzh.com}
+  # 前端访问 origin：邮件里的激活链接/登录入口/解封入口都指向前端
+  frontend-url: ${APP_FRONTEND_URL:http://test.ruanzh.com}
   # Sa-Token 额外排除路径配置（测试环境包含更多测试接口）
   excludes:
     # Swagger文档
@@ -110,7 +99,7 @@ app:
     - /api/debug/**
     - /api/mock/**
   email:
-    mock-enabled: false
+    # 测试环境使用 Mock 邮件服务（唯一键名，避免 mock-enabled / mockEnabled 双写被 relaxed binding 覆盖）
+    mock-enabled: true
     from: test@ruanzh.com
     personal: RuanZH 测试团队
-    mockEnabled: true  # 测试环境使用Mock邮件服务

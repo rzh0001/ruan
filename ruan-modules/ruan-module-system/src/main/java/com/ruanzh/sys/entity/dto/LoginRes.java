@@ -21,6 +21,9 @@ public class LoginRes {
     
     /** 用户信息 */
     private LoginAccount account;
+
+    /** 是否必须修改密码（true 时前端应引导至改密页，后端同时拦截其他接口） */
+    private boolean mustChangePassword;
     
     public LoginRes() {}
     

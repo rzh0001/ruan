@@ -2,6 +2,7 @@ package com.ruanzh.sys.service.impl;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.base.BaseServiceImpl;
+import com.ruanzh.context.SystemContext;
 import com.ruanzh.sys.entity.SysConfig;
 import com.ruanzh.sys.dao.SysConfigMapper;
 import com.ruanzh.sys.service.SysConfigService;
@@ -31,11 +32,11 @@ import static com.ruanzh.sys.entity.table.SysConfigTableDef.SYS_CONFIG;
 public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysConfig> implements SysConfigService {
 
     /**
-     * 缓存管理器：写入/删除后手动清空配置缓存（Caffeine 本地缓存）
+     * 缓存管理器（Redis）：写入/删除后清空配置缓存，所有实例立即一致
      */
     private final CacheManager cacheManager;
 
-    public SysConfigServiceImpl(@Qualifier("caffeineCacheManager") CacheManager cacheManager) {
+    public SysConfigServiceImpl(@Qualifier("redisCacheManager") CacheManager cacheManager) {
         this.cacheManager = cacheManager;
     }
 
@@ -105,9 +106,13 @@ public class SysConfigServiceImpl extends BaseServiceImpl<SysConfigMapper, SysCo
     }
 
     @Override
-    @Cacheable(value = "sys:config", key = "#configKey", cacheManager = "caffeineCacheManager")
+    @Cacheable(value = "sys:config", key = "#configKey", cacheManager = "redisCacheManager", sync = true)
     public String getConfigValue(String configKey, String defaultValue) {
-        SysConfig config = getByConfigKey(configKey);
+        // 配置读取必须对匿名入口可用：注册页密码策略（/api/public/password-policy）、
+        // 登录限流（LoginAttemptLimiter）、激活流程等都会在未登录时读 sys_config。
+        // 数据权限方言对匿名查询默认注入 1=0，若不声明内部查询身份会静默读不到行、
+        // 回退默认值（例如 security.register.enabled 恒为默认 true），故此处显式放行。
+        SysConfig config = SystemContext.callAsInternal(() -> getByConfigKey(configKey));
         return config != null ? config.getConfigValue() : defaultValue;
     }
 

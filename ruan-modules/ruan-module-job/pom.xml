@@ -9,6 +9,11 @@
         <version>${revision}</version>
     </parent>
 
+    <properties>
+        <!-- 覆盖率门禁（本模块独立基线，ruan-module-job 实测 58.78%；只升不降） -->
+        <jacoco.minimum.coverage>0.55</jacoco.minimum.coverage>
+    </properties>
+
     <artifactId>ruan-module-job</artifactId>
 
     <dependencies>
@@ -26,4 +31,13 @@
         </dependency>
     </dependencies>
 
+    <build>
+        <plugins>
+            <!-- 声明即启用父 pom pluginManagement 中的 JaCoCo 报告与覆盖率门禁 -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
 </project>

@@ -14,6 +14,16 @@ public class ScheduleConstants {
     public static final String TASK_PROPERTIES = "TASK_PROPERTIES";
     public static final String TASK_ID = "TASK_ID";
 
+    // ---- 任务元数据随 Quartz JobDataMap 持久化：执行时无需再查 job_info（消除每次执行 1 次 getById） ----
+    /** 任务名称快照 */
+    public static final String JOB_NAME = "JOB_NAME";
+    /** 任务组名快照 */
+    public static final String JOB_GROUP = "JOB_GROUP";
+    /** 调用目标快照 */
+    public static final String INVOKE_TARGET = "INVOKE_TARGET";
+    /** 任务参数快照 */
+    public static final String JOB_PARAMS = "JOB_PARAMS";
+
     /** 默认 */
     public static final int MISFIRE_DEFAULT = 0;
 

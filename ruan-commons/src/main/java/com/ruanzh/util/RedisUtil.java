@@ -2,6 +2,10 @@ package com.ruanzh.util;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.data.redis.serializer.RedisSerializer;
+import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -223,6 +227,68 @@ public class RedisUtil {
             return -1L;
         }
     }
+
+    /**
+     * 原子自增并在键首次创建时设置窗口过期时间（INCR + 首次 EXPIRE 在同一个 Lua 脚本内执行）。
+     *
+     * <p>相比调用方分两步执行 {@code INCR} 与 {@code EXPIRE}：Lua 脚本在 Redis 内原子执行，
+     * 不会出现「INCR 成功后进程异常/命令失败导致计数器永不过期」或并发下重复重置 TTL 的问题；
+     * 已存在的键只自增、不续期（固定窗口）。</p>
+     *
+     * @param key           计数键
+     * @param delta         自增步长
+     * @param windowSeconds 窗口秒数，仅在键首次创建（或没有 TTL）时生效
+     * @return 自增后的值；Redis 不可用或执行异常时返回 -1
+     */
+    public long incrementWithExpire(String key, long delta, long windowSeconds) {
+        if (unavailable()) {
+            return -1L;
+        }
+        try {
+            // 必须显式指定字符串序列化：RedisTemplate<Object,Object> 默认的 valueSerializer 是
+            // JdkSerializationRedisSerializer，会把 KEYS/ARGV 写成 Java 序列化字节，Lua 里 tonumber(ARGV[1])
+            // 拿到乱码后 redis.call 直接报 "Lua redis lib command arguments must be strings or integers"。
+            // 结果类型为 Long（ReturnType.INTEGER）时结果由 Lettuce 以整型返回、不会被反序列化器处理，
+            // 这里 resultSerializer 仅用于满足 API 签名。
+            Long value = redisTemplate.execute(INCR_WITH_EXPIRE_SCRIPT,
+                    StringRedisSerializer.UTF_8, LONG_RESULT_SERIALIZER,
+                    java.util.List.of(key), String.valueOf(delta), String.valueOf(windowSeconds));
+            return value == null ? -1L : value;
+        } catch (Exception e) {
+            log.error("Redis incrementWithExpire error, key={}", key, e);
+            return -1L;
+        }
+    }
+
+    /**
+     * INCR + 仅当键没有 TTL 时 EXPIRE；返回自增后的值。
+     * KEYS/ARGV 均按 UTF-8 字符串传给 Lua，脚本内用 tonumber 转换。
+     */
+    private static final RedisScript<Long> INCR_WITH_EXPIRE_SCRIPT = new DefaultRedisScript<>(
+            "local c = redis.call('INCRBY', KEYS[1], tonumber(ARGV[1])) "
+                    + "if redis.call('TTL', KEYS[1]) < 0 then "
+                    + "redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2])) "
+                    + "end "
+                    + "return c",
+            Long.class);
+
+    /**
+     * Lua 返回整型时 Spring 的 deserializeResult 对非 byte[] 结果原样返回，不会调用本序列化器；
+     * 仅用于满足 {@code execute(script, argsSerializer, resultSerializer, ...)} 的类型签名。
+     */
+    private static final RedisSerializer<Long> LONG_RESULT_SERIALIZER = new RedisSerializer<>() {
+        @Override
+        public byte[] serialize(Long value) {
+            return value == null ? new byte[0]
+                    : String.valueOf(value).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        }
+
+        @Override
+        public Long deserialize(byte[] bytes) {
+            return bytes == null || bytes.length == 0 ? null
+                    : Long.valueOf(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+        }
+    };
 
     // ============================ Hash =============================
 

@@ -52,6 +52,10 @@
         <!-- Maven插件版本 -->
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
         <jacoco.version>0.8.14</jacoco.version>
+        <!-- 每模块指令覆盖率门禁默认值；各代码模块 pom 用同名属性覆盖为自己的基线（只升不降） -->
+        <jacoco.minimum.coverage>0.30</jacoco.minimum.coverage>
+        <!-- 默认任何模块跑不到测试就失败（防止删测试后静默跳过 JaCoCo 门禁）；本地只跑单个测试类时用 -Dsurefire.failIfNoTests=false 临时关闭 -->
+        <surefire.failIfNoTests>true</surefire.failIfNoTests>
 
         <!-- 解决子模块打包问�?-->
         <spring-boot.repackage.skip>true</spring-boot.repackage.skip>
@@ -252,61 +256,74 @@
     </dependencyManagement>
 
     <build>
+        <!-- 覆盖率门禁只挂在有业务代码的模块：commons / module-system / module-file / module-job / module-message / starter 显式声明本插件并设置各自的 jacoco.minimum.coverage；
+             聚合 pom（ruan、ruan-modules）无源码/无测试，不再声明该插件，避免出现「Skipping JaCoCo execution due to missing execution data file」的静默跳过。 -->
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                    <configuration>
+                        <excludes>
+                            <!-- MyBatis-Flex APT 自动生成的 TableDef，无需覆盖 -->
+                            <exclude>**/*TableDef.class</exclude>
+                        </excludes>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>prepare-agent</id>
+                            <goals>
+                                <goal>prepare-agent</goal>
+                            </goals>
+                        </execution>
+                        <execution>
+                            <id>report</id>
+                            <phase>test</phase>
+                            <goals>
+                                <goal>report</goal>
+                            </goals>
+                        </execution>
+                        <!-- 每模块独立门禁：minimum 来自模块 pom 的 jacoco.minimum.coverage（不能通过则 test 阶段失败，CI 红） -->
+                        <execution>
+                            <id>check</id>
+                            <phase>test</phase>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                            <configuration>
+                                <rules>
+                                    <rule>
+                                        <element>BUNDLE</element>
+                                        <limits>
+                                            <limit>
+                                                <counter>INSTRUCTION</counter>
+                                                <value>COVEREDRATIO</value>
+                                                <minimum>${jacoco.minimum.coverage}</minimum>
+                                            </limit>
+                                        </limits>
+                                    </rule>
+                                </rules>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <!-- 代码模块无测试时直接失败：防止测试被删减后 JaCoCo 因无 exec 文件静默跳过、门禁形同虚设 -->
+                        <failIfNoTests>${surefire.failIfNoTests}</failIfNoTests>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
 
-            <!-- 测试覆盖率：mvn test 后在各模块 target/site/jacoco 生成 HTML/XML 报告 -->
-            <plugin>
-                <groupId>org.jacoco</groupId>
-                <artifactId>jacoco-maven-plugin</artifactId>
-                <version>${jacoco.version}</version>
-                <configuration>
-                    <excludes>
-                        <!-- MyBatis-Flex APT 自动生成的 TableDef，无需覆盖 -->
-                        <exclude>**/*TableDef.class</exclude>
-                    </excludes>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>prepare-agent</id>
-                        <goals>
-                            <goal>prepare-agent</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <id>report</id>
-                        <phase>test</phase>
-                        <goals>
-                            <goal>report</goal>
-                        </goals>
-                    </execution>
-                    <!-- 覆盖率门禁：当前基线 20%（实测约 30.98%），随测试补充逐轮上调，严禁回退 -->
-                    <execution>
-                        <id>check</id>
-                        <phase>test</phase>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                        <configuration>
-                            <rules>
-                                <rule>
-                                    <element>BUNDLE</element>
-                                    <limits>
-                                        <limit>
-                                            <counter>INSTRUCTION</counter>
-                                            <value>COVEREDRATIO</value>
-                                            <minimum>0.20</minimum>
-                                        </limit>
-                                    </limits>
-                                </rule>
-                            </rules>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
 
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

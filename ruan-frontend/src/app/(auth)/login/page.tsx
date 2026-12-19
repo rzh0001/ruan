@@ -4,22 +4,24 @@ import { useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { useAuthStore } from '@/stores/auth'
+import { resolveRedirectTarget } from '@/utils/auth-utils'
 
 const LoginForm = dynamic(() => import('@/components/LoginForm').then(mod => mod.LoginForm), { ssr: false })
 
 function LoginPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { token, isAuthenticated, user } = useAuthStore()
+  const { token, isAuthenticated, user, mustChangePassword } = useAuthStore()
 
-  // 如果用户已登录，自动跳转
+  // 如果用户已登录，自动跳转；但处于「必须先修改密码」状态时停留登录页，
+  // 由全局 ForceChangePasswordDialog 引导改密，改密成功后再放行跳转。
   useEffect(() => {
-    if (token && isAuthenticated && user) {
-      const redirectTo = searchParams.get('redirect') || '/dashboard'
+    if (token && isAuthenticated && user && !mustChangePassword) {
+      const redirectTo = resolveRedirectTarget(searchParams.toString())
       console.log('✅ 用户已登录，跳转到:', redirectTo)
       router.replace(redirectTo)
     }
-  }, [token, isAuthenticated, user, router, searchParams])
+  }, [token, isAuthenticated, user, mustChangePassword, router, searchParams])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/50 py-12 px-4 sm:px-6 lg:px-8">

@@ -2,13 +2,16 @@ spring:
   # 数据源配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/ruan_db?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&allowPublicKeyRetrieval=true
+    # 生产地址由环境注入，不保留 localhost/示例库名等默认值
+    url: ${DB_URL:?DB_URL is required for prod}
     username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:your_password}
+    password: ${DB_PASSWORD:?DB_PASSWORD is required for prod}
     hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
-      connection-timeout: 30000
+      # 与 Tomcat max threads=200 匹配（200/50 = 4:1）：池容量足够承受并发查询，
+      # 5s 获取连接超时避免 DB 慢时请求线程长时间挂起（原 30s）。
+      maximum-pool-size: 50
+      minimum-idle: 10
+      connection-timeout: 5000
       idle-timeout: 600000
       max-lifetime: 1800000
       leak-detection-threshold: 60000
@@ -16,61 +19,47 @@ spring:
   # Redis配置
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
+      host: ${REDIS_HOST:?REDIS_HOST is required for prod}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:}
+      password: ${REDIS_PASSWORD:?REDIS_PASSWORD is required for prod}
       database: 0
       timeout: 2000ms
       lettuce:
         pool:
-          max-active: 20
+          # 与 DB 池同量级（50），避免 200 个 Tomcat 线程争 20 个 Redis 连接；
+          # max-wait 1.5s 取代 -1ms（无界等待会在线程池耗尽时永久挂死）。
+          max-active: 50
           max-idle: 10
           min-idle: 5
-          max-wait: -1ms
+          max-wait: 1500ms
 
-  # 缓存配置
-  cache:
-    type: caffeine
-    caffeine:
-      spec: maximumSize=10000,expireAfterWrite=600s
+  # 缓存统一由 CacheConfig.redisCacheManager 管理（不再使用 spring.cache.caffeine 自动配置）
 
-  # Quartz配置
-  quartz:
-    job-store-type: jdbc
-    jdbc:
-      initialize-schema: never
+  # 生产必须配置真实邮件服务；邮箱凭据只走环境变量，禁止硬编码
+  mail:
+    host: ${MAIL_HOST:?MAIL_HOST is required for prod}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:?MAIL_USERNAME is required for prod}
+    password: ${MAIL_PASSWORD:?MAIL_PASSWORD is required for prod}
+    protocol: smtp
     properties:
-      org:
-        quartz:
-          scheduler:
-            instanceName: RuanScheduler
-            instanceId: AUTO
-          jobStore:
-            class: org.springframework.scheduling.quartz.LocalDataSourceJobStore
-            driverDelegateClass: org.quartz.impl.jdbcjobstore.StdJDBCDelegate
-            tablePrefix: QRTZ_
-            isClustered: true
-            clusterCheckinInterval: 10000
-            useProperties: false
-          threadPool:
-            class: org.quartz.simpl.SimpleThreadPool
-            threadCount: 10
-            threadPriority: 5
-            threadsInheritContextClassLoaderOfInitializingThread: true
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+          starttls:
+            enable: true
+            required: true
 
-# 日志配置
+# 日志配置（pattern/文件滚动统一在 logback-spring.xml，含 MDC traceId；此处只设级别）
 logging:
   level:
     root: INFO
     com.ruanzh: INFO
     org.springframework.security: WARN
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
-    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
-  file:
-    name: logs/ruan-application.log
-    max-size: 100MB
-    max-history: 7
 
 # Swagger配置
 springdoc:
@@ -104,10 +93,24 @@ sa-token:
 app:
   company: RUANZH
   support: support@ruanzh.com
-  host: ${APP_HOST:https://your-domain.com}
+  host: ${APP_HOST:?APP_HOST is required for prod}
+  # 前端访问 origin：邮件里的激活链接/登录入口/解封入口都指向前端（生产必须注入 APP_FRONTEND_URL）
+  frontend-url: ${APP_FRONTEND_URL:?APP_FRONTEND_URL is required for prod}
   # Sa-Token 额外排除路径配置（生产环境通常为空或只包含必要的路径）
   excludes: []
   email:
     from: ${EMAIL_FROM:noreply@ruanzh.com}
     personal: ${EMAIL_PERSONAL:RuanZH 团队}
-    mock-enabled: true  # 无邮件配置时使用Mock服务；配好 spring.mail.* 后设为 false
+    # 生产默认关闭 Mock（走真实发信）；仅排障时显式设置 EMAIL_MOCK=true
+    mock-enabled: ${EMAIL_MOCK:false}
+  bootstrap-admin:
+    # 生产无默认口令：必须注入环境变量 BOOTSTRAP_ADMIN_PASSWORD，且首登强制改密
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:?BOOTSTRAP_ADMIN_PASSWORD is required for prod}
+  cors:
+    # 生产允许的前端 Origin 由环境变量 CORS_ALLOWED_ORIGINS 注入（逗号分隔，如 https://admin.example.com）；
+    # 默认空 = 不放行任何跨域请求（同源前端经反向代理访问不受影响）。禁止配置 "*"。
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  security:
+    # 生产可信反向代理 IP/CIDR（逗号分隔，如 10.0.0.5 或 10.0.0.0/8）；
+    # 只有来自这些代理的请求才解析 X-Forwarded-For，否则业务（含验证码限流）一律使用 remoteAddr
+    trusted-proxies: ${TRUSTED_PROXIES:}

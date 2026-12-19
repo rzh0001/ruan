@@ -35,7 +35,7 @@ import static com.ruanzh.sys.entity.table.SysDeptTableDef.SYS_DEPT;
 public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> implements SysDeptService {
 
     /**
-     * 缓存管理器：写入/删除后手动清空部门树缓存（Caffeine 本地缓存）
+     * 缓存管理器（Redis）：写入/删除后清空部门树缓存，所有实例立即一致
      */
     private final CacheManager cacheManager;
 
@@ -50,7 +50,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
     @Autowired
     private SysAccountService sysAccountService;
 
-    public SysDeptServiceImpl(@Qualifier("caffeineCacheManager") CacheManager cacheManager,
+    public SysDeptServiceImpl(@Qualifier("redisCacheManager") CacheManager cacheManager,
                               ObjectProvider<SysAccountBizService> sysAccountBizServiceProvider) {
         this.cacheManager = cacheManager;
         this.sysAccountBizServiceProvider = sysAccountBizServiceProvider;
@@ -151,7 +151,7 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept> 
 
     
     @Override
-    @Cacheable(value = "sys:dept:tree", key = "'all'", cacheManager = "caffeineCacheManager")
+    @Cacheable(value = "sys:dept:tree", key = "'all'", cacheManager = "redisCacheManager", sync = true)
     public List<SysDeptTreeVO> getTree() {
         // 查询所有数据，按排序字段排序
         QueryWrapper queryWrapper = QueryWrapper.create()

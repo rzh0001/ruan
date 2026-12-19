@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -109,9 +111,9 @@ public class SysDeptController extends BaseController {
     @Operation(summary = "分页查询部门表列表")
     @SaCheckPermission("system:dept:view")
     public Page<SysDeptVO> page(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
-        Page<SysDept> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysDept> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         Page<SysDept> result = sysDeptService.pageWithQuery(page, queryDto);
-        return sysVoConverter.toPage(result, sysVoConverter::toDeptVO);
+        return sysVoConverter.toDeptVOPage(result);
     }
 
     /**
@@ -138,7 +140,7 @@ public class SysDeptController extends BaseController {
     @SaCheckPermission("system:dept:view")
     public List<SysDeptVO> list(@Parameter(description = "查询参数") SysDeptQueryDto queryDto) {
         List<SysDept> list = sysDeptService.listWithQuery(queryDto);
-        return sysVoConverter.toList(list, sysVoConverter::toDeptVO);
+        return sysVoConverter.toDeptVOList(list);
     }
 
     /**

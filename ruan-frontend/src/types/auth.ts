@@ -118,4 +118,10 @@ export interface PasswordPolicy {
 export interface LoginRes {
   accessToken: string
   account: LoginAccount
+  /**
+   * 是否必须修改密码（首登/重置密码/密码过期时后端返回 true）。
+   * true 时后端 MustChangePasswordInterceptor 只放行改密、账户信息、密码状态与登出接口，
+   * 前端必须先引导改密，不能直接进入业务页面。
+   */
+  mustChangePassword?: boolean
 }

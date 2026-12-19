@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -107,7 +109,7 @@ public class SysConfigController {
     @Operation(summary = "分页查询系统配置表列表")
     @SaCheckPermission("system:config:view")
     public Page<SysConfigVO> page(@Parameter(description = "查询参数") SysConfigQueryDto queryDto) {
-        Page<SysConfig> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysConfig> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         Page<SysConfig> result = sysConfigService.pageWithQuery(page, queryDto);
         return sysVoConverter.toPage(result, sysVoConverter::toConfigVO);
     }

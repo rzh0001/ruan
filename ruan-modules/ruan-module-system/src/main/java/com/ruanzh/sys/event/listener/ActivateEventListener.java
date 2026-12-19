@@ -47,7 +47,14 @@ public class ActivateEventListener implements ApplicationListener<ActivateEvent>
             data.put("nickname", sysAccount.getNickname());
             data.put("loginName", sysAccount.getLoginName());
             data.put("password", "请使用注册时的密码登录");
-            data.put("loginUrls", appProperties.getHost());
+            // 登录入口链接指向前端 origin（app.frontend-url），不是后端 API 地址 app.host。
+            // 模板 welcome.html 使用的占位符名是 loginUrl（历史字段名 loginUrls 与模板不一致，已对齐）
+            String frontendUrl = appProperties.getFrontendUrlNoTrailingSlash();
+            if (frontendUrl == null || frontendUrl.isBlank()) {
+                log.warn("app.frontend-url 未配置，跳过发送激活成功邮件. accountId={}", sysAccount.getId());
+                return;
+            }
+            data.put("loginUrl", frontendUrl);
 
             emailService.sendTemplateEmail(sysAccount.getEmail(), "激活成功", "templates/email/welcome.html", data);
         } catch (Exception e) {

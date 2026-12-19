@@ -43,6 +43,11 @@ export interface ShareFileVO {
   downloadCount: number
   sharerNickname?: string
   remark?: string
+  /**
+   * 是否需要密码：密码分享（shareType=2）未带密码或未通过校验时为 true，
+   * 此时 /info 只返回元信息（不含文件内容/下载地址），前端据此展示密码输入框。
+   */
+  needPassword?: boolean
 }
 
 /** 分享列表视图（我的分享列表用 — 比 ShareFileVO 多了 status/created） */

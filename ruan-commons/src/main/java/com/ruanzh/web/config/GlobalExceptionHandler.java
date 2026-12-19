@@ -166,6 +166,8 @@ public class GlobalExceptionHandler {
 
     /**
      * 处理MyBatis-Flex异常（包括乐观锁异常）
+     *
+     * <p>对外只返回通用文案，不暴露 SQL/表名/字段等内部细节；完整异常与堆栈只进日志。</p>
      */
     @ExceptionHandler(MybatisFlexException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -174,14 +176,14 @@ public class GlobalExceptionHandler {
         String message = "数据操作失败";
         
         // 处理乐观锁异常
-        if (e.getMessage().contains("乐观锁")) {
+        if (e.getMessage() != null && e.getMessage().contains("乐观锁")) {
             message = "数据已被其他用户修改，请刷新后重试";
             log.warn("乐观锁冲突: {}", e.getMessage());
         } 
-        // 处理其他MyBatis-Flex异常
+        // 处理其他MyBatis-Flex异常：对外统一「数据库操作失败」，内部细节（含 SQL/表名）只记日志
         else {
-            message = "数据库操作失败：" + e.getMessage();
-            log.error("MyBatis-Flex异常: ", e);
+            message = "数据库操作失败";
+            log.error("MyBatis-Flex异常: {} - {}", request == null ? "" : request.getRequestURI(), message, e);
         }
         
         return Result.error(ErrorCode.CONFLICT.getCode(), message);
@@ -300,14 +302,17 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 处理参数非法异常
+     * 处理参数非法异常。
+     *
+     * <p>对外统一返回通用文案，不直接回显 {@code e.getMessage()}（可能来自底层库/SQL/框架，含内部细节）；
+     * 详细消息与堆栈只进日志。</p>
      */
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Object> handleIllegalArgument(IllegalArgumentException e,
             HttpServletRequest request) {
-        log.warn("非法参数: {} - {}", request.getRequestURI(), e.getMessage());
-        return Result.error(ErrorCode.BAD_REQUEST.getCode(), e.getMessage());
+        log.warn("非法参数: {} - {}", request == null ? "" : request.getRequestURI(), e.getMessage(), e);
+        return Result.error(ErrorCode.BAD_REQUEST.getCode(), "请求参数不合法");
     }
 
     /**

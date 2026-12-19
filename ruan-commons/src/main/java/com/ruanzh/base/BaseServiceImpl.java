@@ -30,6 +30,18 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
 
     private static final Logger log = LoggerFactory.getLogger(BaseServiceImpl.class);
 
+    /** 分页每页上限：客户端传入超过该值的 pageSize 一律收敛到该值，防止单页无上限。 */
+    public static final int MAX_PAGE_SIZE = 100;
+
+    /** 未指定页大小时的兜底每页条数。 */
+    public static final int DEFAULT_PAGE_SIZE = 10;
+
+    /** 不分页 /list 查询的默认最大返回行数（原无 LIMIT，可一次拖出整表）。 */
+    public static final int MAX_LIST_SIZE = 100;
+
+    /** 导出接口的最大导出行数上限，避免导出拖垮数据库/内存。 */
+    public static final int MAX_EXPORT_SIZE = 10000;
+
     private volatile Class<T> entityClass;
 
     @SuppressWarnings("unchecked")
@@ -181,19 +193,31 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
 
     // ========== 通用查询方法 ==========
 
+    /**
+     * 通用分页查询。
+     *
+     * <p>统一在服务层收敛分页参数：record 查询 DTO 不继承 {@code BaseQueryDto}，
+     * 其 {@code @Max(100)} 等校验注解不会生效，controller 的 {@code new Page<>(pageNum, pageSize)}
+     * 直接透传用户输入。这里把 pageNumber 归一到 ≥1、pageSize 归一到 [1, {@link #MAX_PAGE_SIZE}]，
+     * 保证任何 DTO/入口都无法请求超大单页。</p>
+     */
     @Override
     public Page<T> pageWithQuery(Page<T> page, Object queryDto) {
         Class<T> entityClass = getEntityClass();
         QueryWrapper queryWrapper = QueryUtils.buildQueryWrapper(queryDto, entityClass);
         QueryUtils.addDefaultOrder(queryWrapper, entityClass);
-        return page(page, queryWrapper);
+        return page(clampPage(page), queryWrapper);
     }
 
+    /**
+     * 不分页列表查询。默认加 LIMIT 上限（{@link #MAX_LIST_SIZE}），避免 /list 无 LIMIT 拖全表。
+     */
     @Override
     public List<T> listWithQuery(Object queryDto) {
         Class<T> entityClass = getEntityClass();
         QueryWrapper queryWrapper = QueryUtils.buildQueryWrapper(queryDto, entityClass);
         QueryUtils.addDefaultOrder(queryWrapper, entityClass);
+        queryWrapper.limit(MAX_LIST_SIZE);
         return list(queryWrapper);
     }
 
@@ -202,6 +226,25 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
         Class<T> entityClass = getEntityClass();
         QueryWrapper queryWrapper = QueryUtils.buildQueryWrapper(queryDto, entityClass);
         return count(queryWrapper);
+    }
+
+    /**
+     * 收敛分页参数：页码至少 1，页大小至少 1 且不超过 {@link #MAX_PAGE_SIZE}；null 页返回默认页。
+     */
+    protected static <T> Page<T> clampPage(Page<T> page) {
+        if (page == null) {
+            return new Page<>(1, DEFAULT_PAGE_SIZE);
+        }
+        if (page.getPageNumber() < 1) {
+            page.setPageNumber(1);
+        }
+        long size = page.getPageSize();
+        if (size < 1) {
+            page.setPageSize(DEFAULT_PAGE_SIZE);
+        } else if (size > MAX_PAGE_SIZE) {
+            page.setPageSize(MAX_PAGE_SIZE);
+        }
+        return page;
     }
 
     @Override
@@ -230,9 +273,17 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
 
     // ========== 导入导出方法 ==========
 
+    /**
+     * 导出数据：与 /list 不同，导出允许更大结果集，但仍有 {@link #MAX_EXPORT_SIZE} 行硬上限，
+     * 避免一次导出拖出整表。
+     */
     @Override
     public List<T> exportData(Object queryDto) {
-        return listWithQuery(queryDto);
+        Class<T> entityClass = getEntityClass();
+        QueryWrapper queryWrapper = QueryUtils.buildQueryWrapper(queryDto, entityClass);
+        QueryUtils.addDefaultOrder(queryWrapper, entityClass);
+        queryWrapper.limit(MAX_EXPORT_SIZE);
+        return list(queryWrapper);
     }
 
     @Override

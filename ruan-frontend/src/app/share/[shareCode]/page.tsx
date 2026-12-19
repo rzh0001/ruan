@@ -7,11 +7,22 @@ import { publicShareApi } from '@/modules/file/file.api'
 import type { ShareFileVO } from '@/modules/file/file.types'
 import { formatDateOnly } from '@/modules/commons/utils/date-utils'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import {
   Download, File, Image as ImageIcon, FileText, Loader2, AlertCircle,
   Lock, Globe, Clock, ArrowDownToLine, Video, Music, FileCode,
 } from 'lucide-react'
+
+/** 判断接口业务错误是否为「密码错误」（后端 BusinessException("密码错误")） */
+export function isPasswordError(message: string): boolean {
+  return message.includes('密码错误')
+}
+
+/** 初始 /info 加载失败（分享不存在/已过期等）的提示文案 */
+export function shareErrorMessage(message: string): string {
+  if (message.includes('过期')) return '分享已过期'
+  return '文件不存在或分享已失效'
+}
 
 const MAX_TEXT_PREVIEW_SIZE = 5 * 1024 * 1024 // 5MB
 
@@ -54,17 +65,20 @@ export default function SharePreviewPage() {
   useEffect(() => {
     if (!shareCode) return
 
+    // 密码分享未带密码时后端返回 200 + needPassword=true + 元信息（不含文件内容/下载地址），
+    // 前端据此渲染密码输入框；而不是被 400「密码错误」打进 catch 变成「分享已失效」。
     publicShareApi.getInfo(shareCode)
       .then(res => {
         setFileInfo(res.data)
-        // 公开分享直接可预览，密码保护的需要用户输入密码
-        // shareType == null（旧数据/缺省）按公开处理
+        // 公开分享直接可预览（shareType==null 旧数据/缺省也按公开处理）；
+        // 密码分享需要用户输入密码后通过 /info?password=... 校验。
         if (res.data.shareType === 1 || res.data.shareType == null) {
           setVerified(true)
         }
       })
-      .catch(() => {
-        setError('文件不存在或分享已失效')
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : ''
+        setError(shareErrorMessage(msg))
       })
       .finally(() => setLoading(false))
   }, [shareCode])
@@ -76,11 +90,22 @@ export default function SharePreviewPage() {
     setVerifyError(null)
 
     try {
-      // 调用 info 接口验证密码（后端会校验密码）
-      await publicShareApi.getInfo(shareCode, password.trim())
+      // 调用 info 接口并带密码验证；通过后返回完整信息（needPassword=false）
+      const res = await publicShareApi.getInfo(shareCode, password.trim())
+      setFileInfo(res.data)
+      if (res.data.needPassword === true) {
+        setVerifyError('密码错误，请重试')
+        return
+      }
       setVerified(true)
-    } catch {
-      setVerifyError('密码错误，请重试')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : ''
+      if (isPasswordError(msg)) {
+        setVerifyError('密码错误，请重试')
+      } else {
+        // 过期/失效等非密码错误：给出后端真实提示（保留密码框，避免死路）
+        setVerifyError(msg || '验证失败，请重试')
+      }
     } finally {
       setVerifying(false)
     }
@@ -241,14 +266,14 @@ export default function SharePreviewPage() {
                     此文件受密码保护，请输入访问密码
                   </label>
                   <div className="flex gap-2">
-                    <Input
-                      type="password"
-                      placeholder="请输入访问密码"
-                      value={password}
-                      onChange={e => { setPassword(e.target.value); setVerifyError(null) }}
-                      onKeyDown={e => { if (e.key === 'Enter') handleVerify() }}
-                      className="max-w-xs"
-                    />
+                    <div className="relative max-w-xs flex-1">
+                      <PasswordInput
+                        placeholder="请输入访问密码"
+                        value={password}
+                        onChange={e => { setPassword(e.target.value); setVerifyError(null) }}
+                        onKeyDown={e => { if (e.key === 'Enter') handleVerify() }}
+                      />
+                    </div>
                     <Button onClick={handleVerify} disabled={!password.trim() || verifying}>
                       {verifying ? '验证中...' : '验证'}
                     </Button>

@@ -160,4 +160,22 @@ class SysMenuBizServiceTest {
         assertNotNull(result);
         assertTrue(result.isEmpty());
     }
+
+    @Test
+    void getMenuTree_parentNameResolvedInMemoryFromSingleQuery() {
+        UUID rootId = UUID.randomUUID();
+        UUID childId = UUID.randomUUID();
+        when(sysMenuMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(
+                menu("root", rootId, null, "sys:root"),
+                menu("child", childId, rootId, "sys:child")));
+
+        List<SysMenuTreeVO> tree = service.getMenuTree();
+
+        assertEquals(1, tree.size());
+        SysMenuTreeVO child = tree.get(0).getChildren().get(0);
+        assertEquals("root", child.getParentName(), "父菜单名称必须来自本次全量查询的内存 Map");
+        // 只查询一次全量菜单，不逐行点查父菜单（N+1 消除）
+        verify(sysMenuMapper, times(1)).selectListByQuery(any(QueryWrapper.class));
+        verifyNoMoreInteractions(sysMenuMapper, sysRoleMapper);
+    }
 }

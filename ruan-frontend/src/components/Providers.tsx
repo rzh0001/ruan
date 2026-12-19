@@ -2,11 +2,14 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import dynamic from 'next/dynamic'
+import { useRouter } from 'next/navigation'
 import { Toaster } from 'sonner'
 import { useEffect, useState } from 'react'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ThemeProvider } from './ThemeProvider'
+import { ForceChangePasswordDialog } from './ForceChangePasswordDialog'
 import { useAuthStore } from '@/stores/auth'
+import { resolveRedirectTarget } from '@/utils/auth-utils'
 
 const ReactQueryDevtools = dynamic(
   () => import('@tanstack/react-query-devtools').then(mod => mod.ReactQueryDevtools),
@@ -18,6 +21,11 @@ interface ProvidersProps {
 }
 
 export function Providers({ children }: ProvidersProps) {
+  const router = useRouter()
+  const mustChangePassword = useAuthStore((state) => state.mustChangePassword)
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const logout = useAuthStore((state) => state.logout)
+
   // auth store 配置了 skipHydration：SSR / 首屏客户端渲染都用默认 state，
   // 挂载后再统一 rehydrate，避免持久化状态导致 hydration mismatch。
   useEffect(() => {
@@ -44,11 +52,36 @@ export function Providers({ children }: ProvidersProps) {
     },
   }))
 
+  /** 强制改密成功后：菜单等此前被拦截的查询需重新拉取，并放行进入原目标页（带上登录时被重定向的 redirect 参数） */
+  const handleForcePasswordSuccess = () => {
+    void queryClient.invalidateQueries({ queryKey: ['navigation-menu'] })
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/login')) {
+      const target = resolveRedirectTarget(window.location.search)
+      // 防止把登录页自身/激活页当作跳转目标，避免原地打转
+      if (target === '/login' || target.startsWith('/login?') || target.startsWith('/activate/')) {
+        router.replace('/dashboard')
+        return
+      }
+      router.replace(target)
+    }
+  }
+
+  /** 强制改密期间退出登录：清理会话后回到登录页 */
+  const handleForcePasswordLogout = () => {
+    logout()
+    router.replace('/login')
+  }
+
   return (
     <ErrorBoundary>
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           {children}
+          <ForceChangePasswordDialog
+            open={mustChangePassword && isAuthenticated}
+            onSuccess={handleForcePasswordSuccess}
+            onLogout={handleForcePasswordLogout}
+          />
           <Toaster 
             position="top-center"
             richColors

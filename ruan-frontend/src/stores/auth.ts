@@ -3,17 +3,21 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import type { LoginAccount, LoginRes } from '../types/auth'
 import { hasPermission, hasRole, isSuperAdmin } from '../lib/permission'
 import { authApi } from '../lib/auth'
-import { setAuthFailureHandler } from '../utils/auth-utils'
+import { setAuthFailureHandler, setMustChangePasswordHandler } from '../utils/auth-utils'
 
 interface AuthState {
   token: string | null
   user: LoginAccount | null
   isAuthenticated: boolean
+  /** 当前会话是否处于「必须先修改密码」状态（登录响应 mustChangePassword，或全局兜底命中拦截） */
+  mustChangePassword: boolean
   /** 正在切换的目标部门；两个 DeptSwitcher 实例共享，避免各自维护 busy 状态 */
   switchingDeptId: string | null
   login: (loginRes: LoginRes) => void
   logout: () => void
   updateUser: (user: Partial<LoginAccount>) => void
+  /** 设置/清除「必须先修改密码」状态（改密成功后调用 clearMustChangePassword 放行） */
+  setMustChangePassword: (required: boolean) => void
   /** 切换开始（在 switchDept 发请求前调用） */
   beginSwitch: (deptId: string) => void
   /** 切换结束（在 switchDept 的 finally 中调用） */
@@ -69,6 +73,7 @@ function clearSession() {
       token: null,
       user: null,
       isAuthenticated: false,
+      mustChangePassword: false,
       switchingDeptId: null,
     })
   } finally {
@@ -80,7 +85,7 @@ function clearSession() {
   })
 }
 
-const guardedStorage = createJSONStorage<Pick<AuthState, 'token' | 'user' | 'isAuthenticated'>>(
+const guardedStorage = createJSONStorage<Pick<AuthState, 'token' | 'user' | 'isAuthenticated' | 'mustChangePassword'>>(
   () => ({
     getItem: (name) => (typeof window === 'undefined' ? null : localStorage.getItem(name)),
     setItem: (name, value) => {
@@ -100,6 +105,7 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       user: null,
       isAuthenticated: false,
+      mustChangePassword: false,
       switchingDeptId: null,
 
       login: (loginRes: LoginRes) => {
@@ -109,6 +115,7 @@ export const useAuthStore = create<AuthState>()(
           token: loginRes.accessToken,
           user: loginRes.account,
           isAuthenticated: true,
+          mustChangePassword: loginRes.mustChangePassword === true,
           switchingDeptId: null,
         })
       },
@@ -122,6 +129,10 @@ export const useAuthStore = create<AuthState>()(
         const currentUser = get().user
         if (!currentUser) return
         set({ user: { ...currentUser, ...userData } })
+      },
+
+      setMustChangePassword: (required: boolean) => {
+        set({ mustChangePassword: required })
       },
 
       beginSwitch: (deptId: string) => {
@@ -165,6 +176,7 @@ export const useAuthStore = create<AuthState>()(
         token: state.token,
         user: state.user,
         isAuthenticated: state.isAuthenticated,
+        mustChangePassword: state.mustChangePassword,
       }),
     }
   )
@@ -180,11 +192,19 @@ setAuthFailureHandler(() => {
       token: null,
       user: null,
       isAuthenticated: false,
+      mustChangePassword: false,
       switchingDeptId: null,
     })
   } finally {
     syncingFromStorage = false
   }
+})
+
+// 任意接口被 MustChangePasswordInterceptor 拦截时（业务异常文案含「必须先修改密码」），
+// 把会话标记为强制改密，由全局弹窗引导改密；不清理会话（token 仍有效，仅受限）。
+setMustChangePasswordHandler(() => {
+  if (!useAuthStore.getState().isAuthenticated) return
+  useAuthStore.setState({ mustChangePassword: true })
 })
 
 /**
@@ -201,13 +221,14 @@ export function applyAuthStorageChange(raw: string | null): boolean {
         token: null,
         user: null,
         isAuthenticated: false,
+        mustChangePassword: false,
         switchingDeptId: null,
       })
       writeTokenToBrowser(null)
       return true
     }
     const parsed = JSON.parse(raw) as {
-      state?: Pick<AuthState, 'token' | 'user' | 'isAuthenticated'>
+      state?: Pick<AuthState, 'token' | 'user' | 'isAuthenticated' | 'mustChangePassword'>
     }
     const state = parsed?.state
     if (!state || !('isAuthenticated' in state)) return false
@@ -217,6 +238,7 @@ export function applyAuthStorageChange(raw: string | null): boolean {
       token: state.token ?? null,
       user: state.user ?? null,
       isAuthenticated: Boolean(state.isAuthenticated),
+      mustChangePassword: Boolean(state.mustChangePassword),
       switchingDeptId: null,
     })
     writeTokenToBrowser(state.token ?? null)

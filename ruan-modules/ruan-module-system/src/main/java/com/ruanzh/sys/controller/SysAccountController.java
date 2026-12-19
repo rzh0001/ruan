@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -114,9 +116,9 @@ public class SysAccountController {
     @Operation(summary = "分页查询账户列表")
     @SaCheckPermission("system:account:view")
     public Page<SysAccountVO> page(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
-        Page<SysAccount> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysAccount> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         Page<SysAccount> result = sysAccountService.pageWithQuery(page, queryDto);
-        return sysVoConverter.toPage(result, sysVoConverter::toAccountVO);
+        return sysVoConverter.toAccountVOPage(result);
     }
 
     /**
@@ -143,7 +145,7 @@ public class SysAccountController {
     @SaCheckPermission("system:account:view")
     public List<SysAccountVO> list(@Parameter(description = "查询参数") SysAccountQueryDto queryDto) {
         List<SysAccount> list = sysAccountService.listWithQuery(queryDto);
-        return sysVoConverter.toList(list, sysVoConverter::toAccountVO);
+        return sysVoConverter.toAccountVOList(list);
     }
 
     /**
@@ -191,6 +193,7 @@ public class SysAccountController {
      */
     @GetMapping("/check-login-name")
     @Operation(summary = "检查登录名是否可用")
+    @SaCheckPermission("system:account:view")
     public boolean checkLoginName(@RequestParam @Parameter(description = "登录名") String loginName) {
         return !sysAccountBizService.existsByLoginName(loginName);
     }
@@ -203,6 +206,7 @@ public class SysAccountController {
      */
     @GetMapping("/check-email")
     @Operation(summary = "检查邮箱是否可用")
+    @SaCheckPermission("system:account:view")
     public boolean checkEmail(@RequestParam @Parameter(description = "邮箱地址") String email) {
         return !sysAccountBizService.existsByEmail(email);
     }

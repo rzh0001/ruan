@@ -6,7 +6,9 @@ import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryTable;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.common.LoginAccount;
+import com.ruanzh.constant.Constants;
 import com.ruanzh.constant.DataScopeConstants;
+import com.ruanzh.context.SystemContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -219,14 +221,47 @@ class RuanDataPermissionDialectTest {
     }
 
     @Test
-    void noSaTokenContext_startupRunner_noInjection() {
-        // 启动 Runner / @Async / Quartz 作业没有 Web 请求上下文，StpUtil.isLogin() 会抛
-        // SaTokenContextException。此前异常被包装成 IllegalStateException 导致应用启动失败；
-        // 现在按匿名/系统任务处理：不注入数据权限、也不抛异常。
+    void anonymousNoContext_failClosed() {
+        // 无 Web 请求上下文且未显式标记内部任务：默认失败关闭，绝不裸查全表
+        QueryWrapper query = QueryWrapper.create().where("a = 1");
+        assertDoesNotThrow(() -> dialect.prepareAuth(query, OperateType.SELECT));
+        assertTrue(query.toSQL().contains("1 = 0"), query.toSQL());
+    }
+
+    @Test
+    void internalMarkedQuery_noInjection() {
+        // 显式标记的系统内部查询（定时任务/启动初始化/已授权公开查询）才放行
         QueryWrapper query = QueryWrapper.create().where("a = 1");
         String before = query.toSQL();
-        assertDoesNotThrow(() -> dialect.prepareAuth(query, OperateType.SELECT));
+        SystemContext.runAsInternal(() -> dialect.prepareAuth(query, OperateType.SELECT));
         assertEquals(before, query.toSQL());
+        assertFalse(SystemContext.isInternalQuery());
+    }
+
+    @Test
+    void anonymousSingleRow_failClosedButInternalPasses() {
+        StringBuilder denied = new StringBuilder("id = ?");
+        dialect.prepareAuth("public", "sys_account", denied, OperateType.SELECT);
+        assertEquals("id = ? AND (1 = 0)", denied.toString());
+
+        StringBuilder allowed = new StringBuilder("id = ?");
+        SystemContext.runAsInternal(
+                () -> dialect.prepareAuth("public", "sys_account", allowed, OperateType.SELECT));
+        assertEquals("id = ?", allowed.toString());
+    }
+
+    @Test
+    void loggedInButMissingLoginAccount_failClosed() {
+        QueryWrapper query = QueryWrapper.create().where("a = 1");
+        cn.dev33.satoken.session.SaSession session =
+                org.mockito.Mockito.mock(cn.dev33.satoken.session.SaSession.class);
+        try (org.mockito.MockedStatic<cn.dev33.satoken.stp.StpUtil> stp =
+                     org.mockito.Mockito.mockStatic(cn.dev33.satoken.stp.StpUtil.class)) {
+            stp.when(cn.dev33.satoken.stp.StpUtil::isLogin).thenReturn(true);
+            stp.when(cn.dev33.satoken.stp.StpUtil::getSession).thenReturn(session);
+            dialect.prepareAuth(query, OperateType.SELECT);
+        }
+        assertTrue(query.toSQL().contains("1 = 0"), query.toSQL());
     }
 
     @Test

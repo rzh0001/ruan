@@ -31,6 +31,12 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
     // 注册 Sa-Token 的拦截器
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // 请求入口解析一次登录态/LoginAccount 写入请求级上下文，数据权限方言直接读取，
+        // 避免逐条 SQL 调 Sa-Token（Redis 往返）。必须在鉴权拦截器之前执行，只解析不阻断。
+        registry.addInterceptor(new LoginAccountContextInterceptor())
+                .order(90)
+                .addPathPatterns("/api/**");
+
         SaInterceptor saInterceptor = new SaInterceptor(handle -> {
             StpUtil.checkLogin();
         });
@@ -41,8 +47,7 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns("/")
                 .excludePathPatterns("/error")
                 .excludePathPatterns("/favicon.ico")
-                .excludePathPatterns("/attachment/**")
-                
+
                 // 公开API放行（生产环境也需要）
                 .excludePathPatterns("/api/public/**")
                 
@@ -57,6 +62,11 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
                 // 配置文件中的额外放行路径（测试性、环境特定的配置）
                 .excludePathPatterns(appProperties.getExcludesOrEmpty())
         ;
-        
+
+        // 首登强制改密拦截：必须放在鉴权拦截器之后（order 更大），
+        // 仅拦截已登录且会话带 mustChangePassword 标记的请求。
+        registry.addInterceptor(new MustChangePasswordInterceptor())
+                .order(110)
+                .addPathPatterns("/api/**");
     }
 }

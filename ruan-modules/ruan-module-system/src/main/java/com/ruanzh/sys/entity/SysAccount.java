@@ -128,6 +128,13 @@ public class SysAccount extends BaseEntity {
     private LocalDateTime activationDate;
 
     /**
+     * 是否必须修改密码（出厂超管/重置密码后置 true，改密成功后置 false）。
+     * 列 must_change_password 为 NOT NULL DEFAULT 0；实体默认 false，避免新注册/新建账户 insert 时该列为 NULL。
+     */
+    @Schema(description = "是否必须修改密码")
+    private Boolean mustChangePassword = false;
+
+    /**
      * 所属部门ID
      */
     @Schema(description = "所属部门ID")

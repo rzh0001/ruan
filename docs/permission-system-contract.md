@@ -49,7 +49,7 @@
 - SysDeptController `GET /tree` → `system:dept:view`
 - SysMenuController `GET /tree`, `GET /debug/all`, `GET /debug/enabled` → `system:menu:view`；**`GET /navigation` 不加注解**（导航基础设施，对所有登录用户开放，否则前端侧边栏全空）
 - SysDictDataController `GET /tree`, `/tree/{dictCode}`, `/list/{dictCode}`, `/all/grouped`, `/all/grouped/simple`, `/label/*`, `/value/*`, `/exists/*` → `system:dictData:view`；`POST /cache/refresh` → `system:dictData:update`
-- SysAccountController `GET /check-login-name`, `GET /check-email` → 不加注解（注册时的公开校验）
+- SysAccountController `GET /check-login-name`, `GET /check-email` → `system:account:view`（后台账号表单校验，防止任意低权限用户批量枚举账号/邮箱；注册接口自身在 `AuthServiceImpl.register` 内查重，不走这两个接口）
 
 ### 2.2 system 关联表资源（4 个，无 export/count）
 

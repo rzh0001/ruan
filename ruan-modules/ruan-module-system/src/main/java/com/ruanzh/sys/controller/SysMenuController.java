@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -109,9 +111,9 @@ public class SysMenuController extends BaseController {
     @Operation(summary = "分页查询菜单表列表")
     @SaCheckPermission("system:menu:view")
     public Page<SysMenuVO> page(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
-        Page<SysMenu> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysMenu> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         Page<SysMenu> result = sysMenuService.pageWithQuery(page, queryDto);
-        return sysVoConverter.toPage(result, sysVoConverter::toMenuVO);
+        return sysVoConverter.toMenuVOPage(result);
     }
 
     /**
@@ -138,7 +140,7 @@ public class SysMenuController extends BaseController {
     @SaCheckPermission("system:menu:view")
     public List<SysMenuVO> list(@Parameter(description = "查询参数") SysMenuQueryDto queryDto) {
         List<SysMenu> list = sysMenuService.listWithQuery(queryDto);
-        return sysVoConverter.toList(list, sysVoConverter::toMenuVO);
+        return sysVoConverter.toMenuVOList(list);
     }
 
     /**
@@ -216,7 +218,7 @@ public class SysMenuController extends BaseController {
     @cn.dev33.satoken.annotation.SaCheckRole("admin")
     public List<SysMenuVO> getAllMenusForDebug() {
         List<SysMenu> list = sysMenuService.list();
-        return sysVoConverter.toList(list, sysVoConverter::toMenuVO);
+        return sysVoConverter.toMenuVOList(list);
     }
 
     /**
@@ -234,7 +236,7 @@ public class SysMenuController extends BaseController {
                 .where(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.IS_HIDDEN.eq(0))
                 .orderBy(com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU.SORT_ORDER.asc())
         );
-        return sysVoConverter.toList(list, sysVoConverter::toMenuVO);
+        return sysVoConverter.toMenuVOList(list);
     }
 
 }

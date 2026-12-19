@@ -126,6 +126,22 @@ class SysConfigServiceImplTest {
     }
 
     @Test
+    void getConfigValue_runsQueryUnderInternalContext() {
+        // 回归：用户未登录（如注册页读密码策略、登录限流、激活流程）时，
+        // sys_config 查询会被数据权限方言注入 1=0 而静默读空 → 回落默认值。
+        // getConfigValue 必须以内部查询身份执行，让公开配置读取到真实库值。
+        java.util.concurrent.atomic.AtomicBoolean internal = new java.util.concurrent.atomic.AtomicBoolean();
+        when(mapper.selectOneByQuery(any(QueryWrapper.class))).thenAnswer(inv -> {
+            internal.set(com.ruanzh.context.SystemContext.isInternalQuery());
+            return config(UUID.randomUUID(), "security.register.enabled", "false");
+        });
+
+        assertEquals("false", service.getConfigValue("security.register.enabled", "true"));
+        assertTrue(internal.get(), "sys_config 配置读取必须显式声明内部查询身份，不能受匿名 1=0 影响");
+        assertFalse(com.ruanzh.context.SystemContext.isInternalQuery(), "读取结束后内部标记必须恢复");
+    }
+
+    @Test
     void getConfigMap_collectsKeyValuePairs() {
         when(mapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(
                 config(UUID.randomUUID(), "a", "1"),

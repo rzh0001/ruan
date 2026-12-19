@@ -1,5 +1,7 @@
 package com.ruanzh.file.service.impl;
 
+import com.ruanzh.util.PageUtils;
+
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.base.BaseServiceImpl;
@@ -92,7 +94,7 @@ public class SysFileConfigServiceImpl extends BaseServiceImpl<SysFileConfigMappe
         if (dto.getStatus() != null) {
             qw.where(SYS_FILE_CONFIG.STATUS.eq(dto.getStatus()));
         }
-        return page(new Page<>(dto.getPageNum(), dto.getPageSize()), qw);
+        return page(PageUtils.of(dto.getPageNum(), dto.getPageSize()), qw);
     }
 
     /**

@@ -72,6 +72,8 @@ desktop.ini
 .logs
 /logs/
 *.log
+# 日志包（logs/ 下的滚动压缩日志，运行产物不入库）
+**/logs/*.gz
 
 # =============================
 # Build (non-Maven)
@@ -104,3 +106,6 @@ ruan-frontend/lint-report.txt
 .workbuddy/
 api_recoder/
 /.openidea/
+# Orca / 多 agent 工具的工作区副本（.agents/worktrees/<branch>/ 下可能嵌套整个仓库，含 node_modules/target）
+# 属于工具临时数据，不入库；清理只在文档说明中给出命令，不自动删除
+.agents/

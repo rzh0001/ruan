@@ -1,4 +1,6 @@
 package com.ruanzh.file.service.impl;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.query.QueryWrapper;
@@ -6,7 +8,7 @@ import com.ruanzh.file.entity.SysFile;
 import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.file.entity.SysFileConfig;
 import com.ruanzh.file.entity.dto.FileQueryDto;
-import com.ruanzh.file.entity.vo.FileUploadVO;
+import com.ruanzh.file.entity.dto.PendingUpload;
 import com.ruanzh.file.mapper.SysFileConfigMapper;
 import com.ruanzh.file.mapper.SysFileMapper;
 import com.ruanzh.file.service.FileService;
@@ -16,6 +18,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -52,15 +56,12 @@ public class FileServiceImpl implements FileService {
                 .collect(Collectors.toMap(FileStorage::storageType, Function.identity()));
     }
 
+    /**
+     * 只做校验、MD5 去重和对象存储上传（网络 I/O），不写 DB、不带事务。
+     * DB 记录由事务编排层统一提交，避免数据库连接被网络 I/O 长时间占用。
+     */
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public FileUploadVO upload(MultipartFile file, UUID configId) {
-        return upload(file, configId, null);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public FileUploadVO upload(MultipartFile file, UUID configId, String customPath) {
+    public PendingUpload prepareUpload(MultipartFile file, UUID configId, String customPath) {
         if (file.isEmpty()) {
             throw new BusinessException("上传文件不能为空");
         }
@@ -75,48 +76,31 @@ public class FileServiceImpl implements FileService {
         validateFile(fileSize, extension, config);
 
         try {
-            // 计算 MD5
             byte[] fileBytes = file.getBytes();
             String md5 = computeMd5(fileBytes);
 
-            // MD5 去重：已存在同 MD5 文件则直接返回
+            // MD5 去重：已存在同 MD5 文件则复用，不需要再次上传对象
             SysFile existing = findByMd5(md5);
             if (existing != null) {
-                incrementRef(existing.getId());
                 log.debug("MD5 命中，复用已有文件: {}", existing.getFilePath());
-                return toVO(existing);
+                return new PendingUpload(originalName, existing.getFilePath(), mimeType, fileSize, md5,
+                        extension, config, existing.getUrl(), existing, false);
             }
 
-            // 生成存储路径: yyyy/MM/dd/uuid.ext
             String datePath = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
             String uniqueName = UUID.randomUUID().toString().replace("-", "");
             String relativePath = (customPath != null ? customPath : datePath) + "/" + uniqueName + "." + extension;
 
-            // 选择存储策略
             FileStorage storage = getStorage(config.getStorageType());
             String url = storage.upload(file.getInputStream(), relativePath, config);
-
-            // 保存文件记录
-            SysFile sysFile = new SysFile();
-            sysFile.setFileName(originalName);
-            sysFile.setFilePath(relativePath);
-            sysFile.setFileSize(fileSize);
-            sysFile.setFileMd5(md5);
-            sysFile.setMimeType(mimeType);
-            sysFile.setExtension(extension);
-            sysFile.setStorageConfigId(config.getId());
-            sysFile.setUrl(url != null ? url : relativePath);
-            sysFile.setRefCount(1);
-            sysFile.setIsPublic(false);
-            sysFileMapper.insert(sysFile);
-
-            log.info("文件上传成功: id={}, name={}, size={}", sysFile.getId(), originalName, fileSize);
-            return toVO(sysFile);
+            return new PendingUpload(originalName, relativePath, mimeType, fileSize, md5, extension,
+                    config, url, null, true);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
+            // 对外只返回通用文案，不把底层异常（可能含服务器内部路径）回显给调用方；细节进日志
             log.error("文件上传失败: {}", originalName, e);
-            throw new BusinessException("文件上传失败: " + e.getMessage());
+            throw new BusinessException("文件上传失败");
         }
     }
 
@@ -150,19 +134,44 @@ public class FileServiceImpl implements FileService {
 
         if (newRef <= 0) {
             SysFileConfig config = configService.getById(sysFile.getStorageConfigId());
+            final String path = sysFile.getFilePath();
             if (config != null) {
                 FileStorage storage = getStorage(config.getStorageType());
-                storage.delete(sysFile.getFilePath(), config);
+                // 远端删除必须在 DB 提交后执行：DB 回滚时绝不能先删对象，否则留下无记录的孤儿引用
+                deleteRemoteAfterCommit(() -> {
+                    try {
+                        storage.delete(path, config);
+                    } catch (Exception e) {
+                        // 已提交无法回滚，记录完整堆栈由运维/清理任务补偿
+                        log.error("删除远端文件失败: id={}, path={}", fileId, path, e);
+                    }
+                });
             }
             sysFileMapper.deleteById(fileId);
-            log.info("文件物理删除: id={}, path={}", fileId, sysFile.getFilePath());
+            log.info("文件物理删除: id={}, path={}", fileId, path);
         } else {
             log.debug("引用计数减1: id={}, ref={}", fileId, newRef);
         }
     }
 
+    /** 有事务时提交后再删远端；无事务上下文（如单元测试）直接执行。 */
+    private void deleteRemoteAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
+    }
+
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void batchDelete(List<UUID> fileIds) {
+        // 外层事务保证整批一致；即使 this 调用绕过 deleteFile 的代理，DB 操作仍加入本事务
         fileIds.forEach(this::deleteFile);
     }
 
@@ -196,7 +205,7 @@ public class FileServiceImpl implements FileService {
         if (dto.getStorageConfigId() != null) {
             qw.where(SYS_FILE.STORAGE_CONFIG_ID.eq(dto.getStorageConfigId()));
         }
-        return sysFileMapper.paginate(dto.getPageNum(), dto.getPageSize(), qw);
+        return sysFileMapper.paginate(PageUtils.of(dto.getPageNum(), dto.getPageSize()), qw);
     }
 
     @Override
@@ -204,19 +213,24 @@ public class FileServiceImpl implements FileService {
     public int cleanOrphanFiles() {
         List<SysFile> orphans = sysFileMapper.selectListByQuery(
                 QueryWrapper.create().where(SYS_FILE.REF_COUNT.le(0)));
+        int cleaned = 0;
         for (SysFile f : orphans) {
             try {
                 SysFileConfig config = configService.getById(f.getStorageConfigId());
-                if (config != null) {
-                    getStorage(config.getStorageType()).delete(f.getFilePath(), config);
+                if (config == null) {
+                    log.warn("清理孤立文件跳过：存储配置不存在, id={}, path={}", f.getId(), f.getFilePath());
+                    continue;
                 }
+                // 先删远端，成功才删库记录；远端失败必须保留库记录以便重试
+                getStorage(config.getStorageType()).delete(f.getFilePath(), config);
+                sysFileMapper.deleteById(f.getId());
+                cleaned++;
             } catch (Exception e) {
-                log.warn("清理孤立文件失败: id={}, path={}", f.getId(), f.getFilePath());
+                log.warn("清理孤立文件失败，保留库记录: id={}, path={}", f.getId(), f.getFilePath(), e);
             }
-            sysFileMapper.deleteById(f.getId());
         }
-        log.info("清理孤立文件: {} 个", orphans.size());
-        return orphans.size();
+        log.info("清理孤立文件: {} 个", cleaned);
+        return cleaned;
     }
 
     private SysFileConfig resolveConfig(UUID configId) {
@@ -227,7 +241,6 @@ public class FileServiceImpl implements FileService {
             }
             throw new BusinessException("存储配置不存在或已禁用");
         }
-        // 取默认配置
         SysFileConfig defaultConfig = sysFileConfigMapper.selectOneByQuery(
                 QueryWrapper.create()
                         .from(SYS_FILE_CONFIG)
@@ -278,17 +291,5 @@ public class FileServiceImpl implements FileService {
         } catch (Exception e) {
             throw new RuntimeException("MD5 计算失败", e);
         }
-    }
-
-    private FileUploadVO toVO(SysFile sysFile) {
-        FileUploadVO vo = new FileUploadVO();
-        vo.setFileId(sysFile.getId());
-        vo.setFileName(sysFile.getFileName());
-        vo.setFileSize(sysFile.getFileSize());
-        vo.setMimeType(sysFile.getMimeType());
-        vo.setExtension(sysFile.getExtension());
-        vo.setUrl(sysFile.getUrl());
-        vo.setFileMd5(sysFile.getFileMd5());
-        return vo;
     }
 }

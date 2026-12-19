@@ -19,6 +19,8 @@ Ruan 后台管理系统前端：Next.js App Router + React + TypeScript 管理�
 src/
 ├── app/                            # Next.js App Router
 │   ├── (auth)/login/               # 登录
+│   ├── (auth)/register/            # 注册（注册成功后提示查收激活邮件，附直接登录入口）
+│   ├── activate/[token]/           # 账户激活（GET /api/auth/activate/{token}，展示成功/失败）
 │   ├── (dashboard)/                # 管理后台（需登录）
 │   │   ├── dashboard/              # 首页
 │   │   ├── system/                 # 账户/角色/部门/菜单/字典/参数配置/岗位

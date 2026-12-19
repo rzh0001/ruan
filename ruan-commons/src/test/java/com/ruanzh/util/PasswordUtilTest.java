@@ -38,4 +38,15 @@ class PasswordUtilTest {
     void verifyPassword_plainTextComparedWithHash_returnsFalse() {
         assertFalse(PasswordUtil.verifyPassword("correct-horse", "correct-horse"));
     }
+
+    @Test
+    void isBcryptHash_detectsHashPrefixesAndRejectsPlaintext() {
+        assertTrue(PasswordUtil.isBcryptHash(PasswordUtil.encryptPassword("x")));
+        assertTrue(PasswordUtil.isBcryptHash("$2a$12$abcdefghijklmnopqrstuv"));
+        assertTrue(PasswordUtil.isBcryptHash("$2b$10$abcdefghijklmnopqrstuv"));
+        assertTrue(PasswordUtil.isBcryptHash("$2y$10$abcdefghijklmnopqrstuv"));
+        assertFalse(PasswordUtil.isBcryptHash("plain-password"));
+        assertFalse(PasswordUtil.isBcryptHash(""));
+        assertFalse(PasswordUtil.isBcryptHash(null));
+    }
 }

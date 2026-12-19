@@ -1,4 +1,6 @@
 package com.ruanzh.job.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -102,7 +104,7 @@ public class JobInfoController extends BaseController {
     @Operation(summary = "分页查询定时任务调度表列表")
     @SaCheckPermission("job:jobInfo:view")
     public Page<JobInfo> page(@Parameter(description = "查询参数") JobInfoQueryDto queryDto) {
-        Page<JobInfo> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<JobInfo> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         return jobInfoService.pageWithQuery(page, queryDto);
     }
 

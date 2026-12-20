@@ -5,11 +5,9 @@ import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
 import com.ruanzh.sys.dao.SysMenuMapper;
 import com.ruanzh.sys.dao.SysRoleMapper;
-import com.ruanzh.sys.service.SysMenuService;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -37,10 +35,6 @@ public class SysMenuBizService {
     private final SysMenuMapper sysMenuMapper;
     private final SysRoleMapper sysRoleMapper;
 
-    /** 仅用于解析父菜单名称；使用字段注入以保持既有构造函数签名不变。 */
-    @Autowired
-    private SysMenuService sysMenuService;
-
     /**
      * 获取用户的菜单权限（来自菜单表的 permissionCode）
      * <p>
@@ -51,7 +45,7 @@ public class SysMenuBizService {
      * @param userId 用户ID
      * @return 权限列表
      */
-    @Cacheable(cacheNames = "menu:permissions", key = "#userId")
+    @Cacheable(cacheNames = "menu:permissions", key = "#userId", sync = true)
     public List<String> getUserPermissions(UUID userId) {
         // 通过角色菜单关联查询用户拥有的菜单，提取 permissionCode
         List<SysMenu> menus = sysRoleMapper.selectAccountMenus(userId);
@@ -76,7 +70,7 @@ public class SysMenuBizService {
      * @param userId 用户ID
      * @return 菜单列表（扁平，由调用方构建树形结构）
      */
-    @Cacheable(cacheNames = "menu:tree", key = "#userId")
+    @Cacheable(cacheNames = "menu:tree", key = "#userId", sync = true)
     public List<SysMenu> getUserMenuTree(UUID userId) {
         log.debug("菜单树缓存未命中，查询数据库: userId={}", userId);
         return sysRoleMapper.selectAccountMenus(userId);
@@ -107,9 +101,15 @@ public class SysMenuBizService {
 
             List<SysMenu> allMenus = sysMenuMapper.selectListByQuery(queryWrapper);
 
+            // 一次查询的全部菜单已含父菜单：按 id 建 Map 取父菜单名称，避免逐行 getById 点查（N+1）
+            Map<UUID, SysMenu> menuById = allMenus.stream()
+                    .filter(Objects::nonNull)
+                    .filter(menu -> menu.getId() != null)
+                    .collect(Collectors.toMap(SysMenu::getId, menu -> menu, (first, second) -> first));
+
             // 转换为TreeVO
             List<SysMenuTreeVO> menuVOs = allMenus.stream()
-                    .map(this::convertToTreeVO)
+                    .map(menu -> convertToTreeVO(menu, menuById))
                     .collect(Collectors.toList());
 
             // 构建树形结构
@@ -121,16 +121,18 @@ public class SysMenuBizService {
     }
 
     /**
-     * 将SysMenu转换为SysMenuTreeVO
+     * 将SysMenu转换为SysMenuTreeVO。
+     *
+     * @param menuById 本次查询到的全部菜单（id -> 菜单），用于内存解析父菜单名称
      */
-    private SysMenuTreeVO convertToTreeVO(SysMenu menu) {
+    private SysMenuTreeVO convertToTreeVO(SysMenu menu, Map<UUID, SysMenu> menuById) {
         SysMenuTreeVO treeVO = new SysMenuTreeVO();
         treeVO.setId(menu.getId());
         treeVO.setMenuName(menu.getMenuName());
         treeVO.setMenuCode(menu.getMenuCode());
         treeVO.setParentId(menu.getParentId());
-        if (sysMenuService != null && menu.getParentId() != null) {
-            SysMenu parent = sysMenuService.getById(menu.getParentId());
+        if (menu.getParentId() != null) {
+            SysMenu parent = menuById.get(menu.getParentId());
             if (parent != null) {
                 treeVO.setParentName(parent.getMenuName());
             }

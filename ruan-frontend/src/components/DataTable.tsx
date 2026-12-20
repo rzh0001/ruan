@@ -45,6 +45,111 @@ export interface TableColumn {
   dictMode?: 'text' | 'badge'
 }
 
+/** 选择列（复选框）固定宽度：48px，由 <colgroup><col> 声明，表头与行统一 */
+const SELECTION_COLUMN_WIDTH = 48
+/** 操作列固定宽度：64px */
+const ACTION_COLUMN_WIDTH = 64
+
+/**
+ * 把调用方传入的列宽（`"150"` 或 `"150px"`，也兼容 `"10rem"` 等 CSS 长度）归一化成 CSS 宽度值。
+ *
+ * 列宽通过 <colgroup><col style={{width}}> 声明；无单位的纯数字（如 `"150"`）不是合法
+ * CSS 长度，直接写进 style 会被浏览器忽略并回退为 auto，因此这里补上 `px`。
+ */
+export function normalizeColumnWidth(width?: string): string | undefined {
+  const trimmed = width?.trim()
+  if (!trimmed) return undefined
+  if (/^\d+(\.\d+)?$/.test(trimmed)) return `${trimmed}px`
+  return trimmed
+}
+
+/**
+ * 表格 `<col>` 的宽度声明。
+ *
+ * table-layout: fixed 下整列宽度只由 `<colgroup><col>`（或首行单元格的 width）决定；
+ * 单元格上的 max-width 会被浏览器忽略，且 w-full 时剩余空间按列比例放大，
+ * 导致 48 / 64px 的选择列、操作列在宽屏下被拉宽。这里每列用 `<col>` 显式声明宽度，
+ * 表格用 width:100% + minWidth（各列宽之和，见 DataTable 内 tableStyle）撑满父容器：
+ * 总和小于容器宽度时剩余空间只分配给未配置 width 的 <col>（浏览器对 auto 列均分），
+ * 总和大于容器宽度时由外层 overflow-x-auto 横向滚动；固定列（48 / 64）始终精确。
+ */
+function colWidthStyle(width?: string): React.CSSProperties | undefined {
+  return width ? { width } : undefined
+}
+
+/**
+ * 表格布局声明：
+ * - table-layout: fixed：列宽由 <colgroup><col> 决定，单元格内容不再撑宽列；
+ * - width: 100%：表格撑满父容器（表格暂时按内容宽度收缩；列宽之和超过容器时由
+ *   外层 overflow-x-auto 横向滚动，滚动范围由 minWidth 保证）。
+ * - minWidth：各 <col> 宽度之和，避免窄屏下表格被压得比列宽总和还窄。
+ *   固定列（选择列 48px、操作列 64px、显式配置 width 的数据列）保持精确宽度，
+ *   剩余空间只由未配置 width 的列吸收（table-fixed 下浏览器对 auto 列均分）。
+ */
+const TABLE_BASE_STYLE: React.CSSProperties = {
+  tableLayout: 'fixed',
+  width: '100%',
+}
+
+/**
+ * 把列宽声明解析成像素数：支持 `"150"` / `"150px"`（与 normalizeColumnWidth 一致）
+ * 以及百分数（按表格 width:100% 的容器宽度计算无法预知的，不参与 minWidth 求和），
+ * 其它带单位值（rem/em 等）返回 null，由浏览器自行计算列宽。
+ */
+function parseColumnWidthPx(width?: string): number | null {
+  const normalized = normalizeColumnWidth(width)
+  if (!normalized) return null
+  const pxMatch = /^(\d+(?:\.\d+)?)px$/.exec(normalized)
+  if (pxMatch) return Number(pxMatch[1])
+  if (/^\d+(\.\d+)?%$/.test(normalized)) return null
+  return null
+}
+
+/**
+ * 计算表格 minWidth：各 <col> 宽度之和（未配置或无法换算为像素的列不参与）。
+ * 固定列 48 / 64 与显式 width 的数据列都计入，保证窄屏下它们不被压缩。
+ */
+function computeTableMinWidth(
+  columns: TableColumn[],
+  showSelection: boolean,
+  showActions: boolean,
+): number {
+  const visibleColumns = columns.filter(col => col.visible)
+  const widths: number[] = []
+  if (showSelection) widths.push(SELECTION_COLUMN_WIDTH)
+  visibleColumns.forEach(column => {
+    const px = parseColumnWidthPx(column.width)
+    if (px !== null) widths.push(px)
+  })
+  if (showActions) widths.push(ACTION_COLUMN_WIDTH)
+  return widths.reduce((sum, width) => sum + width, 0)
+}
+
+/**
+ * 列宽声明：<colgroup><col> 与表格列一一对应（选择列 48px → 可见数据列 → 操作列 64px）。
+ * 未配置 width 的列不写 style，表格 width:100% 时吸收剩余空间（table-fixed 下均分）。
+ */
+function DataTableColGroup({
+  columns,
+  showSelection,
+  showActions,
+}: {
+  columns: TableColumn[]
+  showSelection: boolean
+  showActions: boolean
+}) {
+  const visibleColumns = columns.filter(col => col.visible)
+  return (
+    <colgroup>
+      {showSelection && <col style={{ width: SELECTION_COLUMN_WIDTH }} />}
+      {visibleColumns.map(column => (
+        <col key={column.key} style={colWidthStyle(normalizeColumnWidth(column.width))} />
+      ))}
+      {showActions && <col style={{ width: ACTION_COLUMN_WIDTH }} />}
+    </colgroup>
+  )
+}
+
 // 将表头提取为独立组件，使用memo防止重新渲染
 const DataTableHeader = memo(function DataTableHeader({
   columns,
@@ -74,25 +179,26 @@ const DataTableHeader = memo(function DataTableHeader({
   return (
     <TableHeader className={stickyHeader ? 'sticky top-0 z-20 bg-card' : undefined}>
       <TableRow>
-        {/* 选择列 */}
+        {/* 选择列：整列宽度由 <colgroup><col> 声明，表头只负责居中复选框 */}
         {showSelection && (
-          <SortableTableHead className="w-12 pl-4">
-            <Checkbox
-              checked={isAllSelected}
-              onCheckedChange={onSelectAll}
-              disabled={loading || dataLength === 0}
-            />
+          <SortableTableHead className="p-0 text-center">
+            <div className="flex items-center justify-center">
+              <Checkbox
+                checked={isAllSelected}
+                onCheckedChange={onSelectAll}
+                disabled={loading || dataLength === 0}
+              />
+            </div>
           </SortableTableHead>
         )}
-        
-        {/* 数据列 */}
+
+        {/* 数据列：列宽由 <colgroup><col> 声明，表头不再重复写 width */}
         {visibleColumns.map(column => (
           <SortableTableHead
             key={column.key}
             sortKey={column.key}
             sort={sort}
             onSort={onSort}
-            style={{ width: column.width }}
           >
             {column.label}
           </SortableTableHead>
@@ -100,7 +206,7 @@ const DataTableHeader = memo(function DataTableHeader({
         
         {/* 操作列 - 固定在右侧 */}
         {showActions && (
-          <SortableTableHead className="sticky right-0 bg-card border-l shadow-sm z-30 w-16">
+          <SortableTableHead className="sticky right-0 bg-card shadow-sm z-30 text-right">
             操作
           </SortableTableHead>
         )}
@@ -176,6 +282,13 @@ export function DataTable<T>({
   // 计算总列数（选择列 + 数据列 + 操作列）
   const totalColumns = (showSelection ? 1 : 0) + visibleColumns.length + (showActions ? 1 : 0)
 
+  // 表格宽度声明：width:100% 撑满父容器；minWidth 为各列宽之和（选择列 48 → 可见列 → 操作列 64），
+  // 列宽之和超过容器时由外层 overflow-x-auto 横向滚动，未配置 width 的列吸收剩余空间。
+  const tableStyle: React.CSSProperties = {
+    ...TABLE_BASE_STYLE,
+    minWidth: computeTableMinWidth(columns, showSelection, showActions),
+  }
+
   // 根据滚动模式选择不同的容器样式
   const containerClassName = scrollMode === 'fixed'
     ? "data-table-scroll overflow-x-auto max-h-[calc(100vh-280px)] relative rounded-t-(--radius-ui-card)"
@@ -195,7 +308,17 @@ export function DataTable<T>({
       
       {/* 表格容器 - 根据滚动模式调整样式 */}
       <div className={containerClassName} data-scroll-mode={scrollMode}>
-        <Table className="w-full [&_tbody>tr:last-child]:border-b-0">
+        {/* table-fixed + width:100% + minWidth（各 <col> 宽度之和）：表格撑满父容器，
+            剩余空间由未配置 width 的列吸收；列宽之和超过容器时由外层 overflow-x-auto 横向滚动。 */}
+        <Table
+          className="table-fixed [&_tbody>tr:last-child]:border-b-0"
+          style={tableStyle}
+        >
+          <DataTableColGroup
+            columns={columns}
+            showSelection={showSelection}
+            showActions={showActions}
+          />
           <DataTableHeader
             columns={columns}
             showSelection={showSelection}
@@ -232,13 +355,15 @@ export function DataTable<T>({
                       onRowDoubleClick?.(item)
                     }}
                   >
-                    {/* 选择列 */}
+                    {/* 选择列：列宽由 <colgroup><col> 声明，单元格不再重复写 width */}
                     {showSelection && (
-                      <TableCell className="pl-4 py-1.5 w-12">
-                        <Checkbox
-                          checked={selectedIds.includes(rowId)}
-                          onCheckedChange={(checked) => onSelectOne?.(rowId, checked as boolean)}
-                        />
+                      <TableCell className="p-0 text-center border-r border-border/60">
+                        <div className="flex items-center justify-center">
+                          <Checkbox
+                            checked={selectedIds.includes(rowId)}
+                            onCheckedChange={(checked) => onSelectOne?.(rowId, checked as boolean)}
+                          />
+                        </div>
                       </TableCell>
                     )}
                     
@@ -263,12 +388,8 @@ export function DataTable<T>({
                       return (
                         <TableCell
                           key={column.key}
-                          style={{
-                            textAlign: column.align || 'left',
-                            width: column.width,
-                            minWidth: column.width || '100px'
-                          }}
-                          className="py-1.5 px-2.5 whitespace-nowrap overflow-hidden text-ellipsis"
+                          style={{ textAlign: column.align || 'center' }}
+                          className="py-1.5 px-2.5 whitespace-nowrap overflow-hidden text-ellipsis border-r border-border/60 last:border-r-0"
                           title={titleText}
                         >
                           {cellContent}
@@ -276,9 +397,9 @@ export function DataTable<T>({
                       )
                     })}
                     
-                    {/* 操作列 - 固定在右侧 */}
+                    {/* 操作列 - 固定在右侧（宽度由 <colgroup><col> 声明为 64px） */}
                     {showActions && (
-                      <TableCell className="text-center sticky right-0 bg-card border-l shadow-sm z-10 w-16 whitespace-nowrap">
+                      <TableCell className="text-right sticky right-0 bg-card shadow-sm z-10 whitespace-nowrap py-1 px-2">
                         {renderActions?.(item)}
                       </TableCell>
                     )}

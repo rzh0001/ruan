@@ -63,7 +63,7 @@
   --radius-ui-input: var(--radius-md);
   --radius-ui-select: var(--radius-md);
   --radius-ui-textarea: var(--radius-md);
-  --radius-ui-checkbox: var(--radius-sm);
+  --radius-ui-checkbox: var(--radius-ui-xs);
   --radius-ui-card: var(--radius-lg);
   --radius-ui-dialog: var(--radius-lg);
   --radius-ui-alert: var(--radius-lg);

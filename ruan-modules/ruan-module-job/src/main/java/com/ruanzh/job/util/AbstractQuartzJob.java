@@ -34,11 +34,16 @@ public abstract class AbstractQuartzJob implements Job {
 
     @Override
     public final void execute(JobExecutionContext context) {
+        // Quartz 作业是系统内部任务：从任务元数据查询开始就显式标记，避免匿名 1=0 误伤
+        SystemContext.runAsInternal(() -> doExecute(context));
+    }
+
+    private void doExecute(JobExecutionContext context) {
         String traceId = UUID.randomUUID().toString().replace("-", "");
         MDC.put(Result.TRACE_ID_KEY, traceId);
         try {
             UUID jobId = (UUID) context.getMergedJobDataMap().get(ScheduleConstants.TASK_ID);
-            JobInfo job = SpringUtil.getBean(com.ruanzh.job.service.JobInfoService.class).getById(jobId);
+            JobInfo job = resolveJob(context, jobId);
 
             log.debug("Quartz任务开始执行: {} - {}", job.getJobName(), getTaskName());
 
@@ -77,6 +82,43 @@ public abstract class AbstractQuartzJob implements Job {
     }
 
     /**
+     * 解析本次执行的任务元数据：优先读 JobDataMap 中随调度持久化的快照（Quartz 本就会读取 JobDetail），
+     * 只在快照缺失（历史数据/手动触发未带元数据）时回退到按 jobId 查库。
+     * 这样每次执行不再额外产生 1 次 SELECT job_info。
+     */
+    private JobInfo resolveJob(JobExecutionContext context, UUID jobId) {
+        JobInfo snapshot = jobSnapshot(context, jobId);
+        if (snapshot != null) {
+            return snapshot;
+        }
+        return SpringUtil.getBean(com.ruanzh.job.service.JobInfoService.class).getById(jobId);
+    }
+
+    private JobInfo jobSnapshot(JobExecutionContext context, UUID jobId) {
+        if (context == null) {
+            return null;
+        }
+        org.quartz.JobDataMap dataMap = context.getMergedJobDataMap();
+        if (dataMap == null) {
+            return null;
+        }
+        Object jobName = dataMap.get(ScheduleConstants.JOB_NAME);
+        if (!(jobName instanceof String name) || name.isEmpty()) {
+            return null;
+        }
+        JobInfo job = new JobInfo();
+        job.setId(jobId);
+        job.setJobName(name);
+        Object jobGroup = dataMap.get(ScheduleConstants.JOB_GROUP);
+        job.setJobGroup(jobGroup instanceof String group ? group : null);
+        Object invokeTarget = dataMap.get(ScheduleConstants.INVOKE_TARGET);
+        job.setInvokeTarget(invokeTarget instanceof String target ? target : null);
+        Object jobParams = dataMap.get(ScheduleConstants.JOB_PARAMS);
+        job.setJobParams(jobParams instanceof String params ? params : null);
+        return job;
+    }
+
+    /**
      * 执行后的清理工作
      *
      * @param context 工作执行上下文对象
@@ -100,8 +142,9 @@ public abstract class AbstractQuartzJob implements Job {
         jobLog.setStatus(e != null ? 1 : 0); // 0正常, 1失败
         jobLog.setExceptionInfo(e != null ? e.getMessage() : "");
 
-        // 写入数据库
-        SpringUtil.getBean(JobLogService.class).save(jobLog);
+        // 异步写入：不占 Quartz 执行线程的同步 DB 往返；traceId 已固化在 jobLog 对象里（MDC -> jobLog.traceId），
+        // 与后台运行日志的链路关联不依赖异步线程的 MDC。异常在异步实现内部处理，不影响任务执行结果。
+        SpringUtil.getBean(JobLogService.class).saveAsync(jobLog);
         SystemContext.clear();
     }
 

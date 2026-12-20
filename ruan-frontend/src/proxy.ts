@@ -15,6 +15,7 @@ const protectedPaths = [
 const publicPaths = [
   '/login',
   '/register',
+  '/activate',
   '/forgot-password',
   '/api/auth/login',
   '/api/auth/register',

@@ -2,6 +2,9 @@ server:
   port: 8000
   address: 0.0.0.0
   shutdown: graceful
+  # 禁用 Boot 内置 forwarded headers 处理：只有自定义可信代理校验（app.security.trusted-proxies）
+  # 才解析 X-Forwarded-For / X-Real-IP，避免任意来源伪造转发头绕过 IP 限流
+  forward-headers-strategy: none
   # 启用HTTP响应压缩
   compression:
     enabled: true
@@ -14,16 +17,17 @@ server:
   tomcat:
     max-connections: 8192 # 最大连接数
     threads:
-      max: 800            # 最大工作线程数
-      min-spare: 100      # 最小空闲线程数
+      # 与 Hikari 连接池匹配（prod maximum-pool-size=50）：max threads 200 / pool 50 = 4:1，
+      # 避免 800 线程争 20 连接（40:1）时大量线程阻塞在 30s connection-timeout 上。
+      max: 200            # 最大工作线程数
+      min-spare: 20       # 最小空闲线程数
     accept-count: 100     # 等待队列长度
     connection-timeout: 20000
 
 spring:
   application:
     name: ruan
-  profiles:
-    active: dev
+  # 不设默认 profile：启动或 IDE 调试必须显式传 --spring.profiles.active=dev|test|prod
   autoconfigure:
     exclude:
       # Spring Boot 4.1.0 Bug: QuartzAutoConfiguration$JdbcStoreTypeConfiguration 引用了被移除的 DatabaseInitializationDependencyConfigurer
@@ -58,7 +62,8 @@ spring:
     # 禁止清理（生产环境安全）
     clean-disabled: true
 
-  scheduler:
+  # QuartzProperties 的绑定前缀是 spring.quartz（原 spring.scheduler 整段为死配置，从未生效）
+  quartz:
     job-store-type: jdbc
     scheduler-name: RuanScheduler
     startup-delay: 1s
@@ -75,10 +80,14 @@ spring:
             threadCount: 20
             threadPriority: 5
           jobStore:
+            class: org.springframework.scheduling.quartz.LocalDataSourceJobStore
+            driverDelegateClass: org.quartz.impl.jdbcjobstore.StdJDBCDelegate
+            useProperties: false
             isClustered: true
             clusterCheckinInterval: 15000
             maxMisfiresToHandleAtATime: 1
-            txIsolationLevelSerializable: true
+            # SERIALIZABLE 放大集群行锁竞争，显式使用 READ_COMMITTED
+            txIsolationLevelReadCommitted: true
             misfireThreshold: 12000
             tablePrefix: QRTZ_
 

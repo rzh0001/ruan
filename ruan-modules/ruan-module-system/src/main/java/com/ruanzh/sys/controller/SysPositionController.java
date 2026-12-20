@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -108,9 +110,9 @@ public class SysPositionController extends BaseController {
     @Operation(summary = "分页查询职位表列表")
     @SaCheckPermission("system:position:view")
     public Page<SysPositionVO> page(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
-        Page<SysPosition> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysPosition> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         Page<SysPosition> result = sysPositionService.pageWithQuery(page, queryDto);
-        return sysVoConverter.toPage(result, sysVoConverter::toPositionVO);
+        return sysVoConverter.toPositionVOPage(result);
     }
 
     /**
@@ -137,7 +139,7 @@ public class SysPositionController extends BaseController {
     @SaCheckPermission("system:position:view")
     public List<SysPositionVO> list(@Parameter(description = "查询参数") SysPositionQueryDto queryDto) {
         List<SysPosition> list = sysPositionService.listWithQuery(queryDto);
-        return sysVoConverter.toList(list, sysVoConverter::toPositionVO);
+        return sysVoConverter.toPositionVOList(list);
     }
 
     /**

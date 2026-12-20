@@ -31,6 +31,20 @@ public class PasswordUtil {
     }
 
     /**
+     * 判断存储值是否为 BCrypt 哈希格式（{@code $2a$}/{@code $2b$}/{@code $2y$} 前缀）。
+     * 用于识别历史遗留的明文凭据（如旧分享密码），以便做一次兼容校验后升级为哈希。
+     *
+     * @param value 存储的凭据值
+     * @return true=看起来是 BCrypt 哈希；false=null 或非 BCrypt 格式（可能是历史明文）
+     */
+    public static boolean isBcryptHash(String value) {
+        if (value == null) {
+            return false;
+        }
+        return value.startsWith("$2a$") || value.startsWith("$2b$") || value.startsWith("$2y$");
+    }
+
+    /**
      * 验证密码
      *
      * @param plainPassword  明文密码

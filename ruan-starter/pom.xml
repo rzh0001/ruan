@@ -14,6 +14,8 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <spring-boot.repackage.skip>false</spring-boot.repackage.skip>
+        <!-- 覆盖率门禁（本模块独立基线，仅 MainApplication 启动入口；MainApplicationTest 覆盖 main 委托行为） -->
+        <jacoco.minimum.coverage>0.55</jacoco.minimum.coverage>
     </properties>
 
     <build>
@@ -26,6 +28,11 @@
                          改用 classifier，可执行 jar 输出为 ruan-starter-1.0-exec.jar，原 jar 保持不变。 -->
                     <classifier>exec</classifier>
                 </configuration>
+            </plugin>
+            <!-- 声明即启用父 pom pluginManagement 中的 JaCoCo 报告与覆盖率门禁 -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
             </plugin>
         </plugins>
     </build>

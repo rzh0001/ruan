@@ -43,7 +43,16 @@ public class RegisterEventListener implements ApplicationListener<RegisterEvent>
                 return;
             }
 
-            String url = appProperties.getHost().concat("/api/auth/activate/").concat(sysAccount.getActivationToken());
+            // 邮件链接必须指向前端激活页（前端再调用 /api/auth/activate/{token}），
+            // 若直接指向后端 API 用户会看到原始 JSON 响应。
+            // 必须用 app.frontend-url（前端 origin）而不是 app.host（后端地址）：dev 下前端 3000 / 后端 8000，
+            // 用后端地址拼出的链接点开必然 404。
+            String frontendUrl = appProperties.getFrontendUrlNoTrailingSlash();
+            if (frontendUrl == null || frontendUrl.isBlank()) {
+                log.warn("app.frontend-url 未配置，跳过发送激活邮件. accountId={}", sysAccount.getId());
+                return;
+            }
+            String url = frontendUrl.concat("/activate/").concat(sysAccount.getActivationToken());
 
             Map<String, Object> data = new HashMap<>();
             data.put("nickname", sysAccount.getNickname());

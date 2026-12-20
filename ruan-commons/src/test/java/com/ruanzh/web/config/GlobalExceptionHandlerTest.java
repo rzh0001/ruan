@@ -11,8 +11,12 @@ import com.ruanzh.web.exception.BusinessException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Path;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.slf4j.LoggerFactory;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -177,9 +181,40 @@ class GlobalExceptionHandlerTest {
         assertEquals("数据已被其他用户修改，请刷新后重试", locked.getMessage());
 
         when(request.getRequestURI()).thenReturn("/api/test");
-        when(e.getMessage()).thenReturn("SQL 语法错误");
+        when(e.getMessage()).thenReturn("SQL 语法错误 near 'sys_account'");
         Result<Object> generic = handler.handleMybatisFlexException(e, request);
-        assertEquals("数据库操作失败：SQL 语法错误", generic.getMessage());
+        assertEquals("数据库操作失败", generic.getMessage());
+        assertFalse(generic.getMessage().contains("SQL"), "对外不得回显 SQL 等内部细节");
+        assertFalse(generic.getMessage().contains("sys_account"), "对外不得回显表名");
+    }
+
+    @Test
+    void genericMybatisAndIllegalArgument_detailOnlyInLogsWithStackTrace() {
+        mockUri();
+        Logger logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            MybatisFlexException db = mock(MybatisFlexException.class);
+            when(db.getMessage()).thenReturn("SELECT * FROM sys_account WHERE x = 'secret'");
+            Result<Object> dbResult = handler.handleMybatisFlexException(db, request);
+            assertEquals("数据库操作失败", dbResult.getMessage());
+            assertTrue(appender.list.stream().anyMatch(ev -> ev.getThrowableProxy() != null
+                            && ev.getThrowableProxy().getMessage() != null
+                            && ev.getThrowableProxy().getMessage().contains("sys_account")),
+                    "数据库异常细节必须带堆栈进日志");
+
+            Result<Object> argResult = handler.handleIllegalArgument(
+                    new IllegalArgumentException("Column 'secret_col' cannot be null"), request);
+            assertEquals("请求参数不合法", argResult.getMessage());
+            assertTrue(appender.list.stream().anyMatch(ev -> ev.getThrowableProxy() != null
+                            && ev.getFormattedMessage().contains("secret_col")),
+                    "IllegalArgumentException 细节必须带堆栈进日志");
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
     }
 
     @Test
@@ -265,9 +300,11 @@ class GlobalExceptionHandlerTest {
         assertEquals("响应数据格式错误", r2.getMessage());
 
         when(request.getRequestURI()).thenReturn("/api/test");
-        Result<Object> r3 = handler.handleIllegalArgument(new IllegalArgumentException("参数非法"), request);
+        Result<Object> r3 = handler.handleIllegalArgument(
+                new IllegalArgumentException("Column 'secret_col' cannot be null"), request);
         assertEquals(400, r3.getCode());
-        assertEquals("参数非法", r3.getMessage());
+        assertEquals("请求参数不合法", r3.getMessage());
+        assertFalse(r3.getMessage().contains("secret_col"), "对外不得回显异常原始细节");
     }
 
     @Test

@@ -4,7 +4,7 @@ import java.util.UUID;
 import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.file.entity.SysFile;
 import com.ruanzh.file.entity.dto.FileQueryDto;
-import com.ruanzh.file.entity.vo.FileUploadVO;
+import com.ruanzh.file.entity.dto.PendingUpload;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -16,18 +16,10 @@ import java.util.List;
 public interface FileService {
 
     /**
-     * 上传文件
-     *
-     * @param file      上传的文件
-     * @param configId  存储配置 ID（null 则使用默认配置）
-     * @return 上传结果
+     * 准备上传：校验、MD5、去重与对象存储上传（网络 I/O），不写任何 DB 记录，不带事务。
+     * 返回的 PendingUpload 交给事务编排层落库，避免网络 I/O 占用数据库连接。
      */
-    FileUploadVO upload(MultipartFile file, UUID configId);
-
-    /**
-     * 上传文件（指定路径）
-     */
-    FileUploadVO upload(MultipartFile file, UUID configId, String customPath);
+    PendingUpload prepareUpload(MultipartFile file, UUID configId, String customPath);
 
     /**
      * 根据 fileId 下载文件

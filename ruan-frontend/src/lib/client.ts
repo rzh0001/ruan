@@ -1,5 +1,71 @@
 import axios from 'axios'
-import { handleAuthFailure, isLoginPage } from '../utils/auth-utils'
+import { handleAuthFailure, handleMustChangePassword, isLoginPage, isMustChangePasswordError } from '../utils/auth-utils'
+
+/** NEXT_PUBLIC_API_URL 未配置时的后端默认地址（与 next.config.ts 的 /api 代理兜底值一致） */
+export const DEFAULT_BACKEND_ORIGIN = 'http://localhost:8000'
+
+/** 运行时实际使用的后端地址（经 NEXT_PUBLIC_* 在构建时内联，客户端可用） */
+export const BACKEND_ORIGIN = process.env.NEXT_PUBLIC_API_URL?.trim() || DEFAULT_BACKEND_ORIGIN
+
+/** 后端不可用的统一中文文案（不含地址，用于需要稳定文案的场景） */
+export const BACKEND_UNAVAILABLE_HINT = '请确认后端服务已启动'
+
+/**
+ * 后端不可用的统一中文提示。
+ * 地址从 NEXT_PUBLIC_API_URL 派生，不写死 localhost:8000，配置了远程地址时会提示实际目标。
+ */
+export const BACKEND_UNAVAILABLE_MESSAGE =
+  `后端服务不可用，${BACKEND_UNAVAILABLE_HINT}（${BACKEND_ORIGIN}）`
+
+/** axios 取消请求的错误码：用户主动取消/组件卸载导致，不是后端不可用 */
+const CANCELED_ERROR_CODE = 'ERR_CANCELED'
+/** axios 超时错误码：请求已发出但长时间无响应，视为后端不可用 */
+const TIMEOUT_ERROR_CODE = 'ECONNABORTED'
+
+/**
+ * 判断错误是否属于「后端服务不可用」：命中后给出明确中文提示，而不是 axios 的英文报错。
+ *
+ * 1. 无 error.response 且错误码为 ERR_NETWORK / ECONNABORTED：网络层失败（ECONNREFUSED /
+ *    Network Error / 超时），请求未到达服务端；
+ * 2. 无 error.response 且没有错误码（如非 axios 抛出的网络错误）：沿用「网络层失败」判定；
+ * 3. 无 error.response 但错误码是 ERR_CANCELED / ERR_BAD_REQUEST 等其它明确错误码：
+ *    不是后端不可用（例如请求取消），不标记；
+ * 4. HTTP 5xx（500/502/503/504 等）且响应体不是后端 JSON（是字符串，如 Next.js 代理的
+ *    Internal Server Error、网关/Ingress 的 502 Bad Gateway / 503 Service Unavailable /
+ *    504 Gateway Timeout 纯文本或 HTML 错误页）：代理或网关无法拿到后端响应，视为后端不可用。
+ *    后端自身返回的错误统一是 JSON 包装（带 code 字段），不会被误判。
+ */
+export function isBackendUnavailableError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const err = error as {
+    code?: unknown
+    response?: { status?: number; data?: unknown }
+  }
+  // 网络层失败：axios 不会给出 response
+  if (!err.response) {
+    if (err.code === CANCELED_ERROR_CODE) return false
+    if (typeof err.code === 'string' && err.code.length > 0) {
+      return err.code === 'ERR_NETWORK' || err.code === TIMEOUT_ERROR_CODE
+    }
+    // 没有错误码的「无 response」错误（非 axios 抛出的网络异常）仍按网络层失败处理
+    return true
+  }
+  // 代理/网关失败：HTTP 5xx 且响应体是字符串（或空），不是后端统一 JSON 包装
+  return isGatewayFailureResponse(err.response.status, err.response.data)
+}
+
+/** HTTP 状态码是否属于 5xx（含 500/502/503/504 等所有服务端/网关错误） */
+function isServerErrorStatus(status: unknown): boolean {
+  return typeof status === 'number' && status >= 500 && status <= 599
+}
+
+/**
+ * 代理/网关无法连到后端时返回的特征：HTTP 5xx 且响应体是字符串（纯文本 / HTML / 空串）。
+ * 后端业务错误一律是 JSON 对象（带 code 字段），因此字符串响应体只可能来自代理或网关。
+ */
+function isGatewayFailureResponse(status: unknown, data: unknown): boolean {
+  return isServerErrorStatus(status) && typeof data === 'string'
+}
 
 // 创建 axios 实例
 export const apiClient = axios.create({
@@ -86,6 +152,11 @@ apiClient.interceptors.response.use(
       throw error
     }
 
+    // 「必须先修改密码」拦截（MustChangePasswordInterceptor）：引导改密，不当作普通业务错误
+    if (isMustChangePasswordError(message, code)) {
+      handleMustChangePassword()
+    }
+
     // 创建错误对象，包含更多信息
     const error = new Error(message || '请求失败') as Error & { code?: number; response?: unknown }
     error.code = code
@@ -93,9 +164,49 @@ apiClient.interceptors.response.use(
     throw error
   },
   (error) => {
+    // 「后端服务不可用」统一识别：网络层失败（ERR_NETWORK / ECONNABORTED）或代理/网关 5xx 非 JSON 返回（500/502/503/504 等）。
+    // 请求取消（ERR_CANCELED）不算不可用，直接走下方原有错误流程。
+    // 命中后给出明确中文提示，并保留原始 error 供 console 调试；其余错误（业务 JSON、401/强制改密等）走既有流程。
+    if (isBackendUnavailableError(error)) {
+      const originalUrl = error?.config?.url
+      const originalMethod = error?.config?.method
+      console.error(
+        'Backend unavailable:',
+        {
+          url: originalUrl,
+          method: originalMethod,
+          status: error?.response?.status,
+          message: error?.message,
+        },
+        error
+      )
+
+      const unavailableError = new Error(BACKEND_UNAVAILABLE_MESSAGE) as Error & {
+        code?: number | string
+        status?: number
+        response?: unknown
+        cause?: unknown
+        originalError?: unknown
+        isBackendUnavailable?: boolean
+      }
+      unavailableError.isBackendUnavailable = true
+      unavailableError.status = error?.response?.status
+      unavailableError.response = error?.response
+      unavailableError.cause = error
+      unavailableError.originalError = error
+      return Promise.reject(unavailableError)
+    }
+
     // 处理HTTP层面的401错误
     if (error.response?.status === 401) {
       handleUnauthorized()
+    }
+
+    // HTTP 非 2xx 的「必须先修改密码」拦截（如 400 + BusinessException）同样引导改密
+    const httpBusinessMessage = error.response?.data?.message
+    const httpBusinessCode = error.response?.data?.code
+    if (isMustChangePasswordError(httpBusinessMessage, httpBusinessCode)) {
+      handleMustChangePassword()
     }
     
     // 尝试从 Blob 响应体中提取文本内容
@@ -121,6 +232,11 @@ apiClient.interceptors.response.use(
     
     // 优先从 response.data 中提取消息；如果是 Blob 则尝试解析
     let errorMessage = error.response?.data?.message || error.message
+    // HTTP 500 但响应体是纯文本（如网关返回的 "Internal Server Error"，或后端未走 JSON 统一包装）：
+    // 不再展示 axios 英文 "Request failed with status code 500"
+    if (error.response?.status === 500 && typeof error.response?.data === 'string' && error.response.data.trim()) {
+      errorMessage = `服务端异常：${error.response.data.trim().slice(0, 200)}`
+    }
     if (!errorMessage && error.response?.data instanceof Blob) {
       // 同步 fallback：先标记，异步解析在下面单独处理
       errorMessage = '网络错误'

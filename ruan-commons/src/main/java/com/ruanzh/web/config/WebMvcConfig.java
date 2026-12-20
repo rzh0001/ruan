@@ -1,5 +1,6 @@
 package com.ruanzh.web.config;
 
+import com.ruanzh.AppProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.converter.HttpMessageConverter;
@@ -9,13 +10,17 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * WebMVC 配置
- * <p>
- * 配置跨域访问（CORS）支持，允许前端跨域调用后端接口。
- * </p>
+ *
+ * <p>跨域（CORS）按环境显式配置允许源，不再使用 {@code allowedOriginPatterns("*") + allowCredentials(true)}
+ * 的危险组合（任意站点携带凭证即可读接口、可 CSRF）。允许源来自 {@code app.cors.allowed-origins}
+ * （生产通过环境变量 {@code CORS_ALLOWED_ORIGINS} 注入）与 {@code app.cors.allowed-origin-patterns}
+ * （仅开发环境用于 {@code http://localhost:*} 这类受限白名单）。未配置时默认不放行任何跨域请求
+ * （同源前端经反向代理/Next.js rewrites 访问不受影响）。</p>
  *
  * @author ruanzh
  * @since 1.0
@@ -23,12 +28,51 @@ import java.util.List;
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
+    /** 允许的请求头白名单（前端实际使用：Authorization/token/Content-Type 以及全局缓存控制头）。 */
+    private static final List<String> ALLOWED_HEADERS = List.of(
+            "Authorization", "token", "Content-Type", "Accept", "Accept-Language",
+            "Cache-Control", "Pragma", "Expires", "X-Requested-With", "X-Trace-Id");
+
+    /** 允许跨域暴露给前端的响应头。 */
+    private static final List<String> EXPOSED_HEADERS = List.of(
+            "Authorization", "Content-Disposition", "X-Trace-Id");
+
+    private static final List<String> ALLOWED_METHODS = List.of(
+            "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH");
+
     /**
-     * CORS 跨域过滤器
-     * <p>
-     * 生产环境建议将 allowedOrigins 收紧为具体的前端域名。
-     * </p>
+     * 移除末尾斜杠等噪声的显式来源白名单，拒绝 " * " 通配（与 allowCredentials 不兼容）。
+     *
+     * @return [origins, patterns] 规整后的白名单
      */
+    static CorsConfiguration buildCorsConfiguration(AppProperties appProperties) {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowCredentials(true);
+
+        List<String> origins = nullSafe(appProperties == null || appProperties.getCors() == null
+                ? null : appProperties.getCors().getAllowedOrigins());
+        List<String> patterns = nullSafe(appProperties == null || appProperties.getCors() == null
+                ? null : appProperties.getCors().getAllowedOriginPatterns());
+
+        // 防御：绝不允许 "*" 与允许凭证同时出现（若配置误写为 *，直接丢弃并记录）
+        origins = origins.stream().map(String::trim).filter(s -> !s.isEmpty() && !"*".equals(s)).toList();
+        patterns = patterns.stream().map(String::trim).filter(s -> !s.isEmpty() && !"*".equals(s)).toList();
+        if (!origins.isEmpty()) {
+            config.setAllowedOrigins(origins);
+        }
+        if (!patterns.isEmpty()) {
+            config.setAllowedOriginPatterns(patterns);
+        }
+        config.setAllowedMethods(ALLOWED_METHODS);
+        config.setAllowedHeaders(ALLOWED_HEADERS);
+        config.setExposedHeaders(EXPOSED_HEADERS);
+        return config;
+    }
+
+    private static List<String> nullSafe(List<String> values) {
+        return values == null ? new ArrayList<>() : new ArrayList<>(values);
+    }
+
     @Override
     public void configureMessageConverters(List<HttpMessageConverter<?>> converters) {
         /*
@@ -41,15 +85,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public CorsFilter corsFilter() {
-        CorsConfiguration config = new CorsConfiguration();
-        // 允许携带认证信息（cookie/Authorization 头）
-        config.setAllowCredentials(true);
-        // 开发阶段允许所有来源；生产环境请替换为具体域名
-        config.setAllowedOriginPatterns(List.of("*"));
-        config.setAllowedHeaders(List.of("*"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
-        config.setExposedHeaders(List.of("Authorization", "Content-Disposition"));
+    public CorsFilter corsFilter(AppProperties appProperties) {
+        CorsConfiguration config = buildCorsConfiguration(appProperties);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

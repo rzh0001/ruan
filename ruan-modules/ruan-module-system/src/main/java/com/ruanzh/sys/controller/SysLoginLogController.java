@@ -1,4 +1,6 @@
 package com.ruanzh.sys.controller;
+
+import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
 import com.mybatisflex.core.paginate.Page;
@@ -99,7 +101,7 @@ public class SysLoginLogController extends BaseController {
     @Operation(summary = "分页查询登录日志表列表")
     @SaCheckPermission("system:loginLog:view")
     public Page<SysLoginLog> page(@Parameter(description = "查询参数") SysLoginLogQueryDto queryDto) {
-        Page<SysLoginLog> page = new Page<>(queryDto.pageNum(), queryDto.pageSize());
+        Page<SysLoginLog> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
         return sysLoginLogService.pageWithQuery(page, queryDto);
     }
 

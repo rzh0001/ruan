@@ -239,13 +239,15 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
     )
   }
 
-  // 错误状态
+  // 错误状态：不再只提示刷新，明确可能是后端服务不可用
   if (error) {
     return (
       <nav className="flex-1 px-3 py-4">
         <div className="text-center text-red-500 text-sm">
           <p>菜单加载失败</p>
-          <p className="text-xs text-muted-foreground mt-1">请刷新页面重试</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            后端服务不可用或菜单加载失败，请检查服务并刷新
+          </p>
         </div>
       </nav>
     )

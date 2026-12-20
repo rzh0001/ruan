@@ -1,6 +1,7 @@
 package com.ruanzh.job.config;
 
 import com.ruanzh.job.service.JobInfoService;
+import com.ruanzh.context.SystemContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.SchedulerException;
@@ -21,10 +22,13 @@ public class JobRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        try {
-            jobInfoService.init();
-        } catch (SchedulerException e) {
-            log.error("Quartz Init: Job initialization failed", e);
-        }
+        // 启动阶段加载 job_info 属于系统内部查询，显式放行数据权限
+        SystemContext.runAsInternal(() -> {
+            try {
+                jobInfoService.init();
+            } catch (SchedulerException e) {
+                log.error("Quartz Init: Job initialization failed", e);
+            }
+        });
     }
 }

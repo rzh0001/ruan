@@ -13,6 +13,7 @@ import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -95,7 +96,10 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
     }
 
     @Override
-    @CacheEvict(cacheNames = "permission:codes", key = "#userId")
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "permission:codes", key = "#userId"),
+            @CacheEvict(cacheNames = "permission:codes:empty", key = "#userId")
+    })
     public void refreshUserPermissionCache(UUID userId) {
         log.debug("权限缓存已清除: userId={}", userId);
     }

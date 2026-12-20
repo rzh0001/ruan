@@ -13,6 +13,7 @@ import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /** 运行日志查看接口的路由与权限注解契约。 */
 class RuntimeLogControllerContractTest {
@@ -41,6 +42,6 @@ class RuntimeLogControllerContractTest {
     void serviceContractAcceptsFileNameAndOffset() throws Exception {
         Method read = RuntimeLogService.class.getMethod("read",
                 String.class, String.class, String.class, String.class, Integer.class, Long.class);
-        assertNotNull(read.getReturnType().getSimpleName().equals("RuntimeLogVO"));
+        assertSame(RuntimeLogVO.class, read.getReturnType(), "运行日志读取必须返回 RuntimeLogVO");
     }
 }

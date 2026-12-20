@@ -10,6 +10,7 @@ import java.util.Map;
 
 /**
  * MockEmailService
+ * <p>仅输出收件人/主题/模板等摘要，绝不输出正文、模板数据或验证码。</p>
  *
  * @author ruanzh
  * @since 1.0
@@ -26,7 +27,6 @@ public class MockEmailService implements EmailService {
     public void sendTextEmail(String to, String subject, String content) {
         log.info("📧 [MOCK] 发送文本邮件 - 发件人: {}, 收件人: {}, 主题: {}",
                 appProperties.getEmail().getFrom(), to, subject);
-        log.debug("邮件内容: {}", content);
     }
 
     @Override
@@ -39,7 +39,6 @@ public class MockEmailService implements EmailService {
     public void sendTemplateEmail(String to, String subject, String templateName, Map<String, Object> templateData) {
         log.info("📧 [MOCK] 发送模板邮件 - 发件人: {}, 收件人: {}, 主题: {}, 模板: {}",
                 appProperties.getEmail().getFrom(), to, subject, templateName);
-        log.debug("模板数据: {}", templateData);
     }
 
     @Override

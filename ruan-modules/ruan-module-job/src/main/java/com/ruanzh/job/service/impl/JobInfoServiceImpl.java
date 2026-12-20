@@ -66,10 +66,15 @@ public class JobInfoServiceImpl extends BaseServiceImpl<JobInfoMapper, JobInfo> 
     /**
      * 项目启动时，初始化定时器
      * 主要是防止手动修改数据库导致未同步到定时任务处理（注：不能手动修改数据库ID和任务组名，否则会导致脏数据）
+     * <p>
+     * 注意：不能调用 scheduler.clear()。JDBC 集群模式下多个实例共享 QRTZ_ 表，
+     * 任一实例启动清库都会删掉其他实例已注册的任务，滚动发布时会造成任务丢失/重复触发。
+     * ScheduleUtils.createScheduleJob 内部按 JobKey 做 checkExists → deleteJob → scheduleJob，
+     * 即幂等 upsert：存在则重建（reschedule），不存在则新建，多实例可安全重复执行。
+     * </p>
      */
     @Override
     public void init() throws SchedulerException {
-        scheduler.clear();
         List<JobInfo> jobList = list();
         log.info("Quartz Init: Found {} jobs in database.", jobList.size());
         for (JobInfo job : jobList) {

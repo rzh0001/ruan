@@ -9,6 +9,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 
 /**
  * 通用文本输入字段
@@ -51,13 +52,22 @@ export function TextField<T extends FieldValues>({
                 {required ? '*' : ''}
               </span>
               <FormControl className="flex-1">
-                <Input
-                  type={type}
-                  placeholder={placeholder || `请输入${label}`}
-                  disabled={disabled}
-                  className="w-full"
-                  {...field}
-                />
+                {type === 'password' ? (
+                  <PasswordInput
+                    placeholder={placeholder || `请输入${label}`}
+                    disabled={disabled}
+                    className="w-full"
+                    {...field}
+                  />
+                ) : (
+                  <Input
+                    type={type}
+                    placeholder={placeholder || `请输入${label}`}
+                    disabled={disabled}
+                    className="w-full"
+                    {...field}
+                  />
+                )}
               </FormControl>
             </div>
           </div>

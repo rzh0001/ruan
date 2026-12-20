@@ -15,6 +15,8 @@ import com.mybatisflex.core.table.TableInfo;
 import com.mybatisflex.core.query.CPI;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.constant.Constants;
+import com.ruanzh.context.LoginAccountContext;
+import com.ruanzh.context.SystemContext;
 import com.ruanzh.constant.DataScopeConstants;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,7 +33,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * 数据权限条件，实现「全量、隐式、业务零感知」的数据隔离：</p>
  *
  * <ul>
- *     <li>未登录（含 @Async 异步线程 / 定时任务等无会话上下文场景）→ 不注入，保持原行为</li>
+ *     <li>未登录查询默认注入 {@code 1 = 0} 失败关闭；仅显式标记的系统内部查询
+ *     （定时任务 / 启动初始化 / 已授权的公开查询服务，见 {@link SystemContext}）放行</li>
  *     <li>超级管理员 / dataScope=ALL → 不注入，保持原行为</li>
  *     <li>dataScope=null → 按 SELF_ONLY 失败关闭处理，不再当作 ALL 放行</li>
  *     <li>dataScope=DEPT_AND_CHILD / DEPT_ONLY → 对已注册的部门维度表自动追加 {@code dept_id IN (managedDeptIds)}</li>
@@ -185,8 +188,13 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
         if (operateType == OperateType.INSERT) {
             return;
         }
-        // 匿名/公开路径（未登录）保持原行为，不注入
+        // 未登录默认失败关闭；只放行显式标记的系统内部查询（定时任务/启动初始化/已授权公开查询）
         if (!isLoggedIn()) {
+            if (SystemContext.isInternalQuery()) {
+                return;
+            }
+            log.debug("[数据权限] 未登录查询失败关闭，注入 1=0");
+            injectAuthCondition(queryWrapper, new RawQueryCondition(DENY_ALL_CONDITION));
             return;
         }
 
@@ -289,19 +297,26 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
     }
 
     /**
-     * 判断是否已登录。未登录/无会话（含 @Async 无上下文、定时任务）返回 false → 调用方按匿名处理。
+     * 判断是否已登录。未登录/无会话（含 @Async 无上下文、定时任务）返回 false，
+     * 调用方按匿名处理（默认 1=0 失败关闭，只有 SystemContext 显式标记的内部查询放行）。
      * Redis/存储故障等异常必须抛出，绝不能静默降级为「未登录」而跳过数据权限。
+     *
+     * <p>请求级快照（{@link LoginAccountContext}）命中时直接读取，
+     * 不再逐条 SQL 调 Sa-Token；无快照（定时任务/@Async/单测）回退原有实时查询逻辑。</p>
      */
     private boolean isLoggedIn() {
+        LoginAccountContext.Snapshot snapshot = LoginAccountContext.get();
+        if (snapshot != null) {
+            return snapshot.loggedIn();
+        }
         try {
             return StpUtil.isLogin();
         } catch (NotLoginException e) {
             return false;
         } catch (cn.dev33.satoken.exception.SaTokenContextException e) {
-            // 无 Web 请求上下文（启动 Runner、@Async、定时任务、Quartz 作业）：Sa-Token 尚未初始化
-            // Context。此时不存在「当前用户」，按匿名/系统任务处理，不注入用户维度数据权限。
-            // 注意：真实 HTTP 请求由 SaInterceptor 建立上下文，不会走到这里；若将来需要在异步线程
-            // 继承会话，应显式传递 LoginAccount，而不是在这里静默放行。
+            // 无 Web 请求上下文（@Async、启动 Runner、Quartz 作业）：Sa-Token 尚未初始化 Context。
+            // 这里只返回「未登录」，由调用方默认注入 1=0；系统内部任务必须在入口显式调用
+            // SystemContext.runAsInternal/callAsInternal 声明身份后才放行。
             return false;
         } catch (Exception e) {
             throw new IllegalStateException("failed to check login state for data permission", e);
@@ -311,8 +326,15 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
     /**
      * 读取会话中的 LoginAccount。已登录却读不到（会话被清、登录流程异常中断等）返回 null，
      * 调用方必须 fail-closed（注入 1 = 0）；不能与「未登录」混为一谈而放行全表。
+     *
+     * <p>请求级快照命中时直接读取缓存中的 LoginAccount（可能为 null → 调用方仍 fail-closed），
+     * 不再逐条 SQL 调 Sa-Token。</p>
      */
     private LoginAccount loadLoginAccount() {
+        LoginAccountContext.Snapshot snapshot = LoginAccountContext.get();
+        if (snapshot != null) {
+            return snapshot.loginAccount();
+        }
         try {
             return StpUtil.getSession().getModel(Constants.LOGIN_USER_KEY, LoginAccount.class);
         } catch (NotLoginException e) {
@@ -333,9 +355,10 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
      *         {@code UNHEX(REPLACE(...,'-',''))} 转为 BINARY(16) 兼容的二进制字面量，
      *         UUID.toString() 仅含 hex/hyphen，无注入风险。</li>
      * </ul>
-     * 注入规则与 QueryWrapper 变体保持一致：未登录/超管/ALL/已注册或豁免表 → 不注入；
-     * dataScope 为 null 按 SELF_ONLY 处理；SELF_ONLY → ownerColumn = 当前用户；
-     * 其余 → deptColumn IN (managedDeptIds)；未注册且非豁免表 → 1 = 0。
+     * 注入规则与 QueryWrapper 变体保持一致：未登录默认 1=0（仅显式内部标记放行）；
+     * 超管/ALL/已注册或豁免表 → 不注入；dataScope 为 null 按 SELF_ONLY 处理；
+     * SELF_ONLY → ownerColumn = 当前用户；其余 → deptColumn IN (managedDeptIds)；
+     * 未注册且非豁免表 → 1 = 0。
      */
     @Override
     public void prepareAuth(String schema, String tableName, StringBuilder whereSql, OperateType operateType) {
@@ -355,6 +378,11 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
             return;
         }
         if (!isLoggedIn()) {
+            if (SystemContext.isInternalQuery()) {
+                return;
+            }
+            log.debug("[数据权限] 单条操作未登录失败关闭，注入 1=0: table={}", tableName);
+            whereSql.append(" AND (").append(DENY_ALL_CONDITION).append(")");
             return;
         }
         LoginAccount loginAccount = loadLoginAccount();

@@ -66,6 +66,7 @@ public class ScheduleUtils {
 
         // 放入参数，运行时的方法可以获取
         jobDetail.getJobDataMap().put(ScheduleConstants.TASK_ID, job.getId());
+        putJobMetadata(jobDetail.getJobDataMap(), job);
 
         // 判断是否存在
         if (scheduler.checkExists(getJobKey(jobId, jobGroup))) {
@@ -97,7 +98,32 @@ public class ScheduleUtils {
         // 参数
         JobDataMap dataMap = new JobDataMap();
         dataMap.put(ScheduleConstants.TASK_ID, job.getId());
+        putJobMetadata(dataMap, job);
         scheduler.triggerJob(getJobKey(job.getId(), job.getJobGroup()), dataMap);
+    }
+
+    /**
+     * 把任务元数据（名称/组名/调用目标/任务参数）随 JobDataMap 一起持久化。
+     * Quartz 每次触发本就会读取 JobDetail 及其 JobDataMap，执行期直接用该快照即可，
+     * 不必再按 jobId 查一次 job_info（消除每次执行 1 次 SELECT）。
+     * 仅存字符串快照，更新任务时由 {@link #createScheduleJob} 用最新配置覆盖，集群共享同一份数据。
+     */
+    static void putJobMetadata(JobDataMap dataMap, JobInfo job) {
+        if (dataMap == null || job == null) {
+            return;
+        }
+        if (job.getJobName() != null) {
+            dataMap.put(ScheduleConstants.JOB_NAME, job.getJobName());
+        }
+        if (job.getJobGroup() != null) {
+            dataMap.put(ScheduleConstants.JOB_GROUP, job.getJobGroup());
+        }
+        if (job.getInvokeTarget() != null) {
+            dataMap.put(ScheduleConstants.INVOKE_TARGET, job.getInvokeTarget());
+        }
+        if (job.getJobParams() != null) {
+            dataMap.put(ScheduleConstants.JOB_PARAMS, job.getJobParams());
+        }
     }
 
     /**

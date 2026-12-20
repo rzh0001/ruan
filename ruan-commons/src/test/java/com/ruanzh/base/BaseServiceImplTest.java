@@ -206,6 +206,58 @@ class BaseServiceImplTest {
         assertTrue(ex.getMessage().contains("不能为空"));
     }
 
+    @Test
+    void pageWithQuery_pageSizeOverLimit_isClampedToMaxPageSize() {
+        Page<TestEntity> page = new Page<>(2, 5000);
+        when(mapper.paginateAs(eq(page), any(QueryWrapper.class), isNull())).thenReturn(page);
+
+        service.pageWithQuery(page, new QueryDto());
+
+        assertEquals(BaseServiceImpl.MAX_PAGE_SIZE, page.getPageSize(), "超限 pageSize 必须收敛到上限");
+        assertEquals(2, page.getPageNumber());
+        verify(mapper).paginateAs(eq(page), any(QueryWrapper.class), isNull());
+    }
+
+    @Test
+    void pageWithQuery_pageSizeWithinLimit_isLeftUnchanged() {
+        Page<TestEntity> page = new Page<>(1, 20);
+        when(mapper.paginateAs(eq(page), any(QueryWrapper.class), isNull())).thenReturn(page);
+
+        service.pageWithQuery(page, new QueryDto());
+
+        assertEquals(20, page.getPageSize());
+    }
+
+    @Test
+    void listWithQuery_appliesDefaultListLimit() {
+        when(mapper.selectListByQuery(any(QueryWrapper.class)))
+                .thenReturn(List.of(new TestEntity(1, "a")));
+
+        service.listWithQuery(new QueryDto());
+
+        org.mockito.ArgumentCaptor<QueryWrapper> captor =
+                org.mockito.ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(mapper).selectListByQuery(captor.capture());
+        String sql = captor.getValue().toSQL().toLowerCase();
+        assertTrue(sql.contains("limit"), "不分页 /list 必须带 LIMIT 上限: " + sql);
+        assertTrue(sql.contains(String.valueOf(BaseServiceImpl.MAX_LIST_SIZE)), sql);
+    }
+
+    @Test
+    void exportData_hasLargerButBoundedLimit() {
+        when(mapper.selectListByQuery(any(QueryWrapper.class)))
+                .thenReturn(List.of(new TestEntity(1, "a")));
+
+        service.exportData(new QueryDto());
+
+        org.mockito.ArgumentCaptor<QueryWrapper> captor =
+                org.mockito.ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(mapper).selectListByQuery(captor.capture());
+        String sql = captor.getValue().toSQL().toLowerCase();
+        assertTrue(sql.contains("limit"), "导出也必须有行数上限: " + sql);
+        assertTrue(sql.contains(String.valueOf(BaseServiceImpl.MAX_EXPORT_SIZE)), sql);
+    }
+
     static class QueryDto {
         private String name;
         private Integer status;

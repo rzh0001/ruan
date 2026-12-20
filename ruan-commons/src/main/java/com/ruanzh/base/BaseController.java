@@ -6,9 +6,14 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import cn.dev33.satoken.stp.StpUtil;
+import com.ruanzh.util.ClientIpResolver;
+import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.SaTokenUtils;
 import com.ruanzh.web.domain.Result;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
 
 
 /**
@@ -20,6 +25,12 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class BaseController {
+
+    /**
+     * IP 解析器（Spring 注入到子类控制器；测试手工 new 的控制器为 null，退化为不信任转发头）。
+     */
+    @Autowired(required = false)
+    private transient IpUtil ipUtil;
 
     /**
      * 获取当前请求对象
@@ -69,30 +80,11 @@ public class BaseController {
         if (request == null) {
             return "unknown";
         }
-
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("Proxy-Client-IP");
+        // 与 IpUtil 同一套解析规则：仅 remoteAddr 命中可信代理时才解析转发头，避免伪造 XFF 生效
+        if (ipUtil != null) {
+            return ipUtil.getIpAddress(request);
         }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("WL-Proxy-Client-IP");
-        }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("HTTP_CLIENT_IP");
-        }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("HTTP_X_FORWARDED_FOR");
-        }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
-        }
-
-        // 处理多个IP的情况，取第一个
-        if (ip != null && ip.contains(",")) {
-            ip = ip.split(",")[0].trim();
-        }
-
-        return ip;
+        return ClientIpResolver.resolve(request, List.of());
     }
 
     /**

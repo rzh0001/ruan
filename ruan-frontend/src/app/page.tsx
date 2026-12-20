@@ -6,16 +6,16 @@ import { useAuthStore } from '@/stores/auth'
 
 export default function Home() {
   const router = useRouter()
-  const { token, isAuthenticated, user } = useAuthStore()
+  const { token, isAuthenticated, user, mustChangePassword } = useAuthStore()
 
   useEffect(() => {
-    // 检查用户是否已登录
-    if (token && isAuthenticated && user) {
+    // 检查用户是否已登录；处于「必须先修改密码」状态时停留登录页由强制改密弹窗引导
+    if (token && isAuthenticated && user && !mustChangePassword) {
       router.replace('/dashboard')
     } else {
       router.replace('/login')
     }
-  }, [token, isAuthenticated, user, router])
+  }, [token, isAuthenticated, user, mustChangePassword, router])
 
   // 显示加载状态
   return (

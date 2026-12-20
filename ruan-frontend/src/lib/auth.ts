@@ -77,10 +77,10 @@ export const authApi = {
     apiClient.get<boolean>('/api/auth/check'),
   
   /**
-   * 激活账户
+   * 激活账户（GET /api/auth/activate/{token}，公开接口）
    */
   activate: (token: string) => 
-    apiClient.get<string>(`/auth/activate/${token}`),
+    apiClient.get<string>(`/api/auth/activate/${encodeURIComponent(token)}`),
 
   /**
    * 获取密码强度策略（公开接口，无需登录）

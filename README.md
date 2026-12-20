@@ -10,17 +10,17 @@
 
 ```
 ruan（父 pom）
-├── ruan-commons           公共模块（BaseEntity/BaseMapper、Web 配置、异常处理、工具类）44 java
+├── ruan-commons           公共模块（BaseEntity/BaseMapper、Web 配置、异常处理、工具类）53 main java（另有 33 测试）
 ├── ruan-modules
-│   ├── ruan-module-system    系统管理 / RBAC（账户/角色/菜单/部门/字典/配置/职位/权限）168 java
-│   ├── ruan-module-file      文件管理 / 分享 / 公开访问                        34 java
-│   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）                 23 java
-│   └── ruan-module-message   消息模块（当前仅邮件，Enjoy 模板）                 5 java
-├── ruan-starter           启动入口 + Flyway 迁移脚本（V1–V19）
+│   ├── ruan-module-system    系统管理 / RBAC（账户/角色/菜单/部门/字典/配置/职位/权限）182 main java（另有 31 测试）
+│   ├── ruan-module-file      文件管理 / 分享 / 公开访问                        39 main java（另有 10 测试）
+│   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）                 32 main java（另有 12 测试）
+│   └── ruan-module-message   消息模块（当前仅邮件，Enjoy 模板）                 5 main java（另有 1 测试）
+├── ruan-starter           启动入口 + Flyway 迁移脚本（V1–V22）                 1 main java（另有 1 测试）
 └── ruan-frontend          Next.js 管理后台（独立前端工程）
 ```
 
-后端 **275 个 Java 文件 / ~20,405 行**（2026-12-11 冗余清理后）。
+后端 src/main/java **312 个 Java 文件 / 27,969 行**（另有 src/test/java 92 个测试文件；2026-12-18 按当前 worktree 实测）。
 
 ---
 
@@ -30,7 +30,7 @@ ruan（父 pom）
 - **Spring Boot 4.1.0** / **Java 25**（Spring 7 / Tomcat 11 / Jackson 3，jakarta 体系）
 - **MyBatis-Flex 1.11.6**（ORM）+ HikariCP
 - **Sa-Token 1.45.0**（认证，会话存 Redis）
-- **MySQL 8** + **Flyway**（V1 建表与种子数据（UUID v7/BINARY(16)）、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移、V8 操作审计日志、V9 菜单路径、V10–V12 数据字典与状态、V13–V14 乱码修复、V15–V16 定时任务菜单/权限、V17 任务日志 trace_id、V18 运维工具菜单调整、V19 job_exec_status 字典；当前 V19）
+- **MySQL 8** + **Flyway**（V1 建表与种子数据（UUID v7/BINARY(16)）、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移、V8 操作审计日志、V9 菜单路径、V10–V12 数据字典与状态、V13–V14 乱码修复、V15–V16 定时任务菜单/权限、V17 任务日志 trace_id、V18 运维工具菜单调整、V19 job_exec_status 字典、V20 首登强制改密标记、V21 分页默认排序 updated 索引、V22 日志类大表查询索引；当前 V22）
 - **Quartz 2.5.2**（集群 JDBC 存储，11 张 QRTZ_ 表）
 - **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
 - 工具：Lombok、Hutool
@@ -45,7 +45,7 @@ ruan（父 pom）
 - **服务运行监控**：`GET /api/system/monitor`（仅 admin）实时返回 CPU、JVM / 系统内存、磁盘、Java/OS 信息与运行时长；前端页面 `/system/monitor` 每 10 秒自动刷新。
 - **邮箱验证码登录**：`POST /api/auth/send-email-code` 发送 6 位验证码（Redis TTL 300 秒、60 秒限频、一次性使用、常量时间比较），`POST /api/auth/login-by-email` 使用验证码登录；Redis 不可用时快速失败，绝不回退密码校验。
 - **权限缓存精确失效**：账户角色 / 角色权限 / 角色菜单 / 部门变更后自动清理对应用户的权限与菜单缓存，避免授权延迟生效。
-- **质量门禁**：后端 JaCoCo 覆盖率门禁（≥20%，实测 30.98%）；CI frontend job 执行 `npm run lint`（0 error / 0 warning）。
+- **质量门禁**：后端 JaCoCo 按模块独立指令覆盖率门禁（阈值在各模块 pom 的 `jacoco.minimum.coverage`，低于阈值 `mvn test` 直接失败；实际覆盖率见各模块 `target/site/jacoco/index.html`）；后端模块无测试时 surefire 直接失败（`failIfNoTests`），不再静默跳过；CI frontend job 执行 `npm run lint`。
 
 ---
 
@@ -73,10 +73,10 @@ docker-compose up -d
 # 打包
 mvn clean package -DskipTests
 
-# 运行（默认 dev profile）
+# 运行（必须显式指定 profile，application.yml 不再设置默认值）
 java -jar ruan-starter/target/ruan-starter-1.0-exec.jar --spring.profiles.active=dev
 ```
-或直接使用仓库提供的脚本 `start-backend.bat`（同样以 dev profile 启动）。
+或直接使用仓库提供的脚本 `start-backend.bat`（同样以 dev profile 启动）。IDE 直接运行 MainApplication 时也需显式添加 `--spring.profiles.active=dev`。
 
 - 默认端口：**8000**（`application.yml` 中 `server.port`）
 - API 文档：`http://localhost:8000/v3/api-docs`（SpringDoc 3 OpenAPI JSON）
@@ -89,12 +89,15 @@ npm run dev      # 开发服务器，默认端口 3000
 ```
 访问 `http://localhost:3000`。后端 API 地址由 `ruan-frontend/.env.local` 中的 `NEXT_PUBLIC_API_URL` 配置（当前为 `http://localhost:8000`）。
 
+> 邮件链接说明：注册激活邮件里的链接指向 `app.frontend-url`（dev 默认 `http://localhost:3000`，可用环境变量 `APP_FRONTEND_URL` 覆盖），前端激活页再调用后端 `/api/auth/activate/{token}`。`app.host` 只是后端 API 地址，不用于邮件链接。
+
 > 注：过时的 `quick-start-frontend.bat`（指向旧目录 `ruan-web` 与端口 3006）已在冗余清理中删除，前端启动请以本 README 命令为准。
 
-### 默认管理员账号
-- 登录名：`admin`
-- 密码：`admin123`
-（来自 `ruan-starter/src/main/resources/db/migration/V1__init_full.sql`，BCrypt 加密）
+### 默认管理员账号（仅本地开发便利）
+- 登录名：`admin`（账号/角色 id 由 V1 迁移固定，不删除，避免破坏迁移与权限依赖）
+- 初始密码：由 `app.bootstrap-admin.password` 在启动时注入；`dev` profile 默认 `admin123`（可用环境变量 `BOOTSTRAP_ADMIN_PASSWORD` 覆盖），**仅限本地开发**
+- `prod` profile **无默认口令**：必须设置环境变量 `BOOTSTRAP_ADMIN_PASSWORD`，否则启动失败；首次登录强制改密（密码过期 `security.password.expire.days` 默认 90 天、重置密码后也走同一强制改密标记），未改密前只放行 `/api/auth/change-password`、`/api/auth/account-info`、`/api/auth/password-expired`、`/api/auth/logout`
+- V1 中的 BCrypt hash 只是历史种子数据，运行时由 `BootstrapAdminInitializer` 用配置口令覆盖；账号已改过口令后重启不会回退
 
 ---
 
@@ -103,7 +106,7 @@ npm run dev      # 开发服务器，默认端口 3000
 |---|---|---|
 | `dev` | 本地开发 | 连接本地 infra，Swagger 通常开启 |
 | `test` | 测试/联调 | 连接 `www.zirui.vip` 远程库；Redis 故意指向错误主机以验证降级；Sa-Token 回退本地 |
-| `prod` | 生产 | 全部配置走环境变量，无明文 |
+| `prod` | 生产 | 全部配置走环境变量，无明文；必须注入 `BOOTSTRAP_ADMIN_PASSWORD`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`APP_FRONTEND_URL`（前端 origin，如 `https://admin.example.com`，邮件里的激活/登录/解封链接都指向它）、`APP_HOST`（后端 API 地址），邮件 Mock 默认关闭（`EMAIL_MOCK=false` 可显式开启排障）；CORS 白名单 `CORS_ALLOWED_ORIGINS`（逗号分隔前端 Origin，空=不放行跨域）、可信反向代理 `TRUSTED_PROXIES`（IP/CIDR，逗号分隔，仅这些代理的请求解析 X-Forwarded-For） |
 
 ---
 
@@ -111,11 +114,11 @@ npm run dev      # 开发服务器，默认端口 3000
 1. **Quartz 自动配置被手动排除**：`application.yml` 中排除了 `QuartzAutoConfiguration`。根因是 Spring Boot 4.1.0 引用了已被移除的 `DatabaseInitializationDependencyConfigurer`，属上游 bug 的临时 workaround。升级 Spring Boot 后请验证是否可移除该 exclude。
 2. **test profile 的 Redis 是故意不可用的**：`application-test.yml` 把 Redis host 指向错误主机，用于测试无 Redis 时的降级路径（Sa-Token 回退本地会话）。属预期行为，非故障。
 3. **默认密码仅用于本地开发**：`docker-compose.yml` 与 `application-test.yml` 中存在默认密码（如 `ruan123`），仅适合本机/内网。任何可暴露的部署前请改为强密码或通过环境变量注入。
-4. **测试覆盖**：已引入 JaCoCo（`mvn test` 后见各模块 `target/site/jacoco/index.html`），并设 20% 指令覆盖率回归门禁（已从 7% 上调）；当前实测约 30.98%（ruan-commons 42.99%、ruan-module-file 24.05%、ruan-module-job 20.60%、ruan-module-system 28.66%；274 个测试全部通过，目标 >70%；各模块均通过 20% 门禁）。
+4. **测试覆盖**：JaCoCo 只挂载在有源码的 6 个模块（commons / system / file / job / message / starter），聚合 pom（ruan、ruan-modules）不再声明插件、无静默跳过；每模块独立指令覆盖率门禁：`jacoco.minimum.coverage` = commons 0.55、system 0.38、file 0.36、job 0.55、message 0.22、starter 0.55（只升不降；低于即 `mvn test` 失败）；surefire `failIfNoTests` 默认开启，某模块测试被清空会直接失败而不是跳过 JaCoCo。本地一次 `mvn clean test`（2026-12-18）实测：515 个测试全部通过，覆盖率 commons 60.06%、system 42.80%、file 43.22%、job 58.78%、message 25.88%、starter 62.50%；覆盖率随迭代变化，以各模块 `target/site/jacoco/index.html`（或 jacoco.csv）为准。
 
 ---
 
 ## 相关文档
 - Agent 与项目规范（唯一规定源）：[`AGENTS.md`](./AGENTS.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
-- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（当前 V1–V19；V4–V7 权限与数据权限，V8 操作审计，V9–V14 菜单/字典/乱码修复，V15–V18 定时任务菜单/权限/trace_id/运维工具菜单，V19 任务执行状态字典）
+- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（当前 V1–V22；V4–V7 权限与数据权限，V8 操作审计，V9–V14 菜单/字典/乱码修复，V15–V18 定时任务菜单/权限/trace_id/运维工具菜单，V19 任务执行状态字典，V20 首登强制改密标记，V21 分页默认排序 updated 索引，V22 日志类大表查询索引）

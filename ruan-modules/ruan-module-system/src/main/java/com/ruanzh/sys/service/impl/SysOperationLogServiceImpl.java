@@ -67,6 +67,10 @@ public class SysOperationLogServiceImpl extends BaseServiceImpl<SysOperationLogM
      *
      * <p>在三步式删除的“删除前检查”阶段按 operatorId 与当前登录 UUID 比对。
      * 未登录（取不到 loginId）时不拦截，由 controller 的 {@code @SaCheckRole("admin")} 兜底鉴权。</p>
+     *
+     * <p><b>保留原因</b>：删除端点已从 Controller 移除，且 {@code DeleteTimeLogicDeleteProcessor}
+     * 在 SQL 层拒绝日志表删除，因此本防篡改钩子当前不可达；保留作为未来恢复日志删除能力时的
+     * 防篡改兜底（禁止删除当前登录人自己产生的操作日志）。</p>
      */
     @Override
     public SysOperationLog deleteCheck(Serializable id) {
@@ -83,6 +87,10 @@ public class SysOperationLogServiceImpl extends BaseServiceImpl<SysOperationLogM
      *
      * <p>选择“抛错”而非“过滤”：基类 {@code batchDeleteEntity} 使用原始 id 列表执行删除，
      * 仅在检查钩子里过滤无法真正排除这些 id；抛错与单条删除行为一致，也避免静默的部分成功。</p>
+     *
+     * <p><b>保留原因</b>：删除端点已从 Controller 移除，且 {@code DeleteTimeLogicDeleteProcessor}
+     * 在 SQL 层拒绝日志表删除，因此本防篡改钩子当前不可达；保留作为未来恢复日志删除能力时的
+     * 防篡改兜底（禁止删除当前登录人自己产生的操作日志）。</p>
      */
     @Override
     public List<SysOperationLog> batchDeleteCheck(List<? extends Serializable> ids) {

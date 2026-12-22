@@ -13,7 +13,7 @@
 ## 已接通的后端接口
 
 - 任务：`/api/job/job-info` 的 page/create/update/delete/batch/list/export/count，以及 `{id}/run`、`{id}/pause`、`{id}/resume`、`{id}/change-status` 操作端点。
-- 日志：`/api/job/job-log` 的 page/delete/batch/list/export/count。
+- 日志：`/api/job/job-log` 的 page/list/export/count（**只读**：日志只增不改不删，delete/batch 接口已移除）。
 
 ## 能力边界（重要）
 
@@ -21,7 +21,6 @@
   做局部更新；后端同时提供 `{id}/pause`、`{id}/resume`、`{id}/change-status` 端点供其他调用方使用。
 - 立即执行：统一收敛在 `jobInfo.data.ts` 的 `runJobNow` 适配函数，实际调用
   `POST /api/job/job-info/{id}/run`。
-- 清空日志：后端无 clear 接口，使用 `list` 拉取全部 ID 后 `DELETE /batch` 的安全实现。
 
 ## 本地验证示例任务
 

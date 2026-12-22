@@ -10,7 +10,10 @@ import com.ruanzh.web.exception.BusinessException;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.ResolvableType;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.Serializable;
 import java.util.Collection;
@@ -43,6 +46,20 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
     public static final int MAX_EXPORT_SIZE = 10000;
 
     private volatile Class<T> entityClass;
+
+    /**
+     * 删除事务模板（惰性解析，子类无需依赖 Spring 构造注入）：
+     * {@code deleteEntity}/{@code batchDeleteEntity} 把「主表逻辑删除 + 子类 deleteSuccess 清理关联行」
+     * 放进同一事务，关联清理抛错时主表删除一并回滚，避免主表已删而关联行残留。
+     *
+     * <p>{@code ObjectProvider} 缺省为空（纯单元测试 new 出来的 Service 没有 Spring 容器）：
+     * 此时退化为无事务顺序执行，保持原有调用语义。Spring 容器中由 Spring 注入
+     * {@code PlatformTransactionManager} 的 provider，首次删除时解析并缓存 {@link TransactionTemplate}。</p>
+     */
+    private ObjectProvider<PlatformTransactionManager> transactionManagerProvider;
+
+    /** 惰性构造的事务模板（双重检查：volatile + 局部变量）。 */
+    private volatile TransactionTemplate transactionTemplate;
 
     @SuppressWarnings("unchecked")
     protected Class<T> getEntityClass() {
@@ -143,11 +160,13 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
 
     @Override
     public boolean deleteEntity(Serializable id) {
-        T entity = deleteCheck(id);
-        removeById(id);
-        deleteSuccess(entity);
-        clearCache();
-        return true;
+        return inTransaction(() -> {
+            T entity = deleteCheck(id);
+            removeById(id);
+            deleteSuccess(entity);
+            clearCache();
+            return true;
+        });
     }
 
     @Override
@@ -167,11 +186,13 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
 
     @Override
     public boolean batchDeleteEntity(List<? extends Serializable> ids) {
-        List<T> entities = batchDeleteCheck(ids);
-        removeByIds(ids);
-        batchDeleteSuccess(entities);
-        clearCache();
-        return true;
+        return inTransaction(() -> {
+            List<T> entities = batchDeleteCheck(ids);
+            removeByIds(ids);
+            batchDeleteSuccess(entities);
+            clearCache();
+            return true;
+        });
     }
 
     @Override
@@ -189,6 +210,59 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> extends Servic
     @Override
     public void batchDeleteSuccess(List<T> entities) {
         // 默认空实现，子类可重写
+    }
+
+    /**
+     * 在事务中执行删除动作（主表逻辑删除 + 子类 deleteSuccess 关联清理）。
+     *
+     * <p>事务边界放在基类：删除主表与其关联行必须在同一事务，子类无需各自加
+     * {@code @Transactional}（避免漏加、自调用失效或子类覆盖 deleteEntity 绕过清理）。
+     * 无 Spring 容器（单元测试直接 new）或容器未提供 PlatformTransactionManager 时
+     * 退化为直接执行（与原行为一致，保证既有测试语义）。</p>
+     */
+    private boolean inTransaction(java.util.function.Supplier<Boolean> action) {
+        TransactionTemplate template = resolveTransactionTemplate();
+        if (template == null) {
+            return Boolean.TRUE.equals(action.get());
+        }
+        return Boolean.TRUE.equals(template.execute(status -> action.get()));
+    }
+
+    /**
+     * 解析删除事务模板。Spring 容器存在时由 Spring 注入
+     * {@code ObjectProvider<PlatformTransactionManager>}；取不到（纯单测）返回 null。
+     */
+    private TransactionTemplate resolveTransactionTemplate() {
+        TransactionTemplate template = transactionTemplate;
+        if (template != null) {
+            return template;
+        }
+        ObjectProvider<PlatformTransactionManager> provider = transactionManagerProvider;
+        if (provider == null) {
+            return null;
+        }
+        synchronized (this) {
+            if (transactionTemplate == null) {
+                PlatformTransactionManager manager = provider.getIfAvailable();
+                if (manager == null) {
+                    return null;
+                }
+                // 显式设置默认传播行为 REQUIRED：语义即「无事务则新开，有事务则加入」
+                TransactionTemplate created = new TransactionTemplate(manager);
+                created.setPropagationBehavior(TransactionTemplate.PROPAGATION_REQUIRED);
+                transactionTemplate = created;
+            }
+            return transactionTemplate;
+        }
+    }
+
+    /**
+     * Spring 容器注入事务管理器提供者（setter 注入在父类上同样生效；纯单测不注入时事务退化为无事务执行）。
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setTransactionManagerProvider(ObjectProvider<PlatformTransactionManager> provider) {
+        this.transactionManagerProvider = provider;
+        this.transactionTemplate = null;
     }
 
     // ========== 通用查询方法 ==========

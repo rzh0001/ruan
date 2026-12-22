@@ -58,10 +58,22 @@ export function ForceChangePasswordDialog({ open, onSuccess, onLogout }: ForceCh
   const [policyState, setPolicyState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
 
+  // 每次重新打开（open 由 false → true）时重置表单/错误与策略加载态。
+  // 用「渲染期状态调整」而不是在 useEffect 里 setState：避免 react-hooks/set-state-in-effect
+  // 的级联渲染问题（React 官方 recommended：「调整 state 当 prop 变化」）。
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (prevOpen !== open) {
+    setPrevOpen(open)
+    if (open) {
+      setForm(emptyForm)
+      setError('')
+      setPolicyState('loading')
+    }
+  }
+
   useEffect(() => {
     if (!open) return
     let active = true
-    setPolicyState('loading')
     authApi.getPasswordPolicy()
       .then((res) => {
         if (!active) return
@@ -72,14 +84,6 @@ export function ForceChangePasswordDialog({ open, onSuccess, onLogout }: ForceCh
         if (active) setPolicyState('error')
       })
     return () => { active = false }
-  }, [open])
-
-  // 每次重新打开时清空表单与错误，避免残留上一次输入
-  useEffect(() => {
-    if (open) {
-      setForm(emptyForm)
-      setError('')
-    }
   }, [open])
 
   const setField = (field: keyof ForcePasswordForm, value: string) => {

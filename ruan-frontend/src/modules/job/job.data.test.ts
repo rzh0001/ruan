@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from '@jest/globals'
 
 declare const jest: typeof import('@jest/globals').jest
 import { apiClient } from '@/lib/client'
-import { clearJobLogs, JOB_LOG_STATUS } from './jobLog/jobLog.data'
 import { jobInfoApi, runJobNow, JOB_STATUS } from './jobInfo/jobInfo.data'
 
 jest.mock('@/lib/client', () => ({
@@ -59,29 +58,6 @@ describe('定时任务 API 封装', () => {
     expect(mockedClient.get).toHaveBeenCalledWith('/api/job/runtime-log', {
       params: { jobName: '任务名', traceId: 'abc123', lineLimit: 200 },
     })
-  })
-
-  it('日志清空先查询列表再批量删除', async () => {
-    mockedClient.get.mockResolvedValue({
-      data: [
-        { id: 'log-1', status: JOB_LOG_STATUS.SUCCESS },
-        { id: 'log-2', status: JOB_LOG_STATUS.FAILED },
-      ],
-    } as never)
-    mockedClient.delete.mockResolvedValue({ data: true } as never)
-
-    await clearJobLogs()
-
-    expect(mockedClient.get).toHaveBeenCalledWith('/api/job/job-log/list', { params: {} })
-    expect(mockedClient.delete).toHaveBeenCalledWith('/api/job/job-log/batch', {
-      data: ['log-1', 'log-2'],
-    })
-  })
-
-  it('日志为空时不调用批量删除', async () => {
-    mockedClient.get.mockResolvedValue({ data: [] } as never)
-    await clearJobLogs()
-    expect(mockedClient.delete).not.toHaveBeenCalled()
   })
 
   it('立即执行适配层调用后端 run 端点', async () => {

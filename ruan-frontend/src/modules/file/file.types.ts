@@ -118,7 +118,6 @@ export interface SysUserFile extends BaseEntity {
   folderId: string | null
   fileName: string
   isFavorite: boolean
-  deletedAt?: string
 }
 
 /** 文件夹 */

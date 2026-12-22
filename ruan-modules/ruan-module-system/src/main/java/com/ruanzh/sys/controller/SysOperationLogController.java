@@ -2,7 +2,6 @@ package com.ruanzh.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.mybatisflex.core.paginate.Page;
-import com.ruanzh.annotation.OperationLog;
 import com.ruanzh.base.BaseController;
 import com.ruanzh.sys.entity.SysOperationLog;
 import com.ruanzh.sys.entity.dto.SysOperationLogQueryDto;
@@ -12,16 +11,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -63,27 +58,4 @@ public class SysOperationLogController extends BaseController {
         return success(sysOperationLogService.getEntityById(id));
     }
 
-    /**
-     * 按主键删除操作审计日志。删除行为本身也会被审计切面记录。
-     */
-    @DeleteMapping("/{id}")
-    @Operation(summary = "按ID删除操作审计日志")
-    @SaCheckRole("admin")
-    @OperationLog(module = "操作审计", action = "删除", description = "按ID删除操作审计日志", recordParams = false)
-    public Result<Boolean> remove(
-            @PathVariable @Parameter(description = "操作审计日志ID") UUID id) {
-        return success(sysOperationLogService.deleteEntity(id));
-    }
-
-    /**
-     * 批量删除操作审计日志。删除行为本身也会被审计切面记录。
-     */
-    @DeleteMapping("/batch")
-    @Operation(summary = "批量删除操作审计日志")
-    @SaCheckRole("admin")
-    @OperationLog(module = "操作审计", action = "批量删除", description = "批量删除操作审计日志", recordParams = false)
-    public Result<Boolean> removeBatch(
-            @RequestBody @NotEmpty @Parameter(description = "操作审计日志ID列表") List<UUID> ids) {
-        return success(sysOperationLogService.batchDeleteEntity(ids));
-    }
 }

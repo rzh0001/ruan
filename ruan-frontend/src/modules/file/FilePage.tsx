@@ -21,7 +21,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import {
   useFolderList, useUserFilePage, useCreateFolder,
-  useSoftDeleteFile, useToggleFavorite, useCreateShare,
+  useRemoveUserFile, useToggleFavorite, useCreateShare,
 } from './file.hooks'
 import { fileApi } from './file.api'
 import { ShareManagePage } from './ShareManagePage'
@@ -81,7 +81,7 @@ export function FilePage() {
     isFavorite: showFavorites || undefined,
   })
   const createFolder = useCreateFolder()
-  const softDelete = useSoftDeleteFile()
+  const removeUserFile = useRemoveUserFile()
   const toggleFav = useToggleFavorite()
   const createShare = useCreateShare()
 
@@ -137,7 +137,7 @@ export function FilePage() {
 
   const handleDelete = async (userFileId: string) => {
     try {
-      await softDelete.mutateAsync(userFileId)
+      await removeUserFile.mutateAsync(userFileId)
       toast.success('已删除')
     } catch {
       toast.error('删除失败')

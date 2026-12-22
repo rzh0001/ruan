@@ -271,6 +271,24 @@ class SysUserFileShareServiceImplTest {
     }
 
     @Test
+    void deleteEntity_revokesShareByStatusZeroAndDoesNotTouchDeletedColumn() {
+        // B 决策：sys_user_file_share 的 status=0 撤销语义保留不动（撤销≠逻辑删除）
+        UUID userId = UUID.randomUUID();
+        SysUserFileShare share = share(userId);
+        try (MockedStatic<SaTokenUtils> saTokenUtils = mockStatic(SaTokenUtils.class)) {
+            saTokenUtils.when(SaTokenUtils::getLoginIdAsUuid).thenReturn(userId);
+            when(mapper.selectOneById(share.getId())).thenReturn(share);
+            when(userFileService.getOwnedUserFile(share.getUserFileId(), userId)).thenReturn(new SysUserFile());
+
+            assertTrue(service.deleteEntity(share.getId()));
+        }
+        assertEquals(0, share.getStatus(), "撤销必须写 status=0");
+        assertNull(share.getDeleted(), "撤销不写 deleted 列");
+        verify(mapper).update(share);
+        verify(mapper, never()).deleteById(any());
+    }
+
+    @Test
     void getSharedUserFileIds_shortCircuitsEmptyAndFiltersActive() {
         assertTrue(service.getSharedUserFileIds(List.of()).isEmpty());
         verify(mapper, never()).selectListByQuery(any(QueryWrapper.class));

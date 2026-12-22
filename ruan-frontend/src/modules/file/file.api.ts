@@ -96,12 +96,12 @@ export const userFileApi = {
   toggleFavorite: (userFileId: string) =>
     apiClient.post(`/api/file/sys-file/user/favorite/${userFileId}`),
 
-  /** 软删除 */
-  softDelete: (userFileId: string) =>
+  /** 删除文件 */
+  removeUserFile: (userFileId: string) =>
     apiClient.delete(`/api/file/sys-file/user/${userFileId}`),
 
   /** 批量删除 */
-  batchSoftDelete: (ids: number[]) =>
+  batchRemoveUserFile: (ids: number[]) =>
     apiClient.post('/api/file/sys-file/user/batch-delete', ids),
 }
 

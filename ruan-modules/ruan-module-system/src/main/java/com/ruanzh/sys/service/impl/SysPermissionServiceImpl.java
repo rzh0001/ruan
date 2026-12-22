@@ -1,8 +1,10 @@
 package com.ruanzh.sys.service.impl;
+import com.ruanzh.context.SystemContext;
 import java.util.UUID;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.base.BaseServiceImpl;
+import com.ruanzh.sys.entity.SysRolePermission;
 import com.ruanzh.sys.entity.SysPermission;
 import com.ruanzh.sys.dao.SysPermissionMapper;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
@@ -102,6 +104,51 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
     })
     public void refreshUserPermissionCache(UUID userId) {
         log.debug("权限缓存已清除: userId={}", userId);
+    }
+
+    /**
+     * 删除权限成功后软删其关联行：sys_role_permission（按 permission_id）。
+     *
+     * <p>逻辑删除是 UPDATE，外键 ON DELETE CASCADE 不触发，必须显式清理；
+     * {@code deleteByQuery} 生成 {@code UPDATE ... SET deleted=1, delete_time=<毫秒> WHERE permission_id=? AND deleted=0}，
+     * 与主表删除在同一事务（事务边界在 {@code BaseServiceImpl.deleteEntity}）。</p>
+     */
+    @Override
+    public void deleteSuccess(SysPermission entity) {
+        if (entity == null || entity.getId() == null) {
+            return;
+        }
+        softDeletePermissionRelations(List.of(entity.getId()));
+    }
+
+    /** 批量删除权限：按权限 id 列表一次性 IN 软删其角色权限关联行（同一事务）。 */
+    @Override
+    public void batchDeleteSuccess(List<SysPermission> entities) {
+        if (entities == null || entities.isEmpty()) {
+            return;
+        }
+        List<UUID> permissionIds = entities.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(SysPermission::getId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        softDeletePermissionRelations(permissionIds);
+    }
+
+    /**
+     * 软删指定权限的 sys_role_permission 关联行。
+     */
+    private void softDeletePermissionRelations(List<UUID> permissionIds) {
+        if (permissionIds == null || permissionIds.isEmpty()) {
+            return;
+        }
+        // 关联清理是删除主表的内部副作用：统一绕过数据权限过滤（内部查询身份）。
+        SystemContext.runAsInternal(() -> {
+            // 按 id 列表一次性 IN 清理（1 条 UPDATE），避免逐 id 循环的 N 条 SQL。
+            sysRolePermissionMapper.deleteByQuery(QueryWrapper.create()
+                    .where(SysRolePermission::getPermissionId).in(permissionIds));
+        });
     }
 
     /**

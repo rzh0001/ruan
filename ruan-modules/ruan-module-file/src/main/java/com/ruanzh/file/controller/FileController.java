@@ -232,19 +232,19 @@ public class FileController extends BaseController {
     }
 
     @DeleteMapping("/user/{userFileId}")
-    @Operation(summary = "软删除用户文件")
+    @Operation(summary = "删除用户文件")
     @SaCheckPermission("file:my:delete")
-    public void softDelete(@PathVariable UUID userFileId) {
+    public void removeUserFile(@PathVariable UUID userFileId) {
         UUID userId = getRequiredUserId();
-        userFileService.softDelete(userFileId, userId);
+        userFileService.removeUserFile(userFileId, userId);
     }
 
     @PostMapping("/user/batch-delete")
     @Operation(summary = "批量删除用户文件")
     @SaCheckPermission("file:my:delete")
-    public void batchSoftDelete(@RequestBody List<UUID> ids) {
+    public void batchRemoveUserFile(@RequestBody List<UUID> ids) {
         UUID userId = getRequiredUserId();
-        userFileService.batchSoftDelete(ids, userId);
+        userFileService.batchRemoveUserFile(ids, userId);
     }
 
     // ==================== 存储配置 ====================

@@ -3,6 +3,7 @@ package com.ruanzh.file.service.impl;
 import com.ruanzh.util.PageUtils;
 import java.util.UUID;
 
+import com.mybatisflex.core.logicdelete.LogicDeleteManager;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.file.entity.SysFile;
 import com.mybatisflex.core.paginate.Page;
@@ -147,7 +148,8 @@ public class FileServiceImpl implements FileService {
                     }
                 });
             }
-            sysFileMapper.deleteById(fileId);
+            // 明确物理删（文件记录 + 远端对象生命周期绑定）：execWithoutLogicDelete 跳过逻辑删除，避免变成 UPDATE deleted=1
+            LogicDeleteManager.execWithoutLogicDelete(() -> sysFileMapper.deleteById(fileId));
             log.info("文件物理删除: id={}, path={}", fileId, path);
         } else {
             log.debug("引用计数减1: id={}, ref={}", fileId, newRef);
@@ -223,7 +225,8 @@ public class FileServiceImpl implements FileService {
                 }
                 // 先删远端，成功才删库记录；远端失败必须保留库记录以便重试
                 getStorage(config.getStorageType()).delete(f.getFilePath(), config);
-                sysFileMapper.deleteById(f.getId());
+                // 清理孤立文件必须物理删库记录（execWithoutLogicDelete 跳过逻辑删除）
+                LogicDeleteManager.execWithoutLogicDelete(() -> sysFileMapper.deleteById(f.getId()));
                 cleaned++;
             } catch (Exception e) {
                 log.warn("清理孤立文件失败，保留库记录: id={}, path={}", f.getId(), f.getFilePath(), e);

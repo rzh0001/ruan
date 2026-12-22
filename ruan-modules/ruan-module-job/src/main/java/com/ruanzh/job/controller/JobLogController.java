@@ -51,32 +51,6 @@ public class JobLogController extends BaseController {
     }
 
     /**
-     * 删除定时任务调度日志表
-     *
-     * @param id 定时任务调度日志表ID
-     * @return 删除结果
-     */
-    @DeleteMapping("/{id}")
-    @Operation(summary = "删除定时任务调度日志表")
-    @SaCheckPermission("job:jobLog:delete")
-    public boolean remove(@PathVariable @Parameter(description = "定时任务调度日志表ID") UUID id) {
-        return jobLogService.deleteEntity(id);
-    }
-
-    /**
-     * 批量删除定时任务调度日志表
-     *
-     * @param ids 定时任务调度日志表ID列表
-     * @return 删除结果
-     */
-    @DeleteMapping("/batch")
-    @Operation(summary = "批量删除定时任务调度日志表")
-    @SaCheckPermission("job:jobLog:delete")
-    public boolean removeBatch(@RequestBody @Parameter(description = "定时任务调度日志表ID列表") List<UUID> ids) {
-        return jobLogService.batchDeleteEntity(ids);
-    }
-
-    /**
      * 更新定时任务调度日志表信息
      *
      * @param updateDto 定时任务调度日志表更新参数

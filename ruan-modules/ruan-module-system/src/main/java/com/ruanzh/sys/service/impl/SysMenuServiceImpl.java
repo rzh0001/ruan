@@ -1,10 +1,14 @@
 package com.ruanzh.sys.service.impl;
+import com.ruanzh.context.SystemContext;
 import java.util.UUID;
 
 import com.ruanzh.base.BaseServiceImpl;
+import com.ruanzh.sys.dao.SysRoleMenuMapper;
 import com.ruanzh.sys.entity.SysMenu;
+import com.ruanzh.sys.entity.SysRoleMenu;
 import com.ruanzh.sys.dao.SysMenuMapper;
 import com.ruanzh.sys.service.SysMenuService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 import com.mybatisflex.core.query.QueryWrapper;
@@ -20,7 +24,10 @@ import static com.ruanzh.sys.entity.table.SysMenuTableDef.SYS_MENU;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu> implements SysMenuService {
+
+    private final SysRoleMenuMapper sysRoleMenuMapper;
 
     /**
      * 获取树形结构数据
@@ -147,6 +154,51 @@ public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu> 
         
         // 否则返回顶级节点（parentId 为 null 的菜单，归在 rootKey 下）
         return recordMap.getOrDefault(rootKey, new java.util.ArrayList<>());
+    }
+
+    /**
+     * 删除菜单成功后软删其关联行：sys_role_menu（按 menu_id）。
+     *
+     * <p>逻辑删除是 UPDATE，外键 ON DELETE CASCADE 不触发，必须显式清理；
+     * {@code deleteByQuery} 生成 {@code UPDATE ... SET deleted=1, delete_time=<毫秒> WHERE menu_id=? AND deleted=0}，
+     * 与主表删除在同一事务（事务边界在 {@code BaseServiceImpl.deleteEntity}）。</p>
+     */
+    @Override
+    public void deleteSuccess(SysMenu entity) {
+        if (entity == null || entity.getId() == null) {
+            return;
+        }
+        softDeleteMenuRelations(List.of(entity.getId()));
+    }
+
+    /** 批量删除菜单：按菜单 id 列表一次性 IN 软删其角色菜单关联行（同一事务）。 */
+    @Override
+    public void batchDeleteSuccess(List<SysMenu> entities) {
+        if (entities == null || entities.isEmpty()) {
+            return;
+        }
+        List<UUID> menuIds = entities.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(SysMenu::getId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        softDeleteMenuRelations(menuIds);
+    }
+
+    /**
+     * 软删指定菜单的 sys_role_menu 关联行。
+     */
+    private void softDeleteMenuRelations(List<UUID> menuIds) {
+        if (menuIds == null || menuIds.isEmpty()) {
+            return;
+        }
+        // 关联清理是删除主表的内部副作用：统一绕过数据权限过滤（内部查询身份）。
+        SystemContext.runAsInternal(() -> {
+            // 按 id 列表一次性 IN 清理（1 条 UPDATE），避免逐 id 循环的 N 条 SQL。
+            sysRoleMenuMapper.deleteByQuery(QueryWrapper.create()
+                    .where(SysRoleMenu::getMenuId).in(menuIds));
+        });
     }
 
 }

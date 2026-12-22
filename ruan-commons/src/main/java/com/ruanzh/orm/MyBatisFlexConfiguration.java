@@ -3,7 +3,9 @@ package com.ruanzh.orm;
 import com.mybatisflex.core.FlexGlobalConfig;
 import com.mybatisflex.core.dialect.DialectFactory;
 import com.mybatisflex.core.dialect.DbType;
+import com.mybatisflex.core.logicdelete.LogicDeleteProcessor;
 import com.ruanzh.base.BaseEntity;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
@@ -53,5 +55,18 @@ public class MyBatisFlexConfiguration {
                 "gen_table", "gen_table_column", "gen_datasource", "gen_template", "gen_template_group"}) {
             RuanDataPermissionDialect.registerExemptTable(devTable);
         }
+    }
+
+    /**
+     * 双字段逻辑删除处理器（Spring Bean）：删除 SQL 同时写 deleted = 1 与 delete_time = 毫秒时间戳
+     * （BaseEntity.deleted 是 @Column(isLogicDelete=true) 的逻辑删除列；delete_time 是普通列，仅参与唯一键差分）。
+     *
+     * <p>由 MyBatis-Flex Spring Boot starter 的 {@code MybatisFlexAutoConfiguration.afterPropertiesSet}
+     * 通过 {@code ObjectProvider<LogicDeleteProcessor>} 取到后调用
+     * {@code LogicDeleteManager.setProcessor(bean)} 自动注册；不在构造器里手动 setProcessor。</p>
+     */
+    @Bean
+    public LogicDeleteProcessor logicDeleteProcessor() {
+        return new DeleteTimeLogicDeleteProcessor();
     }
 }

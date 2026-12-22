@@ -66,7 +66,14 @@ public class SysOperationLogServiceImpl extends BaseServiceImpl<SysOperationLogM
      * 审计日志防篡改：禁止删除当前登录人自己产生的操作记录。
      *
      * <p>在三步式删除的“删除前检查”阶段按 operatorId 与当前登录 UUID 比对。
-     * 未登录（取不到 loginId）时不拦截，由 controller 的 {@code @SaCheckRole("admin")} 兜底鉴权。</p>
+     * 未登录（取不到 loginId）时不拦截；若未来恢复删除接口，需在 Controller 侧以
+     * {@code @SaCheckRole("admin")} 或等价权限码兜底鉴权（当前删除端点已移除）。</p>
+     *
+     * <p><b>保留原因</b>：删除端点已从 Controller 移除（当前无 HTTP 删除入口，生产路径不会触发本钩子）；
+     * {@link com.ruanzh.orm.DeleteTimeLogicDeleteProcessor} 在逻辑删除 SQL 生成阶段
+     * （buildLogicDeletedSet）对 {@code sys_operation_log} 等日志表抛 {@code BusinessException} 兜底。
+     * 保留本钩子作为未来恢复日志删除能力时的防篡改兜底（服务层若直接调用 deleteEntity/batchDeleteEntity，
+     * 钩子仍会先执行并拒绝删除当前登录人自己的日志）。</p>
      */
     @Override
     public SysOperationLog deleteCheck(Serializable id) {
@@ -83,6 +90,12 @@ public class SysOperationLogServiceImpl extends BaseServiceImpl<SysOperationLogM
      *
      * <p>选择“抛错”而非“过滤”：基类 {@code batchDeleteEntity} 使用原始 id 列表执行删除，
      * 仅在检查钩子里过滤无法真正排除这些 id；抛错与单条删除行为一致，也避免静默的部分成功。</p>
+     *
+     * <p><b>保留原因</b>：删除端点已从 Controller 移除（当前无 HTTP 删除入口，生产路径不会触发本钩子）；
+     * {@link com.ruanzh.orm.DeleteTimeLogicDeleteProcessor} 在逻辑删除 SQL 生成阶段
+     * （buildLogicDeletedSet）对 {@code sys_operation_log} 等日志表抛 {@code BusinessException} 兜底。
+     * 保留本钩子作为未来恢复日志删除能力时的防篡改兜底（服务层若直接调用 deleteEntity/batchDeleteEntity，
+     * 钩子仍会先执行；批量路径下选中记录只要包含当前登录人自己的日志就整体拒绝（fail-closed））。</p>
      */
     @Override
     public List<SysOperationLog> batchDeleteCheck(List<? extends Serializable> ids) {

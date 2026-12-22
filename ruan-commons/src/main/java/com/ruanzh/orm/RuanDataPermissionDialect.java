@@ -33,8 +33,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * 数据权限条件，实现「全量、隐式、业务零感知」的数据隔离：</p>
  *
  * <ul>
- *     <li>未登录查询默认注入 {@code 1 = 0} 失败关闭；仅显式标记的系统内部查询
- *     （定时任务 / 启动初始化 / 已授权的公开查询服务，见 {@link SystemContext}）放行</li>
+ *     <li>未登录查询默认注入 {@code 1 = 0} 失败关闭；显式标记的系统内部查询
+ *     （定时任务 / 启动初始化 / 已授权的公开查询服务 / 认证注册流程 / 删除主表时的关联行清理，
+ *     见 {@link SystemContext}）放行；该标记在已登录路径同样放行（不再注入行级条件）</li>
  *     <li>超级管理员 / dataScope=ALL → 不注入，保持原行为</li>
  *     <li>dataScope=null → 按 SELF_ONLY 失败关闭处理，不再当作 ALL 放行</li>
  *     <li>dataScope=DEPT_AND_CHILD / DEPT_ONLY → 对已注册的部门维度表自动追加 {@code dept_id IN (managedDeptIds)}</li>
@@ -142,6 +143,45 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
     }
 
     /**
+     * 注销部门维度表登记（对称于 {@link #registerDeptScopedTable(String, String)}）。
+     *
+     * <p>主要用于测试清理：测试中临时注册的探针表（如 t_logic_probe）用后必须注销，
+     * 避免全局静态表清单被测试污染。生产启动阶段不调用。</p>
+     *
+     * @param tableName 表名
+     */
+    public static void unregisterDeptScopedTable(String tableName) {
+        if (tableName == null || tableName.trim().isEmpty()) {
+            throw new IllegalArgumentException("tableName 不能为空");
+        }
+        DEPT_SCOPED_TABLES.remove(tableName.trim().toLowerCase());
+    }
+
+    /**
+     * 注销「仅本人数据」维度表登记（对称于 {@link #registerOwnerScopedTable(String, String)}）。
+     *
+     * @param tableName 表名
+     */
+    public static void unregisterOwnerScopedTable(String tableName) {
+        if (tableName == null || tableName.trim().isEmpty()) {
+            throw new IllegalArgumentException("tableName 不能为空");
+        }
+        OWNER_SCOPED_TABLES.remove(tableName.trim().toLowerCase());
+    }
+
+    /**
+     * 注销元数据/配置表豁免登记（对称于 {@link #registerExemptTable(String)}）。
+     *
+     * @param tableName 表名
+     */
+    public static void unregisterExemptTable(String tableName) {
+        if (tableName == null || tableName.trim().isEmpty()) {
+            throw new IllegalArgumentException("tableName 不能为空");
+        }
+        EXEMPT_TABLES.remove(tableName.trim().toLowerCase());
+    }
+
+    /**
      * 查询是否为部门维度表并返回其部门字段
      */
     private String deptColumnOf(String tableName) {
@@ -188,11 +228,14 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
         if (operateType == OperateType.INSERT) {
             return;
         }
-        // 未登录默认失败关闭；只放行显式标记的系统内部查询（定时任务/启动初始化/已授权公开查询）
+        // 显式标记的系统内部查询（定时任务/启动初始化/已授权公开查询/主表删除时的关联清理）直接放行：
+        // 未登录场景放行以避免 1=0；已登录场景同样放行，避免行级数据权限把「删除主表时清理关联行」
+        // 限制在操作者可见范围内，导致关联行清理不全。
+        if (SystemContext.isInternalQuery()) {
+            return;
+        }
+        // 未登录默认失败关闭；只放行显式标记的系统内部查询
         if (!isLoggedIn()) {
-            if (SystemContext.isInternalQuery()) {
-                return;
-            }
             log.debug("[数据权限] 未登录查询失败关闭，注入 1=0");
             injectAuthCondition(queryWrapper, new RawQueryCondition(DENY_ALL_CONDITION));
             return;
@@ -377,10 +420,11 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
         if (whereSql == null || operateType == null || operateType == OperateType.INSERT) {
             return;
         }
+        // 显式内部查询直接放行（与 QueryWrapper 路径一致：未登录避免 1=0，已登录避免被行级条件限制）
+        if (SystemContext.isInternalQuery()) {
+            return;
+        }
         if (!isLoggedIn()) {
-            if (SystemContext.isInternalQuery()) {
-                return;
-            }
             log.debug("[数据权限] 单条操作未登录失败关闭，注入 1=0: table={}", tableName);
             whereSql.append(" AND (").append(DENY_ALL_CONDITION).append(")");
             return;

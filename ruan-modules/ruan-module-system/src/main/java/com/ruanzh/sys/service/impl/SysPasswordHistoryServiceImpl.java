@@ -1,6 +1,7 @@
 package com.ruanzh.sys.service.impl;
 import java.util.UUID;
 
+import com.mybatisflex.core.logicdelete.LogicDeleteManager;
 import com.mybatisflex.core.query.QueryChain;
 import com.ruanzh.base.BaseServiceImpl;
 import com.ruanzh.sys.dao.SysPasswordHistoryMapper;
@@ -62,7 +63,8 @@ public class SysPasswordHistoryServiceImpl
         if (staleIds.isEmpty()) {
             return;
         }
-        removeByIds(staleIds);
+        // 密码历史裁剪必须物理删除（日志只增不改不删的保留策略是物理清理旧记录，不能留下 deleted=1 的软删垃圾行）
+        LogicDeleteManager.execWithoutLogicDelete(() -> removeByIds(staleIds));
         log.debug("清理账户 {} 超过保留数量 {} 条的旧密码历史，清理 {} 条", accountId, keep, staleIds.size());
     }
 

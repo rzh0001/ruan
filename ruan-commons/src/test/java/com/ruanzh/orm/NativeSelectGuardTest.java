@@ -29,16 +29,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class NativeSelectGuardTest {
 
-    /** 存量 @Select 清单（文件 -> 条数），只减不增；新增请先消除数据权限绕过风险。 */
+    /**
+     * 存量 @Select 清单（文件 -> 条数），只减不增；新增请先消除数据权限绕过风险。
+     * 第二阶段 2.2 已清理全部无业务调用的原生 @Select，仅剩 9 个在用方法（均已显式带 deleted = 0，
+     * 由 NativeSelectDeletedFilterContractTest 逐条校验）；无 @Select 的 Mapper 不再列入。
+     */
     private static final Map<String, Integer> BASELINE = Map.of(
-            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/AccountMapper.java", 16,
-            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysAccountMapper.java", 2,
-            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysAccountRoleMapper.java", 3,
-            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysDataPermissionMapper.java", 9,
-            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysPermissionMapper.java", 11,
-            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysRoleMapper.java", 10,
-            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysRoleMenuMapper.java", 2,
-            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysRolePermissionMapper.java", 2
+            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysDataPermissionMapper.java", 2,
+            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysPermissionMapper.java", 3,
+            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysRoleMapper.java", 3,
+            "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/dao/SysRolePermissionMapper.java", 1
     );
 
     /** 需要跳过的目录名（任意层级）：工具工作区副本、依赖目录、构建产物。 */

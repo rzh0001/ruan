@@ -1,7 +1,7 @@
 ## 完成内容
 
 - 前端新增 `/job/job-info`、`/job/job-log` 两个路由及任务管理、任务日志列表页，复用 `SearchForm`、`ColumnControl`、`DataTable`、`Pagination`、`BatchActions`、`RecordDetailDialog`、`useCrudPage` 与 `SortableTableHead`。
-- 路由权限守卫按资源区分 `/job/job-info` 与 `/job/job-log`；任务列表提供新增、编辑、删除、批量删除、导出、刷新、立即执行、暂停/恢复，任务日志提供查看、删除、批量删除、清空、导出与刷新。
+- 路由权限守卫按资源区分 `/job/job-info` 与 `/job/job-log`；任务列表提供新增、编辑、删除、批量删除、导出、刷新、立即执行、暂停/恢复，任务日志提供查看、导出与刷新（只读：日志删除/清空入口已移除）。
 - 状态展示统一消费 `DICT` 与 `DictLabel`，任务状态使用 `ENABLE_STATUS`，日志状态使用 `YES_NO`，颜色来自后端 `tagColor`。
 - 后端新增 4 个操作端点：`POST /api/job/job-info/{id}/run`、`POST /api/job/job-info/{id}/pause`、`POST /api/job/job-info/{id}/resume`、`POST /api/job/job-info/{id}/change-status`，均使用 `job:jobInfo:update` 权限；新增 `JobStatusChangeReq` 和可执行示例任务 `SampleLogTask`。
 - 数据库迁移归位为 `ruan-starter/src/main/resources/db/migration/V15__seed_job_management_menus.sql`，版本在 V14 之后连续；脚本插入定时任务目录、任务管理菜单、任务日志菜单，并为超管授予三个菜单和 12 个 `job:*` 接口权限。

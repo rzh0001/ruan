@@ -51,32 +51,6 @@ public class SysLoginLogController extends BaseController {
     }
 
     /**
-     * 删除登录日志表
-     *
-     * @param id 登录日志表ID
-     * @return 删除结果
-     */
-    @DeleteMapping("/{id}")
-    @Operation(summary = "删除登录日志表")
-    @SaCheckPermission("system:loginLog:delete")
-    public boolean remove(@PathVariable @Parameter(description = "登录日志表ID") UUID id) {
-        return sysLoginLogService.deleteEntity(id);
-    }
-
-    /**
-     * 批量删除登录日志表
-     *
-     * @param ids 登录日志表ID列表
-     * @return 删除结果
-     */
-    @DeleteMapping("/batch")
-    @Operation(summary = "批量删除登录日志表")
-    @SaCheckPermission("system:loginLog:delete")
-    public boolean removeBatch(@RequestBody @Parameter(description = "登录日志表ID列表") List<UUID> ids) {
-        return sysLoginLogService.batchDeleteEntity(ids);
-    }
-
-    /**
      * 更新登录日志表信息
      *
      * @param updateDto 登录日志表更新参数

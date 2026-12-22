@@ -81,10 +81,10 @@ export function useToggleFavorite() {
   })
 }
 
-export function useSoftDeleteFile() {
+export function useRemoveUserFile() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (userFileId: string) => userFileApi.softDelete(userFileId),
+    mutationFn: (userFileId: string) => userFileApi.removeUserFile(userFileId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['userFiles'] }),
   })
 }

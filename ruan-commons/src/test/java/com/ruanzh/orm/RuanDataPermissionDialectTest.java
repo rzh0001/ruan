@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -270,5 +271,63 @@ class RuanDataPermissionDialectTest {
         StringBuilder sb = new StringBuilder(sql);
         dialect.prepareAuth("public", "sys_account", sb, OperateType.INSERT);
         assertEquals(sql, sb.toString());
+    }
+
+    // ==================== 第二阶段 2.3：已登录 + 内部查询身份 = 不注入数据权限 ====================
+
+    /**
+     * 删除主表时清理关联行的场景：操作者可能是已登录的非超管（如部门经理），
+     * 此时关联清理的 deleteByQuery 必须不被行级数据权限限制（否则只能清掉操作者
+     * 权限范围内的关联行）。SystemContext 内部查询标记对「已登录」路径同样放行。
+     */
+    @Test
+    void loggedInNonSuperAdmin_internalQueryMarker_skipsDataPermissionInjection() {
+        LoginAccount account = new LoginAccount();
+        account.setId(UUID.randomUUID());
+        account.setDataScope(DataScopeConstants.SELF_ONLY);
+        com.ruanzh.context.LoginAccountContext.bind(
+                new com.ruanzh.context.LoginAccountContext.Snapshot(true, account));
+        try {
+            UUID accountId = UUID.randomUUID();
+            // 未标记的内部清理：非超管 SELF_ONLY 对 sys_account 注入 ownerColumn(id)=当前用户 → 清理被限制
+            QueryWrapper restricted = QueryWrapper.create()
+                    .from("sys_account").where("account_id = ?", accountId);
+            dialect.prepareAuth(restricted, OperateType.DELETE);
+            int restrictedParams = com.mybatisflex.core.query.CPI.getValueArray(restricted).length;
+            assertTrue(restricted.toSQL().contains("`id` ="),
+                    "非内部查询必须注入 owner 过滤（限制清理范围）: " + restricted.toSQL());
+            assertEquals(2, restrictedParams, "应注入 owner 参数: " + restricted.toSQL());
+
+            // 标记内部查询：不注入任何数据权限条件（关联清理完整执行，不受操作者可见范围限制）
+            QueryWrapper internal = QueryWrapper.create()
+                    .from("sys_account").where("account_id = ?", accountId);
+            SystemContext.runAsInternal(() -> dialect.prepareAuth(internal, OperateType.DELETE));
+            assertEquals(1, com.mybatisflex.core.query.CPI.getValueArray(internal).length,
+                    "内部查询身份（已登录）不得追加数据权限参数: " + internal.toSQL());
+            assertArrayEquals(new Object[]{accountId},
+                    com.mybatisflex.core.query.CPI.getValueArray(internal),
+                    "内部查询仅保留业务条件参数: " + internal.toSQL());
+            assertFalse(SystemContext.isInternalQuery(), "标记必须在内部查询结束后恢复");
+        } finally {
+            com.ruanzh.context.LoginAccountContext.clear();
+        }
+    }
+
+    @Test
+    void loggedInNonSuperAdmin_singleRowInternalQueryMarker_skipsDataPermissionInjection() {
+        LoginAccount account = new LoginAccount();
+        account.setId(UUID.randomUUID());
+        account.setDataScope(DataScopeConstants.SELF_ONLY);
+        com.ruanzh.context.LoginAccountContext.bind(
+                new com.ruanzh.context.LoginAccountContext.Snapshot(true, account));
+        try {
+            // 单条 SQL（StringBuilder 路径）同样遵循内部查询标记放行
+            StringBuilder sb = new StringBuilder("account_id = ?");
+            SystemContext.runAsInternal(
+                    () -> dialect.prepareAuth("public", "sys_account", sb, OperateType.DELETE));
+            assertEquals("account_id = ?", sb.toString(), "内部查询身份（已登录单条路径）不得注入数据权限条件");
+        } finally {
+            com.ruanzh.context.LoginAccountContext.clear();
+        }
     }
 }

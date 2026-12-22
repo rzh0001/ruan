@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# ============================================================================
+# 逻辑删除（双字段 deleted + delete_time）真实 MySQL 迁移验证脚本（可重复执行）
+# ----------------------------------------------------------------------------
+# 说明（为什么不进 JUnit）：
+#   - 这是对真实 MySQL 8 的迁移全链路验证（V1→V24 顺序执行 + 唯一键场景 + 幂等重跑）。
+#   - 仓库按 owner 决定「先不加 Testcontainers」，因此本验证以可重复脚本形式固化：
+#     每次运行由 Docker 起一个临时 mysql:8.0 容器（独立端口/库），跑完即删，
+#     不动任何现有容器或 dev 库（默认 3307，避开 dev 的 3306）。
+#   - 覆盖：V1→V24 全部迁移执行、deleted/delete_time 列、14 个 *_dt 唯一索引、
+#     FK CASCADE 保留、删后重建同名（单列 + 复合）、重复 active 报 1062、幂等重跑、
+#     毫秒时间戳表达式为 13 位整数、
+#     P2 逻辑删后按 user_id / file_id / 主键查询均查不到（deleted=0 自动过滤）。
+#
+# 用法：  bash scripts/verify-logic-delete-mysql.sh
+# 依赖：  docker（本地已有 mysql:8.0 镜像即可；无外网要求）
+# 退出码：0 全部通过；非 0 失败（会打印失败项并清理容器）
+# ============================================================================
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+MIGRATION_DIR="$ROOT/ruan-starter/src/main/resources/db/migration"
+
+IMAGE="${IMAGE:-mysql:8.0}"
+PORT="${PORT:-3307}"
+DB="${DB:-ruan_verify_dl}"
+ROOT_PWD="${ROOT_PWD:-verify_root_pwd}"
+CONTAINER="${CONTAINER:-ruan-migr-verify-$$}"
+MYSQL=(docker exec -i "$CONTAINER" mysql --default-character-set=utf8mb4 -uroot "-p${ROOT_PWD}" --skip-column-names)
+
+PASS=0
+FAIL=0
+
+pass() { PASS=$((PASS + 1)); echo "  [PASS] $1"; }
+fail() { FAIL=$((FAIL + 1)); echo "  [FAIL] $1" >&2; }
+
+assert_eq() { # actual expected msg
+    if [ "$1" = "$2" ]; then pass "$3 (=$2)"; else fail "$3: expected [$2] got [$1]"; fi
+}
+
+assert_contains() { # haystack needle msg
+    case "$1" in
+        *"$2"*) pass "$3" ;;
+        *) fail "$3: expected to contain [$2], got [$1]" ;;
+    esac
+}
+
+cleanup() {
+    docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+echo "== 1. 启动临时 MySQL 容器 ($IMAGE, 端口 $PORT, 库 $DB, 容器 $CONTAINER) =="
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    echo "本地无镜像 $IMAGE，尝试拉取…" >&2
+    docker pull "$IMAGE" >&2
+fi
+cleanup
+docker run -d --name "$CONTAINER" -p "${PORT}:3306" \
+    -e "MYSQL_ROOT_PASSWORD=${ROOT_PWD}" -e "MYSQL_DATABASE=${DB}" "$IMAGE" >/dev/null
+
+echo "  等待 mysqld 就绪（轮询真实认证查询，避免临时初始化阶段误判）…"
+# 不要用 `mysqladmin ping`：mysql:8.0 官方镜像初始化时先起一个 skip-grant-tables 的临时实例，
+# 此时 ping 会返回成功，但 root 密码尚未生效、正式实例未监听，紧接的查询会报 1045/2002。
+# 改为轮询真实认证查询：`SELECT 1` 能成功（root 密码生效、正式实例可连）后才 break。
+READY=0
+for _ in $(seq 1 120); do
+    if docker exec -i "$CONTAINER" mysql --default-character-set=utf8mb4 -uroot "-p${ROOT_PWD}" \
+            --skip-column-names -e "SELECT 1" >/dev/null 2>&1; then
+        READY=1; break
+    fi
+    sleep 1
+done
+if [ "$READY" != "1" ]; then
+    echo "MySQL 未就绪（等待 120s 后仍无法认证查询）" >&2; exit 1
+fi
+MYSQL_VER=$("${MYSQL[@]}" -e "SELECT VERSION();" 2>/dev/null | head -1)
+echo "  MySQL 版本: $MYSQL_VER"
+case "$MYSQL_VER" in
+    8.*) pass "MySQL 8.x" ;;
+    *) fail "需要 MySQL 8.x，实际 $MYSQL_VER" ;;
+esac
+
+echo "== 2. 顺序执行 V1→V24 全部迁移 =="
+# 2.1 先只执行 V1（建表），随后 V2→V24 全量执行。
+V1_FILE="$MIGRATION_DIR/V1__init_full.sql"
+V1_OUT=$("${MYSQL[@]}" "$DB" < "$V1_FILE" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
+if [ -z "$V1_OUT" ]; then pass "V1 建表无 ERROR"; else fail "V1 执行失败: $V1_OUT"; fi
+
+MIG_FAIL=''
+for f in $(ls "$MIGRATION_DIR"/V*.sql | sort -V); do
+    name="$(basename "$f")"
+    if [ "$name" = "V1__init_full.sql" ]; then
+        continue
+    fi
+    out=$("${MYSQL[@]}" "$DB" < "$f" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
+    if [ -n "$out" ]; then
+        echo "  [FAIL] $name: $out" >&2
+        MIG_FAIL=1
+        break
+    fi
+done
+if [ -z "$MIG_FAIL" ]; then pass "V2→V24 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
+
+# 2.2 P2：sys_user_file 插入 → 逻辑删（deleted=1 + delete_time）→ 按 user_id / file_id / 主键均查不到
+SEED_USER=$(echo "$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)")
+SEED_FILE=$(echo "$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)")
+SEED_UF=$(echo "$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)")
+"${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_user_file (id, user_id, file_id, folder_id, file_name, is_favorite, deleted_at, created, version, deleted, delete_time)
+VALUES (UNHEX('$SEED_UF'), UNHEX('$SEED_USER'), UNHEX('$SEED_FILE'), NULL, 'p2-active.txt', 0, NULL, NOW(), 0, 0, 0);" 2>/dev/null
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_user_file WHERE deleted = 0 AND id = UNHEX('$SEED_UF');" 2>/dev/null | head -1)" "1" "P2 插入 active 行可见"
+"${MYSQL[@]}" "$DB" -e "
+UPDATE sys_user_file SET deleted = 1, delete_time = ROUND(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000)
+ WHERE id = UNHEX('$SEED_UF') AND deleted = 0;" 2>/dev/null
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_user_file WHERE id = UNHEX('$SEED_UF') AND deleted = 1;" 2>/dev/null | head -1)" "1" "P2 逻辑删后行仍存在（deleted=1）"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_user_file WHERE deleted = 0 AND user_id = UNHEX('$SEED_USER');" 2>/dev/null | head -1)" "0" "P2 按 user_id 分页查询（deleted=0）查不到已逻辑删行"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_user_file WHERE deleted = 0 AND file_id = UNHEX('$SEED_FILE');" 2>/dev/null | head -1)" "0" "P2 按 file_id 查询（deleted=0）查不到已逻辑删行"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_user_file WHERE deleted = 0 AND id = UNHEX('$SEED_UF');" 2>/dev/null | head -1)" "0" "P2 getById（deleted=0）查不到已逻辑删行"
+
+echo "== 3. 结构核对（information_schema） =="
+Q="SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$DB' AND COLUMN_NAME="
+assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "24" "deleted 列数"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "24" "delete_time 列数"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'is_del';" 2>/dev/null)" "0" "is_del 列数(应为 0)"
+assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(DISTINCT CONCAT(TABLE_NAME,'.',INDEX_NAME)) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME LIKE '%\\_dt';" 2>/dev/null)" "14" "*_dt 唯一索引数"
+assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME IN ('uni_login_name','role_code','uk_menu_code','uk_permission_code','uk_dept_code','uk_dict_code','uk_dict_code_value','uk_config_key','uk_position_code','uk_share_code','uk_account_role','uk_role_menu','uk_role_permission','uk_account_dept');" 2>/dev/null)" "0" "旧唯一索引已全部删除"
+assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='$DB' AND DELETE_RULE='CASCADE' AND TABLE_NAME IN ('sys_account_role','sys_role_menu','sys_role_permission','sys_account_dept');" 2>/dev/null)" "7" "4 张 FK 关联表 CASCADE 外键数(fk_sar_*×2 + fk_srm_*×2 + fk_srp_*×2 + fk_ad_account×1)"
+assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$DB' AND COLUMN_NAME='deleted' AND TABLE_NAME IN ('sys_login_log','sys_operation_log','job_log','sys_password_history');" 2>/dev/null)" "4" "4 张日志表有 deleted 列"
+assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$DB' AND COLUMN_NAME='deleted' AND TABLE_NAME IN ('sys_file_upload_log') OR (TABLE_SCHEMA='$DB' AND COLUMN_NAME='deleted' AND TABLE_NAME LIKE 'QRTZ%');" 2>/dev/null)" "0" "无实体/框架表无 deleted 列"
+
+echo "== 4. 毫秒时间戳表达式 =="
+MS=$("${MYSQL[@]}" "$DB" -e "SELECT ROUND(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000);" 2>/dev/null | head -1)
+case "$MS" in
+    [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) pass "毫秒表达式返回 13 位整数 ($MS)" ;;
+    *) fail "毫秒表达式应返回 13 位整数，实际 [$MS]" ;;
+esac
+
+echo "== 5. 唯一键场景：sys_account.login_name（单列） =="
+# 5.1 重复 active 插入 admin -> 1062，且键名为 uni_login_name_dt
+OUT=$("${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, created, version, deleted, delete_time)
+VALUES (UNHEX(REPLACE(UUID(),'-','')), 'admin', 'x', 0, 'n', '', '', '', 1, 1, '', NOW(), 0, 0, 0);" 2>&1 | grep -v 'Using a password' || true)
+assert_contains "$OUT" "1062" "重复 active admin 报 1062"
+assert_contains "$OUT" "uni_login_name_dt" "冲突键为 sys_account.uni_login_name_dt"
+
+# 5.2 双字段逻辑删 admin（与 DeleteTimeLogicDeleteProcessor 相同的 SET 表达式） -> 重插 admin 成功
+"${MYSQL[@]}" "$DB" -e "
+UPDATE sys_account SET deleted = 1, delete_time = ROUND(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000)
+ WHERE login_name = 'admin' AND deleted = 0;" 2>/dev/null
+DEL_TS=$("${MYSQL[@]}" "$DB" -e "SELECT delete_time FROM sys_account WHERE login_name='admin' AND deleted=1 LIMIT 1;" 2>/dev/null | head -1)
+case "$DEL_TS" in
+    ''|0) fail "逻辑删后 delete_time 应为非 0 时间戳，实际 [$DEL_TS]" ;;
+    *) pass "逻辑删后 deleted=1 且 delete_time 非 0 ($DEL_TS)" ;;
+esac
+OUT=$("${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, created, version, deleted, delete_time)
+VALUES (UNHEX(REPLACE(UUID(),'-','')), 'admin', 'y', 0, 'n2', '', '', '', 1, 1, '', NOW(), 0, 0, 0);" 2>&1 | grep -v 'Using a password' || true)
+if [ -z "$OUT" ]; then pass "逻辑删后重插同名 admin 成功"; else fail "逻辑删后重插 admin 失败: $OUT"; fi
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account WHERE login_name='admin' AND deleted=0;" 2>/dev/null | head -1)" "1" "admin active 行数=1（删1建1）"
+
+# 5.3 再删再插也成功（3 行：2 删 1 active；不同 delete_time 不撞唯一键）
+"${MYSQL[@]}" "$DB" -e "
+UPDATE sys_account SET deleted = 1, delete_time = ROUND(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000)
+ WHERE login_name = 'admin' AND deleted = 0;" 2>/dev/null
+OUT=$("${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, created, version, deleted, delete_time)
+VALUES (UNHEX(REPLACE(UUID(),'-','')), 'admin', 'z', 0, 'n3', '', '', '', 1, 1, '', NOW(), 0, 0, 0);" 2>&1 | grep -v 'Using a password' || true)
+if [ -z "$OUT" ]; then pass "再删再插 admin 成功"; else fail "再删再插 admin 失败: $OUT"; fi
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account WHERE login_name='admin';" 2>/dev/null | head -1)" "3" "admin 共 3 行（2 删 1 active）"
+
+# 5.4 反证：只把 deleted=1 而不写 delete_time（仍 0）→ 新 active 同名仍撞 1062（证明必须同写 delete_time）
+"${MYSQL[@]}" "$DB" -e "
+UPDATE sys_account SET deleted = 1 WHERE login_name='admin' AND deleted = 0;" 2>/dev/null
+OUT=$("${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_account (id, login_name, password, account_type, nickname, mobile, email, avatar, data_scope, status, remark, created, version, deleted, delete_time)
+VALUES (UNHEX(REPLACE(UUID(),'-','')), 'admin', 'w', 0, 'n4', '', '', '', 1, 1, '', NOW(), 0, 0, 0);" 2>&1 | grep -v 'Using a password' || true)
+assert_contains "$OUT" "1062" "反证：deleted=1 但 delete_time=0 仍阻塞同名重建（必须同写时间戳）"
+
+echo "== 6. 复合唯一键：sys_dict_data(dict_code, dict_value) =="
+OUT=$("${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_dict_data (id, dict_code, dict_label, dict_value, sort_order, deleted, delete_time)
+VALUES (UNHEX(REPLACE(UUID(),'-','')), 'job_exec_status', 'dup', '0', 0, 0, 0);" 2>&1 | grep -v 'Using a password' || true)
+assert_contains "$OUT" "1062" "复合 active 重复报 1062"
+assert_contains "$OUT" "uk_dict_code_value_dt" "冲突键为 uk_dict_code_value_dt"
+"${MYSQL[@]}" "$DB" -e "
+UPDATE sys_dict_data SET deleted = 1, delete_time = ROUND(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000)
+ WHERE dict_code='job_exec_status' AND dict_value='0' AND deleted=0;" 2>/dev/null
+OUT=$("${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_dict_data (id, dict_code, dict_label, dict_value, sort_order, deleted, delete_time)
+VALUES (UNHEX(REPLACE(UUID(),'-','')), 'job_exec_status', 'new0', '0', 0, 0, 0);" 2>&1 | grep -v 'Using a password' || true)
+if [ -z "$OUT" ]; then pass "复合键逻辑删后重插成功"; else fail "复合键重插失败: $OUT"; fi
+
+echo "== 7. 复合唯一键：sys_account_role(account_id, role_id) =="
+OUT=$("${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_account_role (id, account_id, role_id, deleted, delete_time)
+SELECT UNHEX(REPLACE(UUID(),'-','')), account_id, role_id, 0, 0 FROM sys_account_role WHERE deleted=0 LIMIT 1;" 2>&1 | grep -v 'Using a password' || true)
+assert_contains "$OUT" "1062" "关联表复合 active 重复报 1062"
+assert_contains "$OUT" "uk_account_role_dt" "冲突键为 uk_account_role_dt"
+"${MYSQL[@]}" "$DB" -e "
+UPDATE sys_account_role SET deleted = 1, delete_time = ROUND(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000) WHERE deleted=0;" 2>/dev/null
+OUT=$("${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_account_role (id, account_id, role_id, deleted, delete_time)
+SELECT UNHEX(REPLACE(UUID(),'-','')), account_id, role_id, 0, 0 FROM sys_account_role WHERE deleted=1 LIMIT 1;" 2>&1 | grep -v 'Using a password' || true)
+if [ -z "$OUT" ]; then pass "关联表复合键逻辑删后重插成功"; else fail "关联表复合键重插失败: $OUT"; fi
+
+echo "== 8. 幂等重跑 V23 / V24 =="
+for f in V23__add_logic_delete_column.sql V24__logic_delete_unique_keys.sql; do
+    out=$("${MYSQL[@]}" "$DB" < "$MIGRATION_DIR/$f" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
+    if [ -z "$out" ]; then pass "重跑 $f 无 ERROR"; else fail "重跑 $f 失败: $out"; fi
+done
+assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "24" "重跑后 deleted 列数不变"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "24" "重跑后 delete_time 列数不变"
+assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(DISTINCT CONCAT(TABLE_NAME,'.',INDEX_NAME)) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME LIKE '%\\_dt';" 2>/dev/null)" "14" "重跑后 *_dt 唯一索引数不变"
+
+echo
+echo "== 结果: PASS=$PASS FAIL=$FAIL =="
+if [ "$FAIL" != "0" ]; then
+    exit 1
+fi
+echo "全部通过（临时容器将由 trap 清理）"

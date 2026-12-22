@@ -10,8 +10,6 @@ import com.ruanzh.base.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.time.LocalDateTime;
-
 /**
  * 用户文件关联 - "我的文件"业务表
  * 用户侧对文件的重命名、收藏、软删除等在此表维护
@@ -42,7 +40,4 @@ public class SysUserFile extends BaseEntity {
 
     /** 是否收藏 */
     private Boolean isFavorite;
-
-    /** 软删除时间，null=未删除 */
-    private LocalDateTime deletedAt;
 }

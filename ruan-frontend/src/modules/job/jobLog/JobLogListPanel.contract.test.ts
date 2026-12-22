@@ -22,4 +22,16 @@ describe('任务日志列表 UI 契约', () => {
     expect(panelSource).toContain("const [detailInitialTab, setDetailInitialTab] = useState('basic')")
     expect(panelSource).toContain('initialTab={detailInitialTab}')
   })
+
+  it('任务日志只读：不含删除/批量删除/勾选相关入口（防删除入口回退）', () => {
+    // 日志只增不改不删：后端已移除 6 个删除接口，前端不得把删除入口加回来
+    expect(panelSource).not.toContain('job:jobLog:delete')
+    expect(panelSource).not.toContain('showDelete')
+    expect(panelSource).not.toContain('BatchActions')
+    expect(panelSource).not.toContain('useSelection')
+    expect(panelSource).not.toContain('useDeleteConfirmDialog')
+    expect(panelSource).not.toContain('useTableActions')
+    expect(panelSource).not.toContain('useBatchDeleteJobLogs')
+    expect(panelSource).not.toContain('deletePermission')
+  })
 })

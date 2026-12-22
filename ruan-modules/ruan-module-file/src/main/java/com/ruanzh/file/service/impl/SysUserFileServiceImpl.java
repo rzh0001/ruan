@@ -15,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.ruanzh.file.entity.table.SysUserFileTableDef.SYS_USER_FILE;
@@ -40,9 +39,9 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
      * 用户文件分页列表
      */
     public Page<UserFileVO> pageByUser(UUID userId, int pageNum, int pageSize, UUID folderId, String fileName, Boolean isFavorite) {
+        // deleted = 0 过滤由 MyBatis-Flex 逻辑删除自动追加（BaseEntity.deleted 为逻辑删除列）
         QueryWrapper qw = QueryWrapper.create()
-                .where(SYS_USER_FILE.USER_ID.eq(userId))
-                .and(SYS_USER_FILE.DELETED_AT.isNull());
+                .where(SYS_USER_FILE.USER_ID.eq(userId));
         if (folderId != null) {
             qw.and(SYS_USER_FILE.FOLDER_ID.eq(folderId));
         }
@@ -124,27 +123,28 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
     }
 
     /**
-     * 软删除用户文件
+     * 删除用户文件（逻辑删 deleted=1 + delete_time，并触发文件引用计数递减/远端对象删除）
      */
     @Transactional(rollbackFor = Exception.class)
-    public void softDelete(UUID userFileId, UUID userId) {
+    public void removeUserFile(UUID userFileId, UUID userId) {
         SysUserFile uf = getOwnedUserFile(userFileId, userId);
-        uf.setDeletedAt(LocalDateTime.now());
-        updateById(uf);
+        // removeById 走 MyBatis-Flex 逻辑删除：UPDATE ... SET deleted = 1, delete_time = <毫秒> WHERE id = ? AND deleted = 0
+        removeById(userFileId);
         fileService.deleteFile(uf.getFileId());
     }
 
     /**
-     * 批量软删除
+     * 批量删除用户文件
      */
     @Transactional(rollbackFor = Exception.class)
-    public void batchSoftDelete(List<UUID> userFileIds, UUID userId) {
+    public void batchRemoveUserFile(List<UUID> userFileIds, UUID userId) {
         for (UUID id : userFileIds) {
-            softDelete(id, userId);
+            removeUserFile(id, userId);
         }
     }
 
     public SysUserFile getOwnedUserFile(UUID userFileId, UUID userId) {
+        // getById（selectOneById）自动带 deleted = 0：已逻辑删除的文件返回 null → 统一抛"文件记录不存在"
         SysUserFile uf = getById(userFileId);
         if (uf == null || !uf.getUserId().equals(userId)) {
             throw new BusinessException("文件记录不存在");
@@ -153,13 +153,12 @@ public class SysUserFileServiceImpl extends BaseServiceImpl<SysUserFileMapper, S
     }
 
     /**
-     * 通过文件ID查询用户文件关联
+     * 通过文件ID查询用户文件关联（deleted = 0 由 MyBatis-Flex 逻辑删除自动追加）
      */
     public SysUserFile getUserFileByFileId(UUID fileId, UUID userId) {
         return getOne(
                 QueryWrapper.create()
                         .where(SYS_USER_FILE.FILE_ID.eq(fileId))
-                        .and(SYS_USER_FILE.USER_ID.eq(userId))
-                        .and(SYS_USER_FILE.DELETED_AT.isNull()));
+                        .and(SYS_USER_FILE.USER_ID.eq(userId)));
     }
 }

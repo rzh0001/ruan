@@ -8,25 +8,19 @@ import { DictLabel } from '@/components/DictLabel'
 import { DICT } from '@/lib/dictCodes'
 
 import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
-import { BatchActions } from '@/components/BatchActions'
-import { BatchDeleteConfirmDialog, useDeleteConfirmDialog, DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { ColumnControl } from '@/components/ColumnControl'
 import { DetailActionButtons } from '@/components/DetailActionButtons'
 import { EmptyValue, RecordDetailDialog, type DetailField, type DetailTab } from '@/components/RecordDetailDialog'
 import { Pagination } from '@/components/Pagination'
 import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { usePermission } from '@/hooks/usePermission'
-import { useSelection } from '@/hooks/useSelection'
-import { useTableActions } from '@/hooks/useTableActions'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import { formatDateTime } from '@/modules/commons/utils/date-utils'
 import type { DataTable as DataTableComponent, TableColumn } from '@/components/DataTable'
 import { runtimeLogApi } from '../runtimeLog/runtimeLog.data'
 
 import {
-  jobLogApi,
   useJobLogTableData,
-  useBatchDeleteJobLogs,
   type JobLog,
   type JobLogQueryDto,
 } from './jobLog.data'
@@ -52,11 +46,8 @@ const defaultColumns: TableColumn[] = [
   { key: 'created', label: '创建时间', visible: false, width: '160px' },
 ]
 
-export interface JobLogListPanelProps {
-  onDelete?: (log: JobLog) => void
-}
-
-export function JobLogListPanel({ onDelete }: JobLogListPanelProps) {
+// 任务日志只增不改不删（后端已移除删除接口），列表不提供删除入口
+export function JobLogListPanel() {
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
   const {
     data: queryResult,
@@ -66,7 +57,6 @@ export function JobLogListPanel({ onDelete }: JobLogListPanelProps) {
   const data = queryResult?.data?.records ?? []
   const total = queryResult?.data?.totalRow ?? 0
 
-  const { selectedIds, selectAll, selectOne, clearSelection, selectedCount } = useSelection(data)
   const { hasPermission, isSuperAdmin } = usePermission()
   const [visibleColumns, setVisibleColumns] = useState(defaultColumns)
   const [detailItem, setDetailItem] = useState<JobLog | null>(null)
@@ -74,15 +64,6 @@ export function JobLogListPanel({ onDelete }: JobLogListPanelProps) {
   const [runtimeLogContent, setRuntimeLogContent] = useState('')
   const [runtimeLogError, setRuntimeLogError] = useState('')
   const [runtimeLogLoading, setRuntimeLogLoading] = useState(false)
-  const deleteDialog = useDeleteConfirmDialog<JobLog>()
-  const batchDeleteMutation = useBatchDeleteJobLogs()
-
-  const {
-    batchDeleteDialogOpen,
-    setBatchDeleteDialogOpen,
-    handleBatchDelete: handleBatchDeleteCheck,
-    confirmBatchDelete: confirmBatchDeleteAction,
-  } = useTableActions()
 
   const handleParamsUpdate = (newParams: Record<string, unknown>) => updateParams(newParams)
 
@@ -234,7 +215,7 @@ export function JobLogListPanel({ onDelete }: JobLogListPanelProps) {
   const getActionProps = (record: JobLog): ActionMenuProps<JobLog> => ({
     record,
     onView: () => openDetail(record),
-    onDelete: () => (onDelete ? onDelete(record) : deleteDialog.openDialog(record)),
+    // 任务日志只读、不可删除：不提供删除回调与删除权限码（ActionMenu fail-closed 不渲染删除项）
     customActions: [
       {
         key: 'viewRuntimeLog',
@@ -246,18 +227,7 @@ export function JobLogListPanel({ onDelete }: JobLogListPanelProps) {
       },
     ],
     viewPermission: 'job:jobLog:view',
-    deletePermission: 'job:jobLog:delete',
   })
-
-  const confirmDelete = async () => {
-    if (!deleteDialog.target) return
-    await jobLogApi.delete(deleteDialog.target.id)
-    deleteDialog.closeDialog()
-  }
-
-  const confirmBatchDelete = async () => {
-    await confirmBatchDeleteAction(selectedIds, batchDeleteMutation.mutateAsync, clearSelection)
-  }
 
   return (
     <div className="h-full flex flex-col">
@@ -290,9 +260,7 @@ export function JobLogListPanel({ onDelete }: JobLogListPanelProps) {
           columns={visibleColumns}
           loading={loading}
           error={error}
-          selectedIds={selectedIds}
-          onSelectAll={selectAll}
-          onSelectOne={selectOne}
+          showSelection={false}
           getRowId={(record) => record.id}
           renderCell={renderCell}
           renderActions={(record) => <ActionMenu {...getActionProps(record)} />}
@@ -311,30 +279,6 @@ export function JobLogListPanel({ onDelete }: JobLogListPanelProps) {
           }
         />
       </div>
-
-      <BatchActions
-        selectedCount={selectedCount}
-        onBatchDelete={() => handleBatchDeleteCheck(selectedIds)}
-        onClearSelection={clearSelection}
-        deletePermission="job:jobLog:delete"
-      />
-
-      <BatchDeleteConfirmDialog
-        open={batchDeleteDialogOpen}
-        onOpenChange={setBatchDeleteDialogOpen}
-        selectedCount={selectedCount}
-        onConfirm={confirmBatchDelete}
-        loading={batchDeleteMutation.isPending}
-      />
-
-      <DeleteConfirmDialog
-        open={deleteDialog.open}
-        onOpenChange={deleteDialog.setOpen}
-        target={deleteDialog.target}
-        onConfirm={confirmDelete}
-        loading={false}
-        getRecordName={(item) => `${item.jobName} · ${item.startTime ?? item.id}`}
-      />
 
       <RecordDetailDialog
         width="80%"

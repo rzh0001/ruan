@@ -28,11 +28,11 @@ public final class ContractPermissionCodes {
 
     /** 契约第 1 节：模块白名单。 */
     public static final Set<String> ALLOWED_MODULES =
-            Set.of("system", "job", "file", "dev", "dashboard");
+            Set.of("system", "job", "file", "dev", "dashboard", "sys");
 
     /** 契约第 1 节：动作白名单。 */
     public static final Set<String> ALLOWED_ACTIONS =
-            Set.of("view", "create", "update", "delete", "export", "count", "logView");
+            Set.of("view", "create", "update", "delete", "export", "count", "logView", "manage");
 
     private static final String[] FULL = {"create", "update", "delete", "view", "export", "count"};
     private static final String[] CRUD = {"create", "update", "delete", "view"};
@@ -74,12 +74,12 @@ public final class ContractPermissionCodes {
         return codes;
     }
 
-    /** V16 扩展动作：运行日志正文查看（三段式，不修改 V1–V15 已发布迁移）。 */
+    /** 扩展码：V16 运行日志正文查看 + V25 API Key 管理（sys:apikey:manage，仅 admin），均不改写 V5 的 96 码基线。 */
     public static List<String> extension() {
-        return List.of("job:jobLog:logView");
+        return List.of("job:jobLog:logView", "sys:apikey:manage");
     }
 
-    /** 当前契约全部权限码：V5/V7 基线 96 个 + V16 扩展 1 个。 */
+    /** 当前契约全部权限码：V5/V7 基线 96 个 + V16/V25 扩展 2 个。 */
     public static List<String> all() {
         List<String> codes = new ArrayList<>(base());
         codes.addAll(extension());

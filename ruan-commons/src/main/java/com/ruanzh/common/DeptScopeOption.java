@@ -14,7 +14,9 @@ import java.util.UUID;
  * @since 1.0
  */
 @Data
-public class DeptScopeOption {
+public class DeptScopeOption implements java.io.Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     /** 部门ID */
     private UUID deptId;

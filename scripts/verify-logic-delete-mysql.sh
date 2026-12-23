@@ -3,11 +3,11 @@
 # 逻辑删除（双字段 deleted + delete_time）真实 MySQL 迁移验证脚本（可重复执行）
 # ----------------------------------------------------------------------------
 # 说明（为什么不进 JUnit）：
-#   - 这是对真实 MySQL 8 的迁移全链路验证（V1→V24 顺序执行 + 唯一键场景 + 幂等重跑）。
+#   - 这是对真实 MySQL 8 的迁移全链路验证（V1→V25 顺序执行 + 唯一键场景 + 幂等重跑）。
 #   - 仓库按 owner 决定「先不加 Testcontainers」，因此本验证以可重复脚本形式固化：
 #     每次运行由 Docker 起一个临时 mysql:8.0 容器（独立端口/库），跑完即删，
 #     不动任何现有容器或 dev 库（默认 3307，避开 dev 的 3306）。
-#   - 覆盖：V1→V24 全部迁移执行、deleted/delete_time 列、14 个 *_dt 唯一索引、
+#   - 覆盖：V1→V25 全部迁移执行、deleted/delete_time 列、14 个 *_dt 唯一索引、
 #     FK CASCADE 保留、删后重建同名（单列 + 复合）、重复 active 报 1062、幂等重跑、
 #     毫秒时间戳表达式为 13 位整数、
 #     P2 逻辑删后按 user_id / file_id / 主键查询均查不到（deleted=0 自动过滤）。
@@ -81,8 +81,8 @@ case "$MYSQL_VER" in
     *) fail "需要 MySQL 8.x，实际 $MYSQL_VER" ;;
 esac
 
-echo "== 2. 顺序执行 V1→V24 全部迁移 =="
-# 2.1 先只执行 V1（建表），随后 V2→V24 全量执行。
+echo "== 2. 顺序执行 V1→V25 全部迁移 =="
+# 2.1 先只执行 V1（建表），随后 V2→V25 全量执行。
 V1_FILE="$MIGRATION_DIR/V1__init_full.sql"
 V1_OUT=$("${MYSQL[@]}" "$DB" < "$V1_FILE" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
 if [ -z "$V1_OUT" ]; then pass "V1 建表无 ERROR"; else fail "V1 执行失败: $V1_OUT"; fi
@@ -100,7 +100,7 @@ for f in $(ls "$MIGRATION_DIR"/V*.sql | sort -V); do
         break
     fi
 done
-if [ -z "$MIG_FAIL" ]; then pass "V2→V24 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
+if [ -z "$MIG_FAIL" ]; then pass "V2→V25 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
 
 # 2.2 P2：sys_user_file 插入 → 逻辑删（deleted=1 + delete_time）→ 按 user_id / file_id / 主键均查不到
 SEED_USER=$(echo "$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)")
@@ -120,8 +120,8 @@ assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_user_file WHERE de
 
 echo "== 3. 结构核对（information_schema） =="
 Q="SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$DB' AND COLUMN_NAME="
-assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "24" "deleted 列数"
-assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "24" "delete_time 列数"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "25" "deleted 列数（V23 24 张 + V25 sys_api_key）"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "25" "delete_time 列数（V23 24 张 + V25 sys_api_key）"
 assert_eq "$("${MYSQL[@]}" -e "${Q}'is_del';" 2>/dev/null)" "0" "is_del 列数(应为 0)"
 assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(DISTINCT CONCAT(TABLE_NAME,'.',INDEX_NAME)) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME LIKE '%\\_dt';" 2>/dev/null)" "14" "*_dt 唯一索引数"
 assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME IN ('uni_login_name','role_code','uk_menu_code','uk_permission_code','uk_dept_code','uk_dict_code','uk_dict_code_value','uk_config_key','uk_position_code','uk_share_code','uk_account_role','uk_role_menu','uk_role_permission','uk_account_dept');" 2>/dev/null)" "0" "旧唯一索引已全部删除"
@@ -204,14 +204,66 @@ INSERT INTO sys_account_role (id, account_id, role_id, deleted, delete_time)
 SELECT UNHEX(REPLACE(UUID(),'-','')), account_id, role_id, 0, 0 FROM sys_account_role WHERE deleted=1 LIMIT 1;" 2>&1 | grep -v 'Using a password' || true)
 if [ -z "$OUT" ]; then pass "关联表复合键逻辑删后重插成功"; else fail "关联表复合键重插失败: $OUT"; fi
 
-echo "== 8. 幂等重跑 V23 / V24 =="
-for f in V23__add_logic_delete_column.sql V24__logic_delete_unique_keys.sql; do
+echo "== 8. 幂等重跑 V23 / V24 / V25 =="
+for f in V23__add_logic_delete_column.sql V24__logic_delete_unique_keys.sql V25__api_key_auth.sql; do
     out=$("${MYSQL[@]}" "$DB" < "$MIGRATION_DIR/$f" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
     if [ -z "$out" ]; then pass "重跑 $f 无 ERROR"; else fail "重跑 $f 失败: $out"; fi
 done
-assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "24" "重跑后 deleted 列数不变"
-assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "24" "重跑后 delete_time 列数不变"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "25" "重跑后 deleted 列数不变"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "25" "重跑后 delete_time 列数不变"
 assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(DISTINCT CONCAT(TABLE_NAME,'.',INDEX_NAME)) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME LIKE '%\\_dt';" 2>/dev/null)" "14" "重跑后 *_dt 唯一索引数不变"
+
+echo "== 9. API Key 乐观锁条件更新（revoke / updateScopes 语义） =="
+# 9.0 生成 SQL 形态（与服务里 UpdateChain 实际生成的 SQL 一致，乐观锁 version 由框架自动 version = version + 1）：
+#     UPDATE `sys_api_key` SET revoked = ?, updated = now(), version = version + 1
+#       WHERE id = ? AND revoked = ? AND version = ?
+#     关键断言：SET 里 version 只出现 1 次（version = version + 1，不是重复/双递增）；WHERE 里
+#     revoked 与 version 各只出现 1 次（无重复条件）。
+AK_ID=$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)
+AK_KEY="pk_smoke$(date +%s)00000000"
+"${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_api_key (id, account_id, name, \`key\`, secret_hash, scopes, revoked, created, version, deleted, delete_time)
+VALUES (UNHEX('$AK_ID'), UNHEX('$AK_ID'), 'smoke-key', '$AK_KEY', REPEAT('a', 64), '[]', 0, NOW(), 0, 0, 0);" 2>/dev/null
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT CONCAT(revoked,',',version) FROM sys_api_key WHERE id=UNHEX('$AK_ID');" 2>/dev/null | head -1)" "0,0" "seed sys_api_key(revoked=0,version=0)"
+
+# 9.1 revoke 条件更新：WHERE id=? AND revoked=0 AND version=0 → 影响 1 行，version +1 只一次（无双递增）
+AFF=$("${MYSQL[@]}" "$DB" -e "
+UPDATE sys_api_key SET revoked = 1, version = version + 1 WHERE id = UNHEX('$AK_ID') AND revoked = 0 AND version = 0;
+SELECT ROW_COUNT();" 2>/dev/null | tail -1)
+assert_eq "$AFF" "1" "revoke 条件更新(revoked=0,version=0) 命中 1 行"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT CONCAT(revoked,',',version) FROM sys_api_key WHERE id=UNHEX('$AK_ID');" 2>/dev/null | head -1)" "1,1" "revoke 后 revoked=1 且 version=1（version 只 +1 一次，无双递增）"
+
+# 9.2 并发失败方（同一旧 version=0 再执行同一条件更新）→ 命中 0 行（不会产生第二把有效 key 的路径）
+AFF=$("${MYSQL[@]}" "$DB" -e "
+UPDATE sys_api_key SET revoked = 1, version = version + 1 WHERE id = UNHEX('$AK_ID') AND revoked = 0 AND version = 0;
+SELECT ROW_COUNT();" 2>/dev/null | tail -1)
+assert_eq "$AFF" "0" "并发失败方条件更新(旧 version=0) 命中 0 行"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT CONCAT(revoked,',',version) FROM sys_api_key WHERE id=UNHEX('$AK_ID');" 2>/dev/null | head -1)" "1,1" "失败方不改变行（仍 revoked=1,version=1）"
+
+# 9.3 当前读 FOR UPDATE：条件未命中后必须用当前读确认（可执行、返回最新行）；已吊销 → 幂等判定依据
+CUR=$("${MYSQL[@]}" "$DB" -e "SELECT CONCAT(revoked,',',version) FROM sys_api_key WHERE id=UNHEX('$AK_ID') FOR UPDATE;" 2>/dev/null | head -1)
+assert_eq "$CUR" "1,1" "当前读 SELECT ... FOR UPDATE 可执行并返回最新行(revoked=1,version=1)"
+
+# 9.4 updateScopes 条件更新（revoked=0 条件下）：已吊销行命中 0 行 → 409 依据
+AFF=$("${MYSQL[@]}" "$DB" -e "
+UPDATE sys_api_key SET scopes = JSON_ARRAY('orders:read'), version = version + 1 WHERE id = UNHEX('$AK_ID') AND revoked = 0 AND version = 1;
+SELECT ROW_COUNT();" 2>/dev/null | tail -1)
+assert_eq "$AFF" "0" "updateScopes 条件更新对已吊销行命中 0 行（不写已吊销行）"
+
+# 9.5 新行（revoked=0,version=0）updateScopes 条件更新 → 1 行，version=1；旧 version=0 再更新 → 0 行
+AK2=$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)
+"${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_api_key (id, account_id, name, \`key\`, secret_hash, scopes, revoked, created, version, deleted, delete_time)
+VALUES (UNHEX('$AK2'), UNHEX('$AK2'), 'smoke-key2', CONCAT('pk_smoke2_', SUBSTRING('$AK2', 1, 16)), REPEAT('b', 64), '[]', 0, NOW(), 0, 0, 0);" 2>/dev/null
+AFF=$("${MYSQL[@]}" "$DB" -e "
+UPDATE sys_api_key SET scopes = JSON_ARRAY('orders:read'), version = version + 1 WHERE id = UNHEX('$AK2') AND revoked = 0 AND version = 0;
+SELECT ROW_COUNT();" 2>/dev/null | tail -1)
+assert_eq "$AFF" "1" "updateScopes 条件更新(revoked=0,version=0) 命中 1 行"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT CONCAT(revoked,',',version) FROM sys_api_key WHERE id=UNHEX('$AK2');" 2>/dev/null | head -1)" "0,1" "updateScopes 后 version=1（revoked 仍 0）"
+AFF=$("${MYSQL[@]}" "$DB" -e "
+UPDATE sys_api_key SET scopes = JSON_ARRAY('file:upload'), version = version + 1 WHERE id = UNHEX('$AK2') AND revoked = 0 AND version = 0;
+SELECT ROW_COUNT();" 2>/dev/null | tail -1)
+assert_eq "$AFF" "0" "并发 updateScopes 用旧 version=0 命中 0 行"
 
 echo
 echo "== 结果: PASS=$PASS FAIL=$FAIL =="

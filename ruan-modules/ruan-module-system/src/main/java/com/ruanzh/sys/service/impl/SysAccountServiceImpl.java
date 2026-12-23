@@ -43,6 +43,38 @@ public class SysAccountServiceImpl extends BaseServiceImpl<SysAccountMapper, Sys
     private final SysAccountRoleMapper sysAccountRoleMapper;
     private final SysAccountDeptMapper sysAccountDeptMapper;
     private final SysDataPermissionMapper sysDataPermissionMapper;
+    private final com.ruanzh.util.RedisUtil redisUtil;
+
+    /**
+     * 账号更新成功后清 API Key 认证的账号快照缓存（重要-2 闭环）：账号被禁用/状态变更后，
+     * 该账号的 {@code LoginAccount} 快照立即失配（递增账号级代际版本号，旧代际缓存不再命中），
+     * 不把旧快照继续下发。失效在事务提交后执行（消除「清缓存后、提交前」并发回填旧快照的竞态）；
+     * 失败只告警（TTL 60s 兜底）。
+     */
+    @Override
+    public void updateSuccess(SysAccount entity) {
+        if (entity == null || entity.getId() == null || redisUtil == null) {
+            return;
+        }
+        Runnable invalidate = () -> {
+            try {
+                ApiKeyAuthenticatorImpl.evictAccountCache(entity.getId(), redisUtil);
+            } catch (RuntimeException e) {
+                log.warn("[API Key] 账号更新后失效账号快照缓存失败（忽略，TTL 兜底）: accountId={}", entity.getId(), e);
+            }
+        };
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            invalidate.run();
+                        }
+                    });
+        } else {
+            invalidate.run();
+        }
+    }
 
     /**
      * 创建前检查

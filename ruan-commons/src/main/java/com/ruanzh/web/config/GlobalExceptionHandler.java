@@ -5,6 +5,8 @@ import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import cn.dev33.satoken.exception.DisableServiceException;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.apikey.ApiKeyAuth;
+import com.ruanzh.apikey.ApiKeyAuthException;
 import com.ruanzh.web.domain.Result;
 import com.ruanzh.web.exception.BusinessException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +14,7 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -55,6 +58,25 @@ public class GlobalExceptionHandler {
         };
         
         return Result.error(ErrorCode.UNAUTHORIZED.getCode(), message);
+    }
+
+    /**
+     * 处理 API Key 认证/权限异常（{@code ApiKeyAuthException}，由 {@code ApiKeyPermissionInterceptor}
+     * 等拦截器在 controller 之前抛出，携带 HTTP 状态码 401/403/413/429/503）。
+     *
+     * <p>按异常自带状态码写响应体（HTTP 状态码 = {@code Result.code}），避免落入兜底
+     * {@code handleGlobalException} 被当作 500；无快照/无权限等 {@code @ApiKeyPermission} 拒绝因此返回 403。</p>
+     */
+    @ExceptionHandler(ApiKeyAuthException.class)
+    public ResponseEntity<Result<Object>> handleApiKeyAuthException(ApiKeyAuthException e,
+            HttpServletRequest request) {
+        int status = e.getStatus();
+        HttpStatus httpStatus = HttpStatus.resolve(status) == null
+                ? HttpStatus.INTERNAL_SERVER_ERROR : HttpStatus.valueOf(status);
+        log.warn("API Key 认证/权限校验失败: {} {} - status={} message={}",
+                request == null ? "-" : request.getMethod(),
+                request == null ? "-" : request.getRequestURI(), status, e.getMessage());
+        return ResponseEntity.status(httpStatus).body(Result.error(status, e.getMessage()));
     }
 
     /**
@@ -190,14 +212,24 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 处理业务异常
+     * 处理业务异常。
+     *
+     * <p><b>HTTP 状态与业务码统一（小项 3）</b>：Key 管理契约（{@code SysApiKeyServiceImpl} 吊销/轮换
+     * 写黑名单失败）抛 {@code BusinessException(503, ...)}，认证拦截器对同类「依赖不可用」返回
+     * <b>HTTP 503</b>；这里对 {@code code == 503} 的业务异常同样返回 HTTP 503（body 仍为
+     * {@code Result{code:503, message}}），使「服务不可用」在 web 与 API Key 两条链路上语义一致。
+     * 其余业务码保持既有约定（HTTP 200 + body code），不影响前端既有错误处理。</p>
      */
     @ExceptionHandler(BusinessException.class)
-    public Result<Object> handleBusinessException(BusinessException e,
+    public ResponseEntity<Result<Object>> handleBusinessException(BusinessException e,
             HttpServletRequest request) {
         log.warn("业务异常: {}", e.getMessage());
         log.debug("业务异常: ", e);
-        return Result.error(e.getCode(), e.getMessage());
+        Result<Object> body = Result.error(e.getCode(), e.getMessage());
+        if (Integer.valueOf(ApiKeyAuth.CODE_SERVICE_UNAVAILABLE).equals(e.getCode())) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+        }
+        return ResponseEntity.ok(body);
     }
 
     /**

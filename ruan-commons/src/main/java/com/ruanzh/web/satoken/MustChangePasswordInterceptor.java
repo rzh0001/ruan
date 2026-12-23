@@ -1,6 +1,7 @@
 package com.ruanzh.web.satoken;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.ruanzh.apikey.ApiKeyAuth;
 import com.ruanzh.constant.Constants;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,10 @@ import java.util.Set;
  * 标记来源：`AuthServiceImpl.doFinishLogin` 对 `mustChangePassword=true` 或密码已过期
  * （`security.password.expire.days`）的账户写入同一会话标记，统一由本拦截器执行。
  * </p>
+ *
+ * <p><b>API Key 请求：</b>不建 Sa-Token 会话、无 mustChangePassword 标记，按请求属性
+ * {@link ApiKeyAuth#ATTR_API_KEY_IDENTITY} 显式跳过（不调用 StpUtil，也不误伤无会话的
+ * API Key 请求）。</p>
  *
  * @author ruanzh
  * @since 1.0
@@ -37,6 +42,10 @@ public class MustChangePasswordInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // API Key 请求：无 Sa-Token 会话、无 mustChangePassword 标记，直接跳过
+        if (request != null && request.getAttribute(ApiKeyAuth.ATTR_API_KEY_IDENTITY) != null) {
+            return true;
+        }
         boolean login = StpUtil.isLogin();
         Object flag = login ? StpUtil.getSession().get(Constants.MUST_CHANGE_PASSWORD_KEY) : null;
         log.debug("首登改密拦截检查: path={}, login={}, flag={}", request.getRequestURI(), login, flag);

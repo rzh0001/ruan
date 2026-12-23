@@ -34,10 +34,20 @@ public final class LoginAccountContext {
     /**
      * 一次请求入口解析得到的登录态快照。
      *
+     * <p>{@code apiKey=true} 表示该快照来自 API Key 认证（{@code ApiKeyInterceptor} 加载的
+     * {@code LoginAccount} 快照，不建 Sa-Token 会话）：写会话方法（{@code SaTokenUtils.updateLoginAccount/
+     * clearPermissionCache}）对这类快照禁止调用；方言/工具类读快照时与 web 快照一视同仁。</p>
+     *
      * @param loggedIn     当前请求是否处于登录态
      * @param loginAccount 会话中的登录账户；已登录但会话缺失时为 null（调用方必须失败关闭）
+     * @param apiKey       是否 API Key 认证身份（不建 Sa-Token 会话）
      */
-    public record Snapshot(boolean loggedIn, LoginAccount loginAccount) {
+    public record Snapshot(boolean loggedIn, LoginAccount loginAccount, boolean apiKey) {
+
+        /** Web 会话快照（apiKey=false）。 */
+        public Snapshot(boolean loggedIn, LoginAccount loginAccount) {
+            this(loggedIn, loginAccount, false);
+        }
     }
 
     /**
@@ -49,7 +59,8 @@ public final class LoginAccountContext {
 
     /**
      * 绑定已解析的登录态快照（请求入口解析结果，或测试直接注入）。生产代码请使用
-     * {@link #resolveAndBind()}，仅在需要注入自定义登录态时使用。
+     * {@link #resolveAndBind()}（web 请求）或 API Key 拦截器路由的快照（{@code apiKey=true}），
+     * 仅在需要注入自定义登录态时使用。
      */
     public static void bind(Snapshot snapshot) {
         if (snapshot == null) {

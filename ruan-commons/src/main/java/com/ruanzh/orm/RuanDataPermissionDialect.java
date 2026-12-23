@@ -20,6 +20,7 @@ import com.ruanzh.context.SystemContext;
 import com.ruanzh.constant.DataScopeConstants;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -73,7 +74,46 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
     static {
         EXEMPT_TABLES.addAll(Set.of(
                 "sys_menu", "sys_permission", "sys_role", "sys_role_menu", "sys_role_permission",
-                "sys_account_role", "sys_dept", "sys_dict", "sys_dict_data", "sys_config", "sys_file_config"));
+                "sys_account_role", "sys_dept", "sys_dict", "sys_dict_data", "sys_config", "sys_file_config",
+                // 重要-7（方案①）：sys_api_key 是全局认证基建表（无 dept_id/owner 列、非行级业务数据）。
+                // 非超管的「系统管理员」（持有 sys:apikey:manage 但非 admin 角色）通过 @ApiKeyPermission 访问
+                // Key 管理接口；未豁免时其 SELF_ONLY/DEPT 数据权限会对 sys_api_key 注入 1=0，列表/读取永远为空。
+                // 豁免后：Key 管理端点只由权限码 sys:apikey:manage 把关（ApiKeyPermissionInterceptor），
+                // 行级可见性不设；Service 内跨模块读 sys_account 时走受控内部身份（见 SysApiKeyServiceImpl）。
+                "sys_api_key"));
+    }
+
+    /**
+     * 认证上下文（{@link SystemContext#isAuthentication()}）可查询的表白名单。
+     *
+     * <p>认证入口（{@code ApiKeyInterceptor} 查 key/账号、{@code AuthServiceImpl.finishLogin} 加载登录账户）
+     * 必须在尚未建立会话时读取这些元数据。认证上下文比内部查询标记<strong>更收窄</strong>：
+     * 仅逐表放行白名单内的表，不在白名单的表仍注入 {@code 1 = 0}（JOIN 的业务表同样被拦）。
+     * 白名单按 {@code buildLoginAccount}/{@code finishLogin} 的实际 QueryWrapper 链路逐表核对：</p>
+     * <ul>
+     *     <li>{@code sys_api_key}、{@code sys_account}：查 key、查账号；</li>
+     *     <li>{@code sys_account_dept}（关键：{@code DataScopeMergeService} 走 QueryWrapper 查它，
+     *         漏了会让普通部门用户 managedDeptIds 为空、数据范围回落 SELF_ONLY）、{@code sys_role}、
+     *         {@code sys_role_permission}、{@code sys_permission}、{@code sys_dept}、{@code sys_position}：
+     *         角色/权限/部门/职位加载链路；</li>
+     *     <li>{@code sys_data_permission} 现走原生 {@code @Select} 旁路方言，暂不必列；</li>
+     *     <li>{@code sys_config}、{@code sys_menu} 等由内部查询/豁免链路覆盖，不列。</li>
+     * </ul>
+     * <p><b>新增认证期 QueryWrapper 查询必须同步评审并更新本白名单。</b></p>
+     */
+    private static final Set<String> AUTH_METADATA_TABLES = ConcurrentHashMap.newKeySet();
+
+    static {
+        AUTH_METADATA_TABLES.addAll(Set.of(
+                "sys_api_key", "sys_account", "sys_account_dept", "sys_role",
+                "sys_role_permission", "sys_permission", "sys_dept", "sys_position"));
+    }
+
+    /**
+     * 判断表是否在认证上下文元数据白名单内（大小写不敏感；null 视为不在白名单，fail-closed）。
+     */
+    public static boolean isAuthMetadataTable(String tableName) {
+        return tableName != null && AUTH_METADATA_TABLES.contains(tableName.trim().toLowerCase());
     }
 
     /**
@@ -234,6 +274,13 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
         if (SystemContext.isInternalQuery()) {
             return;
         }
+        // 认证上下文（ApiKeyInterceptor / finishLogin 的身份查询）：必须逐表判定——
+        // 白名单表（sys_api_key/sys_account/角色权限部门链路）跳过条件，非白名单表注入 1=0。
+        // 不得在这里顶层 return（顶层放行会把 join 的业务表一起放过，是安全漏洞）。
+        if (SystemContext.isAuthentication()) {
+            injectAuthenticationConditions(queryWrapper);
+            return;
+        }
         // 未登录默认失败关闭；只放行显式标记的系统内部查询
         if (!isLoggedIn()) {
             log.debug("[数据权限] 未登录查询失败关闭，注入 1=0");
@@ -280,6 +327,39 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
                 continue;
             }
             authCondition = (authCondition == null) ? condition : authCondition.and(condition);
+        }
+        injectAuthCondition(queryWrapper, authCondition);
+    }
+
+    /**
+     * 认证上下文的逐表放行：白名单表跳过，非白名单表注入 {@code 1 = 0}。
+     *
+     * <p>与常规路径的差异：不读取登录账户（认证期尚无可用的 {@code LoginAccount}），只按表名判定。
+     * 注意必须逐表构造条件再合并（整体加括号），不能因「有白名单表」就整查询放行 join 的业务表。
+     * 无法取得表清单（null/空）时按无表处理、不注入（与常规路径一致：无表可判）。</p>
+     */
+    private void injectAuthenticationConditions(QueryWrapper queryWrapper) {
+        List<QueryTable> tables = CPI.getQueryTables(queryWrapper);
+        if (tables == null || tables.isEmpty()) {
+            log.debug("[数据权限] 认证上下文查询无表可判，不注入");
+            return;
+        }
+        // 主表 + 全部 JOIN 表（CPI.getQueryTables 只返回主表；JOIN 的业务表必须一并逐表判定，
+        // 否则「sys_account JOIN sys_file」这类查询会因主表白名单而整查询放行，是安全漏洞）
+        List<QueryTable> allTables = new ArrayList<>(tables);
+        List<QueryTable> joinTables = CPI.getJoinTables(queryWrapper);
+        if (joinTables != null) {
+            allTables.addAll(joinTables);
+        }
+        QueryCondition authCondition = null;
+        for (QueryTable table : allTables) {
+            String tableName = table == null ? null : table.getName();
+            if (isAuthMetadataTable(tableName)) {
+                continue;
+            }
+            log.debug("[数据权限] 认证上下文非白名单表失败关闭: table={}", tableName);
+            QueryCondition deny = new RawQueryCondition(DENY_ALL_CONDITION);
+            authCondition = (authCondition == null) ? deny : authCondition.and(deny);
         }
         injectAuthCondition(queryWrapper, authCondition);
     }
@@ -422,6 +502,14 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
         }
         // 显式内部查询直接放行（与 QueryWrapper 路径一致：未登录避免 1=0，已登录避免被行级条件限制）
         if (SystemContext.isInternalQuery()) {
+            return;
+        }
+        // 认证上下文：与 QueryWrapper 路径逐表判定一致——白名单表跳过，非白名单表 1=0
+        if (SystemContext.isAuthentication()) {
+            if (!isAuthMetadataTable(tableName)) {
+                log.debug("[数据权限] 单条操作认证上下文非白名单表失败关闭，注入 1=0: table={}", tableName);
+                whereSql.append(" AND (").append(DENY_ALL_CONDITION).append(")");
+            }
             return;
         }
         if (!isLoggedIn()) {

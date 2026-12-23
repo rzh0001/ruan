@@ -60,8 +60,8 @@ class PermissionCodeContractTest {
     @Test
     void contractCodeList_hasUniqueCodes() {
         List<String> codes = ContractPermissionCodes.all();
-        assertEquals(97, codes.size(),
-                "V5/V7 基线 96 个 + V16 扩展 1 个 = 97 个权限码");
+        assertEquals(98, codes.size(),
+                "V5/V7 基线 96 个 + V16 扩展 1 个 + V25 扩展 1 个 = 98 个权限码");
         assertEquals(codes.size(), new HashSet<>(codes).size(), "契约权限码不得重复");
     }
 
@@ -208,6 +208,34 @@ class PermissionCodeContractTest {
     }
 
     /** V16 扩展动作：解析 INSERT 字段与 WHERE 条件，锁定 logView 仅种子并授予 admin。 */
+    /** V25 扩展码：sys:apikey:manage 仅种子并授予 admin（普通用户不授予），且三段式扩展动作 manage。 */
+    @Test
+    void v25Extension_sysApikeyManage_seededAndGrantedToAdminOnly() throws IOException {
+        Path v25 = ContractPermissionCodes.findProjectRoot()
+                .resolve("ruan-starter/src/main/resources/db/migration/V25__api_key_auth.sql");
+        assertTrue(Files.isRegularFile(v25), "未找到 V25 API Key 迁移");
+        String sql = Files.readString(v25, StandardCharsets.UTF_8);
+
+        String seed = extractInsertSegment(sql, "sys_permission");
+        assertTrue(seed.toUpperCase(Locale.ROOT).contains("INSERT IGNORE INTO SYS_PERMISSION (ID, PERMISSION_NAME, PERMISSION_CODE"),
+                "V25 sys_permission INSERT 字段不符合契约");
+        assertEquals(List.of("sys:apikey:manage"), extractCodes(seed), "V25 必须种子唯一的 sys:apikey:manage 权限码");
+        assertTrue(seed.contains("UUID_TO_BIN('0192a000-0000-7000-8000-000000000001')"),
+                "V25 权限主键必须使用固定 UUID v7");
+
+        List<String> permissionGrants = grantSegments(sql, "sys_role_permission").stream()
+                .filter(segment -> segment.contains("sys:apikey:manage"))
+                .toList();
+        assertEquals(1, permissionGrants.size(), "V25 只能有一条 sys:apikey:manage 权限授权");
+        assertTrue(permissionGrants.get(0).toUpperCase(Locale.ROOT).contains("INSERT IGNORE INTO SYS_ROLE_PERMISSION (ID, ROLE_ID, PERMISSION_ID)"),
+                "V25 权限授权 INSERT 字段不符合契约");
+        assertTrue(permissionGrants.get(0).contains(ADMIN_ROLE_UUID), "V25 必须给 admin 授予 sys:apikey:manage");
+        assertFalse(permissionGrants.get(0).contains(USER_ROLE_UUID), "V25 不得给普通用户授予 sys:apikey:manage");
+        assertTrue(permissionGrants.get(0).matches("(?is).*WHERE\\s+p\\.permission_code\\s*=\\s*'sys:apikey:manage'\\s*;.*"),
+                "V25 权限授权 WHERE 条件必须精确匹配 sys:apikey:manage");
+        assertFalse(sql.contains("UUID_TO_BIN(UUID())"), "V25 授权主键必须使用固定 UUID v7");
+    }
+
     @Test
     void v16Extension_seededAndGrantedToAdminOnly() throws IOException {
         Path v16 = ContractPermissionCodes.findProjectRoot()

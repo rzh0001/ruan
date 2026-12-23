@@ -81,6 +81,8 @@ class DeleteRelationCleanupTest {
     private PermissionCacheComponent permissionCacheComponent;
     @Mock
     private SysAccountBizService sysAccountBizService;
+    @Mock
+    private com.ruanzh.util.RedisUtil redisUtil;
 
     private SysAccountServiceImpl accountService;
     private SysRoleServiceImpl roleService;
@@ -90,7 +92,7 @@ class DeleteRelationCleanupTest {
     @BeforeEach
     void setUp() {
         accountService = new SysAccountServiceImpl(passwordPolicyService, sysRoleMapper,
-                sysAccountRoleMapper, sysAccountDeptMapper, sysDataPermissionMapper);
+                sysAccountRoleMapper, sysAccountDeptMapper, sysDataPermissionMapper, redisUtil);
         ReflectionTestUtils.setField(accountService, "mapper", sysAccountMapper);
 
         roleService = new SysRoleServiceImpl(sysAccountBizService, sysRoleMenuMapper,

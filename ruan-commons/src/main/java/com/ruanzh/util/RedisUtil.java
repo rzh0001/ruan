@@ -116,6 +116,26 @@ public class RedisUtil {
     }
 
     /**
+     * 判断 key 是否存在（三态版）：Redis 不可用或执行异常时<b>抛出</b> {@link RedisAccessException}，
+     * 不返回 false（避免调用方把「依赖故障」误判为「key 不存在」而 fail-open）。
+     *
+     * <p>供必须区分「不存在」与「Redis 故障」的强一致判断使用（如 API Key 吊销黑名单）。</p>
+     *
+     * @return true=key 存在；false=key 不存在（正常执行结果）
+     * @throws RedisAccessException RedisTemplate 不可用或命令执行异常
+     */
+    public boolean hasKeyOrThrow(String key) {
+        if (unavailable()) {
+            throw new RedisAccessException("Redis 不可用，无法判断 key 是否存在: " + key);
+        }
+        try {
+            return Boolean.TRUE.equals(redisTemplate.hasKey(key));
+        } catch (Exception e) {
+            throw new RedisAccessException("Redis hasKey 执行失败: " + key, e);
+        }
+    }
+
+    /**
      * 删除缓存
      */
     public boolean delete(String key) {
@@ -127,6 +147,26 @@ public class RedisUtil {
         } catch (Exception e) {
             log.error("Redis delete error, key={}", key, e);
             return false;
+        }
+    }
+
+    /**
+     * 删除缓存（三态版）：Redis 不可用或执行异常时<b>抛出</b> {@link RedisAccessException}，
+     * 不返回 false（避免调用方把「依赖故障」误判为「已删除 / key 不存在」）。
+     *
+     * <p>供「必须确认缓存被清掉」的安全动作使用（如 API Key 吊销/轮换后清元数据缓存）。</p>
+     *
+     * @return true=key 被删除；false=key 原本不存在（正常执行结果）
+     * @throws RedisAccessException RedisTemplate 不可用或命令执行异常
+     */
+    public boolean deleteOrThrow(String key) {
+        if (unavailable()) {
+            throw new RedisAccessException("Redis 不可用，无法删除 key: " + key);
+        }
+        try {
+            return Boolean.TRUE.equals(redisTemplate.delete(key));
+        } catch (Exception e) {
+            throw new RedisAccessException("Redis delete 执行失败: " + key, e);
         }
     }
 
@@ -211,6 +251,45 @@ public class RedisUtil {
     }
 
     /**
+     * 原子性写入（SET NX）三态版：Redis 不可用或执行异常时<b>抛出</b> {@link RedisAccessException}，
+     * 不返回 false（避免把「依赖故障」误判为「key 已存在/重放」）。
+     *
+     * @param key   键
+     * @param value 值
+     * @param time  过期时间（秒）
+     * @return true=写入成功（key 原本不存在）；false=key 已存在（正常执行结果）
+     * @throws RedisAccessException RedisTemplate 不可用或命令执行异常
+     */
+    public boolean setIfAbsentOrThrow(String key,
+                                      Object value,
+                                      long time) {
+        if (unavailable()) {
+            throw new RedisAccessException("Redis 不可用，无法执行 setIfAbsent: " + key);
+        }
+        try {
+            return Boolean.TRUE.equals(redisTemplate.opsForValue().setIfAbsent(key, value, Duration.ofSeconds(time)));
+        } catch (Exception e) {
+            throw new RedisAccessException("Redis setIfAbsent 执行失败: " + key, e);
+        }
+    }
+
+    /**
+     * Redis 强一致接口的故障异常：与「正常返回 false（key 不存在 / SETNX 未写入）」严格区分，
+     * 调用方据此 fail-closed（503）而不是继续按正常结果处理。
+     */
+    public static class RedisAccessException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        public RedisAccessException(String message) {
+            super(message);
+        }
+
+        public RedisAccessException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    /**
      * 原子自增，用于验证码错误次数计数。
      *
      * @return 自增后的值；Redis 不可用时返回 -1
@@ -257,6 +336,32 @@ public class RedisUtil {
         } catch (Exception e) {
             log.error("Redis incrementWithExpire error, key={}", key, e);
             return -1L;
+        }
+    }
+
+    /**
+     * {@link #incrementWithExpire} 的三态版：Redis 不可用或执行异常时<b>抛出</b>
+     * {@link RedisAccessException}，不返回 -1（避免调用方把故障当普通计数结果）。
+     *
+     * @return 自增后的值（正常执行结果）
+     * @throws RedisAccessException RedisTemplate 不可用或命令执行异常
+     */
+    public long incrementWithExpireOrThrow(String key, long delta, long windowSeconds) {
+        if (unavailable()) {
+            throw new RedisAccessException("Redis 不可用，无法执行限流计数: " + key);
+        }
+        try {
+            Long value = redisTemplate.execute(INCR_WITH_EXPIRE_SCRIPT,
+                    StringRedisSerializer.UTF_8, LONG_RESULT_SERIALIZER,
+                    java.util.List.of(key), String.valueOf(delta), String.valueOf(windowSeconds));
+            if (value == null) {
+                throw new RedisAccessException("Redis 限流计数返回空: " + key);
+            }
+            return value;
+        } catch (RedisAccessException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RedisAccessException("Redis incrementWithExpire 执行失败: " + key, e);
         }
     }
 
@@ -318,6 +423,95 @@ public class RedisUtil {
             log.error("Redis hset error, key={}, item={}", key, item, e);
             return false;
         }
+    }
+
+    /**
+     * 原子自增（三态版，**值为 Redis 原生 ASCII 整数**）：Redis 不可用或执行异常时<b>抛出</b>
+     * {@link RedisAccessException}，不返回 -1（避免调用方把故障当普通计数值）。
+     *
+     * <p><b>复审第 1 条（阻断）根因</b>：Spring Boot 默认 {@code RedisTemplate<Object,Object>} 的
+     * key/value 序列化器是 {@code JdkSerializationRedisSerializer}。旧实现用 {@code opsForValue().increment}
+     * 写入 Redis 原生 ASCII 整数（{@code "1"}），读取却用 {@code redisUtil.get(key)}（JDK 序列化器把 ASCII
+     * 反序列化 → 抛 {@code SerializationException} 被吞返回 null → 调用方读成 0），代际失效在生产完全不生效。
+     * <b>读写必须用同一种键序列化 + 值按原始 ASCII 字节读</b>。</p>
+     *
+     * <p>本方法：key 用模板的 key 序列化器（{@link #rawKey(String)}，与 {@code redisUtil.get/set} 的键一致），
+     * 值用 {@code INCRBY} 命令写入 ASCII 整数；配套的 {@link #getLongOrThrow(String)} 用同一 key 序列化器读
+     * 原始字节（{@code GET}）再解析为 long——<b>不经过 valueSerializer</b>，彻底避开 JDK 序列化器与 ASCII 整数的
+     * 不匹配。<b>注意</b>：不用 Lua 脚本 {@code redisTemplate.execute(script, argsSerializer, ...)} 传 key——
+     * Spring 的 {@code DefaultScriptExecutor.keysAndArgs} 对 KEYS 仍走模板的 keySerializer（不是 argsSerializer），
+     * 容易误判序列化方式。</p>
+     *
+     * @return 自增后的值（正常结果）
+     * @throws RedisAccessException RedisTemplate 不可用或命令执行异常
+     */
+    public long incrementOrThrow(String key,
+                                 long delta) {
+        if (unavailable()) {
+            throw new RedisAccessException("Redis 不可用，无法执行 increment: " + key);
+        }
+        try {
+            byte[] rawKeyBytes = rawKey(key);
+            Long value = redisTemplate.execute((org.springframework.data.redis.core.RedisCallback<Long>) conn ->
+                    conn.stringCommands().incrBy(rawKeyBytes, delta));
+            if (value == null) {
+                throw new RedisAccessException("Redis increment 返回空: " + key);
+            }
+            return value;
+        } catch (RedisAccessException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RedisAccessException("Redis increment 执行失败: " + key, e);
+        }
+    }
+
+    /**
+     * 读取 long 值（三态版，**与 {@link #incrementOrThrow} 完全一致的 key 序列化 + 值读原始 ASCII 字节**）：
+     * 用模板 key 序列化器得到键字节，{@code GET} 原始字节后按 UTF-8 解析为 long（不走 valueSerializer）。
+     *
+     * <p>key 不存在或值为空返回 0；值不是合法 long 返回 0（脏数据按「未初始化代际」处理）。
+     * Redis 不可用或执行异常抛 {@link RedisAccessException}（调用方按 fail-closed 决定不写/不命中）。</p>
+     */
+    public long getLongOrThrow(String key) {
+        if (unavailable()) {
+            throw new RedisAccessException("Redis 不可用，无法读取 long: " + key);
+        }
+        try {
+            byte[] rawKeyBytes = rawKey(key);
+            byte[] raw = redisTemplate.execute((org.springframework.data.redis.core.RedisCallback<byte[]>) conn ->
+                    conn.stringCommands().get(rawKeyBytes));
+            if (raw == null || raw.length == 0) {
+                return 0L;
+            }
+            String text = new String(raw, java.nio.charset.StandardCharsets.UTF_8).trim();
+            if (text.isEmpty()) {
+                return 0L;
+            }
+            try {
+                return Long.parseLong(text);
+            } catch (NumberFormatException e) {
+                // 脏数据（不是数字）：按 0 处理，调用方以「未初始化代际」对待
+                return 0L;
+            }
+        } catch (RedisAccessException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RedisAccessException("Redis 读取 long 执行失败: " + key, e);
+        }
+    }
+
+    /**
+     * 键的原始字节（与模板的 key 序列化器一致，保证 {@link #incrementOrThrow}/{@link #getLongOrThrow}
+     * 与 {@link #get}/{@link #set} 写入的键是同一个 Redis key）。模板未配置 keySerializer 时退回 UTF-8 字符串。
+     */
+    private byte[] rawKey(String key) {
+        RedisSerializer<?> keySerializer = redisTemplate.getKeySerializer();
+        if (keySerializer == null) {
+            return key.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        }
+        @SuppressWarnings("unchecked")
+        RedisSerializer<Object> serializer = (RedisSerializer<Object>) keySerializer;
+        return serializer.serialize(key);
     }
 
     // 可以继续添加 List、Set、ZSet 等方法...

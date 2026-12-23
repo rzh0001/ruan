@@ -1,6 +1,11 @@
 package com.ruanzh.sys.aspect;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.annotation.OperationLog;
+import com.ruanzh.apikey.ApiKeyAuth;
+import com.ruanzh.apikey.ApiKeyIdentity;
+import com.ruanzh.common.LoginAccount;
+import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.sys.entity.SysOperationLog;
 import com.ruanzh.sys.service.SysOperationLogService;
 import com.ruanzh.util.IpUtil;
@@ -10,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -68,6 +74,8 @@ class OperationLogAspectTest {
     @AfterEach
     void tearDown() {
         RequestContextHolder.resetRequestAttributes();
+        LoginAccountContext.clear();
+        MDC.clear();
     }
 
     private OperationLog annotation(String methodName) throws Exception {
@@ -159,6 +167,99 @@ class OperationLogAspectTest {
         Object result = aspect.around(joinPoint, annotation("annotatedMethod"));
 
         assertEquals("business-result", result);
+    }
+
+    // ---------- §5 审计三列：auth_type / api_key / trace_id ----------
+
+    @Test
+    void auditColumns_webRequest_authTypeWeb_apiKeyNull_traceIdFromMdc() throws Throwable {
+        MDC.put(com.ruanzh.web.domain.Result.TRACE_ID_KEY, "trace-web-123");
+        ProceedingJoinPoint joinPoint = joinPoint(new Object[]{}, "noParamsMethod");
+        when(joinPoint.proceed()).thenReturn(null);
+
+        aspect.around(joinPoint, annotation("noParamsMethod"));
+
+        SysOperationLog log = capturedLog();
+        assertEquals("web", log.getAuthType(), "web 请求（无 AUTH_TYPE 属性）记 web");
+        assertNull(log.getApiKey(), "web 请求 api_key 为 NULL");
+        assertEquals("trace-web-123", log.getTraceId(), "trace_id 取 MDC traceId");
+    }
+
+    @Test
+    void auditColumns_apiKeyRequest_authTypeApikey_apiKeyPublic_operatorFromSnapshot() throws Throwable {
+        MDC.put(com.ruanzh.web.domain.Result.TRACE_ID_KEY, "trace-apikey-456");
+        request.setAttribute(ApiKeyAuth.ATTR_AUTH_TYPE, ApiKeyAuth.AUTH_TYPE_APIKEY);
+        request.setAttribute(ApiKeyAuth.ATTR_API_KEY_PUBLIC, "pk_8f3a1b2c");
+        LoginAccount account = new LoginAccount();
+        account.setId(java.util.UUID.randomUUID());
+        account.setLoginName("agent-bot");
+        account.setNickname("Agent Bot");
+        // API Key 请求：LoginAccountContextInterceptor 已按快照 bind（不建 Sa-Token 会话）
+        LoginAccountContext.bind(new LoginAccountContext.Snapshot(true, account, true));
+
+        ProceedingJoinPoint joinPoint = joinPoint(new Object[]{}, "noParamsMethod");
+        when(joinPoint.proceed()).thenReturn(null);
+        try (org.mockito.MockedStatic<StpUtil> stp = org.mockito.Mockito.mockStatic(StpUtil.class)) {
+            aspect.around(joinPoint, annotation("noParamsMethod"));
+            stp.verifyNoInteractions(); // 快照优先：不得调用 StpUtil
+        }
+
+        SysOperationLog log = capturedLog();
+        assertEquals("apikey", log.getAuthType());
+        assertEquals("pk_8f3a1b2c", log.getApiKey());
+        assertEquals("trace-apikey-456", log.getTraceId());
+        assertEquals(account.getId(), log.getOperatorId(), "操作人优先读快照");
+        assertEquals("Agent Bot", log.getOperatorName());
+    }
+
+    @Test
+    void auditColumns_emailLoginRecordsWeb_deviceMappingDefaultToWeb() throws Throwable {
+        // §5：email 登录与普通登录共用 doFinishLogin，统一记 web（AUTH_TYPE 属性不存在 → Sa device 映射）
+        request.setAttribute(ApiKeyAuth.ATTR_API_KEY_PUBLIC, "pk_should_be_ignored_for_web");
+        try (org.mockito.MockedStatic<StpUtil> stp = org.mockito.Mockito.mockStatic(StpUtil.class)) {
+            stp.when(StpUtil::isLogin).thenReturn(true);
+            stp.when(StpUtil::getLoginDevice).thenReturn("default");
+            com.ruanzh.common.LoginAccount webAccount = new com.ruanzh.common.LoginAccount();
+            webAccount.setId(java.util.UUID.randomUUID());
+            webAccount.setLoginName("user-web");
+            LoginAccountContext.bind(new LoginAccountContext.Snapshot(true, webAccount));
+            ProceedingJoinPoint joinPoint = joinPoint(new Object[]{}, "noParamsMethod");
+            when(joinPoint.proceed()).thenReturn(null);
+            aspect.around(joinPoint, annotation("noParamsMethod"));
+        }
+        SysOperationLog log = capturedLog();
+        assertEquals("web", log.getAuthType(), "device default 映射 web");
+        assertNull(log.getApiKey(), "非 apikey 认证 api_key 恒 NULL");
+        assertNotNull(log.getOperatorId());
+        assertEquals("user-web", log.getOperatorName());
+    }
+
+    @Test
+    void auditColumns_nonWebDevice_mapsAsIs_andAnonymousSnapshot() throws Throwable {
+        try (org.mockito.MockedStatic<StpUtil> stp = org.mockito.Mockito.mockStatic(StpUtil.class)) {
+            stp.when(StpUtil::isLogin).thenReturn(true);
+            stp.when(StpUtil::getLoginDevice).thenReturn("app");
+            ProceedingJoinPoint joinPoint = joinPoint(new Object[]{}, "noParamsMethod");
+            when(joinPoint.proceed()).thenReturn(null);
+            aspect.around(joinPoint, annotation("noParamsMethod"));
+        }
+        SysOperationLog log = capturedLog();
+        assertEquals("app", log.getAuthType(), "非 web device 原样小写记录");
+        assertNull(log.getTraceId(), "MDC 无 traceId 时 trace_id 为 null");
+        assertEquals("匿名", log.getOperatorName(), "无快照且未登录 → 匿名");
+
+        // 匿名快照（web 未登录）：操作人走快照「匿名」，不读会话；AUTH_TYPE 无属性时仍按 device 映射（canonical device 为空 → web）
+        LoginAccountContext.bind(new LoginAccountContext.Snapshot(false, null));
+        ProceedingJoinPoint anon = joinPoint(new Object[]{}, "noParamsMethod");
+        when(anon.proceed()).thenReturn(null);
+        try (org.mockito.MockedStatic<StpUtil> stp = org.mockito.Mockito.mockStatic(StpUtil.class)) {
+            aspect.around(anon, annotation("noParamsMethod"));
+        }
+        ArgumentCaptor<SysOperationLog> anonCaptor = ArgumentCaptor.forClass(SysOperationLog.class);
+        org.mockito.Mockito.verify(operationLogService, org.mockito.Mockito.times(2)).saveAsync(anonCaptor.capture());
+        SysOperationLog anonLog = anonCaptor.getAllValues().get(1);
+        assertEquals("匿名", anonLog.getOperatorName());
+        assertEquals("web", anonLog.getAuthType(), "匿名 web 默认记 web");
     }
 
     @Test

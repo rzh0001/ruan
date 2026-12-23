@@ -69,6 +69,9 @@ class WebMvcConfigTest {
         assertTrue(config.getAllowedHeaders().containsAll(List.of(
                 "Authorization", "token", "Content-Type", "Cache-Control", "Pragma", "Expires")),
                 "必须覆盖前端实际发送的 Authorization/token/Content-Type 与缓存控制头");
+        assertTrue(config.getAllowedHeaders().containsAll(List.of(
+                "X-Api-Key", "X-Api-Signature", "X-Api-Timestamp", "X-Api-Nonce")),
+                "API Key 认证头必须允许跨域携带（机器客户端）");
     }
 
     @Test

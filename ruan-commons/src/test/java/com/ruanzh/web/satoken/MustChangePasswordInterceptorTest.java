@@ -68,6 +68,17 @@ class MustChangePasswordInterceptorTest {
         }
     }
 
+    @Test
+    void apiKeyRequest_isSkippedWithoutTouchingSaToken() {
+        HttpServletRequest request = request("/api/system/account");
+        when(request.getAttribute(com.ruanzh.apikey.ApiKeyAuth.ATTR_API_KEY_IDENTITY))
+                .thenReturn(new Object());
+        try (MockedStatic<StpUtil> stp = mockStatic(StpUtil.class)) {
+            assertTrue(interceptor.preHandle(request, null, new Object()));
+            stp.verifyNoInteractions();
+        }
+    }
+
     private static SaSession flaggedSession() {
         SaSession session = mock(SaSession.class);
         when(session.get(Constants.MUST_CHANGE_PASSWORD_KEY)).thenReturn(Boolean.TRUE);

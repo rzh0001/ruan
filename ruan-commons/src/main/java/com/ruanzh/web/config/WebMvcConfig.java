@@ -1,6 +1,9 @@
 package com.ruanzh.web.config;
 
 import com.ruanzh.AppProperties;
+import com.ruanzh.apikey.ApiKeyProperties;
+import com.ruanzh.apikey.ApiKeyRequestWrapperFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.converter.HttpMessageConverter;
@@ -28,10 +31,14 @@ import java.util.List;
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
-    /** 允许的请求头白名单（前端实际使用：Authorization/token/Content-Type 以及全局缓存控制头）。 */
+    /**
+     * 允许的请求头白名单（前端实际使用：Authorization/token/Content-Type 以及全局缓存控制头；
+     * API Key 认证头 X-Api-Key / X-Api-Signature / X-Api-Timestamp / X-Api-Nonce 供机器客户端跨域调用）。
+     */
     private static final List<String> ALLOWED_HEADERS = List.of(
             "Authorization", "token", "Content-Type", "Accept", "Accept-Language",
-            "Cache-Control", "Pragma", "Expires", "X-Requested-With", "X-Trace-Id");
+            "Cache-Control", "Pragma", "Expires", "X-Requested-With", "X-Trace-Id",
+            "X-Api-Key", "X-Api-Signature", "X-Api-Timestamp", "X-Api-Nonce");
 
     /** 允许跨域暴露给前端的响应头。 */
     private static final List<String> EXPOSED_HEADERS = List.of(
@@ -82,6 +89,26 @@ public class WebMvcConfig implements WebMvcConfigurer {
          * String
          */
         converters.removeIf(converter -> converter instanceof StringHttpMessageConverter);
+    }
+
+    /**
+     * API Key 请求体可重复读包装 Filter：仅处理带 {@code X-Api-Key} 的请求（自研
+     * {@link ApiKeyRequestWrapperFilter}，受 {@code app.apikey.max-body-bytes}（默认 1MB）上限约束，超限 413）。
+     * 预认证 DoS 前置控制（重要-4）：enabled=false 跳过、空白/重复 X-Api-Key 不预读、IP 限流（三态
+     * {@code RedisUtil}）与 Content-Length 阈值均在缓冲 body 之前执行；multipart 只做 Content-Length 前置
+     * 阈值（{@code multipart-max-request-bytes}，默认 100MB），不包装不读流，由容器层解析。
+     * 顺序在 {@code TraceIdFilter} 之后、{@code CorsFilter} 之前。
+     */
+    @Bean
+    public FilterRegistrationBean<ApiKeyRequestWrapperFilter> apiKeyRequestWrapperFilter(
+            ApiKeyProperties apiKeyProperties, com.ruanzh.util.RedisUtil redisUtil,
+            com.ruanzh.util.IpUtil ipUtil) {
+        FilterRegistrationBean<ApiKeyRequestWrapperFilter> registration = new FilterRegistrationBean<>();
+        registration.setFilter(new ApiKeyRequestWrapperFilter(apiKeyProperties, redisUtil, ipUtil));
+        registration.addUrlPatterns("/*");
+        registration.setOrder(ApiKeyRequestWrapperFilter.ORDER);
+        registration.setName("apiKeyRequestWrapperFilter");
+        return registration;
     }
 
     @Bean

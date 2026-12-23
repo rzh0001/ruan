@@ -90,4 +90,16 @@ public class SysOperationLog extends BaseEntity {
     /** 操作发生时间。 */
     @Schema(description = "操作发生时间")
     private LocalDateTime operationTime;
+
+    /** 认证方式：web=普通会话，apikey=API Key（见 API-Key认证-系统基建 §5）。 */
+    @Schema(description = "认证方式：web/apikey")
+    private String authType;
+
+    /** API Key 公开标识（web 请求为 NULL）。 */
+    @Schema(description = "API Key 公开标识")
+    private String apiKey;
+
+    /** 链路追踪号（MDC traceId）。 */
+    @Schema(description = "链路追踪号")
+    private String traceId;
 }

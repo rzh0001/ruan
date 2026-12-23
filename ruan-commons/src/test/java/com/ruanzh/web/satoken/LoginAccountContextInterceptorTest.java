@@ -2,11 +2,14 @@ package com.ruanzh.web.satoken;
 
 import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpUtil;
+import com.ruanzh.apikey.ApiKeyAuth;
+import com.ruanzh.apikey.ApiKeyIdentity;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -67,6 +70,29 @@ class LoginAccountContextInterceptorTest {
 
             assertNotNull(LoginAccountContext.get());
             assertFalse(LoginAccountContext.get().loggedIn());
+        }
+    }
+
+    @Test
+    void preHandle_apiKeyIdentityBindsSnapshotWithoutResolvingSession() {
+        LoginAccount account = new LoginAccount();
+        account.setId(java.util.UUID.randomUUID());
+        account.setLoginName("agent");
+        ApiKeyIdentity identity = new ApiKeyIdentity(java.util.UUID.randomUUID(), "pk_12345678",
+                account.getId(), account, java.util.Set.of("file:upload"));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute(ApiKeyAuth.ATTR_API_KEY_IDENTITY, identity);
+
+        try (MockedStatic<StpUtil> stp = mockStatic(StpUtil.class)) {
+            assertTrue(interceptor.preHandle(request, null, null));
+
+            LoginAccountContext.Snapshot snapshot = LoginAccountContext.get();
+            assertNotNull(snapshot);
+            assertTrue(snapshot.loggedIn());
+            assertTrue(snapshot.apiKey(), "API Key 快照必须标记 apiKey=true");
+            assertSame(account, snapshot.loginAccount());
+            // 不得调用 resolveAndBind（不读 Sa-Token 会话）
+            stp.verifyNoInteractions();
         }
     }
 

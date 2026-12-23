@@ -220,10 +220,22 @@ class GlobalExceptionHandlerTest {
     @Test
     void businessException_usesExceptionCode() {
         mockUri();
-        Result<Object> result = handler.handleBusinessException(
+        org.springframework.http.ResponseEntity<Result<Object>> response = handler.handleBusinessException(
                 new BusinessException(ErrorCode.DATA_NOT_FOUND, "记录不存在"), request);
-        assertEquals(2001, result.getCode());
-        assertEquals("记录不存在", result.getMessage());
+        assertEquals(200, response.getStatusCode().value(), "非 503 业务码保持 HTTP 200 + body code 约定");
+        assertEquals(2001, response.getBody().getCode());
+        assertEquals("记录不存在", response.getBody().getMessage());
+    }
+
+    @Test
+    void businessException_503_returnsHttp503_toMatchAuthInterceptorContract() {
+        mockUri();
+        // 小项 3：Key 管理契约的依赖不可用（BusinessException(503)）与认证拦截器的 HTTP 503 统一
+        org.springframework.http.ResponseEntity<Result<Object>> response = handler.handleBusinessException(
+                new BusinessException(503, "吊销黑名单写入失败，操作未生效"), request);
+        assertEquals(503, response.getStatusCode().value(), "503 业务异常必须返回 HTTP 503");
+        assertEquals(503, response.getBody().getCode());
+        assertEquals("吊销黑名单写入失败，操作未生效", response.getBody().getMessage());
     }
 
     @Test

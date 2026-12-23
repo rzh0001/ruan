@@ -482,7 +482,7 @@ public class ApiKeyInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * 公开标识格式：{@code pk_[0-9a-z]{8,28}}（与 {@code SysApiKeyServiceImpl.newPublicKey} 生成规则一致）。
+     * 公开标识格式：{@code pk_[0-9a-z]{8,28}}（与 {@code UserApiKeyServiceImpl.newPublicKey} 生成规则一致）。
      * 头校验阶段即拒绝非法格式，非法 key 不进入查库/验签流程。
      */
     static boolean isValidPublicKey(String apiKeyPublic) {

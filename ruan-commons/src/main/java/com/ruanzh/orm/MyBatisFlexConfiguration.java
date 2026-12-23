@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
  * @since 1.0
  */
 @Configuration
+@org.springframework.context.annotation.Import(ScopeConditionRegistryConfiguration.class)
 public class MyBatisFlexConfiguration {
 
     public MyBatisFlexConfiguration() {

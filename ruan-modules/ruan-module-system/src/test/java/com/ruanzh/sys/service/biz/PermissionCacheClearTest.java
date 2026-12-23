@@ -67,7 +67,7 @@ class PermissionCacheClearTest {
         service.clearAllUsersPermissionCache();
 
         verify(redis).incrementOrThrow(org.mockito.ArgumentMatchers.eq(
-                com.ruanzh.sys.service.impl.ApiKeyAuthenticatorImpl.ACCOUNT_CACHE_GEN_KEY),
+                com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY),
                 org.mockito.ArgumentMatchers.eq(1L));
     }
 
@@ -102,7 +102,7 @@ class PermissionCacheClearTest {
                 sync.afterCommit();
             }
             verify(redis).incrementOrThrow(org.mockito.ArgumentMatchers.eq(
-                    com.ruanzh.sys.service.impl.ApiKeyAuthenticatorImpl.ACCOUNT_CACHE_GEN_KEY),
+                    com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY),
                     org.mockito.ArgumentMatchers.eq(1L));
         } finally {
             if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -132,7 +132,7 @@ class PermissionCacheClearTest {
         service.clearUserPermissionCache(userId);
 
         verify(redis).incrementOrThrow(org.mockito.ArgumentMatchers.eq(
-                        com.ruanzh.sys.service.impl.ApiKeyAuthenticatorImpl.ACCOUNT_CACHE_ACCOUNT_GEN_PREFIX + userId),
+                        com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_ACCOUNT_GEN_PREFIX + userId),
                 org.mockito.ArgumentMatchers.eq(1L));
     }
 

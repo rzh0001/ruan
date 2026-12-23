@@ -48,6 +48,10 @@
         </dependency>
         <dependency>
             <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-user</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-file</artifactId>
         </dependency>
         <dependency>

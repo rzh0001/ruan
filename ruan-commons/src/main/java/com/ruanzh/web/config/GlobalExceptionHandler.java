@@ -214,7 +214,7 @@ public class GlobalExceptionHandler {
     /**
      * 处理业务异常。
      *
-     * <p><b>HTTP 状态与业务码统一（小项 3）</b>：Key 管理契约（{@code SysApiKeyServiceImpl} 吊销/轮换
+     * <p><b>HTTP 状态与业务码统一（小项 3）</b>：Key 管理契约（{@code UserApiKeyServiceImpl} 吊销/轮换
      * 写黑名单失败）抛 {@code BusinessException(503, ...)}，认证拦截器对同类「依赖不可用」返回
      * <b>HTTP 503</b>；这里对 {@code code == 503} 的业务异常同样返回 HTTP 503（body 仍为
      * {@code Result{code:503, message}}），使「服务不可用」在 web 与 API Key 两条链路上语义一致。

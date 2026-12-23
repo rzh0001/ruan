@@ -74,15 +74,33 @@ public final class ContractPermissionCodes {
         return codes;
     }
 
-    /** 扩展码：V16 运行日志正文查看 + V25 API Key 管理（sys:apikey:manage，仅 admin），均不改写 V5 的 96 码基线。 */
+    /**
+     * 当前有效扩展码：仅 V16 运行日志正文查看（job:jobLog:logView，仅 admin），不改写 V5 的 96 码基线。
+     *
+     * <p>V25 扩展码 sys:apikey:manage 已由 V26__retire_apikey_manage_permission.sql 退役
+     * （API Key 生命周期改为用户自管，不再需要权限码），不再属于「当前有效」契约全集
+     * （见 {@link #RETIRED}）。</p>
+     */
     public static List<String> extension() {
-        return List.of("job:jobLog:logView", "sys:apikey:manage");
+        return List.of("job:jobLog:logView");
     }
 
-    /** 当前契约全部权限码：V5/V7 基线 96 个 + V16/V25 扩展 2 个。 */
+    /** V26 已退役的权限码（V25 种子、V26 物理删除；有效全集不再包含它，仅留档/反向校验用）。 */
+    public static List<String> retired() {
+        return List.of("sys:apikey:manage");
+    }
+
+    /** 当前有效契约全部权限码：V5/V7 基线 96 个 + V16 扩展 1 个（V25 的 sys:apikey:manage 已退役）= 97 个。 */
     public static List<String> all() {
         List<String> codes = new ArrayList<>(base());
         codes.addAll(extension());
+        return codes;
+    }
+
+    /** 历史上种子过的全部权限码：基线 96 + V16 扩展 + V25（已退役）= 98 个（见 V26 退役说明）。 */
+    public static List<String> allHistorical() {
+        List<String> codes = new ArrayList<>(all());
+        codes.addAll(retired());
         return codes;
     }
 

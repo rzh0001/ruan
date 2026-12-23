@@ -205,4 +205,27 @@ class ApiScopeRegistryTest {
         assertTrue(registry.isAllowed(ApiScopeRegistryTest.class.getDeclaredMethod("valid"), Set.of("file:upload")));
         assertFalse(registry.isAllowed(ApiScopeRegistryTest.class.getDeclaredMethod("valid"), Set.of("nope")));
     }
+
+    @Test
+    void allScopes_emptyRegistry_returnsEmptySet() {
+        ApiScopeRegistry registry = new ApiScopeRegistry(null);
+        assertTrue(registry.allScopes().isEmpty(), "空注册表 allScopes 返回空集");
+    }
+
+    @Test
+    void allScopes_unionOfAllMethods_deduped_sorted_immutable() throws Exception {
+        ApiScopeRegistry registry = new ApiScopeRegistry(null);
+        registry.registerForTest(ApiScopeRegistryTest.class.getDeclaredMethod("multiScope"),
+                Set.of("orders:read", "file:upload"));
+        registry.registerForTest(ApiScopeRegistryTest.class.getDeclaredMethod("valid"),
+                Set.of("file:upload")); // 重复 scope 只出现一次
+        registry.registerForTest(ApiScopeRegistryTest.class.getDeclaredMethod("noScope"), Set.of());
+
+        Set<String> all = registry.allScopes();
+        assertEquals(java.util.List.of("file:upload", "orders:read"), new java.util.ArrayList<>(all),
+                "allScopes 必须是所有方法 scope 的并集，去重且按字典序稳定排序");
+        // 不可变快照：调用方修改抛异常，且不影响注册表
+        assertThrows(UnsupportedOperationException.class, () -> all.add("hack:x"));
+        assertEquals(all, registry.allScopes(), "allScopes 返回不受外部修改影响");
+    }
 }

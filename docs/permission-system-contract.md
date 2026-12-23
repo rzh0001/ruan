@@ -9,7 +9,7 @@
 
 - 模块：`system` / `job` / `file` / `dev` / `dashboard`
 - 资源：与 `sys_menu.permission_code` 的资源段对齐，采用驼峰，如 `account` / `role` / `dictData` / `jobInfo` / `fileConfig`
-- 动作：`view` / `create` / `update` / `delete` / `export` / `count`，以及扩展动作 `logView`（仅 `job:jobLog:logView`，仅授予 admin 角色）、`manage`（仅 `sys:apikey:manage`，仅授予 admin 角色）
+- 动作：`view` / `create` / `update` / `delete` / `export` / `count`，以及扩展动作 `logView`（仅 `job:jobLog:logView`，仅授予 admin 角色）、`manage`（V25 种子 `sys:apikey:manage`、**V26 已退役**——API Key 生命周期改为用户自管，不再需要该权限码）
 - 举例：`file:config:view`（文件配置-查看，资源为 `config` 而非 `fileConfig`，故第二段是 `config`）、`system:dictData:export`、`job:jobInfo:count`。种子与注解中的码一律用这种三段式，第二段严格取资源前缀表（见第 2 节）。
 
 **禁止**：任何两段式码（如 `user:export`、`job:count`、`dict_data:export`、`loginLog:export`）一律消除。
@@ -90,10 +90,18 @@
 
 ### 2.6 API Key 管理（全局认证基建，2026-12 新增）
 
-**SysApiKeyController**（`/api/sys/apikey`，资源前缀 `sys:apikey`）：
-- POST 根路径创建、GET 根路径列表、DELETE `/{id}` 吊销、POST `/{id}/rotate` 轮换、PUT `/{id}/scopes` 改 scope
-  → 统一权限码 `sys:apikey:manage`（三段式扩展动作 `manage`，仅授予 admin 角色，按 `@ApiKeyPermission` 标注，见 §2.7）；
-- 权限码种子见 `V25__api_key_auth.sql`（仅 admin 授予），不纳入 V5 的 96 码基线，不计入第 3 节基线清单。
+**UserApiKeyController**（`/api/user/apikey`，U2a 起迁移至 `ruan-module-user`，**用户自管**）：
+- POST 根路径创建、GET 根路径列表、DELETE `/{id}` 吊销、POST `/{id}/rotate` 轮换、PUT `/{id}/scopes` 改 scope、
+  GET `/scopes` 已注册 scope 列表（`ApiScopeRegistry.allScopes()`，字典序；供前端选择 scope）
+  → **不再需要 `sys:apikey:manage` 权限码**（已移除 `@ApiKeyPermission`）：任意已登录用户（Sa-Token `checkLogin`）只能管理**自己的** Key；
+  行级隔离由 `UserScopeProvider` 强制 `account_id = 当前登录账户`（superAdmin / dataScope=ALL 也不例外；他人 key id 查不到 → 404 语义）。
+  旧路径 `/api/sys/apikey` 与旧 `SysApiKeyController` 已移除。
+- **API Key 认证的请求不可访问本控制器**：这些端点没有 `@ApiScope`，`ApiScopeRegistry` 的 scope 白名单默认拒绝（403）——API Key 不能管理 API Key 自身。
+- 创建 DTO（`UserApiKeyCreateDto`）不含 `accountId`（服务端取当前登录账户）、查询 DTO（`UserApiKeyQueryDto`）不含 `accountId` 过滤（只查自己）。
+- 权限码种子仍见 `V25__api_key_auth.sql`（仅 admin 授予），不纳入 V5 的 96 码基线，不计入第 3 节基线清单；
+  **`sys:apikey:manage` 权限码已由 V26 退役**：`V26__retire_apikey_manage_permission.sql` 幂等物理删除
+  `sys_role_permission`（先）与 `sys_permission`（后）中 `permission_code='sys:apikey:manage'` 的行（V25 文件不改），
+  有效契约全集 97 个（基线 96 + V16 `job:jobLog:logView`）。
 - **依赖不可用统一 HTTP 503**：吊销/轮换写黑名单失败抛 `BusinessException(503, ...)`，`GlobalExceptionHandler` 对
   `code == 503` 的业务异常返回 HTTP 503（body 仍 `Result{code:503}`），与认证拦截器对 Redis 故障返回的 HTTP 503 语义统一；
   其余业务码保持「HTTP 200 + body code」既有约定不变。
@@ -101,7 +109,7 @@
   - 两个并发 `rotate` 只有 `affected==1` 的一方继续写黑名单并签发新 key；另一方条件更新命中 0 行 → 抛 `BusinessException(ErrorCode.CONFLICT=409, "API Key 已被并发轮换或吊销，请刷新后重试")` 并回滚，不产生第二把有效 key；
   - `revoke` 条件未命中（0 行）后必须先用**当前读**（`SELECT ... WHERE id=? FOR UPDATE`，避免 REPEATABLE READ 旧快照）取最新行再判定：行已不存在 → 404；**最新行 `revoked=1` 才按幂等返回**（不重复写黑名单/清缓存）；最新行 `revoked=0`（被并发 `updateScopes` 等改了 version/其他字段）→ 抛 `CONFLICT(409, "API Key 已被并发修改，请刷新后重试")`，绝不把未吊销的 key 谎报成功；
   - `updateScopes` 条件未命中时同样用当前读复查最新行：已不存在 → 404，已吊销/被并发修改 → 409（不写已吊销行，避免幽灵写入）。
-- **非超管系统管理员可管理 Key（重要-7 方案①）**：`sys_api_key` 已登记进 `RuanDataPermissionDialect` 的元数据豁免表（与 `sys_menu`/`sys_config` 同类，无 `dept_id`/`owner` 列、非行级业务数据），非超管（即使 `dataScope=SELF_ONLY`/`DEPT_ONLY`）查询/分页 `sys_api_key` 不再被注入 `1=0`；`SysApiKeyServiceImpl.createCheck` 读 `sys_account` 存在性/状态校验走受控内部身份（`SystemContext.callAsInternal`，仅此一处）。非 admin 角色持有 `sys:apikey:manage` 即可访问 Key 管理接口（权限码授权按码不按角色）。
+- **个人域强制隔离（U2a）**：`sys_api_key` 是用户个人隐私域表，由 `ruan-module-user` 的 `UserScopeProvider` 以 **STRICT**（`REPLACE + DENY`，`exact:sys_api_key`）注册（U1 范围条件规则）强制注入 `account_id = 当前登录账户`——superAdmin / dataScope=ALL 也不例外，且 provider 条件优先于 legacy 豁免（保留在 `EXEMPT_TABLES` 仅防 provider 未注册时旧链路注入 1=0）。`UserApiKeyServiceImpl.createCheck` 读 `sys_account` 存在性/状态校验走受控内部身份（`SystemContext.callAsInternal`，仅此一处）。认证上下文（API Key 验签查 key）与内部查询在 provider 之前早退，不受过滤。
 
 **认证缓存与失效（重要-2 闭环）**：
 - key 元数据 60s 缓存 `apikey:meta:{sha256(key)}`（值 `MetaCacheEntry`，记录写入时的按 key 元数据代际
@@ -110,7 +118,7 @@
   `apikey:account:gen:{accountId}`）。
 - 失效 = 递增对应代际（`INCR`，O(1) 使旧条目立即失配）：角色/权限/部门/菜单变更统一走
   `SysAccountBizService.clearAllUsersPermissionCache`（递增全局代际）；账号变更走 `clearUserPermissionCache`/
-  `SysAccountServiceImpl.updateSuccess`；Key 的 scope/吊销/轮换走 `SysApiKeyServiceImpl`（递增 meta 代际 + 删除条目）。
+  `SysAccountServiceImpl.updateSuccess`；Key 的 scope/吊销/轮换走 `UserApiKeyServiceImpl`（递增 meta 代际 + 删除条目）。
   **所有失效在事务提交后（afterCommit / 无事务时立即）执行**，避免「清缓存后、提交前」并发请求把旧快照回填进缓存。
 - **代际读写必须同一种序列化**：代际键用 UTF-8 字符串 key + Redis 原生 ASCII 整数（`RedisUtil.incrementOrThrow` /
   `getLongOrThrow` 走模板 keySerializer + `INCRBY`/`GET` 原始字节），**不能**用 `redisUtil.get`（JDK 反序列化器读 ASCII
@@ -139,7 +147,7 @@
 - `@ApiKeyPermission`：全局注解（`com.ruanzh.apikey`），`String value()` 为系统域权限码，读 `LoginAccountContext`
   快照（web 与 API Key 都生效，缺快照 fail-closed）；与 `@SaCheckPermission` 同一 handler 只用一种。
   - **superAdmin 通配语义（重要-7）**：`ApiKeyPermissionInterceptor` 判定 =「`LoginAccount.isSuperAdmin()`（roles 含 `admin`，`PermissionLoadServiceImpl` 口径）或权限集合含全串 `"*"`（Sa-Token 通配语义，与 `SaTokenStpInterface` 对超管返回 `["*"]` 一致）→ 放行任意 `@ApiKeyPermission`；否则按权限码字面量比对」。通配只认全串 `*`，不做前缀/子串匹配。
-  - 非超管的「系统管理员」角色（非 `admin` 角色）只要被授予 `sys:apikey:manage` 即可访问 Key 管理接口（见 §2.6 重要-7 方案①：`sys_api_key` 豁免数据权限 + Service 内跨表读走受控内部身份）。
+  - **U2a 起 API Key 管理改为用户自管（`/api/user/apikey`），不再标注 `@ApiKeyPermission`**：任意登录用户管理自己的 Key（行级隔离由 `UserScopeProvider` 强制 `account_id = 当前登录账户`）；`sys:apikey:manage` 权限码已由 V26 退役（V25 种子仍保留、不改 V25；V26 物理删除该码及授权）。
 - **API Key 可达端点（带 `@ApiScope` 的 handler）只接受 `@ApiKeyPermission`**：`ApiScopeRegistry` 启动扫描时
   遇 `@SaCheckPermission`（含与 `@ApiKeyPermission` 同时标注）直接 fail-fast，提示改用 `@ApiKeyPermission`，
   不得用 `@SaCheckPermission` 代替（否则 scope 通过但权限判定走 Sa-Token 会话，形成绕过路径）。
@@ -172,11 +180,11 @@
 - file:my: {create,update,delete,view} (4)
 - file:config: {create,update,delete,view} (4)
 
-**扩展码 2 个**：
+**扩展码（当前有效 1 个 + 历史退役 1 个）**：
 - `job:jobLog:logView`（任务日志-查看运行日志，三段式扩展动作 `logView`，由 V16 种子并仅授予 admin）；
-- API Key 管理权限码（三段式扩展动作 `manage`，同 §2.6 说明，由 V25 种子并仅授予 admin）。
+- V25 的 "API Key 管理" 权限码（三段式扩展动作 `manage`，V25 种子并仅授予 admin）——**V26 已退役**：`V26__retire_apikey_manage_permission.sql` 按 permission_code 精确匹配物理删除 `sys_role_permission` 与 `sys_permission` 中该码及授权（不改 V25 文件）；API Key 管理改为用户自管 `/api/user/apikey`，登录即可管自己的 Key，不再需要权限码。
 
-均不改写 V5 的 96 码基线。当前契约全集为基线 96 + 扩展 2 = 98 个。
+均不改写 V5 的 96 码基线。当前契约有效全集 = 基线 96 + 扩展 1（`job:jobLog:logView`）= **97** 个（V25 的 API Key 管理权限码已由 V26 退役，不在有效全集；历史种子过 98 个）。
 
 - **V18 菜单授权**：`sys_role_menu` 对 `job:jobInfo`、`job:jobLog`、`job:runtimeLog` 分别使用独立固定 UUID v7 授权给超管，避免 `INSERT ... SELECT ... WHERE menu_code IN (...)` 共用主键只生效一条。
 - **V19 数据字典**：新增 `job_exec_status`，`0=成功`（绿）/`1=失败`（红）；`job_log.status` 使用该字典，禁止复用语义相反的 `YES_NO`。
@@ -208,6 +216,22 @@
 - **CUSTOM(5)**：最终档位为 CUSTOM 时加载 `sys_data_permission` 的部门级授权，并与当前会话部门（含后代）**取交集**；无授权或无交集时注入失败关闭哨兵，查询为空。
 - **存量兼容**：`sys_account.dept_id / position_id / data_scope` 三列保留作为回退来源。迁移脚本 V4 只回填显式配置过的 2~5 档，`1(ALL)/NULL` 落成 NULL 走继承，避免默认值放大权限。
 - **Flyway 契约**：已发布迁移 V1 不得就地修改（会触发 checksum 校验失败）；权限码种子统一放在新增迁移 `V5__permission_code_seed.sql`（新增 96 条权限码种子 + admin 全量授权 + user 的 18 个 view 授权；V1 中并无 sys_permission INSERT），V4 只负责方案 B 结构变更与数据回填。V4 现作为**新库基线**保持内容不变。迁移顺序为 V1 → V2 → V3 → V4 → V5 → V6 → V7。对已应用过**草稿 V4** 的环境：须先 `flyway repair` 刷新 V4 的 checksum，否则 Flyway 会在 V4 处 checksum mismatch 而根本跑不下去；但 `flyway repair` **只刷新校验和，不会让已经 success 的草稿 V5 / V6 重跑**（草稿 V5 若少码会永久缺权限码，草稿 V6 的加固逻辑也不会再执行）。因此"repair 后再执行 V6"对已 success 的迁移无效：要么删除 `flyway_schema_history` 中 V5/V6 的成功记录让 Flyway 重新执行，要么（**推荐**）直接靠 `V7__permission_reconcile.sql` 幂等收敛——V7 在 SQL 中写死 96 码，补齐 sys_permission 种子 + admin/user 授权，并重复 V6 的幂等加固，在已应用最终 V5/V6 的库上为 no-op。V6 为幂等加固：用 information_schema + 动态 SQL 把 `sys_account_dept.data_scope` 中非 2~5（含旧 DEFAULT 1 复制来的 ALL）与 NULL 收紧为 NULL，补齐 idx_ad_account / idx_ad_dept / idx_position_dept 与 V3 三索引，缺列时补 `sys_position.dept_id/data_scope`。
+- **范围条件规则（强制扩展点，个人域 / 项目域）**：`RuanDataPermissionDialect` 按**表模式**注册规则（`registerScopeCondition(ScopeRule)` / 对称 `unregisterScopeCondition(rule)`），不再有 `supports()`——「哪些表归它管」由规则声明。接口 `ScopeConditionProvider{ QueryCondition buildCondition(QueryTable table, LoginAccount account) }` 只剩条件构造。每条 `ScopeRule` = `pattern` + `provider` + `ScopeMode` + `ScopeNullPolicy`：
+  - **表模式**：只支持 `exact`（`exact:表名`）与 `prefix`（`prefix:前缀*`，如 `user_*`），不做 glob、不开放正则；**解析与匹配两侧统一归一**：去 schema/反引号（`db.sys_api_key` / `` `db`.`sys_api_key` `` → `sys_api_key`）+ trim + 小写，再校验只允许 `[a-z0-9_*]`（非法字符/空白/分号/连字符 → **明确报错**，不再出现「注册不报错但永远不命中」的静默死规则）；**拒绝全表通配 `*`、拒绝 `**`（直接报错，不静默归一）**。exclude 同样归一/校验（只精确表名、不支持通配）。
+  - **优先级**：`exact` 优先于 `prefix`；**prefix 之间不允许相互重叠**（互为前缀的两个 prefix 在 `freezeScopeConditionRules()` 启动 fail-fast，不是「最长 prefix 胜出」）。同表只取一条规则，不隐式叠加多条（需要多层叠加用一个 `COMBINE` provider 内部组合）。注册时重复 pattern 报错。
+  - **exclude**：`registerScopeConditionExclude(表名)` 单独 API（只精确表名、不带 provider/mode、不支持通配）；与 exact 冲突启动报错；**只抑制 prefix**（exact 优先）；被排除表回落全局 legacy 链（非超管 dept/owner/未注册表 `1=0`，超管/ALL 放行，EXEMPT 照旧），**exclude 不等于公开/豁免**。
+  - **启动冻结**：启动时打印规则清单（pattern/mode/nullPolicy/provider/exclude），`freezeScopeConditionRules()` 后注册/登记 exclude 直接报错（`unregister`/显式管理仅测试用）。`ScopeConditionRegistryConfiguration` 在 `SmartInitializingSingleton` 时冻结、`DisposableBean` 关闭时解锁（同 JVM 二次 Spring 上下文可重新注册）。
+  - **模式**：`REPLACE`（provider 条件接管该表，**不再叠加 dept/owner**，超管/ALL 也必须注入）或 `COMBINE`（先算 legacy 条件——超管/ALL 的 legacy 为 null——再 AND provider 非空条件；超管/ALL 仍受 provider 约束，想放行由 provider 返回 null）。
+  - **null 语义**：`FALLBACK_GLOBAL`（provider 返回 null → 回落 legacy，PM 等允许超管例外的场景）/`DENY`（null/空渲染/异常 → `1=0`，超管/ALL 也不放行）。个人域 `UserScopeProvider` 只能注册 **STRICT**（`REPLACE + DENY`，exact `sys_api_key`）且 provider 永不返回 null。
+  - **明确区分**：未命中 / excluded → 走 legacy（主表）；provider 返回 null → 按 nullPolicy；provider 抛异常 → fail-closed `1=0` + warn（不向上抛）。
+  - **JOIN / 别名**：`prepareAuth(QueryWrapper)` 逐表范围 = 主表（`CPI.getQueryTables`）+ 全部 JOIN 表（`CPI.getJoinTables`），含自连接多个别名；按实际 `QueryTable` 别名注入 `alias.col`（provider 用 `QueryColumn(table,"col")` 构造，单条路径无别名渲染 `col`）。JOIN 表只应用 provider 条件；legacy 的 dept/owner 仍只处理主表（不引入未注册表 `1=0` 副作用）。
+  - **契约边界**：只覆盖 MyBatis-Flex 的 `QueryTable`/`QueryColumn` 结构化 SQL（主表、JOIN、自连接别名）。`QueryWrapper.where("EXISTS (SELECT ... FROM 个人表)")` 子查询字符串、原生 `@Select`/XML/`JdbcTemplate` **不经过 provider**；`SystemContext.isInternalQuery`、认证上下文早退（provider 之前）。internal 只限可信系统代码，不得包业务读取。**个人域表 DAO 必须全部走 QueryWrapper/BaseMapper 结构化查询**（`NativeSelectGuardTest` 门禁，U2 加裸 SQL 扫描门禁）。
+  - **单条主键路径**（getById/updateById/deleteById 的 `StringBuilder` 变体）：无参数绑定，provider 条件必须渲染为不含 `?` 的内联字面量（`RawQueryCondition`）；安全字面量 helper `ScopeSqlLiterals`（UUID `UNHEX(REPLACE('uuid','-',''))`、字符串转义、时间格式化、数值/标识符校验）。渲染含 `?`/为空/抛异常 → **fail-closed `1=0` + warn**。
+  - **插入回填边界**：`INSERT` 不随 `user_*` 通配隐式回填 `account_id`；个人域实体按**精确实体**（`UserOwnedEntity`）注册 `InsertListener`（或服务层显式装配），强制覆盖客户端传入的 `account_id`（= 当前登录账户），无登录上下文 fail-closed。个人域表**禁止 UPDATE/DELETE 改 `account_id` 归属**。
+  - **个人域 STRICT + 启动校验**（u2a 复审修订）：`sys_api_key` **已从 `EXEMPT_TABLES` 移除**（只保留在 `AUTH_METADATA_TABLES` 认证白名单里，API Key 验签照旧）；`UserDataPermissionConfig` 以 STRICT（`REPLACE + DENY`）注册 `exact:sys_api_key`，并在启动完成后断言该 STRICT 规则存在 + 扫描所有 `@Table` 的 `UserOwnedEntity` 子类逐表要求有 STRICT exact 规则（缺失/非 STRICT → 启动失败）；规则缺失时 legacy 下非超管对 `sys_api_key` fail-closed `1=0`（不再全员放行）。
+  - **防御纵深**（即便 provider 规则缺失）：`UserApiKeyServiceImpl` 的 `updateScopes`/`markRevokedConditionally` 的 `UpdateChain` WHERE 显式带 `account_id = 当前登录账户`；`reloadForUpdate` 当前读（内部身份）同样带 `ACCOUNT_ID`；`requireExisting` 读取后再校验归属（不一致 → 404）。`UserOwnedInsertListener` 强制覆盖客户端传入的 `account_id`（不信任入参）、无登录上下文 fail-closed（内部上下文写入个人域会抛异常，符合设计）。
+  - **新建个人域表**：继承 `UserOwnedEntity` 的新表**必须同步注册 STRICT（`REPLACE + DENY`）exact 规则**（`UserDataPermissionConfig` 启动扫描校验会拒绝漏注册）；INSERT 回填不随 `user_*` 通配隐式作用于所有表，按精确实体/服务层显式装配。
+  - 本轮 commons 落地扩展点；个人域 `UserScopeProvider` 由 `ruan-module-user` 以 STRICT 注册（`exact:sys_api_key`，`UserDataPermissionConfig`）。回归测试：`ruan-commons/src/test/java/com/ruanzh/orm/ScopeConditionProviderTest.java` 与 `ruan-module-user` 的 `UserScopeProviderTest` / `UserScopeProviderSqlPathTest` / `UserDataPermissionSpringContextTest` / `UserOwnedInsertListenerDispatchTest` / `UserScopeRuleStartupValidationTest` / `UserOwnedEntityRuleScanTest` / `UserApiKeyAccessMockMvcTest` / `UserScopeProviderSqlPathTest`。
 - **前端切换契约**：`POST /api/auth/switch-dept` 返回刷新后的 `LoginAccount`；前端写回 store（唯一源 `auth-storage`）后按 queryKey 失效业务数据缓存（保留 `navigation-menu` / `sysDict` / `sysDictData` / `dictData` / `sysMenu` 等静态数据），避免 TanStack Query staleTime 导致看到旧部门数据；连续切换只接受最后一次响应，登出后到达的响应直接丢弃。
 
 ## 7. 验收标准

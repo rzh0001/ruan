@@ -60,9 +60,12 @@ class PermissionCodeContractTest {
     @Test
     void contractCodeList_hasUniqueCodes() {
         List<String> codes = ContractPermissionCodes.all();
-        assertEquals(98, codes.size(),
-                "V5/V7 基线 96 个 + V16 扩展 1 个 + V25 扩展 1 个 = 98 个权限码");
+        assertEquals(97, codes.size(),
+                "V5/V7 基线 96 个 + V16 扩展 1 个 = 97 个当前有效权限码（V25 的 sys:apikey:manage 已由 V26 退役）");
         assertEquals(codes.size(), new HashSet<>(codes).size(), "契约权限码不得重复");
+        // 退役码不再属于当前有效全集；历史上种子过共 98 个（含退役码）
+        assertFalse(codes.contains("sys:apikey:manage"), "V26 退役后 sys:apikey:manage 不得再在有效权限码中");
+        assertEquals(98, ContractPermissionCodes.allHistorical().size(), "历史种子 96 + 2 = 98");
     }
 
     @Test
@@ -234,6 +237,70 @@ class PermissionCodeContractTest {
         assertTrue(permissionGrants.get(0).matches("(?is).*WHERE\\s+p\\.permission_code\\s*=\\s*'sys:apikey:manage'\\s*;.*"),
                 "V25 权限授权 WHERE 条件必须精确匹配 sys:apikey:manage");
         assertFalse(sql.contains("UUID_TO_BIN(UUID())"), "V25 授权主键必须使用固定 UUID v7");
+    }
+
+    /**
+     * V26 退役：按 permission_code='sys:apikey:manage' 物理删除 sys_role_permission（先）与 sys_permission（后）；
+     * 幂等语义（DELETE 本身可重跑、不依赖存在性判断）；不改 V5/V25 文件、不动其他权限码。
+     */
+    @Test
+    void v26Retires_sysApikeyManagePermission_andGrants() throws IOException {
+        Path root = ContractPermissionCodes.findProjectRoot();
+        Path v26 = root.resolve("ruan-starter/src/main/resources/db/migration/V26__retire_apikey_manage_permission.sql");
+        assertTrue(Files.isRegularFile(v26), "未找到 V26 退役迁移: " + v26);
+        String sql = Files.readString(v26, StandardCharsets.UTF_8);
+        String stripped = stripSqlComments(sql);
+
+        // 1) 先删 sys_role_permission（按 permission_id 关联该 permission_code）
+        int rpDelete = stripped.toUpperCase(Locale.ROOT).indexOf("DELETE");
+        assertTrue(rpDelete >= 0, "V26 必须含 DELETE 语句");
+        String upper = stripped.toUpperCase(Locale.ROOT);
+        int rpIdx = upper.indexOf("FROM SYS_ROLE_PERMISSION");
+        int permIdx = upper.indexOf("FROM SYS_PERMISSION");
+        assertTrue(rpIdx >= 0, "V26 必须 DELETE FROM sys_role_permission");
+        assertTrue(permIdx >= 0, "V26 必须 DELETE FROM sys_permission");
+        assertTrue(rpIdx < permIdx, "必须先删 sys_role_permission 再删 sys_permission");
+
+        // 2) 按 permission_code 精确匹配 sys:apikey:manage（不按其他码、不动其他权限码）
+        assertTrue(stripped.matches("(?is).*DELETE\\s+FROM\\s+sys_role_permission\\s+WHERE\\s+permission_id\\s+IN\\s*\\(\\s*SELECT\\s+id\\s+FROM\\s+sys_permission\\s+WHERE\\s+permission_code\\s*=\\s*'sys:apikey:manage'\\s*\\).*"),
+                "V26 必须按 permission_code='sys:apikey:manage' 关联删除 sys_role_permission");
+        assertTrue(stripped.matches("(?is).*DELETE\\s+FROM\\s+sys_permission\\s+WHERE\\s+permission_code\\s*=\\s*'sys:apikey:manage'.*"),
+                "V26 必须按 permission_code='sys:apikey:manage' 精确删除 sys_permission");
+        assertEquals(Set.of("sys:apikey:manage"), new HashSet<>(extractCodes(stripped)),
+                "V26 只允许触碰 sys:apikey:manage 一个权限码（不得动其他权限码）");
+
+        // 3) 幂等：纯 DELETE（可重跑），不得用 INSERT/UPDATE/ALTER 或依赖存在性（IF EXISTS 等）
+        assertFalse(stripped.toUpperCase(Locale.ROOT).contains("INSERT "), "V26 不得 INSERT（只退役删除）");
+        assertFalse(stripped.toUpperCase(Locale.ROOT).contains("ALTER TABLE"), "V26 不改表结构");
+        assertFalse(stripped.toUpperCase(Locale.ROOT).contains("UPDATE "), "V26 不 UPDATE（只删该权限码及授权）");
+        assertEquals(2, countKeyword(stripped, "DELETE"),
+                "V26 仅两条 DELETE（sys_role_permission + sys_permission），重复执行 0 行受影响为幂等");
+
+        // 4) 不改 V5 / V25 已发布迁移（V5 仍 96 码、V25 仍种子 sys:apikey:manage；退役只发生在 V26）
+        String v25 = Files.readString(root.resolve("ruan-starter/src/main/resources/db/migration/V25__api_key_auth.sql"),
+                StandardCharsets.UTF_8);
+        assertTrue(v25.contains("'sys:apikey:manage'"), "V25 不得被追改（仍种子 sys:apikey:manage）");
+        // 5) 版本连续：V26 是最大迁移版本
+        List<String> versions = new ArrayList<>();
+        try (var stream = Files.list(root.resolve("ruan-starter/src/main/resources/db/migration"))) {
+            stream.map(p -> p.getFileName().toString())
+                    .filter(n -> n.matches("V\\d+__.*\\.sql"))
+                    .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
+        }
+        versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
+        assertEquals("27", versions.get(versions.size() - 1), "V27 为最新迁移版本，实际: " + versions);
+        assertEquals(List.of("25", "26", "27"), versions.subList(versions.size() - 3, versions.size()),
+                "版本必须连续（V25→V26→V27）");
+    }
+
+    /** 统计关键词出现次数（大小写不敏感，基于已剥离注释的 SQL）。 */
+    private static int countKeyword(String sql, String keyword) {
+        Matcher m = Pattern.compile("\\b" + keyword + "\\b", Pattern.CASE_INSENSITIVE).matcher(sql);
+        int count = 0;
+        while (m.find()) {
+            count++;
+        }
+        return count;
     }
 
     @Test

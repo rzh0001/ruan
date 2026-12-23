@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 数据权限方言
@@ -42,12 +43,19 @@ import java.util.concurrent.ConcurrentHashMap;
  *     <li>dataScope=DEPT_AND_CHILD / DEPT_ONLY → 对已注册的部门维度表自动追加 {@code dept_id IN (managedDeptIds)}</li>
  *     <li>dataScope=SELF_ONLY → 对已注册的「本人」维度表自动追加 {@code created_by = 当前用户}，仅本人数据</li>
  *     <li>非超管、非 ALL 查询命中既未注册也不在 {@link #EXEMPT_TABLES} 中的表 → 注入 {@code 1 = 0} 失败关闭</li>
+ *     <li><b>范围条件规则（强制扩展点）</b>：通过 {@link #registerScopeCondition(ScopeRule)} 按表模式
+ *     （exact / prefix）注册；每张表只取一条规则（exact 优先；prefix 之间不允许重叠，重叠在 freeze 时 fail-fast），
+ *     {@link ScopeMode#REPLACE} 接管（不再叠加 dept/owner，超管/ALL 也必须注入）、
+ *     {@link ScopeMode#COMBINE} 在 legacy 之上 AND；provider 返回 null / 异常时按
+ *     {@link ScopeNullPolicy}：{@code DENY} → 1=0，{@code FALLBACK_GLOBAL} → 回落 legacy；
+ *     {@link #registerScopeConditionExclude(String)} 精确排除表（只抑制 prefix，回落 legacy 链，不是豁免）</li>
  * </ul>
  *
  * <p>表注册：各业务模块在启动时调用 {@link #registerDeptScopedTable(String, String)}
  * 声明「哪张表 + 哪个字段」参与部门过滤；调用 {@link #registerOwnerScopedTable(String, String)}
  * 声明参与「仅本人数据」过滤的表。元数据/配置表通过 {@link #EXEMPT_TABLES} 显式豁免；
- * 其余未注册的表在非超管、非 ALL 查询中一律失败关闭。</p>
+ * 其余未注册的表在非超管、非 ALL 查询中一律失败关闭。个人域 / 项目域等「按业务规则强制隔离」的表
+ * 应通过 {@link #registerScopeCondition(ScopeRule)} 接管（规则见 {@link ScopeConditionProvider}）。</p>
  *
  * @author ruanzh
  * @since 1.0
@@ -74,13 +82,10 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
     static {
         EXEMPT_TABLES.addAll(Set.of(
                 "sys_menu", "sys_permission", "sys_role", "sys_role_menu", "sys_role_permission",
-                "sys_account_role", "sys_dept", "sys_dict", "sys_dict_data", "sys_config", "sys_file_config",
-                // 重要-7（方案①）：sys_api_key 是全局认证基建表（无 dept_id/owner 列、非行级业务数据）。
-                // 非超管的「系统管理员」（持有 sys:apikey:manage 但非 admin 角色）通过 @ApiKeyPermission 访问
-                // Key 管理接口；未豁免时其 SELF_ONLY/DEPT 数据权限会对 sys_api_key 注入 1=0，列表/读取永远为空。
-                // 豁免后：Key 管理端点只由权限码 sys:apikey:manage 把关（ApiKeyPermissionInterceptor），
-                // 行级可见性不设；Service 内跨模块读 sys_account 时走受控内部身份（见 SysApiKeyServiceImpl）。
-                "sys_api_key"));
+                "sys_account_role", "sys_dept", "sys_dict", "sys_dict_data", "sys_config", "sys_file_config"));
+        // 注意：sys_api_key **不**在 EXEMPT_TABLES 中。它是用户个人域表，由 STRICT 规则（exact:sys_api_key）强制
+        // 注入 account_id = 当前登录账户；若规则缺失，legacy 下非超管会 fail-closed 1=0（不会全员放行）。
+        // 认证上下文（API Key 验签查 key）走 AUTH_METADATA_TABLES 白名单，与 EXEMPT 无关。
     }
 
     /**
@@ -114,6 +119,336 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
      */
     public static boolean isAuthMetadataTable(String tableName) {
         return tableName != null && AUTH_METADATA_TABLES.contains(tableName.trim().toLowerCase());
+    }
+
+    // ======================= 范围条件规则注册表（按表模式注册） =======================
+
+    /**
+     * 范围条件规则注册表（按表模式注册；线程安全）。
+     *
+     * <p>规则由模块启动时（{@code @Configuration}）注册，启动完成后 {@link #freezeScopeConditionRules()}
+     * 冻结（冻结后再注册会抛异常）；测试用 {@link #unregisterScopeCondition(ScopeRule)} /
+     * {@link #resetScopeConditionRulesForTest()} 清理，避免全局状态污染。</p>
+     */
+    private static final List<ScopeRule> SCOPE_RULES = new CopyOnWriteArrayList<>();
+
+    /**
+     * 排除表（只精确表名，不带 provider/mode，不支持通配）：被排除的表不参与任何规则匹配，
+     * 回落全局 legacy 链（超管/ALL 放行、非超管 dept/owner/未注册 1=0、EXEMPT 照旧）。
+     * <b>exclude 不等于公开/豁免</b>；仅抑制 prefix 规则（与 exact 冲突时启动报错）。
+     */
+    private static final Set<String> SCOPE_EXCLUDES = ConcurrentHashMap.newKeySet();
+
+    /** 规则表是否已冻结（启动完成后冻结，防止运行期动态注册导致行为漂移）。 */
+    private static volatile boolean scopeRulesFrozen = false;
+
+    /**
+     * 注册一条范围条件规则（按表模式：exact / prefix）。
+     *
+     * <p>注册时校验：模式重复（同 pattern 文本）→ 报错；exact 与 exclude 同名 → 报错；
+     * 注册表已冻结 → 报错。同优先级/同表多命中的冲突在 {@link #freezeScopeConditionRules()}
+     * （或第一次 {@link #freezeScopeConditionRules()} 时）检测并 fail-fast。</p>
+     *
+     * @param rule 规则（pattern + provider + mode + nullPolicy）
+     * @throws IllegalArgumentException 规则非法/重复
+     * @throws IllegalStateException    注册表已冻结
+     */
+    public static void registerScopeCondition(ScopeRule rule) {
+        if (rule == null) {
+            throw new IllegalArgumentException("rule 不能为空");
+        }
+        synchronized (SCOPE_RULES) {
+            if (scopeRulesFrozen) {
+                throw new IllegalStateException("范围条件规则注册表已冻结，禁止运行期注册: " + rule.pattern());
+            }
+            for (ScopeRule existing : SCOPE_RULES) {
+                if (existing.pattern().kind() == rule.pattern().kind()
+                        && existing.pattern().text().equals(rule.pattern().text())) {
+                    throw new IllegalArgumentException("重复注册相同的表模式: " + rule.pattern().raw());
+                }
+            }
+            if (rule.pattern().kind() == ScopeTablePattern.Kind.EXACT
+                    && SCOPE_EXCLUDES.contains(rule.pattern().text())) {
+                throw new IllegalArgumentException("表 " + rule.pattern().text()
+                        + " 已登记为 exclude，不能再注册 exact 规则（exclude 与 exact 冲突）");
+            }
+            SCOPE_RULES.add(rule);
+        }
+        log.info("[数据权限] 注册范围条件规则: pattern={}, mode={}, nullPolicy={}, provider={}",
+                rule.pattern().raw(), rule.mode(), rule.nullPolicy(), rule.provider().getClass().getName());
+    }
+
+    /**
+     * 注销一条范围条件规则（对称于 {@link #registerScopeCondition(ScopeRule)}）。
+     * 主要用于测试清理与显式管理；生产启动阶段不调用。已冻结/未冻结均可注销。
+     */
+    public static void unregisterScopeCondition(ScopeRule rule) {
+        if (rule == null) {
+            return;
+        }
+        synchronized (SCOPE_RULES) {
+            SCOPE_RULES.remove(rule);
+        }
+    }
+
+    /**
+     * 登记排除表（精确表名，不带 provider/mode，不支持通配）：被排除表不匹配任何规则，回落 legacy 链。
+     * 与同名 exact 规则冲突 → 报错（exclude 只抑制 prefix 规则，exact 优先）。
+     */
+    public static void registerScopeConditionExclude(String tableName) {
+        if (tableName == null || tableName.trim().isEmpty()) {
+            throw new IllegalArgumentException("exclude tableName 不能为空");
+        }
+        String normalized = ScopeTablePattern.stripSchemaAndQuotes(tableName).toLowerCase(java.util.Locale.ROOT);
+        if (normalized.isEmpty()) {
+            throw new IllegalArgumentException("exclude tableName 不能为空");
+        }
+        if (normalized.contains("*")) {
+            throw new IllegalArgumentException("exclude 只支持精确表名，不支持通配: " + tableName);
+        }
+        if (!normalized.matches("[a-z0-9_]+")) {
+            throw new IllegalArgumentException("exclude 表名含非法字符（只允许 [A-Za-z0-9_]）: " + tableName);
+        }
+        synchronized (SCOPE_RULES) {
+            if (scopeRulesFrozen) {
+                throw new IllegalStateException("范围条件规则注册表已冻结，禁止运行期登记 exclude: " + tableName);
+            }
+            for (ScopeRule existing : SCOPE_RULES) {
+                if (existing.pattern().kind() == ScopeTablePattern.Kind.EXACT
+                        && existing.pattern().text().equals(normalized)) {
+                    throw new IllegalArgumentException("表 " + normalized + " 已注册 exact 规则，不能同时登记为 exclude");
+                }
+            }
+            SCOPE_EXCLUDES.add(normalized);
+        }
+        log.info("[数据权限] 登记 exclude 表: {}", normalized);
+    }
+
+    /** 注销 exclude 表（对称于 {@link #registerScopeConditionExclude(String)}）。 */
+    public static void unregisterScopeConditionExclude(String tableName) {
+        if (tableName == null) {
+            return;
+        }
+        SCOPE_EXCLUDES.remove(ScopeTablePattern.stripSchemaAndQuotes(tableName).toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** 当前已注册规则数（测试/诊断）。 */
+    public static int scopeConditionRuleCount() {
+        return SCOPE_RULES.size();
+    }
+
+    /** 当前 exclude 表数（测试/诊断）。 */
+    public static int scopeConditionExcludeCount() {
+        return SCOPE_EXCLUDES.size();
+    }
+
+    /**
+     * 查找已注册的 exact 规则（按归一化后的表名匹配；无则返回 null）。供启动断言/诊断用。
+     *
+     * @param patternSpec 模式串（如 {@code exact:sys_api_key}，或裸表名 {@code sys_api_key}；带 schema/反引号会自动归一）
+     */
+    public static ScopeRule findExactRule(String patternSpec) {
+        if (patternSpec == null) {
+            return null;
+        }
+        ScopeTablePattern wanted;
+        try {
+            wanted = ScopeTablePattern.parse(patternSpec);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        if (wanted.kind() != ScopeTablePattern.Kind.EXACT) {
+            return null;
+        }
+        synchronized (SCOPE_RULES) {
+            for (ScopeRule rule : SCOPE_RULES) {
+                if (rule.pattern().kind() == ScopeTablePattern.Kind.EXACT
+                        && rule.pattern().text().equals(wanted.text())) {
+                    return rule;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 启动断言：必须已为指定表注册 STRICT 规则（{@code REPLACE + DENY}），否则抛
+     * {@link IllegalStateException}（fail-fast，拒绝在不安全配置下启动）。
+     *
+     * @param patternSpec exact 模式（如 {@code exact:sys_api_key}）
+     */
+    public static void assertStrictExactRuleRegistered(String patternSpec) {
+        ScopeRule rule = findExactRule(patternSpec);
+        if (rule == null) {
+            throw new IllegalStateException("[数据权限] 启动校验失败：缺少必需的个人域 STRICT 规则: " + patternSpec
+                    + "（个人域表必须显式注册 REPLACE + DENY 规则，否则 legacy 下会出现超管/ALL 绕过）");
+        }
+        if (rule.mode() != ScopeMode.REPLACE || rule.nullPolicy() != ScopeNullPolicy.DENY) {
+            throw new IllegalStateException("[数据权限] 启动校验失败：个人域规则必须是 STRICT（REPLACE + DENY）: "
+                    + patternSpec + "，实际 mode=" + rule.mode() + ", nullPolicy=" + rule.nullPolicy());
+        }
+    }
+
+    /**
+     * 启动完成后冻结注册表：打印规则清单（pattern/mode/provider/exclude），检测同优先级/同表多命中冲突
+     * （任一冲突 → 抛 {@link IllegalStateException} 且不冻结，要求修正注册），全部通过后冻结
+     * （冻结后 {@link #registerScopeCondition}/{@link #registerScopeConditionExclude} 报错）。
+     *
+     * <p>冲突判定：</p>
+     * <ul>
+     *     <li>exact 同名规则：注册时已拒绝；</li>
+     *     <li>两个 prefix 互为前缀（如 {@code user_} 与 {@code user_a}）：存在同时命中两条的表 →
+     *         fail-fast（要求统一为一个前缀或改用 exact）；</li>
+     *     <li>prefix 命中某 exclude 表：允许（exclude 只抑制 prefix，不算冲突）；</li>
+     *     <li>exact 落在某 prefix 内：允许（exact 优先级更高，覆盖 prefix）。</li>
+     * </ul>
+     */
+    public static void freezeScopeConditionRules() {
+        synchronized (SCOPE_RULES) {
+            logScopeRules();
+            for (int i = 0; i < SCOPE_RULES.size(); i++) {
+                for (int j = i + 1; j < SCOPE_RULES.size(); j++) {
+                    ScopeRule a = SCOPE_RULES.get(i);
+                    ScopeRule b = SCOPE_RULES.get(j);
+                    if (a.pattern().kind() == ScopeTablePattern.Kind.PREFIX
+                            && b.pattern().kind() == ScopeTablePattern.Kind.PREFIX) {
+                        String pa = a.pattern().text();
+                        String pb = b.pattern().text();
+                        if (pa.startsWith(pb) || pb.startsWith(pa)) {
+                            throw new IllegalStateException("[数据权限] prefix 规则冲突（同表多命中）: "
+                                    + a.pattern().raw() + " 与 " + b.pattern().raw()
+                                    + "（互为前缀，请合并为一个前缀或改用 exact）");
+                        }
+                    }
+                }
+            }
+            scopeRulesFrozen = true;
+            log.info("[数据权限] 范围条件规则已冻结: rules={}, excludes={}", SCOPE_RULES.size(), SCOPE_EXCLUDES.size());
+        }
+    }
+
+    /** 打印规则清单（启动日志/诊断用）。 */
+    public static void logScopeRules() {
+        log.info("[数据权限] 范围条件规则清单: rules={}, excludes={}", SCOPE_RULES.size(), SCOPE_EXCLUDES);
+        for (ScopeRule rule : SCOPE_RULES) {
+            log.info("[数据权限]   rule: pattern={} mode={} nullPolicy={} provider={}",
+                    rule.pattern().raw(), rule.mode(), rule.nullPolicy(), rule.provider().getClass().getName());
+        }
+        for (String exclude : SCOPE_EXCLUDES) {
+            log.info("[数据权限]   exclude: {}", exclude);
+        }
+    }
+
+    /** 解锁 + 清空全部规则与 exclude（仅测试用：测试之间避免全局状态污染；生产不调用）。 */
+    static void resetScopeConditionRulesForTest() {
+        synchronized (SCOPE_RULES) {
+            scopeRulesFrozen = false;
+            SCOPE_RULES.clear();
+            SCOPE_EXCLUDES.clear();
+        }
+    }
+
+    /**
+     * 解锁注册表（保留已注册规则）。由 Spring 上下文关闭时的 DisposableBean 调用（同一 JVM 内新建
+     * Spring 上下文 / 刷新时允许重新注册），也可用于测试恢复。
+     */
+    public static void unfreezeScopeConditionRules() {
+        synchronized (SCOPE_RULES) {
+            scopeRulesFrozen = false;
+        }
+    }
+
+    /** 解锁（仅测试用：freeze 测试后恢复，保留已注册规则）。 */
+    public static void unfreezeScopeConditionRulesForTest() {
+        unfreezeScopeConditionRules();
+    }
+
+    /**
+     * 为指定表匹配规则（exact 优先；**prefix 之间不允许相互重叠**——互为前缀的 prefix 在
+     * {@link #freezeScopeConditionRules()} 启动 fail-fast，非重叠 prefix 对一张表最多命中一条）。
+     * 同表只取一条规则，不叠加多条（需多层叠加用一个 {@code COMBINE} provider 内部组合）。
+     *
+     * @return 命中的规则；表被 exclude 或未被任何规则命中返回 null
+     */
+    private static ScopeRule matchScopeRule(String tableName) {
+        if (tableName == null || SCOPE_RULES.isEmpty()) {
+            return null;
+        }
+        String baseName = ScopeTablePattern.stripSchemaAndQuotes(tableName).toLowerCase(java.util.Locale.ROOT);
+        if (baseName.isEmpty() || SCOPE_EXCLUDES.contains(baseName)) {
+            return null;
+        }
+        ScopeRule best = null;
+        int bestPriority = -1;
+        for (ScopeRule rule : SCOPE_RULES) {
+            if (!rule.pattern().matches(baseName)) {
+                continue;
+            }
+            int priority = rule.pattern().priority();
+            if (priority > bestPriority) {
+                bestPriority = priority;
+                best = rule;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * 对单张表求值 provider 条件（含模式/null 语义）：
+     * <ul>
+     *     <li>无规则 / 表被 exclude → 返回 {@link ScopeDecision#NOT_MATCHED}（调用方走 legacy）；</li>
+     *     <li>provider 抛异常 → fail-closed {@code 1 = 0}（warn）；</li>
+     *     <li>provider 返回 null → 按 {@link ScopeNullPolicy}：{@code FALLBACK_GLOBAL} 走 legacy，
+     *         {@code DENY} 注入 {@code 1 = 0}；</li>
+     *     <li>provider 返回非空条件：按 {@link ScopeMode}：{@code REPLACE}（接管，legacy 不再叠加）
+     *         或 {@code COMBINE}（legacy 之上 AND）。</li>
+     * </ul>
+     */
+    private static ScopeDecision decideScope(QueryTable table, LoginAccount account) {
+        if (table == null) {
+            return ScopeDecision.NOT_MATCHED;
+        }
+        ScopeRule rule = matchScopeRule(table.getName());
+        if (rule == null) {
+            return ScopeDecision.NOT_MATCHED;
+        }
+        QueryCondition condition;
+        try {
+            condition = rule.provider().buildCondition(table, account);
+        } catch (RuntimeException e) {
+            log.warn("[数据权限] provider.buildCondition 异常（fail-closed 注入 1=0）: pattern={}, provider={}",
+                    rule.pattern().raw(), rule.provider().getClass().getName(), e);
+            return new ScopeDecision(rule, new RawQueryCondition(DENY_ALL_CONDITION), true);
+        }
+        if (condition == null) {
+            if (rule.nullPolicy() == ScopeNullPolicy.DENY) {
+                log.warn("[数据权限] provider 返回 null 且 nullPolicy=DENY（fail-closed 注入 1=0）: pattern={}",
+                        rule.pattern().raw());
+                return new ScopeDecision(rule, new RawQueryCondition(DENY_ALL_CONDITION), true);
+            }
+            // FALLBACK_GLOBAL：回落到 legacy（是否接管由调用方判断）
+            return new ScopeDecision(rule, null, false);
+        }
+        return new ScopeDecision(rule, condition, true);
+    }
+
+    /**
+     * 单表范围条件决策结果：规则 + 条件 + 是否接管（replace）。
+     *
+     * @param rule       命中的规则（可能 null）
+     * @param condition  provider 产生的条件（可能 null：NOT_MATCHED 或 FALLBACK_GLOBAL 的 null 回落）
+     * @param takeover   true 表示该表由 provider 接管（model REPLACE 时不再叠加 legacy；COMBINE 时 AND legacy）
+     */
+    private record ScopeDecision(ScopeRule rule, QueryCondition condition, boolean takeover) {
+        static final ScopeDecision NOT_MATCHED = new ScopeDecision(null, null, false);
+
+        boolean isReplace() {
+            return takeover && rule != null && rule.mode() == ScopeMode.REPLACE;
+        }
+
+        boolean isCombine() {
+            return takeover && rule != null && rule.mode() == ScopeMode.COMBINE;
+        }
     }
 
     /**
@@ -295,40 +630,83 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
             injectAuthCondition(queryWrapper, new RawQueryCondition(DENY_ALL_CONDITION));
             return;
         }
-        // 超管与全量数据权限：放行，不注入
-        if (loginAccount.isSuperAdmin() || Integer.valueOf(DataScopeConstants.ALL).equals(loginAccount.getDataScope())) {
-            return;
-        }
-
         List<QueryTable> tables = CPI.getQueryTables(queryWrapper);
         if (tables == null || tables.isEmpty()) {
             return;
         }
 
-        Integer dataScope = loginAccount.getDataScope();
-        if (dataScope == null) {
-            // 会话数据权限缺失：降级为最窄的「仅本人」，绝不放行
-            dataScope = DataScopeConstants.SELF_ONLY;
+        // 范围条件规则（强制扩展点）：必须在 superAdmin / dataScope=ALL 放行之前逐表判定。
+        // 模式语义（见 ScopeMode / ScopeNullPolicy）：
+        //   - REPLACE：provider 条件接管（不再叠加 dept/owner，超管/ALL 也必须注入）；
+        //   - COMBINE：legacy 条件之上 AND provider 非空条件（超管/ALL 的 legacy=null，provider 仍约束）；
+        //   - FALLBACK_GLOBAL（null）：provider 返回 null → 回落 legacy；
+        //   - DENY（null/异常）：失败关闭 1=0（超管/ALL 也不放行）。
+        // 逐表范围 = 主表（CPI.getQueryTables）+ 全部 JOIN 表（CPI.getJoinTables，含自连接多别名）：
+        // legacy 的 dept/owner 逐表循环只看主表（既有行为，不扩大）；JOIN 表只应用 provider 条件。
+        boolean superOrAll = isSuperAdminOrAll(loginAccount);
+        List<QueryTable> allTables = new ArrayList<>(tables);
+        List<QueryTable> joinTables = CPI.getJoinTables(queryWrapper);
+        if (joinTables != null) {
+            allTables.addAll(joinTables);
         }
-
+        // 逐表决策只算一次（provider 可能非幂等），供后续复用
+        ScopeDecision[] decisions = new ScopeDecision[allTables.size()];
+        QueryCondition providerCondition = null;
+        for (int i = 0; i < allTables.size(); i++) {
+            ScopeDecision decision = decideScope(allTables.get(i), loginAccount);
+            decisions[i] = decision;
+            if (decision.takeover() && decision.condition() != null) {
+                providerCondition = (providerCondition == null)
+                        ? decision.condition() : providerCondition.and(decision.condition());
+            }
+        }
+        if (superOrAll) {
+            // 超管 / dataScope=ALL：只注入 provider 条件（REPLACE/COMBINE 的 provider 条件都要注入；普通表照旧放行）
+            injectAuthCondition(queryWrapper, providerCondition);
+            return;
+        }
+        // 非超管：主表按 legacy 算出基础条件（REPLACE 接管的主表跳过 legacy；COMBINE 则 legacy + provider 均生效）
+        QueryCondition legacyCondition = null;
+        int dataScope = resolveDataScope(loginAccount);
         UUID userId = loginAccount.getId();
         UUID ownerId = userId != null ? userId : NO_ACCESS_USER_ID;
         List<UUID> managedDeptIds = loginAccount.getManagedDeptIds();
         if (managedDeptIds == null || managedDeptIds.isEmpty()) {
             managedDeptIds = Collections.singletonList(NO_ACCESS_DEPT_ID);
         }
-
-        // 逐表构造权限条件，最后统一用 AND 合并并「整体加括号」，
-        // 避免业务查询自带 OR 时因运算符优先级绕过注入条件（fail-open）。
-        QueryCondition authCondition = null;
-        for (QueryTable table : tables) {
-            QueryCondition condition = buildQueryAuthCondition(table, dataScope, ownerId, managedDeptIds, userId);
-            if (condition == null) {
+        for (int i = 0; i < tables.size(); i++) {
+            if (decisions[i].isReplace()) {
+                // REPLACE：该主表由 provider 接管，不再叠加 dept/owner
                 continue;
             }
-            authCondition = (authCondition == null) ? condition : authCondition.and(condition);
+            QueryCondition legacy = buildQueryAuthCondition(tables.get(i), dataScope, ownerId, managedDeptIds, userId);
+            legacyCondition = (legacyCondition == null) ? legacy : legacyCondition.and(legacy);
         }
-        injectAuthCondition(queryWrapper, authCondition);
+        // provider 条件与 legacy 条件分别用 AND 合并后整体加括号（injectAuthCondition 语义不变）
+        injectAuthCondition(queryWrapper, joinAnd(providerCondition, legacyCondition));
+    }
+
+    /** 是否享有「超管 / 全量数据权限」免过滤（未由 provider 接管的表照旧放行）。 */
+    private static boolean isSuperAdminOrAll(LoginAccount loginAccount) {
+        return loginAccount.isSuperAdmin()
+                || Integer.valueOf(DataScopeConstants.ALL).equals(loginAccount.getDataScope());
+    }
+
+    /** 会话数据权限缺失时降级为最窄的「仅本人」，绝不放行。 */
+    private static int resolveDataScope(LoginAccount loginAccount) {
+        Integer dataScope = loginAccount.getDataScope();
+        return dataScope == null ? DataScopeConstants.SELF_ONLY : dataScope;
+    }
+
+    /** 合并两个条件（任一为 null 取另一个）；两侧都不为空用 AND 连接且不额外加括号。 */
+    private static QueryCondition joinAnd(QueryCondition left, QueryCondition right) {
+        if (left == null) {
+            return right;
+        }
+        if (right == null) {
+            return left;
+        }
+        return left.and(right);
     }
 
     /**
@@ -479,7 +857,8 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
      *         UUID.toString() 仅含 hex/hyphen，无注入风险。</li>
      * </ul>
      * 注入规则与 QueryWrapper 变体保持一致：未登录默认 1=0（仅显式内部标记放行）；
-     * 超管/ALL/已注册或豁免表 → 不注入；dataScope 为 null 按 SELF_ONLY 处理；
+     * provider 接管则注入 provider 条件（即使超管/ALL，且不再叠加 dept/owner；含 {@code ?} 占位符则
+     * 失败关闭注入 1=0）；超管/ALL/已注册或豁免表 → 不注入；dataScope 为 null 按 SELF_ONLY 处理；
      * SELF_ONLY → ownerColumn = 当前用户；其余 → deptColumn IN (managedDeptIds)；
      * 未注册且非豁免表 → 1 = 0。
      */
@@ -524,11 +903,63 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
             whereSql.append(" AND (").append(DENY_ALL_CONDITION).append(")");
             return;
         }
+        // 范围条件规则（强制扩展点）：在 buildSingleRowAuthCondition 的超管/ALL 放行之前应用，
+        // 语义与 QueryWrapper 路径一致（REPLACE 接管 / COMBINE 叠加 legacy / DENY 失败关闭 /
+        // FALLBACK_GLOBAL 回落 legacy）。provider 条件渲染成内联字面量 SQL（含 ? / 空 / 异常 → 1=0 + warn）。
+        ScopeDecision decision = decideScope(
+                tableName == null ? null : new QueryTable(tableName), loginAccount);
+        if (decision.takeover() && decision.condition() != null) {
+            String providerSql = renderSingleRowScopeCondition(decision.condition(), tableName);
+            if (decision.isCombine()) {
+                // COMBINE：legacy 条件 + provider 条件都注入（legacy 可能为 null：超管/ALL）
+                String legacy = buildSingleRowAuthCondition(loginAccount, tableName);
+                StringBuilder combined = new StringBuilder();
+                if (legacy != null) {
+                    combined.append(" AND (").append(legacy.substring(5)).append(")");
+                }
+                combined.append(" AND (").append(providerSql).append(")");
+                whereSql.append(combined);
+            } else {
+                whereSql.append(" AND (").append(providerSql).append(")");
+            }
+            return;
+        }
         String condition = buildSingleRowAuthCondition(loginAccount, tableName);
         if (condition != null) {
             // buildSingleRowAuthCondition 返回 " AND <expr>"；整体加括号，避免既有 WHERE 含 OR 时被优先级绕过
             whereSql.append(" AND (").append(condition.substring(5)).append(")");
         }
+    }
+
+    /**
+     * 把 provider 条件渲染成单条主键路径可用的内联 SQL 片段（无参数绑定）。
+     *
+     * <p>单条主键路径（selectOneById / updateById / deleteById）没有 SQL 参数收集器，
+     * {@link QueryCondition#toSql(java.util.List, com.mybatisflex.core.dialect.IDialect)}
+     * 对带参条件会输出 {@code ?} 占位符，拼进最终 SQL 会变成语法错误。因此这里做兜底：
+     * 渲染结果含 {@code ?} 时<strong>失败关闭</strong>（追加 {@code 1 = 0} 并 warn），绝不把占位符拼进 SQL。
+     * provider 若要在单条路径生效，应返回内联字面量条件（{@code RawQueryCondition}，UUID 用
+     * {@code UNHEX(REPLACE('...','-',''))}），详见 {@link ScopeConditionProvider} 的 Javadoc。</p>
+     *
+     * @return 可直接追加进 WHERE 的条件表达式（不含 {@code ?}）；无法安全渲染时返回 {@code 1 = 0}
+     */
+    private String renderSingleRowScopeCondition(QueryCondition condition, String tableName) {
+        String scopeSql;
+        try {
+            List<QueryTable> tables = Collections.singletonList(
+                    tableName == null ? null : new QueryTable(tableName));
+            scopeSql = condition.toSql(tables, this);
+        } catch (RuntimeException e) {
+            log.warn("[数据权限] 单条操作渲染 provider 条件失败，失败关闭注入 1=0: table={}, provider={}",
+                    tableName, condition.getClass().getName(), e);
+            return DENY_ALL_CONDITION;
+        }
+        if (scopeSql == null || scopeSql.trim().isEmpty() || scopeSql.indexOf('?') >= 0) {
+            log.warn("[数据权限] 单条操作 provider 条件含参数占位符（无绑定通道）或为空，失败关闭注入 1=0: table={}, sql={}",
+                    tableName, scopeSql);
+            return DENY_ALL_CONDITION;
+        }
+        return scopeSql;
     }
 
     /**

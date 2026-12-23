@@ -39,6 +39,7 @@ const getDefaultTitle = (href: string): string => {
     '/system/config': '系统配置',
     '/job/tasks': '任务管理',
     '/job/logs': '执行日志',
+    '/api-key': 'API 密钥',
   }
   
   return pathMap[href] || href.split('/').pop() || '未知页面'

@@ -58,7 +58,7 @@ public class SysAccountServiceImpl extends BaseServiceImpl<SysAccountMapper, Sys
         }
         Runnable invalidate = () -> {
             try {
-                ApiKeyAuthenticatorImpl.evictAccountCache(entity.getId(), redisUtil);
+                com.ruanzh.apikey.ApiKeyAccountCache.evictAccountCache(entity.getId(), redisUtil);
             } catch (RuntimeException e) {
                 log.warn("[API Key] 账号更新后失效账号快照缓存失败（忽略，TTL 兜底）: accountId={}", entity.getId(), e);
             }

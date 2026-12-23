@@ -3,14 +3,18 @@
 # 逻辑删除（双字段 deleted + delete_time）真实 MySQL 迁移验证脚本（可重复执行）
 # ----------------------------------------------------------------------------
 # 说明（为什么不进 JUnit）：
-#   - 这是对真实 MySQL 8 的迁移全链路验证（V1→V25 顺序执行 + 唯一键场景 + 幂等重跑）。
+#   - 这是对真实 MySQL 8 的迁移全链路验证（V1→V27 顺序执行 + 唯一键场景 + 幂等重跑）。
 #   - 仓库按 owner 决定「先不加 Testcontainers」，因此本验证以可重复脚本形式固化：
 #     每次运行由 Docker 起一个临时 mysql:8.0 容器（独立端口/库），跑完即删，
 #     不动任何现有容器或 dev 库（默认 3307，避开 dev 的 3306）。
-#   - 覆盖：V1→V25 全部迁移执行、deleted/delete_time 列、14 个 *_dt 唯一索引、
+#   - 覆盖：V1→V27 全部迁移执行、deleted/delete_time 列、14 个 *_dt 唯一索引、
 #     FK CASCADE 保留、删后重建同名（单列 + 复合）、重复 active 报 1062、幂等重跑、
 #     毫秒时间戳表达式为 13 位整数、
-#     P2 逻辑删后按 user_id / file_id / 主键查询均查不到（deleted=0 自动过滤）。
+#     P2 逻辑删后按 user_id / file_id / 主键查询均查不到（deleted=0 自动过滤）、
+#     V26 退役 sys:apikey:manage（sys_permission / sys_role_permission 均无残留、权限码总数 97）、
+#     单条主键路径带限定列条件（sys_api_key.account_id = UNHEX(REPLACE('uuid','-',''))）在真 MySQL 可执行
+#     且 UPDATE/DELETE 只命中本账户行（越权条件命中 0 行）、
+#     V27 种子「API 密钥」一级菜单（sys_menu + admin/user 两条 sys_role_menu 授权）。
 #
 # 用法：  bash scripts/verify-logic-delete-mysql.sh
 # 依赖：  docker（本地已有 mysql:8.0 镜像即可；无外网要求）
@@ -81,8 +85,8 @@ case "$MYSQL_VER" in
     *) fail "需要 MySQL 8.x，实际 $MYSQL_VER" ;;
 esac
 
-echo "== 2. 顺序执行 V1→V25 全部迁移 =="
-# 2.1 先只执行 V1（建表），随后 V2→V25 全量执行。
+echo "== 2. 顺序执行 V1→V27 全部迁移 =="
+# 2.1 先只执行 V1（建表），随后 V2→V27 全量执行。
 V1_FILE="$MIGRATION_DIR/V1__init_full.sql"
 V1_OUT=$("${MYSQL[@]}" "$DB" < "$V1_FILE" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
 if [ -z "$V1_OUT" ]; then pass "V1 建表无 ERROR"; else fail "V1 执行失败: $V1_OUT"; fi
@@ -100,7 +104,7 @@ for f in $(ls "$MIGRATION_DIR"/V*.sql | sort -V); do
         break
     fi
 done
-if [ -z "$MIG_FAIL" ]; then pass "V2→V25 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
+if [ -z "$MIG_FAIL" ]; then pass "V2→V27 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
 
 # 2.2 P2：sys_user_file 插入 → 逻辑删（deleted=1 + delete_time）→ 按 user_id / file_id / 主键均查不到
 SEED_USER=$(echo "$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)")
@@ -204,8 +208,8 @@ INSERT INTO sys_account_role (id, account_id, role_id, deleted, delete_time)
 SELECT UNHEX(REPLACE(UUID(),'-','')), account_id, role_id, 0, 0 FROM sys_account_role WHERE deleted=1 LIMIT 1;" 2>&1 | grep -v 'Using a password' || true)
 if [ -z "$OUT" ]; then pass "关联表复合键逻辑删后重插成功"; else fail "关联表复合键重插失败: $OUT"; fi
 
-echo "== 8. 幂等重跑 V23 / V24 / V25 =="
-for f in V23__add_logic_delete_column.sql V24__logic_delete_unique_keys.sql V25__api_key_auth.sql; do
+echo "== 8. 幂等重跑 V23 / V24 / V25 / V26 / V27 =="
+for f in V23__add_logic_delete_column.sql V24__logic_delete_unique_keys.sql V25__api_key_auth.sql V26__retire_apikey_manage_permission.sql V27__seed_api_key_menu.sql; do
     out=$("${MYSQL[@]}" "$DB" < "$MIGRATION_DIR/$f" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
     if [ -z "$out" ]; then pass "重跑 $f 无 ERROR"; else fail "重跑 $f 失败: $out"; fi
 done
@@ -264,6 +268,57 @@ AFF=$("${MYSQL[@]}" "$DB" -e "
 UPDATE sys_api_key SET scopes = JSON_ARRAY('file:upload'), version = version + 1 WHERE id = UNHEX('$AK2') AND revoked = 0 AND version = 0;
 SELECT ROW_COUNT();" 2>/dev/null | tail -1)
 assert_eq "$AFF" "0" "并发 updateScopes 用旧 version=0 命中 0 行"
+
+echo "== 10. V26 退役 sys:apikey:manage + 单条路径 account_id 限定条件（真库可执行） =="
+# 10.1 V26 后：sys_permission 不再有 sys:apikey:manage，sys_role_permission 也不再有对应行
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_permission WHERE permission_code='sys:apikey:manage';" 2>/dev/null | head -1)" "0" "V26 后 sys_permission 已无 sys:apikey:manage"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_role_permission rp JOIN sys_permission p ON p.id = rp.permission_id WHERE p.permission_code='sys:apikey:manage';" 2>/dev/null | head -1)" "0" "V26 后 sys_role_permission 已无对应授权"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_permission WHERE permission_code IS NOT NULL AND permission_code <> '';" 2>/dev/null | head -1)" "97" "V26 后权限码总数 96 基线 + 1 扩展（job:jobLog:logView）= 97"
+# 10.2 单条路径的带限定列条件 SQL 在真 MySQL 可执行：WHERE id=? AND sys_api_key.account_id = UNHEX(REPLACE('uuid','-',''))
+SR_ACC_A=$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)
+SR_ACC_B=$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)
+SR_KEY_A=$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)
+SR_KEY_B=$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)
+SR_ACC_A_UUID=$(printf '%s-%s-%s-%s-%s' "${SR_ACC_A:0:8}" "${SR_ACC_A:8:4}" "${SR_ACC_A:12:4}" "${SR_ACC_A:16:4}" "${SR_ACC_A:20:12}")
+SR_ACC_B_UUID=$(printf '%s-%s-%s-%s-%s' "${SR_ACC_B:0:8}" "${SR_ACC_B:8:4}" "${SR_ACC_B:12:4}" "${SR_ACC_B:16:4}" "${SR_ACC_B:20:12}")
+"${MYSQL[@]}" "$DB" -e "
+INSERT INTO sys_api_key (id, account_id, name, \`key\`, secret_hash, scopes, revoked, created, version, deleted, delete_time)
+VALUES (UNHEX('$SR_KEY_A'), UNHEX('$SR_ACC_A'), 'sr-key-a', CONCAT('pk_sra_', SUBSTRING('$SR_KEY_A',1,16)), REPEAT('c',64), '[]', 0, NOW(), 0, 0, 0),
+       (UNHEX('$SR_KEY_B'), UNHEX('$SR_ACC_B'), 'sr-key-b', CONCAT('pk_srb_', SUBSTRING('$SR_KEY_B',1,16)), REPEAT('d',64), '[]', 0, NOW(), 0, 0, 0);" 2>/dev/null
+# UPDATE 形态（单条 updateById 的 prepareAuth 追加）：只命中本账户行，不影响其他账户行
+AFF=$("${MYSQL[@]}" "$DB" -e "
+UPDATE sys_api_key SET name='sr-renamed' WHERE id = UNHEX('$SR_KEY_A') AND sys_api_key.account_id = UNHEX(REPLACE('$SR_ACC_A_UUID','-',''));
+SELECT ROW_COUNT();" 2>/dev/null | tail -1)
+assert_eq "$AFF" "1" "单条 UPDATE + sys_api_key.account_id 限定：命中本账户行 1 行"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT name FROM sys_api_key WHERE id=UNHEX('$SR_KEY_A');" 2>/dev/null | head -1)" "sr-renamed" "单条 UPDATE 后本账户行已改"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT name FROM sys_api_key WHERE id=UNHEX('$SR_KEY_B');" 2>/dev/null | head -1)" "sr-key-b" "其他账户行未被影响"
+# 用 A 的 account_id 条件去改 B 的 key：命中 0 行（越权被条件拦住）
+AFF=$("${MYSQL[@]}" "$DB" -e "
+UPDATE sys_api_key SET name='sr-should-not-change' WHERE id = UNHEX('$SR_KEY_B') AND sys_api_key.account_id = UNHEX(REPLACE('$SR_ACC_A_UUID','-',''));
+SELECT ROW_COUNT();" 2>/dev/null | tail -1)
+assert_eq "$AFF" "0" "单条 UPDATE 用他人 account_id 条件：命中 0 行（越权不改）"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT name FROM sys_api_key WHERE id=UNHEX('$SR_KEY_B');" 2>/dev/null | head -1)" "sr-key-b" "越权 UPDATE 后其他账户行名不变"
+# DELETE 形态（单条 deleteById 的 prepareAuth 追加）：只删本账户行
+AFF=$("${MYSQL[@]}" "$DB" -e "
+DELETE FROM sys_api_key WHERE id = UNHEX('$SR_KEY_A') AND sys_api_key.account_id = UNHEX(REPLACE('$SR_ACC_A_UUID','-',''));
+SELECT ROW_COUNT();" 2>/dev/null | tail -1)
+assert_eq "$AFF" "1" "单条 DELETE + sys_api_key.account_id 限定：命中本账户行 1 行"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_api_key WHERE id=UNHEX('$SR_KEY_A');" 2>/dev/null | head -1)" "0" "单条 DELETE 后本账户行已删"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_api_key WHERE id=UNHEX('$SR_KEY_B');" 2>/dev/null | head -1)" "1" "单条 DELETE 其他账户行保留"
+# 单条 DELETE 用 A 的 account_id 去删 B 的 key：命中 0 行
+AFF=$("${MYSQL[@]}" "$DB" -e "
+DELETE FROM sys_api_key WHERE id = UNHEX('$SR_KEY_B') AND sys_api_key.account_id = UNHEX(REPLACE('$SR_ACC_A_UUID','-',''));
+SELECT ROW_COUNT();" 2>/dev/null | tail -1)
+assert_eq "$AFF" "0" "单条 DELETE 用他人 account_id 条件：命中 0 行（越权不删）"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_api_key WHERE id=UNHEX('$SR_KEY_B');" 2>/dev/null | head -1)" "1" "越权 DELETE 后其他账户行保留"
+
+echo "== 11. V27 一级菜单「API 密钥」种子（sys_menu + admin/user 授权） =="
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT CONCAT(menu_name,',',menu_code,',',IFNULL(parent_id,'NULL'),',',menu_type,',',path,',',component,',',icon,',',IFNULL(permission_code,'NULL'),',',sort_order,',',status,',',is_hidden) FROM sys_menu WHERE menu_code='api-key';" 2>/dev/null | head -1)" \
+    "API 密钥,api-key,NULL,2,/api-key,/api-key/page,Key,NULL,6,1,0" \
+    "V27 一级菜单行字段完整（parent_id NULL、menu_type 2、path /api-key、component /api-key/page、icon Key、permission_code NULL、sort_order 6、status 1、is_hidden 0）"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_role_menu rm JOIN sys_menu m ON m.id = rm.menu_id WHERE m.menu_code='api-key';" 2>/dev/null | head -1)" "2" "V27 有两条 sys_role_menu 授权（admin + user）"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_role_menu rm JOIN sys_menu m ON m.id = rm.menu_id JOIN sys_role r ON r.id = rm.role_id WHERE m.menu_code='api-key' AND r.role_code IN ('admin','user');" 2>/dev/null | head -1)" "2" "V27 授权角色包含 admin 与 user"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_role_menu rm JOIN sys_menu m ON m.id = rm.menu_id WHERE m.menu_code='api-key' AND m.permission_code IS NULL;" 2>/dev/null | head -1)" "2" "菜单 permission_code=NULL 且已授权（无权限码门槛）"
 
 echo
 echo "== 结果: PASS=$PASS FAIL=$FAIL =="

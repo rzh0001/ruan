@@ -107,14 +107,19 @@ class RuntimeLogServiceImplTest {
 
     @Test
     void listsActiveGzZipArchivesWithinRetention() throws IOException {
+        // 保留期按「今天」判定：归档日期必须相对当前日期动态生成，写死日期会随时间推移掉出 7 天保留期
+        // （测试变成日期炸弹）。这里用 3 天前/2 天前（均在 7 天保留期内）。
+        java.time.LocalDate today = java.time.LocalDate.now();
+        String recentDate = today.minusDays(3).toString();
+        String recentDate2 = today.minusDays(2).toString();
         Path active = tempDir.resolve("logs/ruan-application.log");
         Files.writeString(active, "活动日志\n", StandardCharsets.UTF_8);
-        Path gz = tempDir.resolve("logs/ruan-application.log.2026-12-17.0.gz");
+        Path gz = tempDir.resolve("logs/ruan-application.log." + recentDate + ".0.gz");
         try (Writer writer = new OutputStreamWriter(
                 new GZIPOutputStream(Files.newOutputStream(gz)), StandardCharsets.UTF_8)) {
             writer.write("gz 归档内容\n");
         }
-        Path zip = tempDir.resolve("logs/ruan-application.log.2026-12-16.0.zip");
+        Path zip = tempDir.resolve("logs/ruan-application.log." + recentDate2 + ".0.zip");
         try (ZipOutputStream zipOut = new ZipOutputStream(Files.newOutputStream(zip))) {
             zipOut.putNextEntry(new ZipEntry("ruan-application.log"));
             zipOut.write("zip 归档内容\n".getBytes(StandardCharsets.UTF_8));

@@ -182,12 +182,11 @@ class RuanDataPermissionDialectTest {
     @Test
     void exemptMetadataTable_noInjection() {
         // 元数据/配置表不是行级业务数据，非超管查询也不过滤
+        // 注意：sys_api_key 已从 EXEMPT_TABLES 移除（U2a 个人域：STRICT provider 强制 account_id；
+        // 规则缺失时非超管 fail-closed 1=0，不再全员放行）
         String[] exemptTables = {"sys_menu", "sys_permission", "sys_role", "sys_role_menu",
                 "sys_role_permission", "sys_account_role", "sys_dept", "sys_dict",
-                "sys_dict_data", "sys_config", "sys_file_config",
-                // 重要-7 方案①：全局认证基建表（无 dept_id/owner 列，非行级业务数据），
-                // 非超管「系统管理员」（持 sys:apikey:manage）访问 Key 管理接口不得被注入 1=0
-                "sys_api_key"};
+                "sys_dict_data", "sys_config", "sys_file_config"};
         for (String table : exemptTables) {
             LoginAccount deptAccount = new LoginAccount();
             deptAccount.setDataScope(DataScopeConstants.DEPT_ONLY);
@@ -202,34 +201,36 @@ class RuanDataPermissionDialectTest {
     }
 
     /**
-     * 重要-7：非超管的「系统管理员」（非 admin 角色、dataScope=SELF_ONLY/DEPT）查询/分页 sys_api_key
-     * 不得被注入 1=0（QueryWrapper 路径与单条主键路径一致）——豁免后 Key 管理仅由 sys:apikey:manage 把关。
+     * U2a 个人域：sys_api_key 已从 EXEMPT_TABLES 移除；没有 provider 规则时 legacy 对
+     * 非超管（SELF_ONLY/DEPT）fail-closed 1=0（绝不全员放行）。正常运行时由 UserScopeProvider
+     *（STRICT）接管并注入 account_id = 当前账户（见 ScopeConditionProviderTest / user 模块测试）。
      */
     @Test
-    void nonSuperAdminSystemRole_queryingSysApiKey_notInjectedWithDenyAll() {
-        LoginAccount sysAdmin = new LoginAccount();
-        sysAdmin.setId(UUID.randomUUID());
-        sysAdmin.setSuperAdmin(false);
-        sysAdmin.setDataScope(DataScopeConstants.SELF_ONLY);
-        sysAdmin.setManagedDeptIds(Collections.singletonList(UUID.randomUUID()));
-        com.ruanzh.context.LoginAccountContext.bind(new com.ruanzh.context.LoginAccountContext.Snapshot(true, sysAdmin));
+    void nonSuperAdmin_queryingSysApiKey_withoutProvider_failClosedDenyAll() {
+        LoginAccount self = new LoginAccount();
+        self.setId(UUID.randomUUID());
+        self.setSuperAdmin(false);
+        self.setDataScope(DataScopeConstants.SELF_ONLY);
+        self.setManagedDeptIds(Collections.singletonList(UUID.randomUUID()));
+        com.ruanzh.context.LoginAccountContext.bind(new com.ruanzh.context.LoginAccountContext.Snapshot(true, self));
         try {
             QueryWrapper page = QueryWrapper.create().from("sys_api_key").where("name like ?", "%k%");
             dialect.prepareAuth(page, OperateType.SELECT);
-            assertFalse(page.toSQL().contains("1 = 0"), "SELF_ONLY 非超管查 sys_api_key 不得 1=0: " + page.toSQL());
+            assertTrue(page.toSQL().contains("1 = 0"),
+                    "规则缺失时非超管查 sys_api_key 必须 fail-closed 1=0（不豁免）: " + page.toSQL());
 
-            QueryWrapper dept = QueryWrapper.create().from("sys_api_key");
             LoginAccount deptAdmin = new LoginAccount();
             deptAdmin.setId(UUID.randomUUID());
             deptAdmin.setSuperAdmin(false);
             deptAdmin.setDataScope(DataScopeConstants.DEPT_ONLY);
             deptAdmin.setManagedDeptIds(Collections.singletonList(UUID.randomUUID()));
             com.ruanzh.context.LoginAccountContext.bind(new com.ruanzh.context.LoginAccountContext.Snapshot(true, deptAdmin));
+            QueryWrapper dept = QueryWrapper.create().from("sys_api_key");
             dialect.prepareAuth(dept, OperateType.SELECT);
-            assertFalse(dept.toSQL().contains("1 = 0"), "DEPT 非超管查 sys_api_key 不得 1=0: " + dept.toSQL());
+            assertTrue(dept.toSQL().contains("1 = 0"), "DEPT 非超管查 sys_api_key 必须 fail-closed 1=0: " + dept.toSQL());
 
-            assertNull(dialect.buildSingleRowAuthCondition(sysAdmin, "sys_api_key"),
-                    "单条主键路径同样不注入（getById 正常读到）");
+            assertEquals(" AND 1 = 0", dialect.buildSingleRowAuthCondition(self, "sys_api_key"),
+                    "单条主键路径同样 fail-closed 1=0");
         } finally {
             com.ruanzh.context.LoginAccountContext.clear();
         }

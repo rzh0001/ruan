@@ -189,6 +189,24 @@ public class ApiScopeRegistry implements SmartInitializingSingleton {
     }
 
     /**
+     * 返回当前已注册的全部 scope 码（{@code scopesByMethod} 所有 value 的并集），供前端「选择 scope」下拉使用。
+     *
+     * <p>排序稳定（{@link java.util.TreeSet} 字典序升序，保证前端展示/测试断言可预期）；无已注册
+     * scope 时返回空集（不可变）。返回快照，调用方修改不会影响注册表。</p>
+     *
+     * @return 已注册 scope 码的不可变有序集合（按字符串升序）
+     */
+    public Set<String> allScopes() {
+        Set<String> all = new java.util.TreeSet<>();
+        for (Set<String> scopes : scopesByMethod.values()) {
+            if (scopes != null) {
+                all.addAll(scopes);
+            }
+        }
+        return Collections.unmodifiableSet(all);
+    }
+
+    /**
      * 判定：handler 的全部 {@code @ApiScope} 并集 与 key.scopes 交集非空即通过。
      *
      * @param method   handler method（Spring 已匹配的 HandlerMethod.getMethod()）

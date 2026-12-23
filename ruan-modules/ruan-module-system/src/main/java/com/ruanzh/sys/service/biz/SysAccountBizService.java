@@ -8,7 +8,7 @@ import com.ruanzh.util.SaTokenUtils;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.service.SysAccountService;
-import com.ruanzh.sys.service.impl.ApiKeyAuthenticatorImpl;
+import com.ruanzh.apikey.ApiKeyAccountCache;
 import com.ruanzh.sys.service.SysDataPermissionService;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.util.RedisUtil;
@@ -416,7 +416,7 @@ public class SysAccountBizService {
         }
         runAfterCommit(() -> {
             try {
-                redisUtil.incrementOrThrow(ApiKeyAuthenticatorImpl.ACCOUNT_CACHE_GEN_KEY, 1L);
+                redisUtil.incrementOrThrow(ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY, 1L);
             } catch (RuntimeException e) {
                 log.warn("[API Key] 递增账号快照缓存代际失败（忽略，TTL 60s 兜底）", e);
             }
@@ -434,7 +434,7 @@ public class SysAccountBizService {
         }
         runAfterCommit(() -> {
             try {
-                redisUtil.incrementOrThrow(ApiKeyAuthenticatorImpl.ACCOUNT_CACHE_ACCOUNT_GEN_PREFIX + accountId, 1L);
+                redisUtil.incrementOrThrow(ApiKeyAccountCache.ACCOUNT_CACHE_ACCOUNT_GEN_PREFIX + accountId, 1L);
             } catch (RuntimeException e) {
                 log.warn("[API Key] 递增账号快照缓存代际失败（忽略，TTL 60s 兜底）: accountId={}", accountId, e);
             }

@@ -95,6 +95,43 @@ class SysOperationLogServiceImplTest {
     }
 
     @Test
+    void pageQuery_appliesAuthTypeApiKeyTraceIdFilters() {
+        when(mapper.paginateAs(any(com.mybatisflex.core.paginate.Page.class),
+                any(com.mybatisflex.core.query.QueryWrapper.class), any())).thenAnswer(inv -> inv.getArgument(0));
+        com.ruanzh.sys.entity.dto.SysOperationLogQueryDto dto = new com.ruanzh.sys.entity.dto.SysOperationLogQueryDto(
+                "API Key 管理", "agent", 1, null, null, "apikey", "pk_8f3a1b2c9d0e1f2a", "trace-123", 1, 20);
+        service.pageQuery(dto);
+        org.mockito.ArgumentCaptor<com.mybatisflex.core.query.QueryWrapper> captor =
+                org.mockito.ArgumentCaptor.forClass(com.mybatisflex.core.query.QueryWrapper.class);
+        verify(mapper).paginateAs(any(com.mybatisflex.core.paginate.Page.class), captor.capture(), any());
+        String sql = captor.getValue().toSQL();
+        org.junit.jupiter.api.Assertions.assertTrue(sql.contains("auth_type"), "必须按 auth_type 过滤: " + sql);
+        org.junit.jupiter.api.Assertions.assertTrue(sql.contains("api_key"), "必须按 api_key 过滤: " + sql);
+        org.junit.jupiter.api.Assertions.assertTrue(sql.contains("trace_id"), "必须按 trace_id 过滤: " + sql);
+    }
+
+    @Test
+    void saveAsync_runsInInternalContext_soAnonymousAsyncThreadDoesNotFailClosed() {
+        java.util.concurrent.atomic.AtomicBoolean internal = new java.util.concurrent.atomic.AtomicBoolean();
+        when(mapper.insert(any(SysOperationLog.class))).thenAnswer(inv -> {
+            internal.set(com.ruanzh.context.SystemContext.isInternalQuery());
+            return 1;
+        });
+        SysOperationLog entity = log(java.util.UUID.randomUUID());
+        service.saveAsync(entity);
+        org.junit.jupiter.api.Assertions.assertTrue(internal.get(),
+                "异步审计落库必须套内部查询身份（否则方言对匿名线程注入 1=0 导致落库失败）");
+        org.junit.jupiter.api.Assertions.assertFalse(com.ruanzh.context.SystemContext.isInternalQuery());
+    }
+
+    @Test
+    void saveAsync_swallowsExceptionsAndNullEntity() {
+        when(mapper.insert(any(SysOperationLog.class))).thenThrow(new RuntimeException("db down"));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.saveAsync(log(java.util.UUID.randomUUID())));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.saveAsync(null));
+    }
+
+    @Test
     void batchDeleteCheck_allowsBatchWithoutOwnLog() {
         UUID me = UUID.randomUUID();
         SysOperationLog other = log(UUID.randomUUID());

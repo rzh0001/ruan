@@ -184,7 +184,10 @@ class RuanDataPermissionDialectTest {
         // 元数据/配置表不是行级业务数据，非超管查询也不过滤
         String[] exemptTables = {"sys_menu", "sys_permission", "sys_role", "sys_role_menu",
                 "sys_role_permission", "sys_account_role", "sys_dept", "sys_dict",
-                "sys_dict_data", "sys_config", "sys_file_config"  };
+                "sys_dict_data", "sys_config", "sys_file_config",
+                // 重要-7 方案①：全局认证基建表（无 dept_id/owner 列，非行级业务数据），
+                // 非超管「系统管理员」（持 sys:apikey:manage）访问 Key 管理接口不得被注入 1=0
+                "sys_api_key"};
         for (String table : exemptTables) {
             LoginAccount deptAccount = new LoginAccount();
             deptAccount.setDataScope(DataScopeConstants.DEPT_ONLY);
@@ -195,6 +198,40 @@ class RuanDataPermissionDialectTest {
             selfAccount.setDataScope(DataScopeConstants.SELF_ONLY);
             selfAccount.setId(UUID.randomUUID());
             assertNull(dialect.buildSingleRowAuthCondition(selfAccount, table), table);
+        }
+    }
+
+    /**
+     * 重要-7：非超管的「系统管理员」（非 admin 角色、dataScope=SELF_ONLY/DEPT）查询/分页 sys_api_key
+     * 不得被注入 1=0（QueryWrapper 路径与单条主键路径一致）——豁免后 Key 管理仅由 sys:apikey:manage 把关。
+     */
+    @Test
+    void nonSuperAdminSystemRole_queryingSysApiKey_notInjectedWithDenyAll() {
+        LoginAccount sysAdmin = new LoginAccount();
+        sysAdmin.setId(UUID.randomUUID());
+        sysAdmin.setSuperAdmin(false);
+        sysAdmin.setDataScope(DataScopeConstants.SELF_ONLY);
+        sysAdmin.setManagedDeptIds(Collections.singletonList(UUID.randomUUID()));
+        com.ruanzh.context.LoginAccountContext.bind(new com.ruanzh.context.LoginAccountContext.Snapshot(true, sysAdmin));
+        try {
+            QueryWrapper page = QueryWrapper.create().from("sys_api_key").where("name like ?", "%k%");
+            dialect.prepareAuth(page, OperateType.SELECT);
+            assertFalse(page.toSQL().contains("1 = 0"), "SELF_ONLY 非超管查 sys_api_key 不得 1=0: " + page.toSQL());
+
+            QueryWrapper dept = QueryWrapper.create().from("sys_api_key");
+            LoginAccount deptAdmin = new LoginAccount();
+            deptAdmin.setId(UUID.randomUUID());
+            deptAdmin.setSuperAdmin(false);
+            deptAdmin.setDataScope(DataScopeConstants.DEPT_ONLY);
+            deptAdmin.setManagedDeptIds(Collections.singletonList(UUID.randomUUID()));
+            com.ruanzh.context.LoginAccountContext.bind(new com.ruanzh.context.LoginAccountContext.Snapshot(true, deptAdmin));
+            dialect.prepareAuth(dept, OperateType.SELECT);
+            assertFalse(dept.toSQL().contains("1 = 0"), "DEPT 非超管查 sys_api_key 不得 1=0: " + dept.toSQL());
+
+            assertNull(dialect.buildSingleRowAuthCondition(sysAdmin, "sys_api_key"),
+                    "单条主键路径同样不注入（getById 正常读到）");
+        } finally {
+            com.ruanzh.context.LoginAccountContext.clear();
         }
     }
 

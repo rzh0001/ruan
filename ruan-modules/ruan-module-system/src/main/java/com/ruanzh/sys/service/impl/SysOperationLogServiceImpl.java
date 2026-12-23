@@ -36,7 +36,8 @@ public class SysOperationLogServiceImpl extends BaseServiceImpl<SysOperationLogM
 
     @Override
     public Page<SysOperationLog> pageQuery(SysOperationLogQueryDto dto) {
-        SysOperationLogQueryDto query = dto != null ? dto : new SysOperationLogQueryDto(null, null, null, null, null, null, null);
+        SysOperationLogQueryDto query = dto != null ? dto
+                : new SysOperationLogQueryDto(null, null, null, null, null, null, null, null, null, null);
         QueryWrapper queryWrapper = QueryWrapper.create();
 
         if (hasText(query.module())) {
@@ -53,6 +54,15 @@ public class SysOperationLogServiceImpl extends BaseServiceImpl<SysOperationLogM
         }
         if (query.endTime() != null) {
             queryWrapper.and(SYS_OPERATION_LOG.OPERATION_TIME.le(query.endTime()));
+        }
+        if (hasText(query.authType())) {
+            queryWrapper.and(SYS_OPERATION_LOG.AUTH_TYPE.eq(query.authType().trim()));
+        }
+        if (hasText(query.apiKey())) {
+            queryWrapper.and(SYS_OPERATION_LOG.API_KEY.eq(query.apiKey().trim()));
+        }
+        if (hasText(query.traceId())) {
+            queryWrapper.and(SYS_OPERATION_LOG.TRACE_ID.eq(query.traceId().trim()));
         }
         queryWrapper.orderBy(SYS_OPERATION_LOG.OPERATION_TIME.desc());
 
@@ -114,13 +124,16 @@ public class SysOperationLogServiceImpl extends BaseServiceImpl<SysOperationLogM
     /**
      * 异步落库。这里必须 catch 全部异常并打印完整堆栈：
      * 审计日志是旁路逻辑，任何失败都不能影响业务方法，也不能被 @Async 吞成无声失败。
+     *
+     * <p>异步线程无请求级快照/认证上下文：写库显式套 {@code SystemContext.callAsInternal}，
+     * 避免数据权限方言在异步线程按「未登录」注入 1=0 导致审计落库失败（审计是系统内部写入）。</p>
      */
     @Async
     @Override
     public void saveAsync(SysOperationLog operationLog) {
         try {
             if (operationLog != null) {
-                save(operationLog);
+                com.ruanzh.context.SystemContext.runAsInternal(() -> save(operationLog));
             }
         } catch (Throwable t) {
             log.error("异步保存操作审计日志失败: module={}, action={}, operator={}, params={}",

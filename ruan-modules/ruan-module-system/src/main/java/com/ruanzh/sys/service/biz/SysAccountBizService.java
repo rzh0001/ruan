@@ -8,6 +8,7 @@ import com.ruanzh.util.SaTokenUtils;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.service.SysAccountService;
+import com.ruanzh.sys.service.impl.ApiKeyAuthenticatorImpl;
 import com.ruanzh.sys.service.SysDataPermissionService;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.util.RedisUtil;
@@ -362,6 +363,9 @@ public class SysAccountBizService {
                 log.error("清除用户缓存失败: cache={}, userId={}", cacheName, userId, e);
             }
         }
+        // 重要-2 闭环：API Key 认证的 LoginAccount 快照缓存（apikey:account:{accountId}，60s）同步失效。
+        // 失效走「事务提交后」执行：避免清缓存后、提交前并发请求读到未提交前数据把旧快照回填进缓存。
+        invalidateAccountSnapshotCache(userId);
         log.debug("清除用户权限缓存: userId={}", userId);
     }
 
@@ -371,6 +375,13 @@ public class SysAccountBizService {
      * <p>角色、权限或部门定义发生变化时会影响其下全部用户，直接清空整张缓存表，
      * 避免逐用户删除产生 N 次 Redis 往返。菜单与权限码缓存均由 Redis 缓存管理器托管，
      * 故通过 {@link CacheManager} 逐缓存 evict。</p>
+     *
+     * <p><b>重要-2 闭环</b>：同时使 API Key 认证的 LoginAccount 快照缓存（{@code apikey:account:*}）
+     * 整体失效——不再逐账号删除（没有索引且会产生 N 次 Redis 往返），改为递增全局代际版本号
+     * {@code apikey:account:gen}（O(1) 一次 Redis 命令让全部旧代际缓存失配）。角色权限/菜单/部门
+     * 变更走的都是本方法（{@code SysRoleServiceImpl/SysRolePermissionServiceImpl/SysPermissionServiceImpl/
+     * SysRoleMenuServiceImpl/SysDeptServiceImpl} 的 clearCache），因此「改角色权限/删菜单/改部门后
+     * API Key 立即失权」在这一处统一闭环。失效在事务提交后执行（见 {@link #invalidateAllAccountSnapshotCaches()}）。</p>
      */
     public void clearAllUsersPermissionCache() {
         String[] cacheNames = {"permission:codes", "permission:codes:empty", "menu:permissions", "menu:tree"};
@@ -385,6 +396,72 @@ public class SysAccountBizService {
                 log.error("清空权限缓存失败: cache={}", cacheName, e);
             }
         }
+        invalidateAllAccountSnapshotCaches();
         log.debug("已清除全部用户权限缓存");
     }
+
+    // ---------- API Key LoginAccount 快照缓存失效（重要-2 闭环：版本号 + 事务提交后） ----------
+
+    /**
+     * 使「全部账号」的 API Key LoginAccount 快照缓存立即失效：递增全局代际版本号
+     * {@code apikey:account:gen}（缓存条目里记录写入时的代际，读取时比对不一致即失配）。
+     * 旧代际缓存立即失配，无需知道有哪些账号（O(1) 一次 INCR）。
+     *
+     * <p>若存在活动事务，注册 {@code afterCommit} 执行（提交前不清：提交前读到的仍是旧数据，
+     * 提交后让新代际生效）；无事务时立即执行。失败只告警（TTL 60s 仅作失效失败兜底）。</p>
+     */
+    private void invalidateAllAccountSnapshotCaches() {
+        if (redisUtil == null) {
+            return;
+        }
+        runAfterCommit(() -> {
+            try {
+                redisUtil.incrementOrThrow(ApiKeyAuthenticatorImpl.ACCOUNT_CACHE_GEN_KEY, 1L);
+            } catch (RuntimeException e) {
+                log.warn("[API Key] 递增账号快照缓存代际失败（忽略，TTL 60s 兜底）", e);
+            }
+        });
+    }
+
+    /**
+     * 使「指定账号」的 API Key LoginAccount 快照缓存立即失效：递增该账号的代际版本号
+     * {@code apikey:account:gen:{accountId}}（缓存条目记录写入时的账号代际，读取时比对代际不一致即失配）。
+     * 在事务提交后执行。
+     */
+    private void invalidateAccountSnapshotCache(UUID accountId) {
+        if (accountId == null || redisUtil == null) {
+            return;
+        }
+        runAfterCommit(() -> {
+            try {
+                redisUtil.incrementOrThrow(ApiKeyAuthenticatorImpl.ACCOUNT_CACHE_ACCOUNT_GEN_PREFIX + accountId, 1L);
+            } catch (RuntimeException e) {
+                log.warn("[API Key] 递增账号快照缓存代际失败（忽略，TTL 60s 兜底）: accountId={}", accountId, e);
+            }
+        });
+    }
+
+    /**
+     * 在事务提交后执行缓存失效（无事务同步器时立即执行）：消除「清缓存后、事务提交前」的
+     * 并发回填竞态（提交前任何请求读到的都是尚未提交前的旧数据，旧代际保持不变）。
+     */
+    private static void runAfterCommit(Runnable action) {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            // 提交后才让新代际生效；异常只告警，不得影响已提交的结果
+                            try {
+                                action.run();
+                            } catch (RuntimeException e) {
+                                log.warn("[API Key] 事务提交后失效账号快照缓存异常（忽略，TTL 兜底）", e);
+                            }
+                        }
+                    });
+        } else {
+            action.run();
+        }
+    }
+
 }

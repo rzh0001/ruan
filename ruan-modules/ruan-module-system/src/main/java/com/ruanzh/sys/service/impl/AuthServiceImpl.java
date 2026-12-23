@@ -234,16 +234,16 @@ public class AuthServiceImpl implements AuthService {
     /**
      * 凭据校验通过后的统一登录流程：封禁/状态检查 → 构建登录账户 → 建立 Sa-Token 会话。
      *
+     * <p>会话尚未建立时读取角色/权限/部门（buildLoginAccount）与回填 sys_account.pwd_update_time
+     * 属于认证期身份查询，用 <b>认证上下文</b>（{@code callAsAuthentication}）而非内部查询标记：
+     * 只放行 {@code AUTH_METADATA_TABLES} 白名单（sys_account/sys_account_dept/sys_role/
+     * sys_role_permission/sys_permission/sys_dept/sys_position），更收窄。上下文只包住 DB 段，
+     * 会话建立（StpUtil.login）与事件发布放到上下文外，缩小特权窗口。</p>
+     *
      * @param sysAccount 已通过凭据校验的账户
      * @return 登录响应
      */
     private LoginRes finishLogin(SysAccount sysAccount) {
-        // 会话尚未建立时的角色/部门权限加载属于内部身份解析，显式放行；
-        // 否则匿名 1=0 会让普通用户算出空部门集合（超管恰好不受影响，易被忽略）
-        return SystemContext.callAsInternal(() -> doFinishLogin(sysAccount));
-    }
-
-    private LoginRes doFinishLogin(SysAccount sysAccount) {
         StpUtil.checkDisable(sysAccount.getId()); // 检查封禁
 
         String ip = ipUtil.getIp();
@@ -273,9 +273,10 @@ public class AuthServiceImpl implements AuthService {
         // 先构建完整的登录账户信息，全部成功后再建立 Sa-Token 会话。
         // 避免 StpUtil.login 已建会话但 buildLoginAccount 抛异常时，
         // 留下「已登录却无 LoginAccount」的会话，导致数据权限无上下文可依。
+        // 认证上下文只包住 DB 段（buildLoginAccount：角色/权限/部门/职位加载）；会话建立与事件发布在上下文外。
         LoginAccount loginAccount;
         try {
-            loginAccount = permissionLoadService.buildLoginAccount(sysAccount);
+            loginAccount = SystemContext.callAsAuthentication(() -> permissionLoadService.buildLoginAccount(sysAccount));
         } catch (RuntimeException e) {
             // 权限加载失败：登录整体失败，绝不留下半成品会话
             log.error("构建登录账户失败，终止登录: userId={}", sysAccount.getId(), e);

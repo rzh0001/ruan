@@ -29,6 +29,9 @@ class LogicDeleteMigrationContractTest {
     private static final String V23 = "V23__add_logic_delete_column.sql";
     private static final String V24 = "V24__logic_delete_unique_keys.sql";
 
+    /** V25：新增全局认证基建表 sys_api_key（随建表自带 deleted + delete_time，第 25 张）。 */
+    private static final String V25 = "V25__api_key_auth.sql";
+
     /** V23 应追加 deleted + delete_time 的 24 张 @Table 实体表（含 4 日志表；QRTZ_*、无实体的 sys_file_upload_log、已废弃 dev_* 不在内）。 */
     private static final List<String> DELETED_TABLES = List.of(
             "sys_account", "sys_role", "sys_menu", "sys_permission", "sys_dept",
@@ -254,6 +257,24 @@ class LogicDeleteMigrationContractTest {
             // 旧存在分支必须同时 DROP（不能只 ADD 新而留着旧唯一索引）
             assertTrue(block.contains("DROP INDEX " + old), table + " 旧存在分支必须 DROP 旧索引");
         }
+    }
+
+    @Test
+    void v25_addsDeletedAndDeleteTimeToSysApiKey_final25Tables() throws IOException {
+        String sql = readMigration(V25);
+        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS sys_api_key"), "V25 幂等建表 sys_api_key");
+        assertTrue(sql.contains("deleted     TINYINT(1)   NOT NULL DEFAULT 0"), "V25 sys_api_key 带 deleted 列");
+        assertTrue(sql.contains("delete_time BIGINT       NOT NULL DEFAULT 0"), "V25 sys_api_key 带 delete_time 列");
+        assertTrue(sql.contains("COMMENT '删除标记：0=正常，1=已删除'"),
+                "sys_api_key.deleted 中文 COMMENT（建表内联，V25 建表语句不转义）");
+        assertTrue(sql.contains("COMMENT '删除时间戳：0=正常，删除时写当前毫秒时间戳（唯一键差分）'"),
+                "sys_api_key.delete_time 中文 COMMENT");
+        assertTrue(sql.contains("UNIQUE KEY uk_sys_api_key_key (`key`)"), "key 唯一键永不复用（不含 delete_time）");
+        // 全库最终带 deleted + delete_time 的 @Table 实体表 = V23 的 24 张 + V25 的 sys_api_key = 25 张
+        List<String> all = new ArrayList<>(DELETED_TABLES);
+        all.add("sys_api_key");
+        assertEquals(25, all.size(), "全库带 deleted+delete_time 的 @Table 实体表为 25 张");
+        assertEquals(24, DELETED_TABLES.size(), "V23 依旧 24 张（历史事实）");
     }
 
     @Test

@@ -230,6 +230,8 @@ public class PermissionLoadServiceImpl implements PermissionLoadService {
         } catch (Exception e) {
             log.error("清除权限码缓存失败: userId={}", userId, e);
         }
+        // 重要-2 闭环：API Key 认证的 LoginAccount 快照缓存（apikey:account:{accountId}）的失效已由上面的
+        // sysAccountBizService.clearUserPermissionCache(userId) 统一完成（递增该账号的代际版本号，事务提交后执行）
         log.debug("用户权限缓存清除完成: userId={}", userId);
     }
 

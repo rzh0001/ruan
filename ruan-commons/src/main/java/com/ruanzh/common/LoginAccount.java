@@ -1,4 +1,5 @@
 package com.ruanzh.common;
+import java.io.Serializable;
 import java.util.UUID;
 
 import lombok.Data;
@@ -7,8 +8,20 @@ import java.util.List;
 import java.util.Set;
 
 
+/**
+ * 登录账户快照（权限/角色/部门/菜单）。
+ *
+ * <p><b>可序列化</b>：API Key 认证的 {@code buildLoginAccount} 结果按 60s 短 TTL 缓存进 Redis
+ * （{@code apikey:account:{accountId}}，{@code RedisUtil} 默认 JDK 序列化），必须实现
+ * {@link Serializable}。字段全部为 JDK 可序列化类型（UUID/String/Integer/Boolean/List/Set/
+ * LocalDateTime/DeptScopeOption），{@code menus} 为 {@code List<Object>}（元素是
+ * LinkedHashMap 等可序列化 Map）。</p>
+ */
 @Data
-public class LoginAccount {
+public class LoginAccount implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
     private UUID id;
 
     /**

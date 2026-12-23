@@ -6,6 +6,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import cn.dev33.satoken.stp.StpUtil;
+import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.util.ClientIpResolver;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.SaTokenUtils;
@@ -62,11 +63,19 @@ public class BaseController {
     }
 
     /**
-     * 检查当前用户是否已登录
+     * 检查当前用户是否已登录（请求级快照优先）。
+     *
+     * <p>API Key 请求不建 Sa-Token 会话，{@link StpUtil#isLogin()} 恒为 false；快照
+     * （{@link LoginAccountContext}）存在时以快照为准（web 快照来自会话解析、API Key 快照来自
+     * {@code ApiKeyInterceptor}），无快照（非请求线程/单测）回退 {@code StpUtil.isLogin()}。</p>
      *
      * @return true-已登录，false-未登录
      */
     protected boolean isLogin() {
+        LoginAccountContext.Snapshot snapshot = LoginAccountContext.get();
+        if (snapshot != null) {
+            return snapshot.loggedIn();
+        }
         return StpUtil.isLogin();
     }
 

@@ -109,12 +109,14 @@ class AuthServiceImplForceChangePasswordTest {
         account.setPassword(PasswordUtil.encryptPassword("Passw0rd"));
         AtomicBoolean internalDuringLookup = new AtomicBoolean();
         AtomicBoolean internalDuringScopeLoad = new AtomicBoolean();
+        AtomicBoolean authDuringScopeLoad = new AtomicBoolean();
         when(sysAccountBizService.findByLoginName("admin")).thenAnswer(inv -> {
             internalDuringLookup.set(SystemContext.isInternalQuery());
             return Optional.of(account);
         });
         when(permissionLoadService.buildLoginAccount(account)).thenAnswer(inv -> {
             internalDuringScopeLoad.set(SystemContext.isInternalQuery());
+            authDuringScopeLoad.set(SystemContext.isAuthentication());
             return new LoginAccount();
         });
         when(ipUtil.getIp()).thenReturn("127.0.0.1");
@@ -130,7 +132,11 @@ class AuthServiceImplForceChangePasswordTest {
         }
 
         assertTrue(internalDuringLookup.get());
-        assertTrue(internalDuringScopeLoad.get(), "登录态建立前的权限加载也必须显式放行");
+        // finishLogin 的 DB 段（buildLoginAccount）迁移到认证上下文（方案 C，比内部查询更收窄：
+        // 方言只放行 AUTH_METADATA_TABLES 白名单，业务表仍 1=0），不再借用内部查询标记。
+        assertFalse(internalDuringScopeLoad.get(), "buildLoginAccount 不再使用内部查询标记（改用认证上下文）");
+        assertTrue(authDuringScopeLoad.get(), "登录态建立前的权限加载必须在认证上下文（callAsAuthentication）内");
+        assertFalse(SystemContext.isAuthentication(), "认证上下文必须在请求结束后恢复");
         assertFalse(SystemContext.isInternalQuery(), "内部标记必须在请求结束后恢复");
     }
 

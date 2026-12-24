@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { DateTimePicker } from '@/components/ui/date-time-picker'
 import type { UserApiKeyCreateDto } from './apiKey.types'
 
 interface ApiKeyCreateDialogProps {
@@ -143,7 +144,7 @@ export function ApiKeyCreateDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="api-key-expires">过期时间（可选，留空 = 永不过期）</Label>
-            <Input
+            <DateTimePicker
               id="api-key-expires"
               type="datetime-local"
               step={1}

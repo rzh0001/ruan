@@ -288,9 +288,10 @@ class PermissionCodeContractTest {
                     .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
         }
         versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
-        assertEquals("27", versions.get(versions.size() - 1), "V27 为最新迁移版本，实际: " + versions);
-        assertEquals(List.of("25", "26", "27"), versions.subList(versions.size() - 3, versions.size()),
-                "版本必须连续（V25→V26→V27）");
+        assertEquals("28", versions.get(versions.size() - 1),
+                "V28 为最新迁移版本（PM 阶段 1：sys_role.scope + 11 张 pm_ 表 + PM 权限种子），实际: " + versions);
+        assertEquals(List.of("25", "26", "27", "28"), versions.subList(versions.size() - 4, versions.size()),
+                "版本必须连续（V25→V26→V27→V28）");
     }
 
     /** 统计关键词出现次数（大小写不敏感，基于已剥离注释的 SQL）。 */

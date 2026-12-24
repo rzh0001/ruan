@@ -27,7 +27,7 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
      */
     @Select("SELECT DISTINCT m.* FROM sys_menu m " +
             "INNER JOIN sys_role_menu rm ON m.id = rm.menu_id AND rm.deleted = 0 " +
-            "INNER JOIN sys_role r ON rm.role_id = r.id AND r.deleted = 0 " +
+            "INNER JOIN sys_role r ON rm.role_id = r.id AND r.deleted = 0 AND r.scope = 'system' " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id AND ar.deleted = 0 " +
             "WHERE ar.account_id = #{accountId} AND r.status = 1 AND m.status = 1 AND m.deleted = 0 " +
             "ORDER BY m.sort_order ASC")
@@ -42,7 +42,7 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
      */
     @Select("SELECT MIN(r.data_scope) FROM sys_role r " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id AND ar.deleted = 0 " +
-            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND r.deleted = 0")
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND r.deleted = 0 AND r.scope = 'system'")
     Integer selectAccountMaxDataScope(@Param("accountId") UUID accountId);
 
     /**
@@ -53,7 +53,7 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
      */
     @Select("SELECT r.* FROM sys_role r " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id AND ar.deleted = 0 " +
-            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND r.deleted = 0")
+            "WHERE ar.account_id = #{accountId} AND r.status = 1 AND r.deleted = 0 AND r.scope = 'system'")
     List<SysRole> selectRolesByAccountId(@Param("accountId") UUID accountId);
 
 }

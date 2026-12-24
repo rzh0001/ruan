@@ -293,6 +293,7 @@ public class SysVoConverter {
                 entity.getId(),
                 entity.getRoleName(),
                 entity.getRoleCode(),
+                entity.getScope(),
                 entity.getDescription(),
                 entity.getDataScope(),
                 entity.getStatus(),

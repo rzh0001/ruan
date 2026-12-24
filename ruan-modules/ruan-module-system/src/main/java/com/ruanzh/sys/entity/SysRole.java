@@ -53,6 +53,12 @@ public class SysRole extends BaseEntity {
     private String roleCode;
 
     /**
+     * 角色作用域：system=系统角色（全局权限），project=项目角色（项目内权限，PM 模块）
+     */
+    @Schema(description = "角色作用域：system=系统角色，project=项目角色")
+    private String scope;
+
+    /**
      * 角色描述
      */
     @Schema(description = "角色描述")

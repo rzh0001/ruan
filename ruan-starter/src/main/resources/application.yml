@@ -97,3 +97,7 @@ spring:
 mybatis-flex:
   configuration:
     mapUnderscoreToCamelCase: true
+    # UpdateChain.of(Entity.class) 使用独立 SqlSession 执行条件更新，不会清理 Spring 事务绑定
+    # SqlSession 的 MyBatis 一级缓存（SESSION 默认），导致同事务回读返回旧实体/旧 version；
+    # STATEMENT 使每次语句后清缓存，保证更新后 reload 与 DB 一致（真库冒烟回归守卫见 PmConcurrencyMysqlSmokeTest）。
+    local-cache-scope: STATEMENT

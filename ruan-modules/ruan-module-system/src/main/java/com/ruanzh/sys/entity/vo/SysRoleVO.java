@@ -22,6 +22,9 @@ public record SysRoleVO(
         /* 角色编码 */
         @Schema(description = "角色编码")
         String roleCode,
+        /* 角色作用域：system=系统角色，project=项目角色 */
+        @Schema(description = "角色作用域：system=系统角色，project=项目角色")
+        String scope,
         /* 角色描述 */
         @Schema(description = "角色描述")
         String description,

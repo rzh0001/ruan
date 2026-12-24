@@ -26,7 +26,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
      */
     @Select("SELECT DISTINCT p.* FROM sys_permission p " +
             "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id AND rp.deleted = 0 " +
-            "INNER JOIN sys_role r ON rp.role_id = r.id AND r.deleted = 0 " +
+            "INNER JOIN sys_role r ON rp.role_id = r.id AND r.deleted = 0 AND r.scope = 'system' " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id AND ar.deleted = 0 " +
             "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1 AND p.deleted = 0")
     List<SysPermission> selectPermissionsByAccountId(@Param("accountId") UUID accountId);
@@ -50,7 +50,7 @@ public interface SysPermissionMapper extends BaseMapper<SysPermission> {
      */
     @Select("SELECT DISTINCT p.permission_code FROM sys_permission p " +
             "INNER JOIN sys_role_permission rp ON p.id = rp.permission_id AND rp.deleted = 0 " +
-            "INNER JOIN sys_role r ON rp.role_id = r.id AND r.deleted = 0 " +
+            "INNER JOIN sys_role r ON rp.role_id = r.id AND r.deleted = 0 AND r.scope = 'system' " +
             "INNER JOIN sys_account_role ar ON r.id = ar.role_id AND ar.deleted = 0 " +
             "WHERE ar.account_id = #{accountId} AND r.status = 1 AND p.status = 1 AND p.deleted = 0 " +
             "AND p.permission_code IS NOT NULL AND p.permission_code != ''")

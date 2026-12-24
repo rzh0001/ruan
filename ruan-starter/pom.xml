@@ -62,6 +62,10 @@
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-job</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-pm</artifactId>
+        </dependency>
 
         <!-- Flyway 数据库迁移 -->
         <dependency>

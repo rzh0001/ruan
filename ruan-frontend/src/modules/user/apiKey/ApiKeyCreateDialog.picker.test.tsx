@@ -33,8 +33,9 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
     jest.restoreAllMocks()
   })
 
-  it('点击输入框任意位置弹兜底面板，选择日期时间后提交仍补秒为 yyyy-MM-ddTHH:mm:ss', async () => {
+  it('点击输入框任意位置弹 shadcn 自绘面板（不调用 showPicker），选择日期时间后提交仍补秒为 yyyy-MM-ddTHH:mm:ss', async () => {
     const onSubmit = jest.fn<(data: UserApiKeyCreateDto) => void>()
+    const showPicker = jest.fn()
     render(
       <ApiKeyCreateDialog
         open
@@ -46,10 +47,14 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
 
     fireEvent.change(screen.getByLabelText(/名称/), { target: { value: 'agent' } })
     const expiresInput = screen.getByLabelText(/过期时间/) as HTMLInputElement
+    expiresInput.showPicker = showPicker
     expect(expiresInput.type).toBe('datetime-local')
 
     fireEvent.click(expiresInput, { clientX: 120 })
+    expect(showPicker).not.toHaveBeenCalled()
     expect(screen.getByTestId('datetime-picker-panel')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '上个月' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '下个月' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '下个月' }))
     const monthLabel = screen.getByText(/^\d{4}年\d{1,2}月$/).textContent!
@@ -68,6 +73,7 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'agent', expiresAt: `${expectedDate}:00` }),
     )
+    expect(showPicker).not.toHaveBeenCalled()
   })
 
   it('过期时间留空（永不过期）时提交 null；名称为空仍触发校验', async () => {

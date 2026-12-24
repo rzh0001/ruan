@@ -1,0 +1,95 @@
+import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+import { ApiKeyCreateDialog } from './ApiKeyCreateDialog'
+import type { UserApiKeyCreateDto } from './apiKey.types'
+
+beforeAll(() => {
+  if (!window.PointerEvent) {
+    class PointerEventPolyfill extends MouseEvent {
+      pointerId: number
+      pointerType: string
+      constructor(type: string, params: PointerEventInit = {}) {
+        super(type, params)
+        this.pointerId = params.pointerId ?? 1
+        this.pointerType = params.pointerType ?? 'mouse'
+      }
+    }
+    ;(window as unknown as { PointerEvent: unknown }).PointerEvent = PointerEventPolyfill
+  }
+  Element.prototype.hasPointerCapture = () => false
+  Element.prototype.setPointerCapture = () => {}
+  Element.prototype.releasePointerCapture = () => {}
+  Element.prototype.scrollIntoView = () => {}
+  ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+})
+
+describe('ApiKeyCreateDialog 过期时间选择', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('点击输入框任意位置弹兜底面板，选择日期时间后提交仍补秒为 yyyy-MM-ddTHH:mm:ss', async () => {
+    const onSubmit = jest.fn<(data: UserApiKeyCreateDto) => void>()
+    render(
+      <ApiKeyCreateDialog
+        open
+        onOpenChange={() => {}}
+        availableScopes={['file:upload']}
+        onSubmit={onSubmit}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/名称/), { target: { value: 'agent' } })
+    const expiresInput = screen.getByLabelText(/过期时间/) as HTMLInputElement
+    expect(expiresInput.type).toBe('datetime-local')
+
+    fireEvent.click(expiresInput, { clientX: 120 })
+    expect(screen.getByTestId('datetime-picker-panel')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '下个月' }))
+    const monthLabel = screen.getByText(/^\d{4}年\d{1,2}月$/).textContent!
+    const [year, month] = monthLabel.match(/(\d{4})年(\d{1,2})月/)!.slice(1).map(Number)
+    fireEvent.click(screen.getByRole('button', { name: `${year}年${month}月15日` }))
+    fireEvent.change(screen.getByLabelText('时'), { target: { value: '16' } })
+    fireEvent.change(screen.getByLabelText('分'), { target: { value: '45' } })
+    fireEvent.change(screen.getByLabelText('秒'), { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: '确定' }))
+
+    const expectedDate = `${year}-${String(month).padStart(2, '0')}-15T16:45`
+    expect(expiresInput.value).toBe(expectedDate)
+
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'agent', expiresAt: `${expectedDate}:00` }),
+    )
+  })
+
+  it('过期时间留空（永不过期）时提交 null；名称为空仍触发校验', async () => {
+    const onSubmit = jest.fn<(data: UserApiKeyCreateDto) => void>()
+    render(
+      <ApiKeyCreateDialog
+        open
+        onOpenChange={() => {}}
+        availableScopes={[]}
+        onSubmit={onSubmit}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('请输入名称'))
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText(/名称/), { target: { value: 'agent' } })
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'agent', expiresAt: null }),
+    )
+  })
+})

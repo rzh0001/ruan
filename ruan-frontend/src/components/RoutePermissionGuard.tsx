@@ -34,6 +34,11 @@ export const ROUTE_PERMISSIONS: ReadonlyArray<RoutePermissionRule> = [
   { prefix: '/job/runtime-log', codes: [], superAdminOnly: true },
   { prefix: '/job/job-log', codes: ['job:jobLog:view'] },
   { prefix: '/job', codes: ['job:jobInfo:view'] },
+  // PM 三个菜单：目录准入码 pm:module:access 为系统域码；pm:task:read / pm:badcase:read
+  // 与 V28 菜单种子一致，项目域动作权限由后端按 projectId 动态校验。
+  { prefix: '/pm/project', codes: ['pm:module:access'] },
+  { prefix: '/pm/task', codes: ['pm:module:access', 'pm:task:read'] },
+  { prefix: '/pm/bad-case', codes: ['pm:module:access', 'pm:badcase:read'] },
   { prefix: '/dev', codes: ['dev:tableConfig:view'] },
   // 测试/诊断页不对普通登录用户放行，仅超管可见
   { prefix: '/test', codes: [], superAdminOnly: true },

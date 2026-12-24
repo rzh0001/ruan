@@ -13,6 +13,9 @@ import {
   FileText,
   Folder,
   FolderOpen,
+  FolderKanban,
+  ListTodo,
+  BookMarked,
   Plus,
   Edit,
   Trash2,
@@ -125,6 +128,9 @@ export const iconMap: Record<string, LucideIcon> = {
   'FileText': FileText,
   'Folder': Folder,
   'FolderOpen': FolderOpen,
+  'FolderKanban': FolderKanban,
+  'ListTodo': ListTodo,
+  'BookMarked': BookMarked,
   
   // 操作图标
   'Plus': Plus,

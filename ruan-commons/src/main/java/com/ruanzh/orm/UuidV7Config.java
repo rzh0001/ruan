@@ -1,4 +1,4 @@
-package com.ruanzh.base;
+package com.ruanzh.orm;
 import java.util.UUID;
 
 import com.mybatisflex.core.keygen.KeyGeneratorFactory;

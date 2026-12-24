@@ -1,4 +1,4 @@
-package com.ruanzh.base.util;
+package com.ruanzh.util;
 
 import cn.hutool.poi.excel.ExcelUtil;
 import cn.hutool.poi.excel.ExcelWriter;

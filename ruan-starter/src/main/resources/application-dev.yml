@@ -61,7 +61,7 @@ springdoc:
     path: /swagger-ui.html        # 设置Swagger UI的访问路径
     disable-swagger-default-url: true
     display-request-duration: true # 显示请求持续时间
-  packages-to-scan: com.ruanzh.sys.controller, com.ruanzh.job.controller # 指定要扫描的包
+  packages-to-scan: com.ruanzh # 统一扫描根包，新增模块 controller 自动纳入，避免名单式硬编码
 
 ############## Sa-Token 配置 (文档: https://sa-token.cc) ##############
 sa-token:

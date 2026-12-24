@@ -67,6 +67,7 @@ springdoc:
     enabled: true   # 测试环境开启API文档
   swagger-ui:
     enabled: true   # 测试环境开启Swagger UI
+  packages-to-scan: com.ruanzh # 统一扫描根包，新增模块 controller 自动纳入，避免名单式硬编码
 
 ############## Sa-Token 配置 ##############
 sa-token:

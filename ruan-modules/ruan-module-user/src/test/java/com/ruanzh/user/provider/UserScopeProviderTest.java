@@ -11,6 +11,7 @@ import com.ruanzh.common.LoginAccount;
 import com.ruanzh.constant.DataScopeConstants;
 import com.ruanzh.orm.RuanDataPermissionDialect;
 import com.ruanzh.orm.ScopeRule;
+import com.ruanzh.user.config.ScopeRuleTestIsolation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,17 +31,19 @@ class UserScopeProviderTest {
 
     private final UserScopeProvider provider = new UserScopeProvider();
     private final ScopeRule rule = ScopeRule.strict("exact:sys_api_key", provider);
+    private final ScopeRuleTestIsolation scopeRules = new ScopeRuleTestIsolation();
     private RuanDataPermissionDialect dialect;
 
     @BeforeEach
     void setUp() {
         dialect = new RuanDataPermissionDialect();
-        RuanDataPermissionDialect.registerScopeCondition(rule);
+        scopeRules.captureExistingAndUnfreeze("exact:" + UserScopeProvider.SYS_API_KEY);
+        scopeRules.register(rule);
     }
 
     @AfterEach
     void tearDown() {
-        RuanDataPermissionDialect.unregisterScopeCondition(rule);
+        scopeRules.cleanup();
         if (originalDialect != null) {
             DialectFactory.registerDialect(DbType.MYSQL, originalDialect);
             originalDialect = null;
@@ -79,9 +82,9 @@ class UserScopeProviderTest {
     void strictProviderReturningNull_isDenied_evenForSuperAdmin() {
         // STRICT 语义：即便 provider 返回 null（不符合约定），框架也 fail-closed 1=0（超管/ALL 不放行）
         // 通过替换规则为 null 返回的探针验证 STRICT 的 nullPolicy=DENY 生效
-        RuanDataPermissionDialect.unregisterScopeCondition(rule);
+        scopeRules.unregister(rule);
         ScopeRule nullProviding = ScopeRule.strict("exact:sys_api_key", (table, account) -> null);
-        RuanDataPermissionDialect.registerScopeCondition(nullProviding);
+        scopeRules.register(nullProviding);
         try {
             com.ruanzh.context.LoginAccountContext.bind(new com.ruanzh.context.LoginAccountContext.Snapshot(
                     true, account(UUID.randomUUID(), true, DataScopeConstants.ALL)));
@@ -94,19 +97,19 @@ class UserScopeProviderTest {
                 com.ruanzh.context.LoginAccountContext.clear();
             }
         } finally {
-            RuanDataPermissionDialect.unregisterScopeCondition(nullProviding);
-            RuanDataPermissionDialect.registerScopeCondition(rule);
+            scopeRules.unregister(nullProviding);
+            scopeRules.register(rule);
         }
     }
 
     @Test
     void strictProviderThrowing_isDenied_evenForSuperAdmin() {
         // STRICT 语义：provider 抛异常 → fail-closed 1=0（不向上抛、不静默放行）
-        RuanDataPermissionDialect.unregisterScopeCondition(rule);
+        scopeRules.unregister(rule);
         ScopeRule throwing = ScopeRule.strict("exact:sys_api_key", (table, account) -> {
             throw new IllegalStateException("boom");
         });
-        RuanDataPermissionDialect.registerScopeCondition(throwing);
+        scopeRules.register(throwing);
         try {
             com.ruanzh.context.LoginAccountContext.bind(new com.ruanzh.context.LoginAccountContext.Snapshot(
                     true, account(UUID.randomUUID(), true, DataScopeConstants.ALL)));
@@ -118,8 +121,8 @@ class UserScopeProviderTest {
                 com.ruanzh.context.LoginAccountContext.clear();
             }
         } finally {
-            RuanDataPermissionDialect.unregisterScopeCondition(throwing);
-            RuanDataPermissionDialect.registerScopeCondition(rule);
+            scopeRules.unregister(throwing);
+            scopeRules.register(rule);
         }
     }
 

@@ -6,6 +6,7 @@ import com.ruanzh.user.base.UserOwnedEntity;
 import com.ruanzh.user.base.UserOwnedInsertListener;
 import com.ruanzh.user.provider.UserScopeProvider;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,15 +19,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class UserDataPermissionConfigTest {
 
+    private final ScopeRuleTestIsolation scopeRules = new ScopeRuleTestIsolation();
+
+    @BeforeEach
+    void setUp() {
+        scopeRules.captureExistingAndUnfreeze("exact:" + UserScopeProvider.SYS_API_KEY);
+    }
+
     @AfterEach
     void cleanup() {
-        RuanDataPermissionDialect.unregisterScopeCondition(UserDataPermissionConfig.userScopeRule());
+        scopeRules.cleanup();
     }
 
     @Test
     void config_registersProvider_andInsertListener_idempotently() {
-        // 保证起点干净
-        RuanDataPermissionDialect.unregisterScopeCondition(UserDataPermissionConfig.userScopeRule());
         UserDataPermissionConfig config = new UserDataPermissionConfig();
         assertNotNull(config);
         assertEqualsProviderRegistered();

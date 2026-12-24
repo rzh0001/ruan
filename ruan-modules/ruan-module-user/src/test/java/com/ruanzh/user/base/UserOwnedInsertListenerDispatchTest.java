@@ -6,8 +6,12 @@ import com.mybatisflex.core.table.TableInfoFactory;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.constant.DataScopeConstants;
 import com.ruanzh.context.LoginAccountContext;
+import com.ruanzh.orm.RuanDataPermissionDialect;
+import com.ruanzh.orm.ScopeRule;
+import com.ruanzh.user.config.ScopeRuleTestIsolation;
 import com.ruanzh.user.config.UserDataPermissionConfig;
 import com.ruanzh.user.entity.UserApiKey;
+import com.ruanzh.user.provider.UserScopeProvider;
 import com.ruanzh.web.exception.BusinessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +22,9 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,8 +35,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class UserOwnedInsertListenerDispatchTest {
 
+    private final ScopeRuleTestIsolation scopeRules = new ScopeRuleTestIsolation();
+
     @BeforeEach
     void setUp() throws Exception {
+        // 构造 Config 会向静态规则表注册个人域 STRICT 规则：先记录既有状态，供 @AfterEach 对称清理
+        scopeRules.captureExistingAndUnfreeze("exact:" + UserScopeProvider.SYS_API_KEY);
         // 确保 UserOwnedInsertListener 已注册（通过真实 Config 构造器注册，与生产一致）
         new UserDataPermissionConfig();
         // 清 TableInfo 的静态 insertListenerCache：确保 listener 列表在当前注册状态下重新捕获
@@ -42,6 +53,7 @@ class UserOwnedInsertListenerDispatchTest {
 
     @AfterEach
     void tearDown() {
+        scopeRules.cleanup();
         LoginAccountContext.clear();
     }
 
@@ -100,5 +112,21 @@ class UserOwnedInsertListenerDispatchTest {
                 .getSupportedInsertListener(UserOwnedEntity.class).stream()
                 .anyMatch(l -> l instanceof UserOwnedInsertListener);
         assertTrue(registered, "UserOwnedInsertListener 必须注册到 UserOwnedEntity");
+    }
+
+    @Test
+    void scopeRuleCleanup_afterConfigConstruction_leavesRegistryReadyForNextRegistration() {
+        String pattern = "exact:" + UserScopeProvider.SYS_API_KEY;
+        assertNotNull(RuanDataPermissionDialect.findExactRule(pattern),
+                "setUp 构造 Config 后个人域规则应存在");
+
+        // 与 @AfterEach 相同的对称注销：按原实例清理后，静态规则表恢复干净
+        scopeRules.cleanup();
+        assertNull(RuanDataPermissionDialect.findExactRule(pattern), "清理后个人域规则必须移除");
+        assertEquals(0, RuanDataPermissionDialect.scopeConditionRuleCount(), "清理后规则表必须为空");
+
+        // 后续测试重新注册同一模式不得再报重复注册（由 @AfterEach 再次清理）
+        assertDoesNotThrow(() -> scopeRules.register(
+                ScopeRule.strict(pattern, new UserScopeProvider())));
     }
 }

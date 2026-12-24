@@ -8,6 +8,7 @@ import com.ruanzh.constant.DataScopeConstants;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.orm.RuanDataPermissionDialect;
 import com.ruanzh.orm.ScopeRule;
+import com.ruanzh.user.config.ScopeRuleTestIsolation;
 import com.ruanzh.user.dao.UserApiKeyMapper;
 import com.ruanzh.user.provider.UserScopeProvider;
 import com.ruanzh.sys.service.SysAccountService;
@@ -57,13 +58,15 @@ class UserApiKeySelfManagementTest {
     private UserApiKeyServiceImpl service;
     private final UserScopeProvider provider = new UserScopeProvider();
     private final ScopeRule rule = ScopeRule.strict("exact:sys_api_key", provider);
+    private final ScopeRuleTestIsolation scopeRules = new ScopeRuleTestIsolation();
     private final RuanDataPermissionDialect dialect = new RuanDataPermissionDialect();
 
     @BeforeEach
     void setUp() {
         service = new UserApiKeyServiceImpl(sysAccountService, redisUtil);
         ReflectionTestUtils.setField(service, "mapper", mapper);
-        RuanDataPermissionDialect.registerScopeCondition(rule);
+        scopeRules.captureExistingAndUnfreeze("exact:" + UserScopeProvider.SYS_API_KEY);
+        scopeRules.register(rule);
         when(redisUtil.set(anyString(), any())).thenReturn(true);
         when(redisUtil.set(anyString(), any(), any(Long.class))).thenReturn(true);
         when(redisUtil.incrementOrThrow(anyString(), org.mockito.ArgumentMatchers.anyLong())).thenReturn(1L);
@@ -71,7 +74,7 @@ class UserApiKeySelfManagementTest {
 
     @AfterEach
     void tearDown() {
-        RuanDataPermissionDialect.unregisterScopeCondition(rule);
+        scopeRules.cleanup();
         LoginAccountContext.clear();
     }
 

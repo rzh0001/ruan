@@ -26,23 +26,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class UserDataPermissionSpringContextTest {
 
+    private final ScopeRuleTestIsolation scopeRules = new ScopeRuleTestIsolation();
+
     @BeforeEach
     void setUp() {
-        // 起点干净：注销可能残留的个人域规则并解锁
-        ScopeRule existing = RuanDataPermissionDialect.findExactRule("exact:" + UserScopeProvider.SYS_API_KEY);
-        if (existing != null) {
-            RuanDataPermissionDialect.unregisterScopeCondition(existing);
-        }
-        RuanDataPermissionDialect.unfreezeScopeConditionRules();
+        scopeRules.captureExistingAndUnfreeze("exact:" + UserScopeProvider.SYS_API_KEY);
     }
 
     @AfterEach
     void tearDown() {
-        ScopeRule existing = RuanDataPermissionDialect.findExactRule("exact:" + UserScopeProvider.SYS_API_KEY);
-        if (existing != null) {
-            RuanDataPermissionDialect.unregisterScopeCondition(existing);
-        }
-        RuanDataPermissionDialect.unfreezeScopeConditionRules();
+        scopeRules.cleanup();
     }
 
     @Test

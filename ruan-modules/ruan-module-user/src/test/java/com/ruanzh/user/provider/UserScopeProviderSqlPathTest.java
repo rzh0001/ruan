@@ -12,6 +12,7 @@ import com.ruanzh.constant.DataScopeConstants;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.orm.RuanDataPermissionDialect;
 import com.ruanzh.orm.ScopeRule;
+import com.ruanzh.user.config.ScopeRuleTestIsolation;
 import com.ruanzh.user.entity.UserApiKey;
 import com.ruanzh.user.entity.table.UserApiKeyTableDef;
 import org.junit.jupiter.api.AfterEach;
@@ -37,13 +38,15 @@ class UserScopeProviderSqlPathTest {
 
     private final UserScopeProvider provider = new UserScopeProvider();
     private final ScopeRule rule = ScopeRule.strict("exact:sys_api_key", provider);
+    private final ScopeRuleTestIsolation scopeRules = new ScopeRuleTestIsolation();
     private final RuanDataPermissionDialect dialect = new RuanDataPermissionDialect();
     private IDialect originalDialect;
     private final UUID accountId = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        RuanDataPermissionDialect.registerScopeCondition(rule);
+        scopeRules.captureExistingAndUnfreeze("exact:" + UserScopeProvider.SYS_API_KEY);
+        scopeRules.register(rule);
         originalDialect = DialectFactory.getDialect();
         DialectFactory.registerDialect(DbType.MYSQL, dialect);
         loginAs();
@@ -51,7 +54,7 @@ class UserScopeProviderSqlPathTest {
 
     @AfterEach
     void tearDown() {
-        RuanDataPermissionDialect.unregisterScopeCondition(rule);
+        scopeRules.cleanup();
         if (originalDialect != null) {
             DialectFactory.registerDialect(DbType.MYSQL, originalDialect);
             originalDialect = null;

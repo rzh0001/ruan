@@ -16,26 +16,16 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 class UserOwnedEntityRuleScanTest {
 
-    private ScopeRule existing;
+    private final ScopeRuleTestIsolation scopeRules = new ScopeRuleTestIsolation();
 
     @BeforeEach
     void setUp() {
-        existing = RuanDataPermissionDialect.findExactRule("exact:" + UserScopeProvider.SYS_API_KEY);
-        if (existing != null) {
-            RuanDataPermissionDialect.unregisterScopeCondition(existing);
-        }
-        RuanDataPermissionDialect.unfreezeScopeConditionRules();
+        scopeRules.captureExistingAndUnfreeze("exact:" + UserScopeProvider.SYS_API_KEY);
     }
 
     @AfterEach
     void tearDown() {
-        ScopeRule any = RuanDataPermissionDialect.findExactRule("exact:" + UserScopeProvider.SYS_API_KEY);
-        if (any != null) {
-            RuanDataPermissionDialect.unregisterScopeCondition(any);
-        }
-        if (existing != null) {
-            RuanDataPermissionDialect.registerScopeCondition(existing);
-        }
+        scopeRules.cleanup();
     }
 
     @Test
@@ -45,8 +35,8 @@ class UserOwnedEntityRuleScanTest {
                 "缺少 STRICT 规则时启动扫描校验必须失败");
 
         // 注册 STRICT 规则后通过（扫描到 UserApiKey 的表 sys_api_key 有 STRICT 规则）
-        RuanDataPermissionDialect.registerScopeCondition(
-                ScopeRule.strict("exact:sys_api_key", new UserScopeProvider()));
+        scopeRules.register(ScopeRule.strict(
+                "exact:" + UserScopeProvider.SYS_API_KEY, new UserScopeProvider()));
         assertDoesNotThrow(UserDataPermissionConfig::assertAllUserOwnedTablesHaveStrictRule,
                 "所有 UserOwnedEntity 表有 STRICT 规则时扫描校验通过");
     }

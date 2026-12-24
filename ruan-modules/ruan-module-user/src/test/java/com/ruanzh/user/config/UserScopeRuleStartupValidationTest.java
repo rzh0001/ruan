@@ -19,66 +19,59 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class UserScopeRuleStartupValidationTest {
 
-    private ScopeRule existing;
+    private final ScopeRuleTestIsolation scopeRules = new ScopeRuleTestIsolation();
 
     @BeforeEach
     void setUp() {
-        existing = RuanDataPermissionDialect.findExactRule("exact:" + UserScopeProvider.SYS_API_KEY);
-        if (existing != null) {
-            RuanDataPermissionDialect.unregisterScopeCondition(existing);
-        }
-        RuanDataPermissionDialect.unfreezeScopeConditionRules();
+        scopeRules.captureExistingAndUnfreeze("exact:" + UserScopeProvider.SYS_API_KEY);
     }
 
     @AfterEach
     void tearDown() {
-        ScopeRule any = RuanDataPermissionDialect.findExactRule("exact:" + UserScopeProvider.SYS_API_KEY);
-        if (any != null) {
-            RuanDataPermissionDialect.unregisterScopeCondition(any);
-        }
-        if (existing != null) {
-            RuanDataPermissionDialect.registerScopeCondition(existing);
-        }
+        scopeRules.cleanup();
     }
 
     @Test
     void missingRule_startupValidationFails() {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> RuanDataPermissionDialect.assertStrictExactRuleRegistered("exact:sys_api_key"));
+                () -> RuanDataPermissionDialect.assertStrictExactRuleRegistered(
+                        "exact:" + UserScopeProvider.SYS_API_KEY));
         assertTrue(ex.getMessage() != null && ex.getMessage().contains("sys_api_key"), ex.getMessage());
     }
 
     @Test
     void nonStrictRule_startupValidationFails() {
         // 非 STRICT（FALLBACK_GLOBAL 允许超管放行）→ 不合格
-        RuanDataPermissionDialect.registerScopeCondition(ScopeRule.replaceFallback(
-                "exact:sys_api_key", (table, account) -> null));
+        scopeRules.register(ScopeRule.replaceFallback(
+                "exact:" + UserScopeProvider.SYS_API_KEY, (table, account) -> null));
         IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> RuanDataPermissionDialect.assertStrictExactRuleRegistered("exact:sys_api_key"));
+                () -> RuanDataPermissionDialect.assertStrictExactRuleRegistered(
+                        "exact:" + UserScopeProvider.SYS_API_KEY));
         assertTrue(ex.getMessage() != null && ex.getMessage().contains("STRICT"), ex.getMessage());
     }
 
     @Test
     void strictRule_startupValidationPasses() {
-        RuanDataPermissionDialect.registerScopeCondition(ScopeRule.strict(
-                "exact:sys_api_key", new UserScopeProvider()));
-        assertDoesNotThrow(() -> RuanDataPermissionDialect.assertStrictExactRuleRegistered("exact:sys_api_key"));
+        String pattern = "exact:" + UserScopeProvider.SYS_API_KEY;
+        ScopeRule strictRule = ScopeRule.strict(pattern, new UserScopeProvider());
+        scopeRules.register(strictRule);
+        assertDoesNotThrow(() -> RuanDataPermissionDialect.assertStrictExactRuleRegistered(pattern));
         // COMBINE + DENY 也不是个人域需要的 STRICT（REPLACE + DENY）
-        RuanDataPermissionDialect.unregisterScopeCondition(
-                RuanDataPermissionDialect.findExactRule("exact:sys_api_key"));
-        RuanDataPermissionDialect.registerScopeCondition(new ScopeRule(
-                com.ruanzh.orm.ScopeTablePattern.parse("exact:sys_api_key"),
+        scopeRules.unregister(strictRule);
+        scopeRules.register(new ScopeRule(
+                com.ruanzh.orm.ScopeTablePattern.parse(pattern),
                 new UserScopeProvider(), ScopeMode.COMBINE, ScopeNullPolicy.DENY));
         assertThrows(IllegalStateException.class,
-                () -> RuanDataPermissionDialect.assertStrictExactRuleRegistered("exact:sys_api_key"));
+                () -> RuanDataPermissionDialect.assertStrictExactRuleRegistered(pattern));
     }
 
     @Test
     void sameNameStrictRuleWithForeignProvider_failsStartupValidation() {
         // 同名 STRICT 规则被其他 provider 占位：方言 STRICT 检查会通过，但个人域 provider 校验必须失败
-        RuanDataPermissionDialect.registerScopeCondition(
-                ScopeRule.strict("exact:sys_api_key", (table, account) -> null));
-        assertDoesNotThrow(() -> RuanDataPermissionDialect.assertStrictExactRuleRegistered("exact:sys_api_key"));
+        scopeRules.register(ScopeRule.strict(
+                "exact:" + UserScopeProvider.SYS_API_KEY, (table, account) -> null));
+        assertDoesNotThrow(() -> RuanDataPermissionDialect.assertStrictExactRuleRegistered(
+                "exact:" + UserScopeProvider.SYS_API_KEY));
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 UserDataPermissionConfig::assertUserScopeProviderRegistered,
                 "同名 STRICT 非 UserScopeProvider 必须启动校验失败");
@@ -88,8 +81,8 @@ class UserScopeRuleStartupValidationTest {
     @Test
     void registerUserScopeRuleOnce_foreignSameNameRule_throwsInsteadOfSkip() {
         // 同名 STRICT 规则被其他 provider 占位时，构造配置不能「静默跳过」
-        RuanDataPermissionDialect.registerScopeCondition(
-                ScopeRule.strict("exact:sys_api_key", (table, account) -> null));
+        scopeRules.register(ScopeRule.strict(
+                "exact:" + UserScopeProvider.SYS_API_KEY, (table, account) -> null));
         assertThrows(IllegalStateException.class, UserDataPermissionConfig::new,
                 "同名 STRICT 非 UserScopeProvider 时构造配置必须报错（不能静默跳过）");
     }

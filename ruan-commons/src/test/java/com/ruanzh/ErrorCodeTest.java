@@ -32,6 +32,8 @@ class ErrorCodeTest {
         assertEquals(2001, ErrorCode.DATA_NOT_FOUND.getCode());
         assertEquals(2002, ErrorCode.DATA_EXISTS.getCode());
         assertEquals(2003, ErrorCode.DATA_INVALID.getCode());
+        assertEquals(4009, ErrorCode.REPEAT_REQUEST.getCode());
+        assertEquals("重复请求，请勿重复提交", ErrorCode.REPEAT_REQUEST.getMessage());
     }
 
     @Test
@@ -42,6 +44,6 @@ class ErrorCodeTest {
             assertFalse(code.getMessage().isBlank(), code.name());
             assertEquals(code, ErrorCode.valueOf(code.name()));
         }
-        assertEquals(16, ErrorCode.values().length);
+        assertEquals(17, ErrorCode.values().length);
     }
 }

@@ -35,7 +35,10 @@ public enum ErrorCode {
     // 数据错误码
     DATA_NOT_FOUND(2001, "数据不存在"),
     DATA_EXISTS(2002, "数据已存在"),
-    DATA_INVALID(2003, "数据格式错误");
+    DATA_INVALID(2003, "数据格式错误"),
+
+    // 防重复提交（@Idempotent）
+    REPEAT_REQUEST(4009, "重复请求，请勿重复提交");
 
     private final Integer code;
     private final String message;

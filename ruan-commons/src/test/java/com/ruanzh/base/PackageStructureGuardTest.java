@@ -31,29 +31,37 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>仓库级断言共 5 条（每条失败消息都会列出违规文件/包路径与违反的规则）：</p>
  * <ol>
- *     <li>{@code com.ruanzh.base}（不含子包）只允许 4 个 Base 类 + 历史债冻结清单；禁止新增任何非 Base 类；</li>
+ *     <li>{@code com.ruanzh.base}（不含子包）只按<b>职责语义</b>放行：{@code Base*} 命名且为抽象基类
+ *     或接口、不含 Spring 装配注解（{@code @Configuration/@Component/@Service/@RestController}）、
+ *     不是 {@code *Util/*Utils/*TypeHandler/*KeyGenerator} 的类（新增合法 Base* 抽象基类/接口自动放行）；
+ *     存量豁免唯一来源 {@link #FROZEN_BASE_LEGACY}（仅豁免当前存量、不强制存在、不随新增扩张；
+ *     阶段 1 迁移时只清空其中 3 个 UUID 历史债名，保留合法具体基类 BaseController/BaseEntity）；禁止新增其它类；</li>
  *     <li>{@code com.ruanzh.base} 下禁止任何子包（仅历史债冻结的 {@code base.util} 例外）；</li>
- *     <li>{@code com.ruanzh.base.util} 只允许历史债冻结清单（当前只有 {@code ExcelExportUtil}），
- *     禁止新增第二个文件；</li>
+ *     <li>{@code com.ruanzh.base.util} 只允许历史债冻结清单（{@link #FROZEN_BASE_UTIL_LEGACY}，
+ *     当前只有 {@code ExcelExportUtil}），禁止新增第二个文件；</li>
  *     <li>不存在嵌套 {@code util.util} / {@code base.*.util} 这类错位工具包：{@code base} 下不允许
  *     两级以上子包，{@code ...util.util...} 也不允许出现；</li>
- *     <li>工具包只允许挂在公共入口 {@code com.ruanzh.util}（平铺）或模块入口
- *     {@code com.ruanzh.{module}.util}（{@code {module}} 不得是公共根包名，公共包下的
- *     {@code com.ruanzh.orm.util} / {@code web.util} / {@code common.util} / {@code context.util}
- *     等属错位工具包），禁止更深层级 util 包与公共工具包下再开子包。</li>
+ *     <li>工具包入口按「模块归属（{@code ruan-commons} / {@code ruan-modules/*}）+ 包层级」判，
+ *     不硬枚举包名：{@code ruan-commons} 只允许平铺的 {@code com.ruanzh.util}（其它
+ *     {@code com.ruanzh.X.util} 属公共包内错位工具包），{@code ruan-modules/*} 允许单层
+ *     {@code com.ruanzh.X.util}（模块私有工具）；禁止 {@code com.ruanzh.util} 子包、{@code util.util}
+ *     嵌套、{@code base.*.util} 与更深层级 util 包。</li>
  * </ol>
  *
  * <p>另有 2 条合成目录测试：{@code scanIgnoresExcludedDirsAndFindsPackageFiles} 验证排除目录
  * （{@code .agents/node_modules/target/.git}）不被计入；{@code guardRulesCatchViolations}
- * 用 {@code @TempDir} 构造违规结构，证明上面的断言并非恒真，每条规则都能真正拦下违规。</p>
+ * 用 {@code @TempDir} 构造违规与合法（新增 Base* 抽象基类/接口）结构，证明上面的断言并非恒真，
+ * 每条规则都能真正拦下违规且不误伤合法 Base 类。</p>
  *
- * <p><b>历史债冻结清单与未来收紧路径</b>：阶段 1 UUID 三件套（{@code UuidV7Generator} /
- * {@code UuidBinaryTypeHandler} / {@code UuidV7Config} → {@code com.ruanzh.orm}）与
- * {@code ExcelExportUtil}（→ {@code com.ruanzh.util}）迁移完成后，只需清空下面两组豁免常量
- * （{@link #FROZEN_BASE_LEGACY}、{@link #FROZEN_BASE_UTIL_LEGACY} 都改为 {@code Set.of()}，
- * 并同步把相应 {@code Set.of(...)} 字面量删除），门禁自动收紧为「{@code base} 只允许 4 个 Base 类、
- * {@code base.util} 不允许任何文件（包不存在）」；如需连 {@code base.util} 包本身也不允许，
- * 可把 {@link #FROZEN_BASE_UTIL_LEGACY} 清空后直接删除对应 {@code base.util} 例外包名。</p>
+ * <p><b>历史债冻结清单与未来收紧路径</b>：{@code FROZEN_BASE_LEGACY} 中的
+ * {@code BaseController} / {@code BaseEntity} 是合法的具体全模块基类（仅因不抽象而登记，并非
+ * 历史债）；阶段 1 迁移 UUID 三件套（{@code UuidV7Generator} / {@code UuidBinaryTypeHandler} /
+ * {@code UuidV7Config} → {@code com.ruanzh.orm}）时<b>只清空这 3 个 UUID 历史债名</b>，
+ * <b>保留 {@code BaseController} / {@code BaseEntity}</b>（或把语义规则放宽为允许无装配注解的
+ * 具体 {@code Base*} 类），不要清空整个集合；{@code FROZEN_BASE_UTIL_LEGACY} 含
+ * {@code ExcelExportUtil}（→ {@code com.ruanzh.util}）。迁移完成后 {@code base} 只允许满足 Base*
+ * 职责语义规则的抽象基类/接口（+ 保留的合法具体 Base* 类）、{@code base.util} 不允许任何文件
+ * （包不存在）。冻结清单只豁免存量、不强制存在、不随新增扩张，也不做「必须存在」的反向断言。</p>
  *
  * <p>扫描口径与 {@code NativeSelectGuardTest} 一致：排除 {@code .agents/}（Orca 等工具的工作区副本，
  * 如 {@code .agents/worktrees/<wt>/...}）、{@code node_modules/}、{@code target/}、{@code .git/}，
@@ -64,24 +72,44 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class PackageStructureGuardTest {
 
-    /** {@code com.ruanzh.base} 允许的 4 个 Base 类（全模块继承的抽象基类，职责钉死）。 */
-    private static final Set<String> ALLOWED_BASE_CLASSES = Set.of(
-            "BaseController", "BaseEntity", "BaseService", "BaseServiceImpl");
+    /**
+     * {@code com.ruanzh.base} 职责语义规则（绝不写死类名白名单）：只放行 {@code Base*} 命名且为
+     * 抽象基类或接口、不含 Spring 装配注解、不是工具/TypeHandler/KeyGenerator 的类 —— 新增合法
+     * {@code Base*} 抽象基类/接口自动放行。
+     */
+    private static final String BASE_CLASS_PREFIX = "Base";
+
+    /** 工具/框架组件类名后缀：即使以 {@code Base*} 命名也禁止（工具类、TypeHandler、KeyGenerator）。 */
+    private static final List<String> FORBIDDEN_BASE_CLASS_SUFFIXES = List.of(
+            "Util", "Utils", "TypeHandler", "KeyGenerator");
+
+    /** 禁止出现在 {@code com.ruanzh.base} 类上的 Spring 装配/组件注解（具体装配类不允许进 base）。 */
+    private static final List<String> FORBIDDEN_BASE_ANNOTATIONS = List.of(
+            "@Configuration", "@Component", "@Service", "@RestController", "@Controller", "@Repository");
 
     /**
-     * 历史债冻结清单：{@code com.ruanzh.base} 中冻结不动的 3 个 UUID v7 相关类（迁移目标
-     * {@code com.ruanzh.orm}）。<b>阶段 1 UUID 迁移完成后删除本组豁免</b>（改为 {@code Set.of()}，
-     * 或删除常量并把引用处改为 {@code Set.of()}），门禁自动收紧为 {@code base} 只允许
-     * {@link #ALLOWED_BASE_CLASSES} 中的 4 个 Base 类。
+     * 存量豁免清单：{@code com.ruanzh.base} 中当前不满足 Base* 抽象基类/接口职责语义规则、但属
+     * 合法存量须放行的类。包含两类：
+     * <ul>
+     *     <li>{@code BaseController} / {@code BaseEntity}：<b>合法的具体全模块基类</b>（仅因不抽象
+     *     而登记，并非历史债，长期保留）；</li>
+     *     <li>{@code UuidV7Generator} / {@code UuidBinaryTypeHandler} / {@code UuidV7Config}：
+     *     阶段 1 迁移到 {@code com.ruanzh.orm} 的 UUID v7 历史债。</li>
+     * </ul>
+     * <b>仅豁免当前存量、不强制存在、不随新增扩张</b>；<b>阶段 1 迁移完成后只清空这 3 个 UUID
+     * 历史债名，保留 {@code BaseController} / {@code BaseEntity}</b>（或把语义规则放宽为允许无装配
+     * 注解的具体 {@code Base*} 类），不要清空整个集合。清空历史债后
+     * {@code com.ruanzh.base} 只允许满足 Base* 职责规则的抽象基类/接口与保留的合法具体基类。
      */
     private static final Set<String> FROZEN_BASE_LEGACY = Set.of(
+            "BaseController", "BaseEntity",
             "UuidV7Generator", "UuidBinaryTypeHandler", "UuidV7Config");
 
     /**
      * 历史债冻结清单：{@code com.ruanzh.base.util} 中冻结不动的 1 个工具类（迁移目标
-     * {@code com.ruanzh.util}）。<b>阶段 1 Excel 迁移完成后删除本组豁免</b>（改为 {@code Set.of()}，
-     * 或删除常量并把引用处改为 {@code Set.of()}），门禁自动收紧为 {@code base.util} 不存在任何文件
-     * （即 {@code base} 下不存在任何子包）。
+     * {@code com.ruanzh.util}）。仅作存量豁免、不做「必须存在」的反向断言；
+     * <b>阶段 1 Excel 迁移完成后清空本组豁免</b>（改为 {@code Set.of()}），门禁自动收紧为
+     * {@code base.util} 不允许任何文件（即 {@code base} 下不存在任何子包）。
      */
     private static final Set<String> FROZEN_BASE_UTIL_LEGACY = Set.of("ExcelExportUtil");
 
@@ -91,45 +119,42 @@ class PackageStructureGuardTest {
     /** 公共根包名：{@code com.ruanzh}。 */
     private static final String ROOT_PACKAGE = "com.ruanzh";
 
-    /**
-     * {@code com.ruanzh} 下公共根包（ruan-commons 平铺职责包，职责钉死在 docs/后端开发规范.md
-     * 「公共包」职责表）：{@code com.ruanzh.{此集合}.util} 属于公共包内错位工具包，禁止出现；
-     * 公共工具唯一入口是平铺的 {@code com.ruanzh.util}，模块私有工具只能放
-     * {@code com.ruanzh.{businessModule}.util}（第一段不是本集合中的公共包名）。
-     */
-    private static final Set<String> COMMONS_ROOT_PACKAGES = Set.of(
-            "base", "common", "constant", "context", "annotation", "validation", "orm", "web",
-            "apikey", "idempotent", "util");
+    /** 公共模块目录名：其主源码下的 {@code com.ruanzh.*.util} 属公共包内错位工具包（仅平铺的 {@code com.ruanzh.util} 合法）。 */
+    private static final String COMMONS_MODULE_DIR = "ruan-commons";
+
+    /** 业务模块聚合目录名：{@code ruan-modules/<module>/src/main/java} 下的 {@code com.ruanzh.X.util} 为模块私有工具。 */
+    private static final String MODULES_DIR = "ruan-modules";
+
+    /** 模块主源码目录标记（用于从仓库相对路径判定文件归属哪类模块）。 */
+    private static final String MAIN_SOURCE_MARKER = "/src/main/java/";
 
     @Test
-    void basePackageOnlyAllowsFourBaseClassesAndFrozenLegacy() throws IOException {
+    void basePackageOnlyAllowsBaseAbstractClassesOrInterfacesAndFrozenLegacy() throws IOException {
         Path root = locateRoot();
         Map<String, Set<String>> byPackage = scanMainPackages(root);
         Set<String> baseFiles = byPackage.getOrDefault(ROOT_PACKAGE + ".base", Set.of());
 
-        Set<String> unexpected = findUnexpectedBaseClasses(baseFiles);
+        // 校验时需要读源码判定「Base* 抽象基类/接口 / 没有装配注解 / 非工具类」责任规则
+        Map<String, String> sources = new TreeMap<>();
+        for (String file : baseFiles) {
+            sources.put(file, Files.readString(root.resolve(file)));
+        }
+        Set<String> unexpected = findUnexpectedBaseClasses(root, baseFiles);
         assertTrue(unexpected.isEmpty(),
-                "com.ruanzh.base 包（不含子包）只允许 4 个 Base 类 "
-                        + ALLOWED_BASE_CLASSES + " + 历史债冻结清单 " + FROZEN_BASE_LEGACY
-                        + "，禁止再新增任何非 Base 类；违规文件: " + unexpected);
+                "com.ruanzh.base 只允许 Base* 抽象基类/接口（无 @Configuration/@Component 等装配注解、"
+                        + "非 *Util/*Utils/*TypeHandler/*KeyGenerator）" + " + 存量豁免清单 " + FROZEN_BASE_LEGACY
+                        + "；违规文件: " + unexpected + "（判定依据见 findUnexpectedBaseClasses）");
 
-        // 反向防呆：允许的 4 个 Base 类必须真实存在（防止有人误删后用空清单掩盖）
-        assertTrue(baseFiles.size() >= ALLOWED_BASE_CLASSES.size(),
-                "com.ruanzh.base 必须至少包含 4 个 Base 类 " + ALLOWED_BASE_CLASSES
-                        + "，实际扫描到: " + baseFiles);
-        for (String expected : ALLOWED_BASE_CLASSES) {
-            assertTrue(baseFiles.stream().anyMatch(file -> expected.equals(simpleName(file))),
-                    "com.ruanzh.base 缺少 Base 类 " + expected + "，实际文件: " + baseFiles);
-        }
-
-        // 反向防呆：历史债冻结清单里的 3 个 UUID 类必须仍在原位（阶段 1 迁移前防止被误删/误迁后
-        // 豁免清单腐化）。阶段 1 迁移完成后 FROZEN_BASE_LEGACY 被清空（改为 Set.of()），本循环自动失效。
-        for (String frozen : FROZEN_BASE_LEGACY) {
-            boolean present = baseFiles.stream().anyMatch(file -> frozen.equals(simpleName(file)));
-            assertTrue(present,
-                    "历史债文件 com.ruanzh.base." + frozen + " 应仍冻结在原位（阶段 1 UUID 迁移前不得删除）; "
-                            + "实际文件: " + baseFiles);
-        }
+        // 反向防呆：Base 类是各模块继承的基础契约，至少要存在 1 个合法类（防误删/误移后门禁空转）。
+        // 判定不写死类名：满足 Base* 抽象基类/接口语义规则，或属冻结清单存量豁免。
+        assertFalse(baseFiles.isEmpty(), "com.ruanzh.base 不应为空");
+        long allowedBaseCount = baseFiles.stream()
+                .filter(file -> FROZEN_BASE_LEGACY.contains(simpleName(file))
+                        || isAllowedBaseRuleClass(simpleName(file), sources.get(file)))
+                .count();
+        assertTrue(allowedBaseCount > 0,
+                "com.ruanzh.base 至少要有 1 个合法 Base 类（冻结清单存量豁免或 Base* 抽象基类/接口），实际文件: "
+                        + baseFiles + "，源码判定: " + describeBaseClassVerdicts(sources));
     }
 
     @Test
@@ -162,36 +187,33 @@ class PackageStructureGuardTest {
         Map<String, Set<String>> byPackage = scanMainPackages(root);
         Set<String> baseUtilFiles = byPackage.getOrDefault(ROOT_PACKAGE + ".base.util", Set.of());
 
+        // 冻结清单只豁免存量、不做「必须存在」的反向断言：阶段 1 ExcelExportUtil 迁移完成后清空
+        // FROZEN_BASE_UTIL_LEGACY（改为 Set.of()），本断言自动收紧为 base.util 不允许任何文件。
         Set<String> unexpected = findUnexpectedBaseUtilFiles(baseUtilFiles);
         assertTrue(unexpected.isEmpty(),
                 "com.ruanzh.base.util 只允许历史债冻结清单 " + FROZEN_BASE_UTIL_LEGACY
-                        + "（阶段 1 ExcelExportUtil 迁移到 com.ruanzh.util 后删除豁免），"
+                        + "（阶段 1 ExcelExportUtil 迁移到 com.ruanzh.util 后清空豁免），"
                         + "禁止新增第二个文件；违规文件: " + unexpected);
-
-        // 历史债文件仍在原位（迁移前防止被误删导致 base.util 包提前消失、门禁失真）。
-        // 阶段 1 迁移完成后 FROZEN_BASE_UTIL_LEGACY 被清空（改为 Set.of()），本循环自动失效，
-        // 同时 baseUtilPackageOnlyAllowsFrozenLegacy 的「只允许冻结清单」断言自动收紧为「不允许任何文件」。
-        for (String frozen : FROZEN_BASE_UTIL_LEGACY) {
-            boolean present = baseUtilFiles.stream().anyMatch(file -> frozen.equals(simpleName(file)));
-            assertTrue(present,
-                    "历史债文件 com.ruanzh.base.util." + frozen + " 应仍冻结在原位（阶段 1 迁移前不得删除）; "
-                            + "实际扫描到: " + baseUtilFiles);
-        }
     }
 
     /**
-     * 工具包入口约束：{@code util} 包只允许出现在两处——公共工具唯一入口 {@code com.ruanzh.util}
-     * 与模块工具 {@code com.ruanzh.{module}.util}（即相对根包路径为 1 段或 2 段），历史债
-     * {@code com.ruanzh.base.util} 受 {@link #FROZEN_BASE_UTIL_LEGACY} 冻结；禁止
-     * {@code ...util.util}（嵌套工具包）、{@code base.*.util}（base 子包下的错位工具）以及
-     * {@code com.ruanzh.{module}.{sub}.util} 这类更深层级工具包。
+     * 工具包入口约束（按「模块归属 + 包层级」结构判，不硬枚举公共根包名）：
+     * <ul>
+     *     <li>{@code ruan-commons} 下只允许平铺的公共入口 {@code com.ruanzh.util}，其它
+     *     {@code com.ruanzh.X.util}（X 为该模块内任意包名，如 {@code orm.util} / {@code web.util}）
+     *     属公共包内错位工具包；</li>
+     *     <li>{@code ruan-modules/*} 下允许单层 {@code com.ruanzh.X.util}（模块私有工具，X 任意）；</li>
+     *     <li>禁止 {@code com.ruanzh.util} 子包、{@code ...util.util...} 嵌套、{@code base.*.util}
+     *     与 {@code com.ruanzh.X.Y.util} 更深层级工具包；历史债 {@code com.ruanzh.base.util} 由
+     *     {@link #FROZEN_BASE_UTIL_LEGACY} 单独冻结。</li>
+     * </ul>
      */
     @Test
     void utilPackagesOnlyAnchorAtCommonRootOrModuleRoot() throws IOException {
         Path root = locateRoot();
         Map<String, Set<String>> byPackage = scanMainPackages(root);
 
-        Set<String> violations = findIllegalUtilPackages(byPackage.keySet());
+        Set<String> violations = findIllegalUtilPackages(byPackage);
         assertTrue(violations.isEmpty(),
                 "禁止嵌套 util.util / base.*.util / 更深层级 util 包：新模块工具只能放 "
                         + "com.ruanzh.{module}.util，公共工具唯一入口 com.ruanzh.util；违规包: " + violations);
@@ -202,25 +224,40 @@ class PackageStructureGuardTest {
     }
 
     /**
-     * 负向自测（合成目录）：门禁的各条规则必须真的能拦截违规，而不是恒真断言。用 {@link TempDir}
-     * 构造违规结构，断言各检测函数与 {@code scanMainPackages} 都能报出具体违规文件/包。
+     * 负向/正向自测（合成目录）：门禁的各条规则必须真的能拦截违规，而不是恒真断言，且合法新
+     * Base* 抽象基类/接口必须放行。用 {@link TempDir} 构造结构，断言各检测函数与
+     * {@code scanMainPackages} 都能报出具体违规文件/包。
      */
     @Test
     void guardRulesCatchViolations(@TempDir Path tempRoot) throws IOException {
-        // 合规基线：4 个 Base 类 + base.util 的 ExcelExportUtil + 公共/模块 util
-        writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/base/BaseEntity.java");
-        writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/base/BaseController.java");
-        writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/base/BaseService.java");
-        writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/base/BaseServiceImpl.java");
+        // 合规基线：存量 4 个 Base 类（抽象基类/接口/具体类混合，与真实仓库一致）+ 历史债冻结清单
+        // + base.util 的 ExcelExportUtil + 公共 util + 模块私有 util（结构判据：ruan-modules/* 单层 X.util 合法）
+        writeExistingBaseClasses(tempRoot);
+        writeFrozenBaseLegacy(tempRoot);
         writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/base/util/ExcelExportUtil.java");
         writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/util/PageUtils.java");
+        writeJava(tempRoot, "ruan-modules/ruan-module-job/src/main/java/com/ruanzh/job/util/ScheduleUtils.java");
+        writeJava(tempRoot, "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/util/SysUtil.java");
 
         Map<String, Set<String>> clean = scanMainPackages(tempRoot);
-        assertTrue(findUnexpectedBaseClasses(clean.get("com.ruanzh.base")).isEmpty(), "合规基线不应误报");
+        assertTrue(findUnexpectedBaseClasses(tempRoot, clean.get("com.ruanzh.base")).isEmpty(), "合规基线不应误报");
         assertTrue(findUnexpectedBaseSubPackages(clean.keySet()).isEmpty(), "合规基线不应误报");
         assertTrue(findUnexpectedBaseUtilFiles(clean.get("com.ruanzh.base.util")).isEmpty(), "合规基线不应误报");
-        assertTrue(findIllegalUtilPackages(clean.keySet()).isEmpty(), "合规基线不应误报");
+        assertTrue(findIllegalUtilPackages(clean).isEmpty(), "合规基线不应误报");
 
+        // 正向 1：新增第 5 个合法 Base* 抽象基类 / 接口（不写死 4 个类名，应自动放行）
+        writeAbstractBase(tempRoot, "BaseAuditEntity", "@Getter");
+        writeInterfaceBase(tempRoot, "BaseReportService");
+        Map<String, Set<String>> positive = scanMainPackages(tempRoot);
+        assertTrue(findUnexpectedBaseClasses(tempRoot, positive.get("com.ruanzh.base")).isEmpty(),
+                "新增合法 Base* 抽象基类/接口应自动放行，实际误报: "
+                        + findUnexpectedBaseClasses(tempRoot, positive.get("com.ruanzh.base")));
+
+        // 负向：Base* 具体工具类、带 @Configuration 的 Base* 配置类、非抽象的 Base* 具体类都应被拦截
+        writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/base/BaseFooUtil.java");
+        writeConfigBase(tempRoot, "BaseBarConfig");
+        writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/base/BaseConcrete.java");
+        writeAbstractBase(tempRoot, "BaseBadUtil", ""); // 即使抽象，后缀 Util 也禁止
         // 违规 1：base 中新增非 Base 类
         writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/base/ExtraHelper.java");
         // 违规 2：base 下新增子包（非 base.util）
@@ -238,15 +275,23 @@ class PackageStructureGuardTest {
         writeJava(tempRoot, "ruan-modules/ruan-module-system/src/main/java/com/ruanzh/sys/constant/util/ConstUtil.java");
 
         Map<String, Set<String>> dirty = scanMainPackages(tempRoot);
-        assertTrue(findUnexpectedBaseClasses(dirty.get("com.ruanzh.base")).stream()
-                        .anyMatch(file -> file.endsWith("/base/ExtraHelper.java")),
-                "违规 1 未拦截：base 中新增非 Base 类必须被报出");
+        Set<String> baseViolations = findUnexpectedBaseClasses(tempRoot, dirty.get("com.ruanzh.base"));
+        assertTrue(baseViolations.stream().anyMatch(v -> v.contains("/BaseFooUtil.java") && v.contains("后缀")),
+                "负向：BaseFooUtil（Base* 工具类，含禁止后缀 Util）必须被报出，实际: " + baseViolations);
+        assertTrue(baseViolations.stream().anyMatch(v -> v.contains("/BaseBarConfig.java") && v.contains("装配/组件注解")),
+                "负向：@Configuration 的 BaseBarConfig 必须按装配注解规则被报出，实际: " + baseViolations);
+        assertTrue(baseViolations.stream().anyMatch(v -> v.contains("/BaseConcrete.java") && v.contains("不是 abstract")),
+                "负向：非抽象 BaseConcrete 必须被报出，实际: " + baseViolations);
+        assertTrue(baseViolations.stream().anyMatch(v -> v.contains("/BaseBadUtil.java") && v.contains("后缀")),
+                "负向：抽象但后缀 Util 的 BaseBadUtil 也必须被报出，实际: " + baseViolations);
+        assertTrue(baseViolations.stream().anyMatch(v -> v.contains("/ExtraHelper.java") && v.contains("非 Base*")),
+                "违规 1 未拦截：base 中新增非 Base 类必须被报出，实际: " + baseViolations);
         assertTrue(findUnexpectedBaseSubPackages(dirty.keySet()).contains("com.ruanzh.base.foo"),
                 "违规 2 未拦截：base 下新增子包必须被报出");
         assertTrue(findUnexpectedBaseUtilFiles(dirty.get("com.ruanzh.base.util")).stream()
                         .anyMatch(file -> file.endsWith("/base/util/AnotherUtil.java")),
                 "违规 3 未拦截：base.util 中新增第二个文件必须被报出");
-        Set<String> illegalUtils = findIllegalUtilPackages(dirty.keySet());
+        Set<String> illegalUtils = findIllegalUtilPackages(dirty);
         assertTrue(illegalUtils.stream().anyMatch(v -> v.contains("util.util")),
                 "违规 4 未拦截：嵌套 util.util 必须被报出，实际: " + illegalUtils);
         assertTrue(illegalUtils.stream().anyMatch(v -> v.contains("com.ruanzh.job.service.util")),
@@ -257,6 +302,22 @@ class PackageStructureGuardTest {
                 "违规 6 未拦截：公共包下的错位工具包（orm.util）必须被报出，实际: " + illegalUtils);
         assertTrue(illegalUtils.stream().anyMatch(v -> v.contains("com.ruanzh.sys.constant.util")),
                 "违规 6b 未拦截：更深层级错位工具包（sys.constant.util）必须被报出，实际: " + illegalUtils);
+    }
+
+    /** 单独验证 @Configuration 的具体 Base* 类被装配注解规则拦截（与「非抽象」规则独立可证）。 */
+    @Test
+    void baseConfigClassWithSpringAnnotationIsRejected(@TempDir Path tempRoot) throws IOException {
+        writeAbstractBase(tempRoot, "BaseEntity", "@Data");
+        writeConfigBase(tempRoot, "BaseBarConfig");
+        writeJava(tempRoot, "ruan-commons/src/main/java/com/ruanzh/base/util/ExcelExportUtil.java");
+
+        Map<String, Set<String>> byPackage = scanMainPackages(tempRoot);
+        Set<String> baseViolations = findUnexpectedBaseClasses(tempRoot, byPackage.get("com.ruanzh.base"));
+        assertTrue(baseViolations.stream().anyMatch(v -> v.contains("/BaseBarConfig.java") && v.contains("装配/组件注解")),
+                "@Configuration 的 BaseBarConfig 必须按装配注解规则被报出，实际: " + baseViolations);
+        // 冻结清单里 UuidV7Config 本身带 @Configuration，仍按冻结清单纯放行（存量豁免）
+        assertTrue(baseViolations.stream().noneMatch(v -> v.contains("UuidV7Config")),
+                "冻结清单内的 UuidV7Config 不应被报出，实际: " + baseViolations);
     }
 
     /**
@@ -298,17 +359,118 @@ class PackageStructureGuardTest {
                 "扫描结果的包名不得包含 .agents 等排除目录: " + actual.keySet());
     }
 
-    /** 在 {@code com.ruanzh.base} 中找到不在「4 个 Base 类 + 历史债冻结清单」内的违规文件（完整相对路径）。 */
-    private static Set<String> findUnexpectedBaseClasses(Set<String> baseFiles) {
-        Set<String> allowed = new TreeSet<>(ALLOWED_BASE_CLASSES);
-        allowed.addAll(FROZEN_BASE_LEGACY);
+    /**
+     * 找到 {@code com.ruanzh.base} 中违反「Base* 职责语义规则 + 存量豁免清单」的违规文件（完整相对路径）。
+     *
+     * <p>放行条件（任一）：</p>
+     * <ul>
+     *     <li>存量豁免清单内（{@link #FROZEN_BASE_LEGACY}：合法具体基类 BaseController/BaseEntity
+     *     与阶段 1 待迁移的 3 个 UUID 历史债名；仅豁免当前存量、不强制存在、不随新增扩张）；</li>
+     *     <li>满足 {@code Base*} 职责语义规则：类名以 {@code Base} 开头、源码声明为
+     *     {@code abstract class} 或 {@code interface}、不含 Spring 装配/组件注解
+     *     （{@link #FORBIDDEN_BASE_ANNOTATIONS}）、类名不以工具/框架组件后缀结尾
+     *     （{@link #FORBIDDEN_BASE_CLASS_SUFFIXES}）。</li>
+     * </ul>
+     */
+    private static Set<String> findUnexpectedBaseClasses(Path root, Set<String> baseFiles) throws IOException {
         Set<String> unexpected = new TreeSet<>();
         for (String file : baseFiles) {
-            if (!allowed.contains(simpleName(file))) {
-                unexpected.add(file);
+            String name = simpleName(file);
+            if (FROZEN_BASE_LEGACY.contains(name)) {
+                continue;
+            }
+            String source = Files.readString(root.resolve(file));
+            if (!isAllowedBaseRuleClass(name, source)) {
+                unexpected.add(file + "（" + classifyBaseClassViolation(name, source) + "）");
             }
         }
         return unexpected;
+    }
+
+    /** 判断类名 + 源码是否满足 {@code com.ruanzh.base} 的 Base* 职责语义规则（冻结清单由调用方处理）。 */
+    private static boolean isAllowedBaseRuleClass(String className, String source) {
+        return isBaseNamedClass(className)
+                && isAbstractClassOrInterface(source)
+                && !hasForbiddenBaseAnnotation(source)
+                && !hasForbiddenBaseClassSuffix(className);
+    }
+
+    private static boolean isBaseNamedClass(String className) {
+        return className.startsWith(BASE_CLASS_PREFIX);
+    }
+
+    private static boolean hasForbiddenBaseClassSuffix(String className) {
+        for (String suffix : FORBIDDEN_BASE_CLASS_SUFFIXES) {
+            if (className.endsWith(suffix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 是否含 Spring 装配/组件类注解（去掉注释后判断，避免注释里提到注解名误报）。 */
+    private static boolean hasForbiddenBaseAnnotation(String source) {
+        String code = stripJavaComments(source);
+        for (String annotation : FORBIDDEN_BASE_ANNOTATIONS) {
+            // 词边界匹配：避免 @Configuration 误匹配 @ConfigurationProperties、@Service 误匹配 @ServiceXxx
+            if (code.matches("(?s).*" + java.util.regex.Pattern.quote(annotation) + "\\b.*")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 判断源码声明的是 {@code abstract class} 或 {@code interface}（去掉注释与字符串后匹配声明关键字）。 */
+    private static boolean isAbstractClassOrInterface(String source) {
+        String code = stripJavaComments(source);
+        // 去掉字符串字面量，避免字符串里出现 "abstract class" 误判
+        code = code.replaceAll("\"(?:\\\\.|[^\"\\\\])*\"", "\"\"");
+        // 抽象类：abstract ... class Name 或 interface Name（public/private 等修饰符可出现在 abstract 前后）
+        // interface 需排除 @interface 注解声明（前面不得紧跟 @）
+        return code.matches("(?s).*\\babstract\\s+(?:public\\s+|protected\\s+|static\\s+|final\\s+)*class\\b.*")
+                || code.matches("(?s).*(?<!@)\\binterface\\s+[A-Za-z_$][\\w$]*.*");
+    }
+
+    /** 生成类违规原因（便于失败消息定位）。 */
+    private static String classifyBaseClassViolation(String className, String source) {
+        List<String> reasons = new ArrayList<>();
+        if (!isBaseNamedClass(className)) {
+            reasons.add("非 Base* 命名");
+        }
+        if (!isAbstractClassOrInterface(source)) {
+            reasons.add("不是 abstract class 或 interface");
+        }
+        if (hasForbiddenBaseAnnotation(source)) {
+            reasons.add("含 Spring 装配/组件注解");
+        }
+        if (hasForbiddenBaseClassSuffix(className)) {
+            reasons.add("含禁止类名后缀");
+        }
+        return String.join("、", reasons);
+    }
+
+    /** 失败消息的辅助：列出各 Base 候选文件按规则判定的结果（允许/违规原因）。 */
+    private static String describeBaseClassVerdicts(Map<String, String> sources) {
+        Map<String, String> verdicts = new TreeMap<>();
+        for (var entry : sources.entrySet()) {
+            String name = simpleName(entry.getKey());
+            String verdict;
+            if (FROZEN_BASE_LEGACY.contains(name)) {
+                verdict = "允许(冻结豁免)";
+            } else if (isAllowedBaseRuleClass(name, entry.getValue())) {
+                verdict = "允许(Base* 规则)";
+            } else {
+                verdict = "违规[" + classifyBaseClassViolation(name, entry.getValue()) + "]";
+            }
+            verdicts.put(name, verdict);
+        }
+        return verdicts.toString();
+    }
+
+    /** 去掉 Java 注释（行注释与块注释），用于源码声明判断。 */
+    private static String stripJavaComments(String source) {
+        String withoutBlockComments = source.replaceAll("(?s)/\\*.*?\\*/", " ");
+        return withoutBlockComments.replaceAll("(?m)//.*$", " ");
     }
 
     /** 找到 {@code com.ruanzh.base} 下除历史债冻结的 {@code base.util} 外的所有子包。 */
@@ -336,20 +498,21 @@ class PackageStructureGuardTest {
     }
 
     /**
-     * 找到全部工具包入口违规：{@code ...util.util}（嵌套工具包）、{@code base.*.util}
-     * （base 子包下的错位工具）、公共包内的错位工具包（如 {@code com.ruanzh.orm.util} /
-     * {@code web.util} / {@code common.util} / {@code context.util}，即 {@code com.ruanzh.{公共根包}.util}，
-     * 公共根包见 {@link #COMMONS_ROOT_PACKAGES}）、{@code com.ruanzh.util} 下子包，以及不在
-     * 「公共 {@code com.ruanzh.util} / 模块 {@code com.ruanzh.{module}.util}」两级入口上的更深层 util 包。
+     * 找到全部工具包入口违规（按「模块归属 + 包层级结构」判定，不硬枚举公共根包名）：
+     * <ul>
+     *     <li>来源 {@code ruan-commons} 的 {@code com.ruanzh.*.util}（除平铺 {@code com.ruanzh.util} 与冻结
+     *     {@code com.ruanzh.base.util}）→ 公共包内错位工具包（公共工具唯一入口只能平铺放 {@code com.ruanzh.util}）；</li>
+     *     <li>来源 {@code ruan-modules/*} 的 {@code com.ruanzh.X.util}（X 为任意单层包名）→ 模块私有工具，合法；</li>
+     *     <li>任何 {@code com.ruanzh.util.*} 子包、{@code ...util.util...} 嵌套、{@code com.ruanzh.{module}.{sub}.util}
+     *     等更深层 util，以及 {@code base} 下的 {@code base.*.util} → 违规。</li>
+     * </ul>
      */
-    private static Set<String> findIllegalUtilPackages(Set<String> allPackages) {
+    private static Set<String> findIllegalUtilPackages(Map<String, Set<String>> byPackage) {
         Set<String> violations = new TreeSet<>();
-        for (String pkg : allPackages) {
-            if (!pkg.equals(ROOT_PACKAGE + ".util") && !pkg.startsWith(ROOT_PACKAGE + ".")) {
-                continue;
-            }
-            String relative = pkg.equals(ROOT_PACKAGE) ? "" : pkg.substring(ROOT_PACKAGE.length() + 1);
-            String[] segments = relative.isEmpty() ? new String[0] : relative.split("\\.");
+        for (Map.Entry<String, Set<String>> entry : byPackage.entrySet()) {
+            String pkg = entry.getKey();
+            String[] segments = relativeSegments(pkg);
+            boolean isUtilPackage = segments.length > 0 && "util".equals(segments[segments.length - 1]);
 
             // 1) 任意层级的嵌套 util.util
             for (int i = 0; i + 1 < segments.length; i++) {
@@ -358,36 +521,115 @@ class PackageStructureGuardTest {
                     break;
                 }
             }
-            // 只检查「工具包」本身（最后一段是 util 的包）是否挂在合法位置
-            boolean isUtilPackage = segments.length > 0 && "util".equals(segments[segments.length - 1]);
+            // 2) com.ruanzh.util 下不允许子包（公共工具唯一入口为平铺包）
             if (!isUtilPackage) {
-                // 4) 公共工具包 com.ruanzh.util 与模块工具包 com.ruanzh.{module}.util 都是平铺单包，不允许子包
                 if (pkg.startsWith(ROOT_PACKAGE + ".util.")) {
                     violations.add("com.ruanzh.util 下不允许子包（公共工具唯一入口为平铺包）: " + pkg);
                 }
                 continue;
             }
-            // 合法入口：com.ruanzh.util（segments=[util]）或 com.ruanzh.{module}.util（segments=[module, util]，
-            // 且 module 不能是公共包名——公共包内再挂 util 属于错位工具包，公共工具唯一入口是平铺的 com.ruanzh.util）。
-            // 唯一例外：历史债 com.ruanzh.base.util（由 FROZEN_BASE_UTIL_LEGACY 冻结，阶段 1 迁移后清空）。
+            // 唯一例外：历史债 com.ruanzh.base.util（由 FROZEN_BASE_UTIL_LEGACY 冻结，阶段 1 迁移后清空）
             boolean frozenBaseUtil = segments.length == 2 && "base".equals(segments[0]) && "util".equals(segments[1]);
-            boolean validAnchor = frozenBaseUtil
-                    || segments.length == 1
-                    || (segments.length == 2 && !COMMONS_ROOT_PACKAGES.contains(segments[0]));
-            if (!validAnchor) {
-                violations.add("util 包不合法锚点（工具只能是公共 com.ruanzh.util 或模块 com.ruanzh.{module}.util，"
-                        + "com.ruanzh.{公共包}.util 属错位工具包）: " + pkg);
+            // 工具包合法形态只有两种：com.ruanzh.util（1 段）或 com.ruanzh.X.util（2 段）
+            int depth = segments.length - 1;
+            if (depth == 0) {
+                continue; // com.ruanzh.util 合法（公共平铺入口）
             }
-            // 2) base 子包下的错位工具（如 base.foo.util）；base.util 是历史债，单独冻结
-            if (segments.length >= 2 && "base".equals(segments[0]) && !"util".equals(segments[1])) {
-                violations.add("base 子包下的错位工具包: " + pkg);
+            if (depth == 1) {
+                if (frozenBaseUtil) {
+                    continue;
+                }
+                // 2 段工具包 com.ruanzh.X.util：被归属到 ruan-commons 的 X≠util 属公共包内错位工具包；
+                // 归属到 ruan-modules/* 的为模块私有工具（合法，X 由模块目录/包结构决定，不硬枚举）
+                Set<String> files = entry.getValue();
+                boolean fromCommons = !files.isEmpty()
+                        && files.stream().allMatch(PackageStructureGuardTest::isFromCommonsModule);
+                boolean fromModules = !files.isEmpty()
+                        && files.stream().allMatch(PackageStructureGuardTest::isFromBusinessModule);
+                if (fromCommons) {
+                    violations.add("公共包（ruan-commons）下不允许开 util 子包（公共工具唯一入口只能平铺放 com.ruanzh.util）: " + pkg);
+                } else if (!fromModules) {
+                    violations.add("util 包不合法归属（工具只能是 ruan-commons 的平铺 com.ruanzh.util 或 ruan-modules/* 的模块私有 com.ruanzh.X.util）: " + pkg);
+                }
+                continue;
             }
-            // 3) base 下多级工具包（如 base.foo.util / base.util.bar）：工具唯一入口只能是 com.ruanzh.util
-            if (segments.length >= 3 && "base".equals(segments[0])) {
-                violations.add("base 下多级工具包（工具唯一入口只能是 com.ruanzh.util）: " + pkg);
-            }
+            // depth >= 2：com.ruanzh.X.Y.util 等更深层工具包一律违规（模块工具只能处在模块根 util；base.*.util 也在内）
+            violations.add("util 包层级过深（工具只能是公共 com.ruanzh.util 或模块 private com.ruanzh.X.util）: " + pkg);
         }
         return violations;
+    }
+
+    /** 包名相对 {@code com.ruanzh} 的段数组（非根包返回空数组）。 */
+    private static String[] relativeSegments(String pkg) {
+        if (!pkg.equals(ROOT_PACKAGE) && !pkg.startsWith(ROOT_PACKAGE + ".")) {
+            return new String[0];
+        }
+        String relative = pkg.equals(ROOT_PACKAGE) ? "" : pkg.substring(ROOT_PACKAGE.length() + 1);
+        return relative.isEmpty() ? new String[0] : relative.split("\\.");
+    }
+
+    /** 源码仓库相对路径是否属于 ruan-commons 公共模块（按 {@code /src/main/java/} 归并目录判定）。 */
+    private static boolean isFromCommonsModule(String relativeFile) {
+        int marker = relativeFile.indexOf(MAIN_SOURCE_MARKER);
+        if (marker < 0) {
+            return false;
+        }
+        String moduleDir = relativeFile.substring(0, marker);
+        return moduleDir.equals(COMMONS_MODULE_DIR);
+    }
+
+    /** 源码仓库相对路径是否属于业务模块（{@code ruan-modules/<module>/src/main/java}）。 */
+    private static boolean isFromBusinessModule(String relativeFile) {
+        int marker = relativeFile.indexOf(MAIN_SOURCE_MARKER);
+        if (marker < 0) {
+            return false;
+        }
+        String moduleDir = relativeFile.substring(0, marker);
+        if (!moduleDir.startsWith(MODULES_DIR + "/")) {
+            return false;
+        }
+        String moduleName = moduleDir.substring(MODULES_DIR.length() + 1);
+        // 必须恰好是一级模块目录（ruan-modules/<module>），不能是更深层子目录
+        return !moduleName.isEmpty() && moduleName.indexOf('/') < 0;
+    }
+
+    /** 写入一个 abstract Base* 基类源文件（可选注解），用于合规基线与正向放行用例。 */
+    private static void writeAbstractBase(Path root, String className, String annotations) throws IOException {
+        String source = "package com.ruanzh.base;\n\n"
+                + (annotations == null || annotations.isBlank() ? "" : annotations + "\n")
+                + "public abstract class " + className + " {\n}\n";
+        writeSource(root, "ruan-commons/src/main/java/com/ruanzh/base/" + className + ".java", source);
+    }
+
+    /** 写入一个 Base* 接口源文件（interface），用于合规基线/正向放行用例。 */
+    private static void writeInterfaceBase(Path root, String className) throws IOException {
+        String source = "package com.ruanzh.base;\n\npublic interface " + className + " {\n}\n";
+        writeSource(root, "ruan-commons/src/main/java/com/ruanzh/base/" + className + ".java", source);
+    }
+
+    /** 写入一个带 {@code @Configuration} 的具体 Base* 配置类（非抽象，应被装配注解规则报出）。 */
+    private static void writeConfigBase(Path root, String className) throws IOException {
+        String source = "package com.ruanzh.base;\n\n@Configuration\npublic class " + className + " {\n}\n";
+        writeSource(root, "ruan-commons/src/main/java/com/ruanzh/base/" + className + ".java", source);
+    }
+
+    /** 写入存量 4 个 Base 类（与真实仓库一致：BaseEntity/BaseController 具体类、BaseService 接口、BaseServiceImpl 抽象基类）。 */
+    private static void writeExistingBaseClasses(Path root) throws IOException {
+        writeSource(root, "ruan-commons/src/main/java/com/ruanzh/base/BaseEntity.java",
+                "package com.ruanzh.base;\n\n@Data\npublic class BaseEntity {\n}\n");
+        writeSource(root, "ruan-commons/src/main/java/com/ruanzh/base/BaseController.java",
+                "package com.ruanzh.base;\n\n@Slf4j\npublic class BaseController {\n}\n");
+        writeInterfaceBase(root, "BaseService");
+        writeAbstractBase(root, "BaseServiceImpl", "");
+    }
+
+    /** 写入 3 个历史债冻结的 UUID 类（UuidV7Config 带 @Configuration，按冻结豁免放行）。 */
+    private static void writeFrozenBaseLegacy(Path root) throws IOException {
+        writeSource(root, "ruan-commons/src/main/java/com/ruanzh/base/UuidV7Generator.java",
+                "package com.ruanzh.base;\n\npublic class UuidV7Generator {\n}\n");
+        writeSource(root, "ruan-commons/src/main/java/com/ruanzh/base/UuidBinaryTypeHandler.java",
+                "package com.ruanzh.base;\n\npublic class UuidBinaryTypeHandler {\n}\n");
+        writeConfigBase(root, "UuidV7Config");
     }
 
     /** 在临时目录写一个空壳 Java 源文件，用于合成目录扫描用例。 */
@@ -396,7 +638,22 @@ class PackageStructureGuardTest {
         Files.createDirectories(file.getParent());
         String fileName = file.getFileName().toString();
         String className = fileName.endsWith(".java") ? fileName.substring(0, fileName.length() - ".java".length()) : fileName;
-        Files.writeString(file, "class " + className + " {}\n");
+        Files.writeString(file, "package " + packageOf(relativeFile) + ";\npublic class " + className + " {}\n");
+    }
+
+    /** 写入指定路径的 Java 源文件（原文写入）。 */
+    private static void writeSource(Path root, String relativeFile, String source) throws IOException {
+        Path file = root.resolve(relativeFile);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, source);
+    }
+
+    /** 从 {@code .../src/main/java/<pkg>/<File>.java} 相对路径推导包名。 */
+    private static String packageOf(String relativeFile) {
+        int index = relativeFile.indexOf("/src/main/java/");
+        String afterRoot = relativeFile.substring(index + "/src/main/java/".length());
+        int slash = afterRoot.lastIndexOf('/');
+        return slash < 0 ? "" : afterRoot.substring(0, slash).replace('/', '.');
     }
 
     /**

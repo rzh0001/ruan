@@ -19,6 +19,10 @@ public record SysRoleQueryDto(
         @Size(max = 50)
         @Schema(description = "角色编码")
         String roleCode,
+        /* 角色作用域：system=系统角色，project=项目角色；不传默认只查 system（项目角色不串入系统角色管理） */
+        @Size(max = 16)
+        @Schema(description = "角色作用域：system=系统角色，project=项目角色；不传默认 system")
+        String scope,
         /* 角色描述 */
         @Size(max = 200)
         @Schema(description = "角色描述")

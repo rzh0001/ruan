@@ -152,6 +152,41 @@
   遇 `@SaCheckPermission`（含与 `@ApiKeyPermission` 同时标注）直接 fail-fast，提示改用 `@ApiKeyPermission`，
   不得用 `@SaCheckPermission` 代替（否则 scope 通过但权限判定走 Sa-Token 会话，形成绕过路径）。
 
+### 2.8 PM 模块权限码与角色作用域（V28 种子，2026-12 阶段 1）
+
+- **角色作用域** `sys_role.scope`（V28 加列，`VARCHAR(16) NOT NULL DEFAULT 'system'`，存量角色统一回落 `system`，索引 `idx_role_scope`）：
+  `system`=系统角色（现有 admin/user 等全局权限）/ `project`=项目角色（PM 模块项目内权限）。两域正交，复用
+  `sys_role` + `sys_role_permission` + `sys_permission` 一套基础设施；写 `sys_role_permission` 时校验域约束：
+  系统角色只能绑系统域码、项目角色只能绑项目域码（`PermissionDomain`）；账号角色分配拒绝 `scope=project` 角色；
+  固定项目角色 `project_owner`/`project_admin`/`project_member` 不可改 `role_code`、不可删。
+- **系统域码（scope=system 角色持有，3 个）**：`pm:module:access`（进入项目管理模块、看自己参与的项目）、
+  `pm:project:create`（创建项目，创建者自动成为 owner）、`pm:project:manage`（全局项目管理：读/改任意项目设置、
+  介入任意项目成员管理；**不含删除项目**——仅 owner 可删；不含项目内任务写操作——需项目角色）。
+- **项目域码（scope=project 角色持有，30 个，按 projectId 动态查）**：
+  - 任务：`pm:task:read`/`pm:task:create`/`pm:task:comment`/`pm:task:edit`/`pm:task:delete`/`pm:task:verify`；
+  - 标准/案例：`pm:standard:read`/`pm:standard:create`/`pm:standard:update`/`pm:standard:delete`、
+    `pm:case:read`/`pm:case:create`/`pm:case:update`/`pm:case:delete`；
+  - 附件：`pm:attachment:upload`/`pm:attachment:read`/`pm:attachment:delete`；
+  - Bad Case：`pm:badcase:read`/`pm:badcase:create`/`pm:badcase:update`/`pm:badcase:delete`；
+  - 成员/项目/计划：`pm:member:read`/`pm:member:invite`/`pm:member:approve`/`pm:member:update`/`pm:member:remove`、
+    `pm:project:update`、`pm:plan:create`/`pm:plan:update`/`pm:plan:delete`。
+  - 状态可自由编辑（无状态机、无 `pm:task:transition` 流转码）；`pm:project:update` 属项目域码（非系统域）。
+- **默认授权（V28）**：`admin`（系统角色，`scope=system`）只授予 PM 系统域 3 码
+  `pm:module:access`、`pm:project:create`、`pm:project:manage`——项目域码只能由 `scope=project` 的项目角色持有
+  （`PermissionDomain` / `SysRolePermissionServiceImpl` 域约束：系统角色只能绑系统域码、项目角色只能绑项目域码）；
+  `user` 授予 `pm:module:access` + `pm:project:create`；
+  项目角色 `project_owner`（全部项目域码）/`project_admin`（owner 全部除 owner 专属，另含 `pm:project:update`、
+  `pm:member:*`、`pm:plan:*`、`pm:task:delete`、`pm:badcase:update/delete`）/`project_member`（全部 read +
+  `pm:task:create/comment/edit/verify`、标准/案例增删改、附件上传/读/删、`pm:badcase:create`、`pm:member:read`）。
+- **判权（PRD §5.8.2）**：系统域码进 `LoginAccount.permissions`（`@ApiKeyPermission`/`@SaCheckPermission`）；项目域码由
+  `ProjectPermissionService.require(projectId, code)` 按 `pm_project_member → role_id → sys_role_permission`
+  动态查（Redis 60s 缓存，成员/角色/账号变更 afterCommit 失效，Redis 故障 fail-closed；无成员/项目已删→404，
+  是成员但无码→403）。owner 专属动作（删项目、转让 owner）校验 `role_code=project_owner`。
+- **数据权限**：`pm_*` 11 张表由 PM 方言规则 `prefix:pm_*`（`REPLACE + FALLBACK_GLOBAL`，provider
+  `PmProjectScopeProvider`，永不返回 null；放行返回 `1 = 1`）按成员项目/项目未删过滤；superAdmin 与
+  `pm:project:manage` 持有者放行；`pm_task_state.project_id IS NULL` 全局模板行可读；
+  `pm_project_member`/`pm_project_member_manage` 本人行可读。详见 `docs/PM技术设计.md` §2.2。
+
 ## 3. SQL 种子（sys_permission + sys_role_permission）
 
 - 表：`sys_permission` 的 DDL 在 V1（V1:178-199），`permission_code` 有 UNIQUE 约束，`permission_type` 默认 3；**V1 中没有任何 `sys_permission` INSERT**，不要就地修改 V1（会触发 checksum mismatch）。**96 个权限码种子统一定义在 `V5__permission_code_seed.sql`**。

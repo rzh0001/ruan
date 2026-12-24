@@ -1,0 +1,43 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.ruanzh</groupId>
+        <artifactId>ruan-modules</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>ruan-module-pm</artifactId>
+
+    <properties>
+        <!-- 覆盖率门禁（本模块独立基线，PM 阶段 1 起步 0.50，只升不降） -->
+        <jacoco.minimum.coverage>0.50</jacoco.minimum.coverage>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-commons</artifactId>
+        </dependency>
+        <!-- 复用 SysRole / SysRolePermission / SysPermission 等（依赖方向 pm → system → commons，无循环） -->
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-system</artifactId>
+        </dependency>
+        <!-- 复用 sys_file 存储（FileService 上传/下载/引用计数 + SysFileMapper；ruan-module-file 只依赖 commons，无循环） -->
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-file</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- 声明即启用父 pom pluginManagement 中的 JaCoCo 报告与覆盖率门禁 -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

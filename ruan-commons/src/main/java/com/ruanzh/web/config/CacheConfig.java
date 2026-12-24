@@ -48,6 +48,12 @@ public class CacheConfig {
     /** 用户权限码「空结果」哨兵缓存名（短 TTL）。 */
     public static final String CACHE_PERMISSION_CODES_EMPTY = "permission:codes:empty";
 
+    /** PM 项目域动态权限缓存名（{@code (accountId, projectId) → Set<权限码>}，60 秒 + 抖动）。 */
+    public static final String CACHE_PM_PROJECT_PERMISSIONS = "pm:project:permissions";
+
+    /** PM 项目域动态权限缓存基础 TTL：60 秒（清缓存失败时的最大陈旧窗口）。 */
+    public static final java.time.Duration PM_PROJECT_PERMISSIONS_TTL = java.time.Duration.ofSeconds(60);
+
     /**
      * 默认缓存管理器：Redis。
      *
@@ -82,12 +88,16 @@ public class CacheConfig {
                 (key, value) -> CacheTtl.jitter(CacheTtl.DEFAULT_TTL));
         RedisCacheConfiguration shortEmpty = base.entryTtl(
                 (key, value) -> CacheTtl.jitter(CacheTtl.SHORT_EMPTY_TTL));
+        // PM 项目域动态权限缓存：60 秒 + 抖动（短 TTL 是清缓存失败时的最大陈旧窗口；失效仍走 afterCommit 显式 evict）
+        RedisCacheConfiguration pmProjectPermissions = base.entryTtl(
+                (key, value) -> CacheTtl.jitter(PM_PROJECT_PERMISSIONS_TTL));
 
         // 锁定 writer：让 @Cacheable(sync = true) 的并发加载在同一 key 上串行（防击穿）
         RedisCacheWriter cacheWriter = RedisCacheWriter.lockingRedisCacheWriter(connectionFactory);
         return RedisCacheManager.builder(cacheWriter)
                 .cacheDefaults(defaults)
                 .withCacheConfiguration(CACHE_PERMISSION_CODES_EMPTY, shortEmpty)
+                .withCacheConfiguration(CACHE_PM_PROJECT_PERMISSIONS, pmProjectPermissions)
                 .enableCreateOnMissingCache()
                 .build();
     }

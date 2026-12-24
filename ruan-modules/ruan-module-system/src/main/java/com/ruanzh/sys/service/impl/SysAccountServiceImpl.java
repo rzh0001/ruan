@@ -13,6 +13,7 @@ import com.ruanzh.sys.entity.SysAccountDept;
 import com.ruanzh.sys.entity.SysAccountRole;
 import com.ruanzh.sys.entity.SysDataPermission;
 import com.ruanzh.sys.entity.SysRole;
+import com.ruanzh.sys.event.PermissionCacheEvictEvent;
 import com.ruanzh.sys.service.PasswordPolicyService;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.util.SaTokenUtils;
@@ -20,6 +21,8 @@ import com.ruanzh.util.PasswordUtil;
 import com.ruanzh.web.exception.BusinessException;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.ApplicationEventPublisherAware;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,7 +39,8 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class SysAccountServiceImpl extends BaseServiceImpl<SysAccountMapper, SysAccount> implements SysAccountService {
+public class SysAccountServiceImpl extends BaseServiceImpl<SysAccountMapper, SysAccount>
+        implements SysAccountService, ApplicationEventPublisherAware {
 
     private final PasswordPolicyService passwordPolicyService;
     private final SysRoleMapper sysRoleMapper;
@@ -44,6 +48,14 @@ public class SysAccountServiceImpl extends BaseServiceImpl<SysAccountMapper, Sys
     private final SysAccountDeptMapper sysAccountDeptMapper;
     private final SysDataPermissionMapper sysDataPermissionMapper;
     private final com.ruanzh.util.RedisUtil redisUtil;
+
+    /** 事件发布器（通知 PM 项目域权限缓存按 accountId 失效；单测直接 new 时为 null，跳过发布）。 */
+    private ApplicationEventPublisher eventPublisher;
+
+    @Override
+    public void setApplicationEventPublisher(ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
+    }
 
     /**
      * 账号更新成功后清 API Key 认证的账号快照缓存（重要-2 闭环）：账号被禁用/状态变更后，
@@ -53,7 +65,14 @@ public class SysAccountServiceImpl extends BaseServiceImpl<SysAccountMapper, Sys
      */
     @Override
     public void updateSuccess(SysAccount entity) {
-        if (entity == null || entity.getId() == null || redisUtil == null) {
+        if (entity == null || entity.getId() == null) {
+            return;
+        }
+        if (eventPublisher != null) {
+            // 账号更新（含停用/状态变更）→ 通知 PM 项目域权限缓存按 accountId 失效（提交后执行）
+            eventPublisher.publishEvent(PermissionCacheEvictEvent.forAccount(this, entity.getId()));
+        }
+        if (redisUtil == null) {
             return;
         }
         Runnable invalidate = () -> {

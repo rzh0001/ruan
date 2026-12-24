@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.annotation.OperationLog;
+import com.ruanzh.sys.constant.PermissionConstants;
 import com.ruanzh.sys.entity.SysRole;
 import com.ruanzh.sys.entity.vo.SysRoleVO;
 import com.ruanzh.sys.service.SysRoleService;
@@ -114,8 +115,9 @@ public class SysRoleController {
     @Operation(summary = "分页查询角色表列表")
     @SaCheckPermission("system:role:view")
     public Page<SysRoleVO> page(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
-        Page<SysRole> page = PageUtils.of(queryDto.pageNum(), queryDto.pageSize());
-        Page<SysRole> result = sysRoleService.pageWithQuery(page, queryDto);
+        SysRoleQueryDto scoped = defaultSystemScope(queryDto);
+        Page<SysRole> page = PageUtils.of(scoped.pageNum(), scoped.pageSize());
+        Page<SysRole> result = sysRoleService.pageWithQuery(page, scoped);
         return sysVoConverter.toPage(result, sysVoConverter::toRoleVO);
     }
 
@@ -142,7 +144,7 @@ public class SysRoleController {
     @Operation(summary = "获取角色表列表")
     @SaCheckPermission("system:role:view")
     public List<SysRoleVO> list(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
-        List<SysRole> list = sysRoleService.listWithQuery(queryDto);
+        List<SysRole> list = sysRoleService.listWithQuery(defaultSystemScope(queryDto));
         return sysVoConverter.toList(list, sysVoConverter::toRoleVO);
     }
 
@@ -156,7 +158,7 @@ public class SysRoleController {
     @SaCheckPermission("system:role:export")
     public void export(@Parameter(description = "查询参数") SysRoleQueryDto queryDto,
                        HttpServletResponse response) {
-        List<SysRole> list = sysRoleService.exportData(queryDto);
+        List<SysRole> list = sysRoleService.exportData(defaultSystemScope(queryDto));
         ExcelExportUtil.export(list, Map.of(
             "id", "角色ID",
             "roleName", "角色名称",
@@ -178,8 +180,25 @@ public class SysRoleController {
     @Operation(summary = "统计角色表数量")
     @SaCheckPermission("system:role:count")
     public long count(@Parameter(description = "查询参数") SysRoleQueryDto queryDto) {
-        return sysRoleService.countWithQuery(queryDto);
+        return sysRoleService.countWithQuery(defaultSystemScope(queryDto));
     }
 
+    /**
+     * 角色管理默认只查系统角色（{@code scope=system}）：项目角色（{@code scope=project}）不串入
+     * 系统角色管理列表；显式传 {@code scope=project} 时才按项目角色过滤（系统管理员在角色管理中按
+     * scope 过滤管理项目角色，不新增入口/权限码）。
+     */
+    private static SysRoleQueryDto defaultSystemScope(SysRoleQueryDto queryDto) {
+        if (queryDto == null) {
+            return new SysRoleQueryDto(null, null, PermissionConstants.RoleScope.SYSTEM, null, null, null, null,
+                    null, null);
+        }
+        if (queryDto.scope() != null && !queryDto.scope().isBlank()) {
+            return queryDto;
+        }
+        return new SysRoleQueryDto(queryDto.roleName(), queryDto.roleCode(), PermissionConstants.RoleScope.SYSTEM,
+                queryDto.description(), queryDto.dataScope(), queryDto.status(), queryDto.sortOrder(),
+                queryDto.pageNum(), queryDto.pageSize());
+    }
 
 }

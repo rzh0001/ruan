@@ -254,6 +254,11 @@
             </dependency>
             <dependency>
                 <groupId>com.ruanzh</groupId>
+                <artifactId>ruan-module-pm</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.ruanzh</groupId>
                 <artifactId>ruan-starter</artifactId>
                 <version>${revision}</version>
             </dependency>

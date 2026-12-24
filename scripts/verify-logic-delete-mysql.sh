@@ -3,18 +3,19 @@
 # 逻辑删除（双字段 deleted + delete_time）真实 MySQL 迁移验证脚本（可重复执行）
 # ----------------------------------------------------------------------------
 # 说明（为什么不进 JUnit）：
-#   - 这是对真实 MySQL 8 的迁移全链路验证（V1→V27 顺序执行 + 唯一键场景 + 幂等重跑）。
+#   - 这是对真实 MySQL 8 的迁移全链路验证（V1→V28 顺序执行 + 唯一键场景 + 幂等重跑）。
 #   - 仓库按 owner 决定「先不加 Testcontainers」，因此本验证以可重复脚本形式固化：
 #     每次运行由 Docker 起一个临时 mysql:8.0 容器（独立端口/库），跑完即删，
 #     不动任何现有容器或 dev 库（默认 3307，避开 dev 的 3306）。
-#   - 覆盖：V1→V27 全部迁移执行、deleted/delete_time 列、14 个 *_dt 唯一索引、
+#   - 覆盖：V1→V28 全部迁移执行、deleted/delete_time 列、19 个 *_dt 唯一索引、
 #     FK CASCADE 保留、删后重建同名（单列 + 复合）、重复 active 报 1062、幂等重跑、
 #     毫秒时间戳表达式为 13 位整数、
 #     P2 逻辑删后按 user_id / file_id / 主键查询均查不到（deleted=0 自动过滤）、
-#     V26 退役 sys:apikey:manage（sys_permission / sys_role_permission 均无残留、权限码总数 97）、
+#     V26 退役 sys:apikey:manage（sys_permission / sys_role_permission 均无残留；V28 后权限码总数 130）、
 #     单条主键路径带限定列条件（sys_api_key.account_id = UNHEX(REPLACE('uuid','-',''))）在真 MySQL 可执行
 #     且 UPDATE/DELETE 只命中本账户行（越权条件命中 0 行）、
-#     V27 种子「API 密钥」一级菜单（sys_menu + admin/user 两条 sys_role_menu 授权）。
+#     V27 种子「API 密钥」一级菜单（sys_menu + admin/user 两条 sys_role_menu 授权）、
+#     V28 PM 阶段 1（sys_role.scope 列 + 11 张 pm_ 表 + PM 权限/角色/菜单种子）。
 #
 # 用法：  bash scripts/verify-logic-delete-mysql.sh
 # 依赖：  docker（本地已有 mysql:8.0 镜像即可；无外网要求）
@@ -85,8 +86,8 @@ case "$MYSQL_VER" in
     *) fail "需要 MySQL 8.x，实际 $MYSQL_VER" ;;
 esac
 
-echo "== 2. 顺序执行 V1→V27 全部迁移 =="
-# 2.1 先只执行 V1（建表），随后 V2→V27 全量执行。
+echo "== 2. 顺序执行 V1→V28 全部迁移 =="
+# 2.1 先只执行 V1（建表），随后 V2→V28 全量执行。
 V1_FILE="$MIGRATION_DIR/V1__init_full.sql"
 V1_OUT=$("${MYSQL[@]}" "$DB" < "$V1_FILE" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
 if [ -z "$V1_OUT" ]; then pass "V1 建表无 ERROR"; else fail "V1 执行失败: $V1_OUT"; fi
@@ -104,7 +105,7 @@ for f in $(ls "$MIGRATION_DIR"/V*.sql | sort -V); do
         break
     fi
 done
-if [ -z "$MIG_FAIL" ]; then pass "V2→V27 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
+if [ -z "$MIG_FAIL" ]; then pass "V2→V28 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
 
 # 2.2 P2：sys_user_file 插入 → 逻辑删（deleted=1 + delete_time）→ 按 user_id / file_id / 主键均查不到
 SEED_USER=$(echo "$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)")
@@ -124,10 +125,10 @@ assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_user_file WHERE de
 
 echo "== 3. 结构核对（information_schema） =="
 Q="SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$DB' AND COLUMN_NAME="
-assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "25" "deleted 列数（V23 24 张 + V25 sys_api_key）"
-assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "25" "delete_time 列数（V23 24 张 + V25 sys_api_key）"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "36" "deleted 列数（V23 24 张 + V25 sys_api_key + V28 11 张 pm_ 表）"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "36" "delete_time 列数（V23 24 张 + V25 sys_api_key + V28 11 张 pm_ 表）"
 assert_eq "$("${MYSQL[@]}" -e "${Q}'is_del';" 2>/dev/null)" "0" "is_del 列数(应为 0)"
-assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(DISTINCT CONCAT(TABLE_NAME,'.',INDEX_NAME)) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME LIKE '%\\_dt';" 2>/dev/null)" "14" "*_dt 唯一索引数"
+assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(DISTINCT CONCAT(TABLE_NAME,'.',INDEX_NAME)) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME LIKE '%\\_dt';" 2>/dev/null)" "19" "*_dt 唯一索引数（V24 14 + V28 5）"
 assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME IN ('uni_login_name','role_code','uk_menu_code','uk_permission_code','uk_dept_code','uk_dict_code','uk_dict_code_value','uk_config_key','uk_position_code','uk_share_code','uk_account_role','uk_role_menu','uk_role_permission','uk_account_dept');" 2>/dev/null)" "0" "旧唯一索引已全部删除"
 assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='$DB' AND DELETE_RULE='CASCADE' AND TABLE_NAME IN ('sys_account_role','sys_role_menu','sys_role_permission','sys_account_dept');" 2>/dev/null)" "7" "4 张 FK 关联表 CASCADE 外键数(fk_sar_*×2 + fk_srm_*×2 + fk_srp_*×2 + fk_ad_account×1)"
 assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$DB' AND COLUMN_NAME='deleted' AND TABLE_NAME IN ('sys_login_log','sys_operation_log','job_log','sys_password_history');" 2>/dev/null)" "4" "4 张日志表有 deleted 列"
@@ -208,14 +209,14 @@ INSERT INTO sys_account_role (id, account_id, role_id, deleted, delete_time)
 SELECT UNHEX(REPLACE(UUID(),'-','')), account_id, role_id, 0, 0 FROM sys_account_role WHERE deleted=1 LIMIT 1;" 2>&1 | grep -v 'Using a password' || true)
 if [ -z "$OUT" ]; then pass "关联表复合键逻辑删后重插成功"; else fail "关联表复合键重插失败: $OUT"; fi
 
-echo "== 8. 幂等重跑 V23 / V24 / V25 / V26 / V27 =="
-for f in V23__add_logic_delete_column.sql V24__logic_delete_unique_keys.sql V25__api_key_auth.sql V26__retire_apikey_manage_permission.sql V27__seed_api_key_menu.sql; do
+echo "== 8. 幂等重跑 V23 / V24 / V25 / V26 / V27 / V28 =="
+for f in V23__add_logic_delete_column.sql V24__logic_delete_unique_keys.sql V25__api_key_auth.sql V26__retire_apikey_manage_permission.sql V27__seed_api_key_menu.sql V28__pm_module_foundation.sql; do
     out=$("${MYSQL[@]}" "$DB" < "$MIGRATION_DIR/$f" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
     if [ -z "$out" ]; then pass "重跑 $f 无 ERROR"; else fail "重跑 $f 失败: $out"; fi
 done
-assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "25" "重跑后 deleted 列数不变"
-assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "25" "重跑后 delete_time 列数不变"
-assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(DISTINCT CONCAT(TABLE_NAME,'.',INDEX_NAME)) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME LIKE '%\\_dt';" 2>/dev/null)" "14" "重跑后 *_dt 唯一索引数不变"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "36" "重跑后 deleted 列数不变"
+assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "36" "重跑后 delete_time 列数不变"
+assert_eq "$("${MYSQL[@]}" -e "SELECT COUNT(DISTINCT CONCAT(TABLE_NAME,'.',INDEX_NAME)) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$DB' AND INDEX_NAME LIKE '%\\_dt';" 2>/dev/null)" "19" "重跑后 *_dt 唯一索引数不变"
 
 echo "== 9. API Key 乐观锁条件更新（revoke / updateScopes 语义） =="
 # 9.0 生成 SQL 形态（与服务里 UpdateChain 实际生成的 SQL 一致，乐观锁 version 由框架自动 version = version + 1）：
@@ -273,7 +274,7 @@ echo "== 10. V26 退役 sys:apikey:manage + 单条路径 account_id 限定条件
 # 10.1 V26 后：sys_permission 不再有 sys:apikey:manage，sys_role_permission 也不再有对应行
 assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_permission WHERE permission_code='sys:apikey:manage';" 2>/dev/null | head -1)" "0" "V26 后 sys_permission 已无 sys:apikey:manage"
 assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_role_permission rp JOIN sys_permission p ON p.id = rp.permission_id WHERE p.permission_code='sys:apikey:manage';" 2>/dev/null | head -1)" "0" "V26 后 sys_role_permission 已无对应授权"
-assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_permission WHERE permission_code IS NOT NULL AND permission_code <> '';" 2>/dev/null | head -1)" "97" "V26 后权限码总数 96 基线 + 1 扩展（job:jobLog:logView）= 97"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_permission WHERE permission_code IS NOT NULL AND permission_code <> '';" 2>/dev/null | head -1)" "130" "权限码总数 96 基线 + 1 扩展（job:jobLog:logView）+ V28 PM 33 = 130"
 # 10.2 单条路径的带限定列条件 SQL 在真 MySQL 可执行：WHERE id=? AND sys_api_key.account_id = UNHEX(REPLACE('uuid','-',''))
 SR_ACC_A=$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)
 SR_ACC_B=$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)

@@ -1,10 +1,12 @@
 package com.ruanzh.sys.entity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import com.ruanzh.sys.entity.SysRole;
+import com.ruanzh.sys.constant.PermissionConstants;
 
 
 /**
@@ -23,6 +25,10 @@ public record SysRoleCreateDto(
         @Size(max = 50)
         @Schema(description = "角色编码")
         String roleCode,
+        /* 角色作用域：system=系统角色，project=项目角色；不传默认 system */
+        @Pattern(regexp = "system|project", message = "角色作用域只能是 system 或 project")
+        @Schema(description = "角色作用域：system=系统角色，project=项目角色；不传默认 system")
+        String scope,
         /* 角色描述 */
         @Size(max = 200)
         @Schema(description = "角色描述")
@@ -47,6 +53,8 @@ public record SysRoleCreateDto(
         SysRole entity = new SysRole();
         entity.setRoleName(this.roleName());
         entity.setRoleCode(this.roleCode());
+        entity.setScope(this.scope() == null || this.scope().isBlank()
+                ? PermissionConstants.RoleScope.SYSTEM : this.scope().trim());
         entity.setDescription(this.description());
         entity.setDataScope(this.dataScope());
         entity.setStatus(this.status());

@@ -272,6 +272,34 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
     }
 
     /**
+     * 查找已注册的规则（exact 或 prefix，按归一化后的 pattern 文本精确匹配；无则返回 null）。
+     * 供模块启动断言/诊断用（如 PM 的 {@code prefix:pm_*} 规则归属校验）。
+     *
+     * @param patternSpec 模式串（{@code exact:表名} / {@code prefix:前缀*} / 裸表名视为 exact）
+     * @return 已注册规则；不存在或非法模式返回 null
+     */
+    public static ScopeRule findScopeRule(String patternSpec) {
+        if (patternSpec == null) {
+            return null;
+        }
+        ScopeTablePattern wanted;
+        try {
+            wanted = ScopeTablePattern.parse(patternSpec);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        synchronized (SCOPE_RULES) {
+            for (ScopeRule rule : SCOPE_RULES) {
+                if (rule.pattern().kind() == wanted.kind()
+                        && rule.pattern().text().equals(wanted.text())) {
+                    return rule;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * 启动断言：必须已为指定表注册 STRICT 规则（{@code REPLACE + DENY}），否则抛
      * {@link IllegalStateException}（fail-fast，拒绝在不安全配置下启动）。
      *

@@ -96,8 +96,9 @@ class ApiKeyAuthMigrationContractTest {
                     .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
         }
         versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
-        assertEquals("27", versions.get(versions.size() - 1),
-                "V27 为最新迁移版本（V26 退役 sys:apikey:manage；V27 种子「API 密钥」菜单；V25 仍保留并种子该码），实际: " + versions);
+        assertEquals("28", versions.get(versions.size() - 1),
+                "V28 为最新迁移版本（PM 阶段 1：sys_role.scope + 11 张 pm_ 表 + PM 权限种子；"
+                        + "V27 种子「API 密钥」菜单；V26 退役 sys:apikey:manage；V25 仍保留并种子该码），实际: " + versions);
         assertTrue(versions.contains("25"), "V25 已发布迁移必须保留（不改 V25 文件）");
         String sql = readMigration();
         assertFalse(sql.toLowerCase().contains("pm_"), "不得触碰 PM 模块表");

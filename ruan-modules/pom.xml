@@ -16,5 +16,6 @@
         <module>ruan-module-file</module>
         <module>ruan-module-message</module>
         <module>ruan-module-job</module>
+        <module>ruan-module-pm</module>
     </modules>
 </project>

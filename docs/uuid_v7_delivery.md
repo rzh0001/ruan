@@ -7,20 +7,22 @@
 | 层 | 类型 | 说明 |
 |---|---|---|
 | 数据库 | `BINARY(16)` | 所有业务表主键与外键，存储 UUID v7；树形表根节点外键为 `NULL` |
-| 后端 Java | `java.util.UUID` | `BaseEntity` 及所有实体的 `id`、外键字段；由 `UuidV7Generator` 生成 |
-| 转换 | `UuidBinaryTypeHandler` | MyBatis-Flex 类型处理器，负责 `BINARY(16) ⇄ UUID` 双向转换 |
+| 后端 Java | `java.util.UUID` | `BaseEntity` 及所有实体的 `id`、外键字段；由 `com.ruanzh.orm.UuidV7Generator` 生成，装配见 `com.ruanzh.orm.UuidV7Config` |
+| 转换 | `com.ruanzh.orm.UuidBinaryTypeHandler` | MyBatis-Flex 类型处理器，负责 `BINARY(16) ⇄ UUID` 双向转换 |
 | 前端 TS | `string` | 所有实体的 `id`、外键、批量删除 `ids[]`、选中集合均为字符串 |
 | 树根哨兵 | `null` / `''` | 前端不再用 `0` 表示顶级/清空；提交给后端时归一为 `null` |
 
 ## 后端写法
 
 ```java
+import com.ruanzh.orm.UuidBinaryTypeHandler;
+
 @Id(keyType = KeyType.Generator, value = "uuidV7")
 @Column(typeHandler = UuidBinaryTypeHandler.class)
 private UUID id;
 ```
 
-- 外键字段必须使用 `UUID` + `UuidBinaryTypeHandler`，不能用 `Long` 映射 `BINARY(16)`。
+- 外键字段必须使用 `UUID` + `com.ruanzh.orm.UuidBinaryTypeHandler`，不能用 `Long` 映射 `BINARY(16)`。
 - 启动：`java -jar ruan-starter/target/ruan-starter-1.0-exec.jar --spring.profiles.active=dev`
 
 ## 前端写法

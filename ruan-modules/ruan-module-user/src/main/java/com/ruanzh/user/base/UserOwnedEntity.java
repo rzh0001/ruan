@@ -2,7 +2,7 @@ package com.ruanzh.user.base;
 
 import com.mybatisflex.annotation.Column;
 import com.ruanzh.base.BaseEntity;
-import com.ruanzh.base.UuidBinaryTypeHandler;
+import com.ruanzh.orm.UuidBinaryTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

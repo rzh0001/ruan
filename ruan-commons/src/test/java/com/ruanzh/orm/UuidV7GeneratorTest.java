@@ -1,4 +1,4 @@
-package com.ruanzh.base;
+package com.ruanzh.orm;
 
 import org.junit.jupiter.api.Test;
 

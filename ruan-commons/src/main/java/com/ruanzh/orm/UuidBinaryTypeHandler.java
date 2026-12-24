@@ -1,4 +1,4 @@
-package com.ruanzh.base;
+package com.ruanzh.orm;
 import java.util.UUID;
 
 import org.apache.ibatis.type.JdbcType;

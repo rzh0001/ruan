@@ -1,6 +1,6 @@
 package com.ruanzh.sys.entity;
 import com.mybatisflex.annotation.Column;
-import com.ruanzh.base.UuidBinaryTypeHandler;
+import com.ruanzh.orm.UuidBinaryTypeHandler;
 import java.util.UUID;
 
 import com.mybatisflex.annotation.Id;

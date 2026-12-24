@@ -2,6 +2,7 @@ package com.ruanzh.base;
 import java.util.UUID;
 
 import com.mybatisflex.annotation.Column;
+import com.ruanzh.orm.UuidBinaryTypeHandler;
 import lombok.Data;
 
 import java.time.LocalDateTime;

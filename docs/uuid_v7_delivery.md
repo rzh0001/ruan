@@ -34,5 +34,9 @@ private UUID id;
 
 ## 数据库初始化
 
-- Flyway 迁移脚本：`ruan-starter/src/main/resources/db/migration/` 下 V1…Vn（当前 V1–V19），是数据库结构的唯一事实来源，顺序执行即全库初始化。
+- Flyway 迁移脚本：`ruan-starter/src/main/resources/db/migration/` 下 V1…Vn（当前 V1–V28），是数据库结构的唯一事实来源，顺序执行即全库初始化。
 - 数据库初始化或重建从空库执行 Flyway 迁移（baseline-version=0，V1 顺序执行至最新版本），不另维护全量初始化脚本。
+
+## 启动故障排查
+
+- 若启动或首次写库报 `The name of "uuidV7" key generator not exist`，说明运行 classpath 中缺少 `com.ruanzh.orm.UuidV7Config`（`uuidV7` 未注册）。这通常是 IDE 增量编译缓存或 Maven 本地旧 jar 与迁移后源码混用所致，而非生成器代码缺陷；先按 `docs/后端开发规范.md`「启动产物版本核对」核对实际运行产物，再用最新 `ruan-starter-1.0-exec.jar` 重打包启动并验证 UUID 主键写入。

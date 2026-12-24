@@ -1,0 +1,127 @@
+'use client'
+
+import { useCallback, useRef } from 'react'
+import { Plus, RefreshCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { useCrudPage } from '@/hooks/useCrudPage'
+import { BadCaseListPanel } from './BadCaseListPanel'
+import { BadCaseForm } from './BadCaseForm'
+import {
+  useCreateBadCase,
+  useUpdateBadCase,
+  useDeleteBadCase,
+  type PmBadCaseCreateDto,
+  type PmBadCaseUpdateDto,
+  type PmBadCaseVO,
+} from './badCase.data'
+
+export function BadCasePage() {
+  const createMutation = useCreateBadCase()
+  const updateMutation = useUpdateBadCase()
+  const deleteMutation = useDeleteBadCase()
+
+  // 乐观锁 version 来自当前列表/详情记录，不额外扩展后端删除接口
+  const versionsRef = useRef<Map<string, number>>(new Map())
+  const rememberData = useCallback((items: PmBadCaseVO[]) => {
+    items.forEach((item) => versionsRef.current.set(item.id, item.version))
+  }, [])
+
+  const {
+    isFormOpen,
+    setIsFormOpen,
+    editingItem,
+    deleteDialog,
+    openCreateDialog,
+    openEditDialog,
+    handleFormSubmit,
+    handleDelete,
+    confirmDelete,
+    isSubmitting,
+    handleRefresh,
+  } = useCrudPage<PmBadCaseVO, PmBadCaseCreateDto, PmBadCaseUpdateDto>(
+    {
+      create: createMutation,
+      update: {
+        mutateAsync: async (data: PmBadCaseUpdateDto): Promise<void> => {
+          if (!editingItem) throw new Error('缺少编辑目标')
+          await updateMutation.mutateAsync({ ...data, id: editingItem.id })
+        },
+        isPending: updateMutation.isPending,
+      },
+      del: {
+        mutateAsync: async (id: string): Promise<void> => {
+          const version = versionsRef.current.get(id)
+          if (version === undefined) throw new Error('记录版本缺失，请刷新后重试')
+          await deleteMutation.mutateAsync({ id, version })
+          versionsRef.current.delete(id)
+        },
+        isPending: deleteMutation.isPending,
+      },
+    },
+    { entityName: 'Bad Case', queryKey: 'pmBadCase' },
+  )
+
+  const handleBatchDelete = async (items: PmBadCaseVO[]) => {
+    for (const item of items) {
+      try {
+        await deleteMutation.mutateAsync({ id: item.id, version: item.version })
+        versionsRef.current.delete(item.id)
+      } catch {
+        // onError 已统一 Toast 提示，继续处理其余记录
+      }
+    }
+  }
+
+  return (
+    <div className="h-full flex flex-col">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-border">
+        <h1 className="text-xl font-bold text-foreground whitespace-nowrap">Bad Case 经验库</h1>
+        <div className="flex items-center gap-2">
+          <Button onClick={openCreateDialog}>
+            <Plus className="h-4 w-4" />
+            新增
+          </Button>
+          <Button variant="outline" onClick={handleRefresh}>
+            <RefreshCw className="h-4 w-4" />
+            刷新
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0 py-2 px-4">
+        <BadCaseListPanel
+          onEdit={openEditDialog}
+          onDelete={handleDelete}
+          onBatchDelete={(items) => void handleBatchDelete(items)}
+          onDataLoaded={rememberData}
+        />
+      </div>
+
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? '编辑 Bad Case' : '记录 Bad Case'}</DialogTitle>
+            <DialogDescription>记录错误现象与正确做法，便于沉淀为项目检查项。</DialogDescription>
+          </DialogHeader>
+          <BadCaseForm
+            initialData={editingItem}
+            onSubmit={handleFormSubmit}
+            onCancel={() => setIsFormOpen(false)}
+            loading={isSubmitting}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <DeleteConfirmDialog<PmBadCaseVO>
+        open={deleteDialog.open}
+        onOpenChange={deleteDialog.setOpen}
+        target={deleteDialog.target}
+        onConfirm={confirmDelete}
+        loading={deleteMutation.isPending}
+        getRecordName={(item) => item?.content?.slice(0, 40) || `ID: ${item?.id}`}
+      />
+    </div>
+  )
+}

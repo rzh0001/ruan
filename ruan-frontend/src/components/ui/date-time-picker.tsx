@@ -74,34 +74,13 @@ function parseDateTimeValue(raw: string | undefined, type: DateTimePickerType): 
   return isValid(date) ? date : null
 }
 
-/** Safari / iOS 对 datetime-local 缺少原生选择面板，直接使用自绘兜底面板 */
-function shouldPreferFallbackPicker(): boolean {
-  if (typeof navigator === 'undefined') return false
-  const ua = navigator.userAgent
-  const isIOS = /iP(hone|ad|od)/.test(ua) ||
-    (/Macintosh/.test(ua) && typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 1)
-  const isSafari = /Safari/.test(ua) && !/Chrome|Chromium|Edg|Android|OPR|Firefox/.test(ua)
-  return isIOS || isSafari
-}
-
-/** 在用户手势中尝试原生 showPicker；不支持或抛异常（NotAllowedError / NotSupportedError 等）时返回 false */
-function tryNativeShowPicker(el: HTMLInputElement): boolean {
-  if (typeof el.showPicker !== 'function') return false
-  try {
-    el.showPicker()
-    return true
-  } catch {
-    return false
-  }
-}
-
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
 const MINUTES_AND_SECONDS = Array.from({ length: 60 }, (_, i) => i)
 
 /**
  * 点击输入框任意位置即可弹出日期时间选择面板：
- * - 优先在用户手势中调用原生 showPicker()；
- * - 不支持或抛异常时（Safari / iOS / Firefox 等）打开 Radix Popover 兜底日历与时间面板；
+ * - 统一使用 Radix Popover 自绘日历与时间面板，绝不调用原生 showPicker()，跨浏览器样式一致；
+ * - 隐藏浏览器原生 calendar-picker-indicator 并拦截 Alt+ArrowDown，杜绝原生 datetime-local 面板；
  * - 保留 Input 全部受控/非受控、allowClear、disabled、readOnly、label 关联与校验行为；
  * - 输出值格式与原 datetime-local 完全一致（yyyy-MM-ddTHH:mm 或带秒 yyyy-MM-ddTHH:mm:ss）。
  */
@@ -113,6 +92,7 @@ export const DateTimePicker = React.forwardRef<HTMLInputElement, DateTimePickerP
       defaultValue,
       onChange,
       onClick,
+      onFocus,
       onKeyDown,
       allowClear = false,
       disabled = false,
@@ -125,13 +105,15 @@ export const DateTimePicker = React.forwardRef<HTMLInputElement, DateTimePickerP
   ) {
     const [innerValue, setInnerValue] = React.useState<string>(defaultValue ?? '')
     const currentValue = value !== undefined ? value : innerValue
-    const [fallbackOpen, setFallbackOpen] = React.useState(false)
+    const [panelOpen, setPanelOpen] = React.useState(false)
     const [draft, setDraft] = React.useState<Date>(() => new Date())
     const [viewMonth, setViewMonth] = React.useState<Date>(() => startOfMonth(new Date()))
     const [focusedDate, setFocusedDate] = React.useState<Date>(() => new Date())
     const [pendingFocusKey, setPendingFocusKey] = React.useState<string | null>(null)
     const inputRef = React.useRef<HTMLInputElement | null>(null)
     const panelRef = React.useRef<HTMLDivElement | null>(null)
+    /** 关闭面板后主动归还焦点时，避免 focus 事件再次把面板打开 */
+    const suppressFocusOpenRef = React.useRef(false)
 
     const setRefs = React.useCallback((node: HTMLInputElement | null) => {
       inputRef.current = node
@@ -158,29 +140,19 @@ export const DateTimePicker = React.forwardRef<HTMLInputElement, DateTimePickerP
       onChange?.(fakeEvent)
     }, [onChange, type, withSeconds])
 
-    const openFallbackPanel = React.useCallback(() => {
+    const openPanel = React.useCallback(() => {
       const base = parseDateTimeValue(currentValue, type) ?? new Date()
       setDraft(base)
       setViewMonth(startOfMonth(base))
       setFocusedDate(base)
-      setFallbackOpen(true)
+      setPanelOpen(true)
     }, [currentValue, type])
 
-    const openPicker = React.useCallback((el: HTMLInputElement) => {
-      if (disabled || readOnly) return
-      if (shouldPreferFallbackPicker()) {
-        openFallbackPanel()
-        return
-      }
-      if (tryNativeShowPicker(el)) return
-      openFallbackPanel()
-    }, [disabled, openFallbackPanel, readOnly])
-
-    const handleFallbackOpenChange = (nextOpen: boolean) => {
+    const handlePanelOpenChange = (nextOpen: boolean) => {
       if (nextOpen) {
-        openFallbackPanel()
+        openPanel()
       } else {
-        setFallbackOpen(false)
+        setPanelOpen(false)
         setPendingFocusKey(null)
       }
     }
@@ -188,27 +160,38 @@ export const DateTimePicker = React.forwardRef<HTMLInputElement, DateTimePickerP
     const handleClick = (e: React.MouseEvent<HTMLInputElement>) => {
       onClick?.(e)
       if (e.defaultPrevented || disabled || readOnly) return
-      if (fallbackOpen) {
-        setFallbackOpen(false)
+      if (!panelOpen) openPanel()
+    }
+
+    const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+      onFocus?.(e)
+      if (e.defaultPrevented) return
+      if (suppressFocusOpenRef.current) {
+        suppressFocusOpenRef.current = false
         return
       }
-      openPicker(e.currentTarget)
+      if (disabled || readOnly || panelOpen) return
+      openPanel()
     }
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(e)
       if (e.defaultPrevented || disabled || readOnly) return
+      // Alt+ArrowDown / Alt+Down 是 Chromium 打开原生选择器的快捷键，一律拦截
+      if (e.altKey && (e.key === 'ArrowDown' || e.key === 'Down')) {
+        e.preventDefault()
+      }
       if (e.key === 'Enter' || e.key === 'ArrowDown') {
         e.preventDefault()
-        if (!fallbackOpen) openPicker(e.currentTarget)
+        if (!panelOpen) openPanel()
       }
     }
 
     React.useEffect(() => {
-      if (!fallbackOpen || !pendingFocusKey) return
+      if (!panelOpen || !pendingFocusKey) return
       panelRef.current?.querySelector<HTMLButtonElement>(`button[data-day="${pendingFocusKey}"]`)?.focus()
       setPendingFocusKey(null)
-    }, [fallbackOpen, pendingFocusKey, viewMonth])
+    }, [panelOpen, pendingFocusKey, viewMonth])
 
     const handleDaySelect = (day: Date) => {
       const next = new Date(
@@ -259,7 +242,7 @@ export const DateTimePicker = React.forwardRef<HTMLInputElement, DateTimePickerP
     }, [viewMonth])
 
     return (
-      <Popover open={fallbackOpen} onOpenChange={handleFallbackOpenChange}>
+      <Popover open={panelOpen} onOpenChange={handlePanelOpenChange}>
         <PopoverAnchor asChild>
           <Input
             {...props}
@@ -268,27 +251,38 @@ export const DateTimePicker = React.forwardRef<HTMLInputElement, DateTimePickerP
             value={currentValue}
             onChange={onChange}
             onClick={handleClick}
+            onFocus={handleFocus}
             onKeyDown={handleKeyDown}
             allowClear={allowClear}
             disabled={disabled}
             readOnly={readOnly}
             step={step}
-            className={cn('w-full', className)}
+            className={cn(
+              'w-full [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:pointer-events-none [&::-webkit-calendar-picker-indicator]:appearance-none',
+              className,
+            )}
           />
         </PopoverAnchor>
         <PopoverContent
           align="start"
           className="w-auto p-3"
+          onPointerDownOutside={(e) => {
+            if (e.target === inputRef.current) e.preventDefault()
+          }}
           onOpenAutoFocus={(e) => {
             e.preventDefault()
             panelRef.current?.querySelector<HTMLButtonElement>('button[data-day][tabindex="0"]')?.focus()
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault()
+            suppressFocusOpenRef.current = true
             inputRef.current?.focus()
+            queueMicrotask(() => {
+              suppressFocusOpenRef.current = false
+            })
           }}
         >
-          <div ref={panelRef} data-testid="datetime-picker-panel" className="w-64 space-y-3">
+          <div ref={panelRef} data-testid="datetime-picker-panel" className="w-64 space-y-3" data-panel="shadcn">
             <div className="flex items-center justify-between">
               <Button
                 type="button"
@@ -415,14 +409,14 @@ export const DateTimePicker = React.forwardRef<HTMLInputElement, DateTimePickerP
                     size="sm"
                     onClick={() => {
                       emitValue(null)
-                      setFallbackOpen(false)
+                      setPanelOpen(false)
                     }}
                   >
                     清空
                   </Button>
                 )}
               </div>
-              <Button type="button" size="sm" onClick={() => setFallbackOpen(false)}>
+              <Button type="button" size="sm" onClick={() => setPanelOpen(false)}>
                 确定
               </Button>
             </div>

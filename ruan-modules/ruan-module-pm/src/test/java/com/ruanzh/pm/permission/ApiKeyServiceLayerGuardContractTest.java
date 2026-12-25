@@ -190,4 +190,25 @@ class ApiKeyServiceLayerGuardContractTest {
         assertEquals(403, assertThrows(ApiKeyAuthException.class,
                 () -> service.require(projectId, PmPermissionCodes.TASK_READ)).getStatus());
     }
+
+    @Test
+    void requireApiKeyProjectRead_requiresProjectIdAndReadCode_webUnaffected() {
+        stubProjectRole("project_member", PmPermissionCodes.TASK_READ, PmPermissionCodes.BADCASE_READ);
+        bindApiKeyRequest(PmPermissionCodes.MODULE_ACCESS);
+        assertEquals(403, assertThrows(ApiKeyAuthException.class,
+                () -> service.requireApiKeyProjectRead(projectId, PmPermissionCodes.BADCASE_READ)).getStatus(),
+                "只勾 pm:module:access 的 key 读 Bad Case 须 403");
+        assertEquals(403, assertThrows(ApiKeyAuthException.class,
+                () -> service.requireApiKeyProjectRead(null, PmPermissionCodes.BADCASE_READ)).getStatus(),
+                "API Key 不传 projectId 须 403");
+        bindApiKeyRequest(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.BADCASE_READ);
+        assertEquals(403, assertThrows(ApiKeyAuthException.class,
+                () -> service.requireApiKeyProjectRead(null, PmPermissionCodes.BADCASE_READ)).getStatus(),
+                "即使勾了读码，API Key 不传 projectId 仍须 403");
+        service.requireApiKeyProjectRead(projectId, PmPermissionCodes.BADCASE_READ);
+
+        // web 请求直接放行（维持原有数据权限过滤行为）
+        RequestContextHolder.resetRequestAttributes();
+        service.requireApiKeyProjectRead(null, PmPermissionCodes.BADCASE_READ);
+    }
 }

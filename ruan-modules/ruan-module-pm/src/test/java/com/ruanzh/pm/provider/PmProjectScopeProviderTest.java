@@ -2,11 +2,17 @@ package com.ruanzh.pm.provider;
 
 import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryTable;
+import com.ruanzh.apikey.ApiKeyAuth;
+import com.ruanzh.apikey.ApiKeyIdentity;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.orm.ScopeSqlLiterals;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.permission.PmProjectScopeProvider;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -25,6 +31,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PmProjectScopeProviderTest {
 
     private final PmProjectScopeProvider provider = new PmProjectScopeProvider();
+
+    @AfterEach
+    void tearDown() {
+        RequestContextHolder.resetRequestAttributes();
+    }
+
+    private static void bindApiKey(UUID accountId, LoginAccount loginAccount, Set<String> allowedCodes) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute(ApiKeyAuth.ATTR_AUTH_TYPE, ApiKeyAuth.AUTH_TYPE_APIKEY);
+        request.setAttribute(ApiKeyAuth.ATTR_API_KEY_IDENTITY,
+                new ApiKeyIdentity(UUID.randomUUID(), "pk_scope_check", accountId, loginAccount, allowedCodes));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+    }
 
     private static LoginAccount accountWith(UUID id, boolean superAdmin, String... permissions) {
         LoginAccount account = new LoginAccount();
@@ -74,6 +93,30 @@ class PmProjectScopeProviderTest {
     void wildcardPermission_orSuperAdmin_allowAll() {
         LoginAccount wildcard = accountWith(UUID.randomUUID(), false, "*");
         assertTrue(render("pm_task", wildcard).contains("1 = 1"), "通配 * 视为系统管理员（与 @RequirePermission 口径一致）");
+    }
+
+    @Test
+    void apiKey_superAdminWithoutProjectManageInAllowedCodes_fallsBackToMemberDimension() {
+        UUID accountId = UUID.randomUUID();
+        LoginAccount superAdmin = accountWith(accountId, true, "*");
+        bindApiKey(accountId, superAdmin, Set.of(PmPermissionCodes.MODULE_ACCESS));
+        for (String table : PmProjectScopeProvider.PM_TABLES) {
+            String sql = render(table, superAdmin);
+            assertFalse(sql.contains("1 = 1"),
+                    table + " 超管 key 未勾 pm:project:manage 不得 1=1: " + sql);
+            assertTrue(sql.contains(ScopeSqlLiterals.uuidBinary(accountId)),
+                    table + " 应回落成员项目维度过滤: " + sql);
+        }
+        // 显式允许 pm:project:manage 时才放行 1=1
+        bindApiKey(accountId, superAdmin, Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.PROJECT_MANAGE));
+        assertTrue(render("pm_task", superAdmin).contains("1 = 1"),
+                "key 显式允许 pm:project:manage 时仍可 1=1");
+        // API Key 请求但身份缺失 → fail-closed，不返回 1=1
+        MockHttpServletRequest missingIdentity = new MockHttpServletRequest();
+        missingIdentity.setAttribute(ApiKeyAuth.ATTR_AUTH_TYPE, ApiKeyAuth.AUTH_TYPE_APIKEY);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(missingIdentity));
+        assertFalse(render("pm_task", superAdmin).contains("1 = 1"),
+                "API Key 请求身份缺失时不得 1=1（fail-closed）");
     }
 
     // ==================== 失败关闭 ====================

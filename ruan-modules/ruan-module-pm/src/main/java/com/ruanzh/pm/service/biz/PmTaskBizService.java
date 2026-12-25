@@ -64,11 +64,12 @@ import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
  * 任务业务服务（{@code pm_task}，PM 技术设计 §4.2–§4.6 / §6.6 / §8.3.3）。
  *
  * <ul>
- *     <li>{@code GET /api/pm/task/{id}}：任务本体视图（task + standards 含 cases + 项目/计划基础信息）；</li>
+ *     <li>{@code GET /api/pm/task/{id}}：任务本体视图（task + standards 含 cases + 项目/计划基础信息；
+ *         API Key 请求另须 {@code pm:task:read}）；</li>
  *     <li>{@code GET /api/pm/task/{id}/context}：Agent 上下文包（复用同一装配器 + 最近 50 条活动 + 附件 +
- *         badCases + checklistBadCases）；</li>
+ *         badCases + checklistBadCases；API Key 请求另须 {@code pm:task:read}）；</li>
  *     <li>{@code GET /api/pm/task}：任务列表（筛选项全部可空；不传 projectId 按项目数据权限过滤到「我参与的所有项目」；
- *         默认 updated desc 分页）；</li>
+ *         默认 updated desc 分页；API Key 请求须传 projectId 且具备 {@code pm:task:read}）；</li>
  *     <li>{@code POST /api/pm/task}：创建任务（{@code pm:task:create}；默认状态 {@code backlog}，须属于该项目
  *         生效状态集合——从 {@code pm_task_state} 数据推导，不写死状态名列表；{@code num} 由
  *         {@link PmTaskNoAllocator} 事务计数器分配；{@code reporterId}=当前账户；{@code projectId} 冗余到子表；
@@ -141,6 +142,7 @@ public class PmTaskBizService {
     public PmTaskDetailVO detail(UUID id) {
         projectPermissionService.requireCurrentAccountId();
         PmTask task = requireTask(id);
+        projectPermissionService.requireApiKeyProjectRead(task.getProjectId(), PmPermissionCodes.TASK_READ);
         PmProject project = projectPermissionService.requireVisibleProject(task.getProjectId());
         return pmTaskViewAssembler.assembleDetail(task, project);
     }
@@ -154,6 +156,7 @@ public class PmTaskBizService {
     public PmTaskContextVO context(UUID id) {
         projectPermissionService.requireCurrentAccountId();
         PmTask task = requireTask(id);
+        projectPermissionService.requireApiKeyProjectRead(task.getProjectId(), PmPermissionCodes.TASK_READ);
         PmProject project = projectPermissionService.requireVisibleProject(task.getProjectId());
         return pmTaskViewAssembler.assembleContext(task, project);
     }
@@ -168,6 +171,8 @@ public class PmTaskBizService {
         projectPermissionService.requireCurrentAccountId();
         PmTaskQueryDto query = queryDto != null ? queryDto
                 : new PmTaskQueryDto(null, null, null, null, null, null, null, null, null, null);
+        // API Key 请求须显式传 projectId 且持有 pm:task:read，web 维持原空筛选行为
+        projectPermissionService.requireApiKeyProjectRead(query.projectId(), PmPermissionCodes.TASK_READ);
         QueryWrapper queryWrapper = QueryWrapper.create();
         if (query.projectId() != null) {
             // 传入 projectId 时须为可见项目（项目成员 / superAdmin / pm:project:manage），否则 404

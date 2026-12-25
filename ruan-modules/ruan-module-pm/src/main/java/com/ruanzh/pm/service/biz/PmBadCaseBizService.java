@@ -34,7 +34,8 @@ import static com.ruanzh.pm.entity.table.PmBadCaseTableDef.PM_BAD_CASE;
  *     <li>{@code GET /api/pm/bad-case}：检索（筛选项 {@code projectId/source/category/status}，均可空）；
  *         数据权限由 {@code PmProjectScopeProvider} 自动过滤（普通用户仅自己参与项目；superAdmin /
  *         {@code pm:project:manage} 放行）；传 {@code projectId} 时先 {@code requireVisibleProject}
- *         （非成员/项目已删 → 404）；{@code status=checklist} 即经验库带入筛选；</li>
+ *         （非成员/项目已删 → 404）；{@code status=checklist} 即经验库带入筛选；
+ *         API Key 请求须传 {@code projectId} 且具备 {@code pm:badcase:read}（web 行为不变）；</li>
  *     <li>{@code POST /api/pm/bad-case}：记录（{@code pm:badcase:create}；{@code taskId} 必填（task_id NOT NULL）、
  *         {@code source} 必填；{@code status} 默认 {@code open}；{@code actorType} 缺省按认证方式推导
  *         web→user、API Key→agent）；</li>
@@ -69,6 +70,8 @@ public class PmBadCaseBizService {
     public List<PmBadCaseVO> search(PmBadCaseQueryDto queryDto) {
         projectPermissionService.requireCurrentAccountId();
         PmBadCaseQueryDto query = queryDto != null ? queryDto : new PmBadCaseQueryDto(null, null, null, null);
+        // API Key 请求须显式传 projectId 且持有 pm:badcase:read（key 侧上限 ∩ 项目角色），web 维持原数据权限过滤
+        projectPermissionService.requireApiKeyProjectRead(query.projectId(), PmPermissionCodes.BADCASE_READ);
         QueryWrapper queryWrapper = QueryWrapper.create();
         if (query.projectId() != null) {
             // 传 projectId：须为可见项目（项目成员 / superAdmin / pm:project:manage），否则 404

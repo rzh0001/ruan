@@ -6,6 +6,7 @@ import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryTable;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.query.RawQueryCondition;
+import com.ruanzh.apikey.ApiKeyIdentity;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.orm.ScopeConditionProvider;
 import com.ruanzh.orm.ScopeSqlLiterals;
@@ -30,7 +31,8 @@ import java.util.UUID;
  * </p>
  * <ul>
  *     <li>superAdmin，或 {@code LoginAccount.permissions} 含系统域 {@code pm:project:manage}
- *         （或通配 {@code *}）→ {@code 1 = 1}；</li>
+ *         （或通配 {@code *}）→ {@code 1 = 1}；API Key 请求须叠加
+ *         {@code pm:project:manage ∈ key.allowedPermissionCodes}，否则回落到成员项目维度过滤；</li>
  *     <li>{@code pm_project_member} / {@code pm_project_member_manage} →
  *         {@code account_id = 当前用户 OR project_id IN (成员项目)}（本人可读/申请邀请 bootstrap）；</li>
  *     <li>{@code pm_task_state} → {@code project_id IS NULL OR project_id IN (项目维度)}（全局模板行可读）；</li>
@@ -102,8 +104,10 @@ public class PmProjectScopeProvider implements ScopeConditionProvider {
             // 非 11 张 pm_ 表（含表缺失）：失败关闭，避免 pm_* 前缀内未知表裸奔
             return new RawQueryCondition(DENY_ALL);
         }
-        // 超管 或 持有系统域 pm:project:manage（含通配 *）→ 非空恒真放行
-        if (isSuperAdmin(account) || hasPermission(account, PmPermissionCodes.PROJECT_MANAGE)) {
+        // 超管 或 持有系统域 pm:project:manage（含通配 *）→ 非空恒真放行；
+        // API Key 请求须叠加 key 允许集合含 pm:project:manage（超管 "*" 不穿透），否则回落成员项目维度过滤
+        if ((isSuperAdmin(account) || hasPermission(account, PmPermissionCodes.PROJECT_MANAGE))
+                && apiKeyAllowsProjectManage()) {
             return new RawQueryCondition(ALLOW_ALL);
         }
         UUID accountId = account.getId();
@@ -240,5 +244,19 @@ public class PmProjectScopeProvider implements ScopeConditionProvider {
         }
         Set<String> permissions = account.getPermissions();
         return permissions != null && (permissions.contains(code) || permissions.contains("*"));
+    }
+
+    /**
+     * API Key 请求是否显式允许系统域 {@code pm:project:manage}；web 请求返回 true。
+     *
+     * <p>经 {@link ApiKeyIdentity#current()} 从 {@code RequestContextHolder} 读取，身份缺失视为不满足（fail-closed），
+     * 使超管 key 的可见范围回落成员项目维度，不受账号通配 {@code "*"} 穿透。</p>
+     */
+    private static boolean apiKeyAllowsProjectManage() {
+        if (!ApiKeyIdentity.isApiKeyRequest()) {
+            return true;
+        }
+        ApiKeyIdentity identity = ApiKeyIdentity.current();
+        return identity != null && identity.allows(PmPermissionCodes.PROJECT_MANAGE);
     }
 }

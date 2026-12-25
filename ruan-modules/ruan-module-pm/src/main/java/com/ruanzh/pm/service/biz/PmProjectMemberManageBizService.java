@@ -51,9 +51,9 @@ import static com.ruanzh.pm.entity.table.PmProjectTableDef.PM_PROJECT;
  *     <li>{@code POST /api/pm/project/{projectId}/invites}：邀请加入（{@code pm:member:invite}；固定
  *         {@code type=invite}；{@code targetRoleId} 须为有效项目角色且不可为 {@code project_owner}；
  *         {@code expiresAt} 必填且须晚于当前时间；不能邀请自己 / 已是成员 / 已有 pending）；</li>
- *     <li>{@code GET /api/pm/project/{projectId}/join-requests}：申请/邀请列表（项目成员看全部；
- *         非成员仅可见自己的记录——由 {@code PmProjectScopeProvider} 的成员表特例
- *         {@code account_id=当前用户 OR 项目成员} 自动过滤）；</li>
+     *     <li>{@code GET /api/pm/project/{projectId}/join-requests}：申请/邀请列表（项目成员看全部；
+     *         非成员仅可见自己的记录——由 {@code PmProjectScopeProvider} 的成员表特例
+     *         {@code account_id=当前用户 OR 项目成员} 自动过滤；API Key 请求另须 {@code pm:member:read}）；</li>
  *     <li>{@code PUT /api/pm/join-request/{id}/decision}：审批/同意（按 {@code type} 判权）：
  *         <ul>
  *             <li>{@code apply}：项目域 {@code pm:member:approve}（admin/owner 审批）；可选 {@code targetRoleId}
@@ -165,6 +165,7 @@ public class PmProjectMemberManageBizService {
      */
     public List<PmProjectMemberManageVO> list(UUID projectId) {
         projectPermissionService.requireCurrentAccountId();
+        projectPermissionService.requireApiKeyProjectRead(projectId, PmPermissionCodes.MEMBER_READ);
         requireProjectExists(projectId);
         List<PmProjectMemberManage> rows = pmProjectMemberManageMapper.selectListByQuery(QueryWrapper.create()
                 .where(PM_PROJECT_MEMBER_MANAGE.PROJECT_ID.eq(projectId))

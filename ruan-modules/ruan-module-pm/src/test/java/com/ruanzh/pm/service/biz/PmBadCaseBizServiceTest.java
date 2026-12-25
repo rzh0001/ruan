@@ -125,6 +125,7 @@ class PmBadCaseBizServiceTest {
         assertEquals(projectId, list.get(0).projectId());
         assertEquals(taskId, list.get(0).taskId());
         verify(projectPermissionService).requireVisibleProject(projectId);
+        verify(projectPermissionService).requireApiKeyProjectRead(projectId, PmPermissionCodes.BADCASE_READ);
         ArgumentCaptor<QueryWrapper> captor = ArgumentCaptor.forClass(QueryWrapper.class);
         verify(pmBadCaseMapper).selectListByQuery(captor.capture());
         String sql = captor.getValue().toSQL();

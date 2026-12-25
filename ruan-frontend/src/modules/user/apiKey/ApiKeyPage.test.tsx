@@ -5,34 +5,39 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { toast } from 'sonner'
 import { ApiKeyPage } from '@/modules/user/apiKey/ApiKeyPage'
-import type { UserApiKeyCreatedVO, UserApiKeyVO } from '@/modules/user/apiKey/apiKey.types'
+import type { ApiKeyPermissionOption, UserApiKeyCreatedVO, UserApiKeyVO } from '@/modules/user/apiKey/apiKey.types'
 
 // mock 数据层 hooks：ApiKeyPage 只依赖这些 hooks 的返回结构
 jest.mock('@/modules/user/apiKey/apiKey.data', () => ({
   useApiKeyPage: jest.fn(),
-  useRegisteredScopes: jest.fn(),
+  useAvailablePermissions: jest.fn(),
   useCreateApiKey: jest.fn(),
   useRotateApiKey: jest.fn(),
   useRevokeApiKey: jest.fn(),
-  useUpdateApiKeyScopes: jest.fn(),
+  useUpdateApiKeyAllowedPermissionCodes: jest.fn(),
 }))
 
 import {
   useApiKeyPage,
   useCreateApiKey,
-  useRegisteredScopes,
+  useAvailablePermissions,
   useRevokeApiKey,
   useRotateApiKey,
-  useUpdateApiKeyScopes,
+  useUpdateApiKeyAllowedPermissionCodes,
 } from '@/modules/user/apiKey/apiKey.data'
 
 type MockFn = ReturnType<typeof jest.fn>
 const mockPage = useApiKeyPage as unknown as MockFn
-const mockScopes = useRegisteredScopes as unknown as MockFn
+const mockPermissions = useAvailablePermissions as unknown as MockFn
 const mockCreate = useCreateApiKey as unknown as MockFn
 const mockRotate = useRotateApiKey as unknown as MockFn
 const mockRevoke = useRevokeApiKey as unknown as MockFn
-const mockUpdateScopes = useUpdateApiKeyScopes as unknown as MockFn
+const mockUpdatePermissions = useUpdateApiKeyAllowedPermissionCodes as unknown as MockFn
+
+const PERMISSIONS: ApiKeyPermissionOption[] = [
+  { code: 'pm:module:access', name: '项目模块-准入', description: '进入项目管理模块', domain: 'system', module: 'pm' },
+  { code: 'pm:task:read', name: '任务-查看', description: '查看任务', domain: 'project', module: 'pm' },
+]
 
 const created: UserApiKeyCreatedVO = {
   id: 'k-1',
@@ -40,7 +45,7 @@ const created: UserApiKeyCreatedVO = {
   name: 'agent',
   key: 'pk_8f3a1b2c9d0e1f2a',
   secret: 'sk_0123456789abcdef0123456789abcdef',
-  scopes: ['file:upload'],
+  allowedPermissionCodes: ['pm:module:access'],
   expiresAt: null,
   created: '2026-01-01 10:00:00',
 }
@@ -50,7 +55,7 @@ const activeKey: UserApiKeyVO = {
   accountId: 'acct-1',
   name: 'agent',
   key: 'pk_8f3a1b2c9d0e1f2a',
-  scopes: ['file:upload'],
+  allowedPermissionCodes: ['pm:module:access'],
   lastUsedAt: null,
   expiresAt: null,
   revoked: 0,
@@ -75,7 +80,7 @@ const expiredKey: UserApiKeyVO = {
   revoked: 0,
 }
 
-function openRowAction(row: HTMLElement, label: '改 Scope' | '轮换' | '吊销') {
+function openRowAction(row: HTMLElement, label: '改接口权限' | '轮换' | '吊销') {
   const trigger = row.querySelector('button') as HTMLButtonElement
   // Radix DropdownMenu：pointerDown 打开（click 不触发）
   fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerId: 1, pointerType: 'mouse' })
@@ -86,7 +91,7 @@ function openRowAction(row: HTMLElement, label: '改 Scope' | '轮换' | '吊销
 let createMutateAsync: ReturnType<typeof jest.fn>
 let rotateMutateAsync: ReturnType<typeof jest.fn>
 let revokeMutateAsync: ReturnType<typeof jest.fn>
-let updateScopesMutateAsync: ReturnType<typeof jest.fn>
+let updatePermissionsMutateAsync: ReturnType<typeof jest.fn>
 
 type LooseMock = { mockResolvedValue: (v: unknown) => unknown; mockRejectedValue: (e: unknown) => unknown; mockImplementation: (fn: (...args: unknown[]) => unknown) => unknown; mockReset: () => void }
 
@@ -98,11 +103,11 @@ function setupHooks(page: Partial<Record<string, unknown>> = {}) {
   createMutateAsync = looseMock()
   rotateMutateAsync = looseMock()
   revokeMutateAsync = looseMock()
-  updateScopesMutateAsync = looseMock()
+  updatePermissionsMutateAsync = looseMock()
   ;(createMutateAsync as unknown as LooseMock).mockResolvedValue({ data: created })
   ;(rotateMutateAsync as unknown as LooseMock).mockResolvedValue({ data: created })
   ;(revokeMutateAsync as unknown as LooseMock).mockResolvedValue({ data: undefined })
-  ;(updateScopesMutateAsync as unknown as LooseMock).mockResolvedValue({ data: activeKey })
+  ;(updatePermissionsMutateAsync as unknown as LooseMock).mockResolvedValue({ data: activeKey })
 
   mockPage.mockReturnValue({
     data: { data: { records: [], totalRow: 0 } },
@@ -111,11 +116,11 @@ function setupHooks(page: Partial<Record<string, unknown>> = {}) {
     refetch: jest.fn(),
     ...page,
   })
-  mockScopes.mockReturnValue({ data: { data: ['file:upload', 'orders:read'] } })
+  mockPermissions.mockReturnValue({ data: { data: PERMISSIONS } })
   mockCreate.mockReturnValue({ mutateAsync: createMutateAsync, isPending: false })
   mockRotate.mockReturnValue({ mutateAsync: rotateMutateAsync, isPending: false })
   mockRevoke.mockReturnValue({ mutateAsync: revokeMutateAsync, isPending: false })
-  mockUpdateScopes.mockReturnValue({ mutateAsync: updateScopesMutateAsync, isPending: false })
+  mockUpdatePermissions.mockReturnValue({ mutateAsync: updatePermissionsMutateAsync, isPending: false })
 }
 
 // jsdom 缺少 Radix DropdownMenu 需要的指针 API（参考 DeptSwitcher.test）：补齐后 fireEvent 才能打开菜单
@@ -164,13 +169,13 @@ describe('ApiKeyPage', () => {
     expect(screen.getByText(/暂无 API 密钥/)).toBeTruthy()
   })
 
-  it('有数据时渲染列（名称/Key/Scopes/状态/已吊销行操作禁用）', () => {
+  it('有数据时渲染列（名称/Key/接口权限/状态/已吊销行操作禁用）', () => {
     setupHooks({ data: { data: { records: [activeKey, revokedKey], totalRow: 2 } } })
     render(<ApiKeyPage />)
 
     expect(screen.getByText('agent')).toBeTruthy()
     expect(screen.getByText('pk_8f3a1b2c9d0e1f2a')).toBeTruthy()
-    expect(screen.getAllByText('file:upload').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('pm:module:access').length).toBeGreaterThan(0)
     expect(screen.getByText('正常')).toBeTruthy()
     expect(screen.getByText('已吊销')).toBeTruthy()
     expect(screen.getAllByText('永不过期').length).toBeGreaterThan(0)
@@ -197,7 +202,7 @@ describe('ApiKeyPage', () => {
     expect(screen.getByText('正常')).toBeTruthy()
   })
 
-  it('已过期（未吊销）行：改 Scope/轮换禁用，仅吊销可用（过期轮换会得到立即过期的新 Key）', () => {
+  it('已过期（未吊销）行：改接口权限/轮换禁用，仅吊销可用（过期轮换会得到立即过期的新 Key）', () => {
     setupHooks({ data: { data: { records: [expiredKey], totalRow: 1 } } })
     render(<ApiKeyPage />)
 
@@ -211,25 +216,29 @@ describe('ApiKeyPage', () => {
     const menuItems = screen.getAllByRole('menuitem')
     expect(menuItems.length).toBe(3)
     const byLabel = (label: string) => menuItems.find((item) => item.textContent?.includes(label))!
-    expect(byLabel('改 Scope').getAttribute('aria-disabled')).toBe('true')
+    expect(byLabel('改接口权限').getAttribute('aria-disabled')).toBe('true')
     expect(byLabel('轮换').getAttribute('aria-disabled')).toBe('true')
     expect(byLabel('吊销').getAttribute('aria-disabled')).not.toBe('true')
   })
 
-  it('创建流程：提交后弹一次性 Secret（key+secret+仅显示一次警告），关闭后清空 secret 并刷新', async () => {
+  it('创建流程：勾选账户可达接口权限（含中文名/分组与并集上限提示），提交后弹一次性 Secret', async () => {
     render(<ApiKeyPage />)
 
     fireEvent.click(screen.getByRole('button', { name: '创建 API 密钥' }))
+    expect(screen.getByText(/跨项目并集上限，实际还受目标项目角色权限约束/)).toBeTruthy()
+    expect(screen.getByText(/权限来自账号角色，改权限请走角色管理/)).toBeTruthy()
+    expect(screen.getByText('项目模块-准入')).toBeTruthy()
+    expect(screen.getByText('任务-查看')).toBeTruthy()
+
     const nameInput = screen.getByLabelText(/名称/)
     fireEvent.change(nameInput, { target: { value: ' agent ' } })
-    // 勾选一个 scope
-    const scopeCheckbox = screen.getByRole('checkbox', { name: 'file:upload' })
-    fireEvent.click(scopeCheckbox)
+    // 勾选一个可达权限码
+    fireEvent.click(screen.getByRole('checkbox', { name: 'pm:module:access' }))
     fireEvent.click(screen.getByRole('button', { name: '创建' }))
 
     await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(1))
     expect(createMutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'agent', scopes: ['file:upload'], expiresAt: null }),
+      expect.objectContaining({ name: 'agent', allowedPermissionCodes: ['pm:module:access'], expiresAt: null }),
     )
 
     // 一次性 Secret 弹窗
@@ -242,11 +251,11 @@ describe('ApiKeyPage', () => {
     await waitFor(() => expect(screen.queryByTestId('one-time-secret')).toBeNull())
   })
 
-  it('scopes 为空时创建弹窗提示可创建无业务 scope 的密钥', () => {
-    mockScopes.mockReturnValue({ data: { data: [] } })
+  it('可达接口权限为空时创建弹窗提示可创建不允许任何接口的密钥', () => {
+    mockPermissions.mockReturnValue({ data: { data: [] } })
     render(<ApiKeyPage />)
     fireEvent.click(screen.getByRole('button', { name: '创建 API 密钥' }))
-    expect(screen.getByTestId('scope-empty-hint').textContent).toContain('未注册任何业务 scope')
+    expect(screen.getByTestId('permission-empty-hint').textContent).toContain('不允许任何接口')
   })
 
   it('轮换：确认框 → 调用 rotate → 再次显示一次性 Secret 弹窗', async () => {
@@ -293,30 +302,30 @@ describe('ApiKeyPage', () => {
     ).length).toBe(0)
   })
 
-  it('改 Scope：勾选预选当前 scopes 的 checkbox → 保存调用 updateScopes', async () => {
+  it('改接口权限：勾选预选当前 allowedPermissionCodes 的 checkbox → 保存调用 updateAllowedPermissionCodes', async () => {
     setupHooks({ data: { data: { records: [activeKey], totalRow: 1 } } })
     render(<ApiKeyPage />)
 
     const row = screen.getByText('agent').closest('tr')!
-    openRowAction(row, '改 Scope')
-    expect(screen.getByText('修改 Scope')).toBeTruthy()
+    openRowAction(row, '改接口权限')
+    expect(screen.getByText('修改接口权限')).toBeTruthy()
 
-    // 当前 file:upload 预选中（aria-checked=true）
-    const checked = screen.getByRole('checkbox', { name: 'file:upload' })
+    // 当前 pm:module:access 预选中（aria-checked=true）
+    const checked = screen.getByRole('checkbox', { name: 'pm:module:access' })
     expect(checked.getAttribute('aria-checked')).toBe('true')
     // 勾选另一个并保存
-    fireEvent.click(screen.getByRole('checkbox', { name: 'orders:read' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'pm:task:read' }))
     fireEvent.click(screen.getByRole('button', { name: '保存' }))
 
     await waitFor(() =>
-      expect(updateScopesMutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'k-1', scopes: ['file:upload', 'orders:read'] }),
+      expect(updatePermissionsMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'k-1', allowedPermissionCodes: ['pm:module:access', 'pm:task:read'] }),
       ),
     )
   })
 
-  it('创建失败（409 并发修改）时 toast 显示后端中文 message，不弹一次性 Secret', async () => {
-    const conflict = new Error('API Key 已被并发修改，请刷新后重试')
+  it('创建失败（403 超出可达范围）时 toast 显示后端中文 message，不弹一次性 Secret', async () => {
+    const conflict = new Error('不允许写入超出账户实际可达范围的接口权限码')
     ;(createMutateAsync as unknown as LooseMock).mockRejectedValue(conflict)
     render(<ApiKeyPage />)
 
@@ -325,7 +334,6 @@ describe('ApiKeyPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '创建' }))
 
     await waitFor(() => expect(createMutateAsync).toHaveBeenCalled())
-    // 错误提示由 mutation 的 onError 处理（真实实现里会 toast.error）——此处断言不出现一次性 Secret 弹窗
     expect(screen.queryByTestId('one-time-secret')).toBeNull()
     expect(toast.error).toBeDefined()
   })

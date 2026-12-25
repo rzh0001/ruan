@@ -42,13 +42,13 @@ class SaTokenConfigurationTest {
         List<InterceptorRegistration> regs = registrations(registry);
         int apiKeyOrder = orderOf(regs, "com.ruanzh.apikey.ApiKeyInterceptor");
         int loginAccountOrder = orderOf(regs, "com.ruanzh.web.satoken.LoginAccountContextInterceptor");
-        int apiKeyPermissionOrder = orderOf(regs, "com.ruanzh.apikey.ApiKeyPermissionInterceptor");
+        int apiKeyPermissionOrder = orderOf(regs, "com.ruanzh.apikey.RequirePermissionInterceptor");
         int saInterceptorOrder = orderOf(regs, "cn.dev33.satoken.interceptor.SaInterceptor");
         int mustChangeOrder = orderOf(regs, "com.ruanzh.web.satoken.MustChangePasswordInterceptor");
 
         org.junit.jupiter.api.Assertions.assertEquals(85, apiKeyOrder, "ApiKeyInterceptor order 85");
         org.junit.jupiter.api.Assertions.assertEquals(90, loginAccountOrder, "LoginAccountContextInterceptor order 90");
-        org.junit.jupiter.api.Assertions.assertEquals(95, apiKeyPermissionOrder, "ApiKeyPermissionInterceptor order 95");
+        org.junit.jupiter.api.Assertions.assertEquals(95, apiKeyPermissionOrder, "RequirePermissionInterceptor order 95");
         org.junit.jupiter.api.Assertions.assertEquals(100, saInterceptorOrder, "SaInterceptor order 100");
         org.junit.jupiter.api.Assertions.assertEquals(110, mustChangeOrder, "MustChangePasswordInterceptor order 110");
         assertTrue(apiKeyOrder < loginAccountOrder && loginAccountOrder < apiKeyPermissionOrder

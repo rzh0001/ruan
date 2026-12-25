@@ -1,11 +1,9 @@
 package com.ruanzh.pm.controller;
 
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.apikey.ApiKeyPermission;
-import com.ruanzh.apikey.ApiScope;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.base.BaseController;
 import com.ruanzh.idempotent.Idempotent;
-import com.ruanzh.pm.constant.PmApiScopes;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.entity.vo.PmUploadVO;
 import com.ruanzh.pm.service.biz.PmTaskAttachmentBizService;
@@ -33,7 +31,7 @@ import java.util.UUID;
  * PM 附件上传/受控下载接口（PM 技术设计 §4.6 / §6.6，2 个端点；PRD §8.3.3(4)）。
  *
  * <ul>
- *     <li>{@code POST /api/pm/upload}：内部上传（scope {@code file:upload}，必带 {@code projectId}，项目成员）：
+ *     <li>{@code POST /api/pm/upload}：内部上传（必带 {@code projectId}，项目成员，项目域 {@code pm:attachment:upload}）：
  *         复用现有 {@code sys_file} 上传能力（{@code FileService}），<b>不创建 {@code sys_user_file}「我的文件」记录</b>；
  *         可选带 {@code ownerType/ownerId}（{@code task|standard}）同时写 {@code pm_task_attachment} 关联行并记录
  *         {@code operation=attachment} 活动；</li>
@@ -42,7 +40,7 @@ import java.util.UUID;
  *         不暴露 {@code sys_file.url} 直链）。</li>
  * </ul>
  *
- * <p>所有端点同时标注 {@code @ApiScope} + {@code @ApiKeyPermission}（系统域准入码）+ {@code @OperationLog}；
+ * <p>所有端点同时标注 {@code @RequirePermission} + {@code @RequirePermission}（系统域准入码）+ {@code @OperationLog}；
  * 写接口（上传）标注 {@code @Idempotent}。</p>
  *
  * @author ruanzh
@@ -57,7 +55,7 @@ public class PmAttachmentController extends BaseController {
     private final PmTaskAttachmentBizService pmTaskAttachmentBizService;
 
     /**
-     * PM 内部上传（必带 projectId；scope file:upload；项目成员；不建 sys_user_file 记录）。
+     * PM 内部上传（必带 projectId；项目成员；不建 sys_user_file 记录）。
      *
      * @param projectId 项目 ID（必填）
      * @param ownerType 可选挂载对象类型：task|standard（与 ownerId 同时给）
@@ -67,8 +65,7 @@ public class PmAttachmentController extends BaseController {
      */
     @PostMapping("/upload")
     @Operation(summary = "PM 内部上传文件")
-    @ApiScope(PmApiScopes.FILE_UPLOAD)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "上传附件", description = "PM 内部上传文件（复用 sys_file；不建 sys_user_file；可选挂到 task/standard）",
             recordParams = false)
     @Idempotent
@@ -89,8 +86,7 @@ public class PmAttachmentController extends BaseController {
      */
     @GetMapping("/attachment/{attachmentId}/download")
     @Operation(summary = "受控下载附件")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "下载附件", description = "受控下载附件（pm:attachment:read；sys_file owner-scope 豁免仅此端点）",
             recordParams = false)
     public void download(@PathVariable @Parameter(description = "附件关联ID") UUID attachmentId,

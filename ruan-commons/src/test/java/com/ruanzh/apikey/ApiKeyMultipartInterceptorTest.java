@@ -1,5 +1,7 @@
 package com.ruanzh.apikey;
 
+import com.ruanzh.annotation.OperationLog;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.RedisUtil;
@@ -35,10 +37,10 @@ class ApiKeyMultipartInterceptorTest {
 
     private static final String KEY = "pk_8f3a1b2c9d0e1f2a";
     private static final String SECRET = "sk_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    private static final String SCOPE = "file:upload";
+    private static final String CODE = "pm:attachment:upload";
 
-    @ApiScope(SCOPE)
-    @ApiKeyPermission("sys:apikey:manage")
+    @RequirePermission(CODE)
+    @OperationLog(module = "m", action = "a")
     public void uploadEndpoint() {
     }
 
@@ -58,13 +60,13 @@ class ApiKeyMultipartInterceptorTest {
         RedisUtil redisUtil = mockRedis();
         IpUtil ipUtil = mock(IpUtil.class);
         when(ipUtil.getIpAddress(org.mockito.ArgumentMatchers.any())).thenReturn("10.0.0.1");
-        ApiScopeRegistry registry = new ApiScopeRegistry(null);
-        registry.registerForTest(ApiKeyMultipartInterceptorTest.class.getDeclaredMethod("uploadEndpoint"), Set.of(SCOPE));
+        ApiKeyEndpointRegistry registry = new ApiKeyEndpointRegistry(null);
+        registry.registerForTest(ApiKeyMultipartInterceptorTest.class.getDeclaredMethod("uploadEndpoint"), CODE);
         ApiKeyAuthenticator authenticator = new ApiKeyAuthenticator() {
             @Override
             public ApiKeyCredential resolveCredential(String apiKeyPublic) {
                 return KEY.equals(apiKeyPublic) ? new ApiKeyCredential(keyId, KEY, accountId,
-                        ApiKeySigner.secretHash(SECRET), Set.of(SCOPE), false, false, null, 1) : null;
+                        ApiKeySigner.secretHash(SECRET), Set.of(CODE), false, false, null, 1) : null;
             }
 
             @Override

@@ -8,7 +8,7 @@ import java.util.UUID;
 /**
  * API Key 认证缓存键与统一失效入口（commons 层共享，避免 system ↔ user 的类依赖）。
  *
- * <p>API Key 认证的元数据缓存（{@code apikey:meta:{sha256(key)}}）、账号快照缓存
+ * <p>API Key 认证的元数据缓存（{@code apikey:meta:v2:{sha256(key)}}）、账号快照缓存
  * （{@code apikey:account:{accountId}}）与 last_used 节流标记（{@code apikey:lastused:{sha256(key)}}）
  * 的键前缀集中在此；失效入口（{@link #evictMetaCache}/{@link #evictAccountCache}/
  * {@link #evictAllAccountCaches}）由认证实现类（{@code ruan-module-user} 的
@@ -28,10 +28,16 @@ public final class ApiKeyAccountCache {
     private ApiKeyAccountCache() {
     }
 
-    /** key 元数据短 TTL 缓存键前缀：{@code apikey:meta:{sha256(key)}}。 */
-    public static final String META_CACHE_PREFIX = "apikey:meta:";
+    /**
+     * key 元数据短 TTL 缓存键前缀：{@code apikey:meta:v2:{sha256(key)}}。
+     *
+     * <p>v2 前缀（配合 {@link ApiKeyAuthenticator.ApiKeyCredential} 的 {@code serialVersionUID=2L}
+     * 与 {@code allowedPermissionCodes} 字段）使旧版 {@code apikey:meta:*} 缓存条目立即失配，
+     * 不解析旧粗码、不做粗码映射。</p>
+     */
+    public static final String META_CACHE_PREFIX = "apikey:meta:v2:";
 
-    /** key 元数据缓存的「按 key 代际版本」键前缀：{@code apikey:meta:gen:{sha256(key)}}。 */
+    /** key 元数据缓存的「按 key 代际版本」键前缀：{@code apikey:meta:v2:gen:{sha256(key)}}。 */
     public static final String META_CACHE_GEN_PREFIX = META_CACHE_PREFIX + "gen:";
 
     /** LoginAccount 短 TTL 缓存键前缀：{@code apikey:account:{accountId}}。 */
@@ -47,11 +53,11 @@ public final class ApiKeyAccountCache {
     public static final String LAST_USED_PREFIX = "apikey:lastused:";
 
     /**
-     * 使 key 元数据缓存（{@code apikey:meta:{sha256(key)}}）立即失效：递增该 key 的元数据代际
-     * （{@code apikey:meta:gen:{sha256(key)}}）并删除缓存条目。
+     * 使 key 元数据缓存（{@code apikey:meta:v2:{sha256(key)}}）立即失效：递增该 key 的元数据代际
+     * （{@code apikey:meta:v2:gen:{sha256(key)}}）并删除缓存条目。
      *
-     * <p>仅删除条目不够——并发「A 读旧 scopes → B 删 meta → A 写回旧 scopes」会让旧 scope 存活
-     * ≤60s；代际递增后 A 写回的旧代际条目下次读取即失配。删除失败/未命中不视为错误
+     * <p>仅删除条目不够——并发「A 读旧 allowedPermissionCodes → B 删 meta → A 写回旧值」会让旧权限
+     * 存活 ≤60s；代际递增后 A 写回的旧代际条目下次读取即失配。删除失败/未命中不视为错误
      * （代际递增才是失效的权威）。</p>
      *
      * @param apiKeyPublic key 公开标识（pk_...）

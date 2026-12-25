@@ -88,7 +88,7 @@ class ApiKeyAuthMigrationContractTest {
     @Test
     void v25_doesNotModifyEarlierMigrations_orReferencePmTables() throws IOException {
         Path root = locateRoot();
-        // 版本号单调递增：V25 是当前最大版本
+        // 版本号单调递增：V29 是当前最大版本
         List<String> versions = new ArrayList<>();
         try (var stream = Files.list(root.resolve("ruan-starter/src/main/resources/db/migration"))) {
             stream.map(p -> p.getFileName().toString())
@@ -96,14 +96,37 @@ class ApiKeyAuthMigrationContractTest {
                     .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
         }
         versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
-        assertEquals("28", versions.get(versions.size() - 1),
-                "V28 为最新迁移版本（PM 阶段 1：sys_role.scope + 11 张 pm_ 表 + PM 权限种子；"
-                        + "V27 种子「API 密钥」菜单；V26 退役 sys:apikey:manage；V25 仍保留并种子该码），实际: " + versions);
+        assertEquals("29", versions.get(versions.size() - 1),
+                "V29 为最新迁移版本（allowed_permission_codes 新增 + 旧 scopes 标废弃；"
+                        + "V28 PM 阶段 1；V27 种子「API 密钥」菜单；V26 退役 sys:apikey:manage；V25 保留不改），实际: " + versions);
         assertTrue(versions.contains("25"), "V25 已发布迁移必须保留（不改 V25 文件）");
         String sql = readMigration();
         assertFalse(sql.toLowerCase().contains("pm_"), "不得触碰 PM 模块表");
         assertFalse(sql.contains("is_del"), "不得引入旧 is_del 字段");
         assertFalse(sql.contains("GENERATED ALWAYS AS"), "不使用生成列");
+    }
+
+    @Test
+    void v29_addsAllowedPermissionCodesAndDeprecatesScopes_idempotently() throws IOException {
+        String v29 = Files.readString(locateRoot().resolve(
+                "ruan-starter/src/main/resources/db/migration/V29__api_key_allowed_permission_codes.sql"),
+                StandardCharsets.UTF_8);
+        String stripped = stripLineComments(v29);
+        assertTrue(stripped.contains("ADD COLUMN allowed_permission_codes JSON NOT NULL DEFAULT (''[]'') "
+                        + "COMMENT ''API Key 允许的三段式接口权限码''"),
+                "V29 必须新增 allowed_permission_codes JSON NOT NULL DEFAULT ('[]') 且带中文 COMMENT");
+        assertTrue(stripped.contains("MODIFY COLUMN scopes JSON NOT NULL DEFAULT (''[]'') COMMENT ''【已废弃】"),
+                "旧 scopes 列须保留并注释标废弃、恒写 []");
+        assertTrue(stripped.contains("COLUMN_NAME = 'allowed_permission_codes'"),
+                "加列须按 information_schema 幂等判断");
+        int prepares = count(stripped, "PREPARE ruan_v29_stmt FROM @ruan_v29_sql;");
+        assertEquals(2, prepares, "V29 共 2 个幂等块（新增列 + 废弃旧列注释）");
+        assertEquals(prepares, count(stripped, "EXECUTE ruan_v29_stmt;"));
+        assertEquals(prepares, count(stripped, "DEALLOCATE PREPARE ruan_v29_stmt;"));
+        assertTrue(stripped.chars().filter(c -> c == '\'').count() % 2 == 0, "单引号配平");
+        assertEquals(stripped.chars().filter(c -> c == '(').count(),
+                stripped.chars().filter(c -> c == ')').count(), "括号配平");
+        assertFalse(stripped.contains("pm_"), "V29 不得触碰业务表");
     }
 
     private static String readMigration() throws IOException {

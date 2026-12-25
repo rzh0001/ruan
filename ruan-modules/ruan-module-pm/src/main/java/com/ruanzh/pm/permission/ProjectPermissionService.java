@@ -2,6 +2,8 @@ package com.ruanzh.pm.permission;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.apikey.ApiKeyAuthException;
+import com.ruanzh.apikey.ApiKeyIdentity;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.context.SystemContext;
 import com.ruanzh.common.LoginAccount;
@@ -106,6 +108,10 @@ public class ProjectPermissionService {
         if (accountId == null || projectId == null || code == null || code.isBlank()) {
             return false;
         }
+        // API Key 请求：先判 code ∈ key.allowedPermissionCodes，且缺快照/身份一律 403 fail-closed
+        if (ApiKeyIdentity.isApiKeyRequest()) {
+            requireApiKeySnapshotAndPermission(code);
+        }
         try {
             Set<String> codes = permissionsOf(accountId, projectId);
             return codes != null && codes.contains(code);
@@ -126,6 +132,10 @@ public class ProjectPermissionService {
      * @throws BusinessException 鉴权失败
      */
     public void require(UUID projectId, String code) {
+        // API Key 请求：先判快照与 code ∈ key.allowedPermissionCodes（缺任一一律 403 fail-closed）
+        if (ApiKeyIdentity.isApiKeyRequest()) {
+            requireApiKeySnapshotAndPermission(code);
+        }
         UUID accountId = currentAccountId();
         if (accountId == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, MSG_UNAUTHENTICATED);
@@ -173,7 +183,7 @@ public class ProjectPermissionService {
     /**
      * 当前登录账户是否持有指定系统域权限码（含 superAdmin / 通配 {@code *}）：
      * 读请求级 {@code LoginAccountContext} 快照的 {@code LoginAccount.permissions}（web 与 API Key 同一口径，
-     * 与 {@code @ApiKeyPermission} 判定一致）。
+     * 与 {@code @RequirePermission} 判定一致）。
      *
      * <p>用于"项目域权限码 <b>或</b> 系统域码"的端点判权（如 {@code pm:project:update} 或
      * {@code pm:project:manage}）；项目域码仍统一经 {@link #require(UUID, String)} 按 projectId 动态查。</p>
@@ -185,6 +195,13 @@ public class ProjectPermissionService {
         if (code == null || code.isBlank()) {
             return false;
         }
+        // API Key 请求：系统域绕过码也须在 key.allowedPermissionCodes 内，超管 "*" 不穿透
+        if (ApiKeyIdentity.isApiKeyRequest()) {
+            ApiKeyIdentity identity = ApiKeyIdentity.current();
+            if (identity == null || !identity.allows(code)) {
+                return false;
+            }
+        }
         LoginAccount account = currentAccountOrNull();
         if (account == null) {
             return false;
@@ -194,6 +211,33 @@ public class ProjectPermissionService {
         }
         Set<String> permissions = account.getPermissions();
         return permissions != null && (permissions.contains(code) || permissions.contains("*"));
+    }
+
+    /**
+     * API Key 请求的功能权限码上限校验（web 请求直接放行）：
+     * 先判 {@code code ∈ key.allowedPermissionCodes}，严格字面量（超管 {@code "*"} 不穿透、空集 fail-closed）。
+     *
+     * @throws ApiKeyAuthException 403：身份缺失或不在 key 允许集合内
+     */
+    public void requireApiKeyPermission(String code) {
+        if (!ApiKeyIdentity.isApiKeyRequest()) {
+            return;
+        }
+        ApiKeyIdentity identity = ApiKeyIdentity.current();
+        if (identity == null) {
+            throw ApiKeyAuthException.forbidden("API Key 身份缺失");
+        }
+        if (!identity.allows(code)) {
+            throw ApiKeyAuthException.forbidden("API Key 无此接口权限码: " + code);
+        }
+    }
+
+    /** API Key 请求：同时校验登录快照与 key 权限码上限，任一缺失一律 403 fail-closed。 */
+    private void requireApiKeySnapshotAndPermission(String code) {
+        if (currentAccountOrNull() == null) {
+            throw ApiKeyAuthException.forbidden("缺少登录账户快照");
+        }
+        requireApiKeyPermission(code);
     }
 
     /**
@@ -277,10 +321,20 @@ public class ProjectPermissionService {
     /**
      * 断言当前登录账户是指定项目的 owner（owner 专属动作：删本项目、转让 owner）。
      *
+     * <p><b>API Key 契约锁定</b>：API Key 请求除保留 {@code role_code=project_owner} 外，
+     * 还必须要求 {@code pm:project:update} 在 {@code key.allowedPermissionCodes} 内，否则 403
+     * （owner 角色本身持有 {@code pm:project:update}；系统域 {@code pm:project:manage} 明确不含删项目）。
+     * 缺 {@code LoginAccountContext.Snapshot} 或 {@code ApiKeyIdentity} 一律 403 fail-closed。</p>
+     *
      * @param projectId 项目 ID
+     * @throws ApiKeyAuthException 403：API Key 无此接口权限码或身份缺失
      * @throws BusinessException 404 无成员/项目不存在；403 非 owner
      */
     public void requireProjectOwner(UUID projectId) {
+        // API Key 请求：先判快照与契约锁定码 pm:project:update ∈ key.allowedPermissionCodes
+        if (ApiKeyIdentity.isApiKeyRequest()) {
+            requireApiKeySnapshotAndPermission(PmPermissionCodes.PROJECT_UPDATE);
+        }
         UUID accountId = currentAccountId();
         if (accountId == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, MSG_UNAUTHENTICATED);

@@ -20,11 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * {@link ApiKeyAuthenticator.ApiKeyCredential} 的 JDK 序列化契约（重要-1）：
  * {@code ApiKeyAuthenticatorImpl} 用 {@code RedisUtil} 的默认 {@code JdkSerializationRedisSerializer}
- * 把凭据元数据写入 {@code apikey:meta:{sha256(key)}} 缓存，record 不实现 {@link Serializable}
+ * 把凭据元数据写入 {@code apikey:meta:v2:{sha256(key)}} 缓存，record 不实现 {@link Serializable}
  * 会抛 {@code NotSerializableException} 导致缓存永远不命中。本测试确认：
  * <ul>
  *     <li>record 实现 {@link Serializable} 且有显式 {@code serialVersionUID}（类内声明的 long 字段）；</li>
- *     <li>JDK 序列化 + 反序列化后全部字段值相等（含 {@code scopes} 不可变集合、{@code LocalDateTime}、{@code expiresAt=null}）；</li>
+ *     <li>JDK 序列化 + 反序列化后全部字段值相等（含 {@code allowedPermissionCodes} 不可变集合、{@code LocalDateTime}、{@code expiresAt=null}）；</li>
  *     <li>反序列化后两条 record 的 {@code equals} 成立（record 的 equals 基于全部组件）。</li>
  * </ul>
  *
@@ -66,7 +66,7 @@ class ApiKeyCredentialSerializationTest {
                 "ApiKeyCredential 必须实现 Serializable（RedisUtil 默认 JDK 序列化写 apikey:meta 缓存）");
         long uid = java.io.ObjectStreamClass.lookup(ApiKeyAuthenticator.ApiKeyCredential.class).getSerialVersionUID();
         assertNotEquals(0L, uid, "必须显式声明 serialVersionUID（避免类结构变化后旧缓存反序列化 InvalidClassException）");
-        assertEquals(1L, uid, "serialVersionUID 固定为 1L");
+        assertEquals(2L, uid, "serialVersionUID 固定为 2L（与 v2 缓存键前缀共同使旧缓存失配）");
     }
 
     @Test
@@ -83,13 +83,13 @@ class ApiKeyCredentialSerializationTest {
         assertEquals(original.apiKeyPublic(), credential.apiKeyPublic());
         assertEquals(original.accountId(), credential.accountId());
         assertEquals(original.secretHash(), credential.secretHash());
-        assertEquals(original.scopes(), credential.scopes());
+        assertEquals(original.allowedPermissionCodes(), credential.allowedPermissionCodes());
         assertEquals(original.revoked(), credential.revoked());
         assertEquals(original.deleted(), credential.deleted());
         assertEquals(expiresAt, credential.expiresAt());
         assertEquals(original.accountStatus(), credential.accountStatus());
-        assertTrue(credential.scopes().contains("file:upload"));
-        assertTrue(credential.scopes().contains("orders:read"));
+        assertTrue(credential.allowedPermissionCodes().contains("file:upload"));
+        assertTrue(credential.allowedPermissionCodes().contains("orders:read"));
     }
 
     @Test
@@ -111,7 +111,7 @@ class ApiKeyCredentialSerializationTest {
 
         ApiKeyAuthenticator.ApiKeyCredential credential =
                 assertInstanceOf(ApiKeyAuthenticator.ApiKeyCredential.class, jdkDeserialize(jdkSerialize(original)));
-        assertEquals(Set.of(), credential.scopes(), "null scopes 规范化为空集（fail-closed），往返后仍可比较");
+        assertEquals(Set.of(), credential.allowedPermissionCodes(), "null allowedPermissionCodes 规范化为空集（fail-closed），往返后仍可比较");
         assertEquals(original, credential);
     }
 }

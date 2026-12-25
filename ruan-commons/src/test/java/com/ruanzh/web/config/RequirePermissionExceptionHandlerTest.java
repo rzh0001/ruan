@@ -1,5 +1,7 @@
 package com.ruanzh.apikey;
 
+import com.ruanzh.annotation.OperationLog;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.web.config.GlobalExceptionHandler;
@@ -23,22 +25,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * {@code @ApiKeyPermission} 拒绝走 DispatcherServlet 异常链路时由 {@link GlobalExceptionHandler} 转为 403 JSON
+ * {@code @RequirePermission} 拒绝走 DispatcherServlet 异常链路时由 {@link GlobalExceptionHandler} 转为 403 JSON
  * （不是 500）：无快照 → 403、无权限 → 403、有权限 → 200。
  *
- * <p>用 {@code MockMvcBuilders.standaloneSetup} + {@link ApiKeyPermissionInterceptor} 真实拦截器 +
+ * <p>用 {@code MockMvcBuilders.standaloneSetup} + {@link RequirePermissionInterceptor} 真实拦截器 +
  * {@link GlobalExceptionHandler}，断言 HTTP 状态码与 {@code Result} 响应体。</p>
  *
  * @author ruanzh
  * @since 1.0
  */
-class ApiKeyPermissionExceptionHandlerTest {
+class RequirePermissionExceptionHandlerTest {
 
     @RestController
     static class DemoController {
 
         @GetMapping("/api/demo/apikey-permission")
-        @ApiKeyPermission("sys:apikey:manage")
+        @RequirePermission("sys:apikey:manage")
         public String manage() {
             return "ok";
         }
@@ -49,7 +51,7 @@ class ApiKeyPermissionExceptionHandlerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new DemoController())
-                .addInterceptors(new ApiKeyPermissionInterceptor())
+                .addInterceptors(new RequirePermissionInterceptor())
                 .setControllerAdvice(new GlobalExceptionHandler(), new GlobalResponseWrapper(new ObjectMapper()))
                 .build();
     }

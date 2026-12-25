@@ -1,5 +1,7 @@
 package com.ruanzh.apikey;
 
+import com.ruanzh.annotation.OperationLog;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.util.IpUtil;
 import com.ruanzh.util.RedisUtil;
@@ -33,7 +35,7 @@ import static org.mockito.Mockito.when;
 /**
  * {@link ApiKeyInterceptor} 验收用例（§6 用例 3/4/5/8/10 及端到端认证流）。
  *
- * <p>纯单元测试（MockHttpServletRequest + 桩 authenticator/RedisUtil/IpUtil/ScopeRegistry），
+ * <p>纯单元测试（MockHttpServletRequest + 桩 authenticator/RedisUtil/IpUtil/EndpointRegistry），
  * 不启动 Spring、不连 Redis/DB。</p>
  *
  * @author ruanzh
@@ -43,13 +45,13 @@ class ApiKeyInterceptorTest {
 
     private static final String KEY = "pk_8f3a1b2c9d0e1f2a";
     private static final String SECRET = "sk_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    private static final String SCOPE = "file:upload";
+    private static final String CODE = "pm:module:access";
     private static final UUID KEY_ID = UUID.randomUUID();
     private static final UUID ACCOUNT_ID = UUID.randomUUID();
 
-    /** 被保护端点：带 @ApiScope 且带 @ApiKeyPermission（注册表校验要求）。 */
-    @ApiScope(SCOPE)
-    @ApiKeyPermission("sys:apikey:manage")
+    /** 被保护端点：带 @RequirePermission + @OperationLog（进入 API Key 端点白名单）。 */
+    @RequirePermission(CODE)
+    @OperationLog(module = "m", action = "a")
     public void protectedEndpoint() {
     }
 
@@ -61,7 +63,7 @@ class ApiKeyInterceptorTest {
     private ApiKeyProperties properties;
     private RedisUtil redisUtil;
     private IpUtil ipUtil;
-    private ApiScopeRegistry registry;
+    private ApiKeyEndpointRegistry registry;
     private StubAuthenticator authenticator;
     private ApiKeyInterceptor interceptor;
 
@@ -98,9 +100,9 @@ class ApiKeyInterceptorTest {
         ipUtil = mock(IpUtil.class);
         when(ipUtil.getIpAddress(org.mockito.ArgumentMatchers.any())).thenReturn("10.0.0.1");
 
-        registry = new ApiScopeRegistry(null);
-        registry.registerForTest(ApiKeyInterceptorTest.class.getDeclaredMethod("protectedEndpoint"), Set.of(SCOPE));
-        registry.registerForTest(ApiKeyInterceptorTest.class.getDeclaredMethod("otherEndpoint"), Set.of("other:scope"));
+        registry = new ApiKeyEndpointRegistry(null);
+        registry.registerForTest(ApiKeyInterceptorTest.class.getDeclaredMethod("protectedEndpoint"), CODE);
+        // otherEndpoint 无 @RequirePermission，不进白名单
 
         authenticator = new StubAuthenticator();
         authenticator.credential = apiKey;
@@ -116,7 +118,7 @@ class ApiKeyInterceptorTest {
 
     private ApiKeyAuthenticator.ApiKeyCredential buildCredential() {
         return new ApiKeyAuthenticator.ApiKeyCredential(KEY_ID, KEY, ACCOUNT_ID,
-                ApiKeySigner.secretHash(SECRET), Set.of(SCOPE), false, false, null, 1);
+                ApiKeySigner.secretHash(SECRET), Set.of(CODE), false, false, null, 1);
     }
 
     // ---------- 用例 3：时间窗（边界含） ----------
@@ -277,12 +279,12 @@ class ApiKeyInterceptorTest {
         assertNull(web.getAttribute(ApiKeyAuth.ATTR_API_KEY_IDENTITY), "无 X-Api-Key 不得写身份属性");
     }
 
-    // ---------- 用例 8：scope 白名单（未注册端点 403、注解并集交集） ----------
+    // ---------- 用例 8：端点白名单（未注册端点 403、路径变形不可绕过） ----------
 
     @Test
     void scopeWhitelist_unregisteredEndpoint403_andPathDeformationCannotBypass() throws Exception {
         long now = System.currentTimeMillis();
-        // 未注册 handler（无 @ApiScope）→ 403
+        // 未注册 handler（无 @RequirePermission）→ 403
         MockHttpServletRequest unregistered = signedRequest(now, "f2".repeat(16));
         MockHttpServletResponse unregisteredResp = new MockHttpServletResponse();
         assertTrue(!interceptor.preHandle(unregistered, unregisteredResp, handler("otherEndpoint")));
@@ -306,7 +308,7 @@ class ApiKeyInterceptorTest {
             assertEquals(403, resp.getStatus(), uri + " body=" + resp.getContentAsString() + " uri=" + deformed.getRequestURI());
         }
 
-        // 未注册但 scope 命中（key 的 scope 与 handler 注解并集交集非空）→ 通过
+        // 白名单端点（key 的 allowedPermissionCodes 含该码，order85 只判端点白名单）→ 通过
         MockHttpServletRequest hit = signedRequest(now, "f5".repeat(16));
         assertTrue(interceptor.preHandle(hit, new MockHttpServletResponse(), handler("protectedEndpoint")));
     }
@@ -412,15 +414,15 @@ class ApiKeyInterceptorTest {
     void credentialState_revokedDeletedExpired_all401() throws Exception {
         long now = System.currentTimeMillis();
         useCredential(new ApiKeyAuthenticator.ApiKeyCredential(KEY_ID, KEY, ACCOUNT_ID, ApiKeySigner.secretHash(SECRET),
-                Set.of(SCOPE), true, false, null, 1));
+                Set.of(CODE), true, false, null, 1));
         assert401(signedRequest(now, "b11".repeat(11)), "revoked=1");
 
         useCredential(new ApiKeyAuthenticator.ApiKeyCredential(KEY_ID, KEY, ACCOUNT_ID, ApiKeySigner.secretHash(SECRET),
-                Set.of(SCOPE), false, true, null, 1));
+                Set.of(CODE), false, true, null, 1));
         assert401(signedRequest(now, "b22".repeat(11)), "deleted=1");
 
         useCredential(new ApiKeyAuthenticator.ApiKeyCredential(KEY_ID, KEY, ACCOUNT_ID, ApiKeySigner.secretHash(SECRET),
-                Set.of(SCOPE), false, false, LocalDateTime.now().minusMinutes(1), 1));
+                Set.of(CODE), false, false, LocalDateTime.now().minusMinutes(1), 1));
         assert401(signedRequest(now, "b33".repeat(11)), "已过期");
     }
 
@@ -435,7 +437,7 @@ class ApiKeyInterceptorTest {
         long now = System.currentTimeMillis();
         // 缓存凭据里是「禁用时」的旧状态 0，但实时状态已恢复为 1（重新启用）
         useCredential(new ApiKeyAuthenticator.ApiKeyCredential(KEY_ID, KEY, ACCOUNT_ID, ApiKeySigner.secretHash(SECRET),
-                Set.of(SCOPE), false, false, null, 0));
+                Set.of(CODE), false, false, null, 0));
         authenticator.liveStatus = 1;
         authenticator.readStatusCount = 0;
 
@@ -448,7 +450,7 @@ class ApiKeyInterceptorTest {
 
         // 反向：实时状态为冻结（0）时，缓存凭据即使写 1 也必须 401
         useCredential(new ApiKeyAuthenticator.ApiKeyCredential(KEY_ID, KEY, ACCOUNT_ID, ApiKeySigner.secretHash(SECRET),
-                Set.of(SCOPE), false, false, null, 1));
+                Set.of(CODE), false, false, null, 1));
         authenticator.liveStatus = 0;
         MockHttpServletResponse frozenResp = new MockHttpServletResponse();
         assertTrue(!interceptor.preHandle(signedRequest(now, "b55".repeat(11)), frozenResp, handler("protectedEndpoint")),

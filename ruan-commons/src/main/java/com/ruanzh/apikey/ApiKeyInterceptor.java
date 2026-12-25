@@ -49,7 +49,7 @@ import java.util.Set;
  *         IP 限流 → 时间窗（|now - timestamp| ≤ ±5min）；</li>
  *     <li><b>body 阶段</b>（头校验通过后才包装/读取 body）：查 key 元数据 → revoked/deleted/expires →
  *         重算 HMAC 验签 → 吊销黑名单 → 账号状态（实时 readAccountStatus 为唯一权威，一次轻量查询）→ nonce SETNX
- *         （三态区分 503/401）→ scope→endpoint 白名单 → buildLoginAccount → 单 key 限流 → 写请求属性；</li>
+ *         （三态区分 503/401）→ 端点白名单 → buildLoginAccount → 单 key 限流 → 写请求属性；</li>
  *     <li>任何一步失败立即用 {@code Result} JSON 响应并返回 false（绝不放行到 web 链）。</li>
  * </ol>
  *
@@ -98,7 +98,7 @@ public class ApiKeyInterceptor implements HandlerInterceptor {
     private ApiKeyAuthenticator authenticator;
     private RedisUtil redisUtil;
     private IpUtil ipUtil;
-    private ApiScopeRegistry scopeRegistry;
+    private ApiKeyEndpointRegistry endpointRegistry;
     private ObjectMapper objectMapper;
 
     /** 由 {@code SaTokenConfiguration} 以无参构造注册，依赖首次认证时惰性解析（可为空，单测场景）。 */
@@ -109,22 +109,22 @@ public class ApiKeyInterceptor implements HandlerInterceptor {
                              ApiKeyAuthenticator authenticator,
                              RedisUtil redisUtil,
                              IpUtil ipUtil,
-                             ApiScopeRegistry scopeRegistry,
+                             ApiKeyEndpointRegistry endpointRegistry,
                              ObjectMapper objectMapper) {
-        applyDependencies(properties, authenticator, redisUtil, ipUtil, scopeRegistry, objectMapper);
+        applyDependencies(properties, authenticator, redisUtil, ipUtil, endpointRegistry, objectMapper);
     }
 
     private void applyDependencies(ApiKeyProperties properties,
                                    ApiKeyAuthenticator authenticator,
                                    RedisUtil redisUtil,
                                    IpUtil ipUtil,
-                                   ApiScopeRegistry scopeRegistry,
+                                   ApiKeyEndpointRegistry endpointRegistry,
                                    ObjectMapper objectMapper) {
         this.properties = properties == null ? new ApiKeyProperties() : properties;
         this.authenticator = authenticator;
         this.redisUtil = redisUtil;
         this.ipUtil = ipUtil;
-        this.scopeRegistry = scopeRegistry;
+        this.endpointRegistry = endpointRegistry;
         this.objectMapper = objectMapper;
     }
 
@@ -135,7 +135,7 @@ public class ApiKeyInterceptor implements HandlerInterceptor {
     private void resolveDependencies() {
         if (properties == null || authenticator == null || redisUtil == null || ipUtil == null) {
             ApiKeyBeanResolver.Resolution resolution = ApiKeyBeanResolver.resolve(properties, authenticator, redisUtil, ipUtil,
-                    scopeRegistry, objectMapper);
+                    endpointRegistry, objectMapper);
             if (resolution == null) {
                 // 无容器（纯单测/非 Web 线程）：保持 fail-closed（缺 authenticator → 503）；避免 properties 空指针
                 if (properties == null) {
@@ -155,8 +155,8 @@ public class ApiKeyInterceptor implements HandlerInterceptor {
             if (ipUtil == null) {
                 ipUtil = resolution.ipUtil();
             }
-            if (scopeRegistry == null) {
-                scopeRegistry = resolution.scopeRegistry();
+            if (endpointRegistry == null) {
+                endpointRegistry = resolution.endpointRegistry();
             }
             if (objectMapper == null) {
                 objectMapper = resolution.objectMapper();
@@ -354,12 +354,13 @@ public class ApiKeyInterceptor implements HandlerInterceptor {
         // 10) nonce 防重放（验签之后）：同 key+nonce 二次请求 401；Redis 故障 503（三态，与重复严格区分）
         checkNonce(apiKeyPublic, nonce, properties.effectiveNonceTtlSeconds());
 
-        // 11) scope → endpoint 白名单（Spring 已匹配的 HandlerMethod + 注解表；未注册端点 403）
+        // 11) 端点白名单（Spring 已匹配的 HandlerMethod + @RequirePermission 注册表；未注册端点 403）
+        //     key 侧权限码上限由 order95 RequirePermissionInterceptor 与 Service 层按 allowedPermissionCodes 判定
         if (!(handler instanceof HandlerMethod handlerMethod)) {
             throw ApiKeyAuthException.forbidden("API Key 不可访问该端点");
         }
-        if (scopeRegistry == null || !scopeRegistry.isAllowed(handlerMethod.getMethod(), credential.scopes())) {
-            throw ApiKeyAuthException.forbidden("API Key 无此接口的 scope 权限");
+        if (endpointRegistry == null || !endpointRegistry.isAllowed(handlerMethod.getMethod())) {
+            throw ApiKeyAuthException.forbidden("API Key 不可访问该端点");
         }
 
         // 12) buildLoginAccount：认证上下文内加载权限/角色/部门快照（AUTH_METADATA_TABLES 白名单）；失败 fail-closed
@@ -384,7 +385,7 @@ public class ApiKeyInterceptor implements HandlerInterceptor {
 
         // 14) 写请求属性（不调用 StpUtil.login）；LoginAccountContextInterceptor(90) 按快照 bind
         ApiKeyIdentity identity = new ApiKeyIdentity(credential.apiKeyId(), credential.apiKeyPublic(),
-                credential.accountId(), loginAccount, credential.scopes());
+                credential.accountId(), loginAccount, credential.allowedPermissionCodes());
         request.setAttribute(ApiKeyAuth.ATTR_API_KEY_IDENTITY, identity);
         request.setAttribute(ApiKeyAuth.ATTR_AUTH_TYPE, ApiKeyAuth.AUTH_TYPE_APIKEY);
         request.setAttribute(ApiKeyAuth.ATTR_API_KEY_PUBLIC, credential.apiKeyPublic());

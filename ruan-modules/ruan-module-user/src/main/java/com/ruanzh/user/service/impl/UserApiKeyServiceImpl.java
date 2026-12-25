@@ -22,6 +22,7 @@ import com.ruanzh.user.entity.vo.UserApiKeyVO;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.service.SysAccountService;
 import com.ruanzh.user.service.UserApiKeyService;
+import com.ruanzh.user.service.biz.UserApiKeyPermissionBizService;
 import com.ruanzh.util.RedisUtil;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -87,27 +88,32 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
     /** 列表每页上限。 */
     private static final int MAX_PAGE_SIZE = 200;
 
+    /** 已废弃 scopes 列恒写空数组（V29：不复用/不解析/不参与判定）。 */
+    private static final String DEPRECATED_SCOPES_JSON = "[]";
+
     private final SysAccountService sysAccountService;
     private final RedisUtil redisUtil;
+    private final UserApiKeyPermissionBizService permissionBizService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserApiKeyCreatedVO create(UserApiKeyCreateDto dto) {
         UUID accountId = currentAccountIdOrThrow();
-        IssuedKey issued = issueKey(dto.scopes());
+        IssuedKey issued = issueKey(dto.allowedPermissionCodes(), accountId);
         String secret = issued.secret();
         UserApiKey entity = new UserApiKey();
         entity.setAccountId(accountId);
         entity.setName(dto.name() == null ? null : dto.name().trim());
         entity.setKey(issued.key());
         entity.setSecretHash(ApiKeySigner.secretHash(secret));
-        entity.setScopes(scopesToJson(issued.scopes()));
+        entity.setAllowedPermissionCodes(allowedPermissionCodesToJson(issued.allowedPermissionCodes()));
+        entity.setScopes(DEPRECATED_SCOPES_JSON);
         entity.setExpiresAt(dto.expiresAt());
         entity.setRevoked(0);
         // 走三步式创建：createCheck 校验绑定账号存在且状态正常（不存在 → DATA_NOT_FOUND，状态异常 → DATA_INVALID）
         createEntity(entity);
         return new UserApiKeyCreatedVO(entity.getId(), entity.getAccountId(), entity.getName(),
-                entity.getKey(), secret, issued.scopes(), entity.getExpiresAt(), entity.getCreated());
+                entity.getKey(), secret, issued.allowedPermissionCodes(), entity.getExpiresAt(), entity.getCreated());
     }
 
     @Override
@@ -140,7 +146,7 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
         }
         // 条件更新（WHERE revoked=0 AND version=?）：并发安全的原子判定，只有 affected==1 的一方继续写黑名单/清缓存。
         if (!markRevokedConditionally(key)) {
-            // 条件未命中不能直接当「已吊销 = 幂等」返回（可能是并发 updateScopes 先提交）。
+            // 条件未命中不能直接当「已吊销 = 幂等」返回（可能是并发 updateAllowedPermissionCodes 先提交）。
             // 必须「当前读」最新行再判定：行已不存在 → 404；最新行 revoked=1 → 幂等返回；
             // 最新行 revoked=0 → 抛 CONFLICT(409) 让调用方刷新重试。
             UserApiKey latest = reloadForUpdate(id);
@@ -173,31 +179,34 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
         // 2) 新建一行（new pk_ + new sk_），归属当前登录账户（=旧 key 的 account_id，provider 保证同一账户），
         //    同一账户名/scope/过期时间
         UUID accountId = currentAccountIdOrThrow();
-        IssuedKey issued = issueKey(readScopes(oldKey.getScopes()));
+        IssuedKey issued = issueKey(readAllowedPermissionCodes(oldKey.getAllowedPermissionCodes()), accountId);
         UserApiKey fresh = new UserApiKey();
         fresh.setAccountId(accountId);
         fresh.setName(oldKey.getName());
         fresh.setKey(issued.key());
         fresh.setSecretHash(ApiKeySigner.secretHash(issued.secret()));
-        fresh.setScopes(scopesToJson(issued.scopes()));
+        fresh.setAllowedPermissionCodes(allowedPermissionCodesToJson(issued.allowedPermissionCodes()));
+        fresh.setScopes(DEPRECATED_SCOPES_JSON);
         fresh.setExpiresAt(oldKey.getExpiresAt());
         fresh.setRevoked(0);
         createEntity(fresh);
         return new UserApiKeyCreatedVO(fresh.getId(), fresh.getAccountId(), fresh.getName(),
-                fresh.getKey(), issued.secret(), issued.scopes(), fresh.getExpiresAt(), fresh.getCreated());
+                fresh.getKey(), issued.secret(), issued.allowedPermissionCodes(), fresh.getExpiresAt(), fresh.getCreated());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public UserApiKeyVO updateScopes(UUID id, List<String> scopes) {
+    public UserApiKeyVO updateAllowedPermissionCodes(UUID id, List<String> allowedPermissionCodes) {
         UserApiKey key = requireExisting(id);
-        List<String> normalized = normalizeScopes(scopes);
+        UUID accountId = currentAccountIdOrThrow();
+        permissionBizService.validateAllowedPermissionCodes(accountId, allowedPermissionCodes);
+        List<String> normalized = normalizeAllowedPermissionCodes(allowedPermissionCodes);
         // 条件更新（WHERE id=? AND revoked=0 AND version=?）：防并发 rotate/revoke 已把旧行置 revoked=1
         // 后本请求仍按旧读值改写已吊销行，也防两个并发改 scope 互相覆盖（乐观锁 version 递增）。
-        UUID accountId = currentAccountIdOrThrow();
         // 防御纵深：UPDATE 的 WHERE 显式带 account_id（即使 provider 规则缺失，也不能改到他人 key）
         boolean updated = UpdateChain.of(UserApiKey.class)
-                .set(USER_API_KEY.SCOPES, scopesToJson(normalized))
+                .set(USER_API_KEY.ALLOWED_PERMISSION_CODES, allowedPermissionCodesToJson(normalized))
+                .set(USER_API_KEY.SCOPES, DEPRECATED_SCOPES_JSON)
                 .set(USER_API_KEY.VERSION, nextVersion(key))
                 .where(USER_API_KEY.ID.eq(id))
                 .and(USER_API_KEY.ACCOUNT_ID.eq(accountId))
@@ -205,9 +214,10 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
                 .and(USER_API_KEY.VERSION.eq(currentVersion(key)))
                 .update();
         if (!updated) {
-            throw scopesConditionMissed(id);
+            throw allowedPermissionCodesConditionMissed(id);
         }
-        key.setScopes(scopesToJson(normalized));
+        key.setAllowedPermissionCodes(allowedPermissionCodesToJson(normalized));
+        key.setScopes(DEPRECATED_SCOPES_JSON);
         key.setVersion(nextVersion(key));
         // scope 回收立即生效：失效 key 元数据缓存 + 账号快照缓存（在事务提交后执行，避免竞态）
         runAfterCommit(() -> {
@@ -228,10 +238,10 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
     }
 
     /**
-     * updateScopes 条件更新未命中（0 行）时判定原因：用「当前读」重新取最新行（避免 REPEATABLE READ
+     * updateAllowedPermissionCodes 条件更新未命中（0 行）时判定原因：用「当前读」重新取最新行（避免 REPEATABLE READ
      * 旧快照把「行已不存在」误报成 409）——已不存在 → 404；已吊销或版本/状态变化 → 409。
      */
-    private BusinessException scopesConditionMissed(UUID id) {
+    private BusinessException allowedPermissionCodesConditionMissed(UUID id) {
         UserApiKey latest = reloadForUpdate(id);
         if (latest == null) {
             return new BusinessException(ErrorCode.DATA_NOT_FOUND, "API Key 不存在: " + id);
@@ -447,9 +457,9 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
         }
     }
 
-    /** 失效 key 元数据缓存（{@code apikey:meta:{sha256(key)}}）：递增代际 + 删除条目。 */
+    /** 失效 key 元数据缓存（{@code apikey:meta:v2:{sha256(key)}}）：递增代际 + 删除条目。 */
     private void evictMetaCacheQuietly(String apiKeyPublic) {
-        evictMetaCacheOrWarn(apiKeyPublic, "改 scope");
+        evictMetaCacheOrWarn(apiKeyPublic, "改接口权限");
     }
 
     private void evictMetaCacheOrWarn(String apiKeyPublic, String scene) {
@@ -465,7 +475,7 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
 
     /** 失效账号权限快照缓存（{@code apikey:account:{accountId}}）：递增账号代际版本号。 */
     private void evictAccountCacheQuietly(UUID accountId) {
-        evictAccountCacheOrWarn(accountId, "改 scope");
+        evictAccountCacheOrWarn(accountId, "改接口权限");
     }
 
     private void evictAccountCacheOrWarn(UUID accountId, String scene) {
@@ -481,12 +491,13 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
 
     // ---------- 生成 / 编解码 ----------
 
-    /** 生成一对新凭据：新 pk_（公开）+ 新 sk_（secret，仅本次返回）+ 初始空 scope 列表。 */
-    private record IssuedKey(String key, String secret, List<String> scopes) {
+    /** 生成一对新凭据：新 pk_（公开）+ 新 sk_（secret，仅本次返回）+ 校验后的接口权限码列表。 */
+    private record IssuedKey(String key, String secret, List<String> allowedPermissionCodes) {
     }
 
-    private IssuedKey issueKey(List<String> scopes) {
-        return new IssuedKey(newPublicKey(), newSecret(), normalizeScopes(scopes));
+    private IssuedKey issueKey(List<String> requested, UUID accountId) {
+        permissionBizService.validateAllowedPermissionCodes(accountId, requested);
+        return new IssuedKey(newPublicKey(), newSecret(), normalizeAllowedPermissionCodes(requested));
     }
 
     /** {@code pk_} + 16 位小写 base36（满足 pk_[0-9a-z]{8,28}）。 */
@@ -505,16 +516,16 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
         return ApiKeyAuth.SECRET_PREFIX + HexFormat.of().formatHex(bytes);
     }
 
-    /** scope 列表规范化：去空白、去重、保持顺序；null 视为空列表。 */
-    static List<String> normalizeScopes(List<String> scopes) {
-        if (scopes == null || scopes.isEmpty()) {
+    /** 权限码列表规范化：去空白、去重、保持顺序；null 视为空列表（fail-closed）。 */
+    static List<String> normalizeAllowedPermissionCodes(List<String> codes) {
+        if (codes == null || codes.isEmpty()) {
             return List.of();
         }
         Set<String> seen = new LinkedHashSet<>();
         List<String> normalized = new ArrayList<>();
-        for (String scope : scopes) {
-            if (scope != null && !scope.isBlank()) {
-                String trimmed = scope.trim();
+        for (String code : codes) {
+            if (code != null && !code.isBlank()) {
+                String trimmed = code.trim();
                 if (seen.add(trimmed)) {
                     normalized.add(trimmed);
                 }
@@ -523,33 +534,34 @@ public class UserApiKeyServiceImpl extends BaseServiceImpl<UserApiKeyMapper, Use
         return normalized;
     }
 
-    /** 读取 scopes JSON 数组（脏数据/非数组按空列表处理，不阻断展示）。 */
-    static List<String> readScopes(String scopesJson) {
-        if (scopesJson == null || scopesJson.isBlank()) {
+    /** 读取 allowed_permission_codes JSON 数组（脏数据/非数组按空列表处理，fail-closed）。 */
+    static List<String> readAllowedPermissionCodes(String codesJson) {
+        if (codesJson == null || codesJson.isBlank()) {
             return List.of();
         }
         try {
             List<String> parsed = new com.fasterxml.jackson.databind.ObjectMapper()
-                    .readValue(scopesJson, new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {
+                    .readValue(codesJson, new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {
                     });
-            return parsed == null ? List.of() : parsed;
+            return parsed == null ? List.of() : normalizeAllowedPermissionCodes(parsed);
         } catch (Exception e) {
             return List.of();
         }
     }
 
-    /** scope 列表转规范 JSON（去空白、去重、保持顺序；null → []）。 */
-    public static String scopesToJson(List<String> scopes) {
+    /** 权限码列表转规范 JSON（去空白、去重、保持顺序；null → []）。 */
+    public static String allowedPermissionCodesToJson(List<String> codes) {
         try {
-            return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(normalizeScopes(scopes));
+            return new com.fasterxml.jackson.databind.ObjectMapper()
+                    .writeValueAsString(normalizeAllowedPermissionCodes(codes));
         } catch (Exception e) {
-            throw new IllegalStateException("scope 序列化失败", e);
+            throw new IllegalStateException("接口权限码序列化失败", e);
         }
     }
 
     private static UserApiKeyVO toVo(UserApiKey entity) {
         return new UserApiKeyVO(entity.getId(), entity.getAccountId(), entity.getName(), entity.getKey(),
-                readScopes(entity.getScopes()), entity.getLastUsedAt(), entity.getExpiresAt(),
-                entity.getRevoked(), entity.getCreated());
+                readAllowedPermissionCodes(entity.getAllowedPermissionCodes()), entity.getLastUsedAt(),
+                entity.getExpiresAt(), entity.getRevoked(), entity.getCreated());
     }
 }

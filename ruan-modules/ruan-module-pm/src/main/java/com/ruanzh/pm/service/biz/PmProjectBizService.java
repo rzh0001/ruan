@@ -240,6 +240,8 @@ public class PmProjectBizService {
      */
     void requireProjectUpdatePermission(UUID projectId) {
         if (projectPermissionService.hasSystemPermission(PmPermissionCodes.PROJECT_MANAGE)) {
+            // API Key 系统域绕过分支防绕过：管理码必须也在 key.allowedPermissionCodes 内
+            projectPermissionService.requireApiKeyPermission(PmPermissionCodes.PROJECT_MANAGE);
             projectPermissionService.requireVisibleProject(projectId);
             return;
         }

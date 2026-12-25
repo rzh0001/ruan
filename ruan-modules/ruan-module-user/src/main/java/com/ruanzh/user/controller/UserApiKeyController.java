@@ -2,7 +2,8 @@ package com.ruanzh.user.controller;
 
 import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.apikey.ApiScopeRegistry;
+import com.ruanzh.user.entity.vo.UserApiKeyPermissionVO;
+import com.ruanzh.user.service.biz.UserApiKeyPermissionBizService;
 import com.ruanzh.base.BaseController;
 import com.ruanzh.user.entity.dto.UserApiKeyCreateDto;
 import com.ruanzh.user.entity.dto.UserApiKeyQueryDto;
@@ -39,15 +40,16 @@ import java.util.UUID;
  *     <li>{@code DELETE /api/user/apikey/{id}} 置 {@code revoked=1}（仅当前账户的 key；他人 key → 404）；</li>
  *     <li>{@code POST /api/user/apikey/{id}/rotate} 新建一行、新 {@code pk_}+新 {@code sk_}，旧行
  *         {@code revoked=1} 立即吊销；</li>
- *     <li>{@code PUT /api/user/apikey/{id}/scopes} 改 scope 白名单；</li>
- *     <li>{@code GET /api/user/apikey/scopes} 已注册的 scope 码列表（供前端「选择 scope」下拉）。</li>
+ *     <li>{@code PUT /api/user/apikey/{id}/scopes} 改允许的接口权限码上限；</li>
+ *     <li>{@code GET /api/user/apikey/scopes} 当前账户实际持有且 API Key 可达的接口权限码列表（含中文元数据）。</li>
  * </ul>
  *
  * <p><b>权限模型（owner 决策）：</b>不再需要 {@code sys:apikey:manage} 权限码（已移除
  * {@code @ApiKeyPermission}）；web 会话由 Sa-Token {@code SaInterceptor} 的 {@code checkLogin()}
  * 保证「已登录」（未登录 401），行级隔离由 {@code UserScopeProvider} 强制
  * {@code account_id = 当前登录账户}（超管/ALL 也不例外）。<b>API Key 认证的请求</b>调本控制器会被拒
- * （这些端点没有 {@code @ApiScope}，{@code ApiScopeRegistry} 默认拒绝 403）——API Key 不能管理 API Key 自身。</p>
+ * （这些端点没有 {@code @RequirePermission}，{@code ApiKeyEndpointRegistry} 默认拒绝 403 且
+ * {@code RequirePermissionInterceptor}(95) 对 apikey 无注解端点 403）——API Key 不能管理 API Key 自身。</p>
  *
  * @author ruanzh
  * @since 1.0
@@ -59,7 +61,7 @@ import java.util.UUID;
 public class UserApiKeyController extends BaseController {
 
     private final UserApiKeyService userApiKeyService;
-    private final ApiScopeRegistry apiScopeRegistry;
+    private final UserApiKeyPermissionBizService permissionBizService;
 
     /**
      * 创建 API Key（归属当前登录账户）：secret 仅此一次返回（响应 Cache-Control: no-store，
@@ -108,28 +110,33 @@ public class UserApiKeyController extends BaseController {
     }
 
     /**
-     * 修改 scope 白名单（仅当前账户的 key）。
+     * 修改允许的接口权限码上限（仅当前账户的 key；写入校验 ⊆ 账户实际可达码）。
      */
     @PutMapping("/{id}/scopes")
-    @Operation(summary = "修改 API Key scope")
-    @OperationLog(module = "用户 API Key 管理", action = "修改scope", description = "修改当前账户 API Key 的 scope", recordParams = true)
-    public Result<UserApiKeyVO> updateScopes(@PathVariable @Parameter(description = "API Key ID") UUID id,
-                                             @Valid @RequestBody UserApiKeyScopesDto scopesDto) {
-        return success(userApiKeyService.updateScopes(id, scopesDto.scopes()));
+    @Operation(summary = "修改 API Key 接口权限")
+    @OperationLog(module = "用户 API Key 管理", action = "修改接口权限", description = "修改当前账户 API Key 允许的接口权限码", recordParams = true)
+    public Result<UserApiKeyVO> updateAllowedPermissionCodes(
+            @PathVariable @Parameter(description = "API Key ID") UUID id,
+            @Valid @RequestBody UserApiKeyScopesDto scopesDto) {
+        return success(userApiKeyService.updateAllowedPermissionCodes(id, scopesDto.allowedPermissionCodes()));
     }
 
     /**
-     * 已注册 scope 码列表（供前端「选择 scope」下拉）：返回 {@link ApiScopeRegistry#allScopes()}
-     * 的字典序快照（空列表也可正常返回）。
+     * 当前账户实际持有且 API Key 可达的接口权限码列表（含中文名/描述/分组，供前端勾选）。
      *
-     * <p>仅需登录（与其它自管端点一致）；无 {@code @ApiScope}，API Key 认证请求调本端点会被
-     * {@code ApiScopeRegistry} 默认拒绝 403。</p>
+     * <p>仅需登录（与其它自管端点一致）；无 {@code @RequirePermission}，API Key 认证请求调本端点会被
+     * {@code RequirePermissionInterceptor}(95) 默认拒绝 403。</p>
      */
     @GetMapping("/scopes")
-    @Operation(summary = "已注册 scope 列表")
-    @OperationLog(module = "用户 API Key 管理", action = "查询scope列表", description = "查询已注册的 API Key scope 列表", recordParams = false)
-    public Result<List<String>> scopes() {
-        return success(List.copyOf(apiScopeRegistry.allScopes()));
+    @Operation(summary = "账户可达接口权限列表")
+    @OperationLog(module = "用户 API Key 管理", action = "查询接口权限列表", description = "查询当前账户实际可达的 API Key 接口权限", recordParams = false)
+    public Result<List<UserApiKeyPermissionVO>> scopes() {
+        var snapshot = com.ruanzh.context.LoginAccountContext.get();
+        UUID accountId = snapshot != null && snapshot.loggedIn() && snapshot.loginAccount() != null
+                && snapshot.loginAccount().getId() != null
+                ? snapshot.loginAccount().getId()
+                : com.ruanzh.util.SaTokenUtils.getLoginIdAsUuid();
+        return success(permissionBizService.reachablePermissions(accountId));
     }
 
     /** 含 secret 的响应必须 no-store，禁止缓存/落中间层日志。 */

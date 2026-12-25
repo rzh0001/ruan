@@ -17,8 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 自管端点访问控制契约：
  * <ul>
  *     <li>/api/user/apikey 不在 Sa-Token 登录排除清单 → 未登录请求被 {@code SaInterceptor.checkLogin()} 拦（401）；</li>
- *     <li>普通登录用户无需 {@code sys:apikey:manage} 权限码即可访问（自管，不再有 {@code @ApiKeyPermission}）；</li>
- *     <li>API Key 认证的请求因无 {@code @ApiScope} 被 scope 白名单默认拒绝（403）。</li>
+ *     <li>普通登录用户无需 {@code sys:apikey:manage} 权限码即可访问（自管，不再有 {@code @RequirePermission}）；</li>
+ *     <li>API Key 认证的请求因无 {@code @RequirePermission} 被 scope 白名单默认拒绝（403）。</li>
  * </ul>
  */
 class UserApiKeyAccessControlTest {
@@ -43,7 +43,7 @@ class UserApiKeyAccessControlTest {
         for (java.lang.reflect.Method m : UserApiKeyController.class.getDeclaredMethods()) {
             for (java.lang.annotation.Annotation a : m.getAnnotations()) {
                 assertFalse(a.annotationType().getName().endsWith("SaCheckPermission")
-                                || a.annotationType().getName().endsWith("ApiKeyPermission"),
+                                || a.annotationType().getName().endsWith("RequirePermission"),
                         "自管端点不得有权限码注解（任意登录用户管理自己的 Key）: " + m.getName());
             }
         }

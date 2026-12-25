@@ -33,7 +33,7 @@ import static com.ruanzh.user.entity.table.UserApiKeyTableDef.USER_API_KEY;
  *
  * <p>所有查询都在 {@link SystemContext#callAsAuthentication} 认证上下文中执行（方言只放行
  * {@code AUTH_METADATA_TABLES} 白名单：sys_api_key / sys_account / 角色权限部门链路），
- * 不建 Sa-Token 会话。<b>key 元数据 60s 短 TTL 缓存</b>（Redis，键 {@code apikey:meta:{sha256(key)}}）
+ * 不建 Sa-Token 会话。<b>key 元数据 60s 短 TTL 缓存</b>（Redis，键 {@code apikey:meta:v2:{sha256(key)}}）
  * 减少每请求查库；吊销即时性由 {@code apikey:revoked:{sha256(key)}} 黑名单保证（拦截器校验时
  * 缓存命中也查黑名单，吊销写黑名单失败 fail-closed）。Redis 不可用时退化为直接查库（认证不中断），
  * 但缓存写入失败不影响结果。</p>
@@ -44,14 +44,14 @@ import static com.ruanzh.user.entity.table.UserApiKeyTableDef.USER_API_KEY;
  *
  * <p><b>失效（代际版本号）</b>：缓存值 {@link AccountCacheEntry} 记录写入时的<b>全局代际</b>
  * {@code apikey:account:gen} 与<b>账号级代际</b> {@code apikey:account:gen:{accountId}}；{@link MetaCacheEntry}
- * 记录<b>按 key 的元数据代际</b> {@code apikey:meta:gen:{sha256(key)}}。读取时用
+ * 记录<b>按 key 的元数据代际</b> {@code apikey:meta:v2:gen:{sha256(key)}}。读取时用
  * {@link RedisUtil#getLongOrThrow}（UTF-8 字符串 key + 原始 ASCII 字节值，与
  * {@link RedisUtil#incrementOrThrow} 同一序列化，避开 JDK 序列化器与 ASCII 整数不匹配的坑）比对当前代际，
  * 不一致即视为未命中。失效 = {@code INCR} 对应代际键（O(1) 使旧条目立即失配；<b>代际键不带 TTL</b>，
  * 是常驻计数器——无 TTL 是有意的：它只增不减、体量固定为每账号/每 key 一个整数，若带 TTL 过期归零会让
  * 旧代际条目重新命中，绝不可以）。由 {@code SysAccountBizService.clearAllUsersPermissionCache}（角色/权限/部门/
  * 菜单变更统一入口）与 {@code clearUserPermissionCache}、{@code SysAccountServiceImpl.updateSuccess}（账号变更）、
- * {@code UserApiKeyServiceImpl}（updateScopes/revoke/rotate）在<b>事务提交后</b>触发，避免「清缓存后、提交前」
+ * {@code UserApiKeyServiceImpl}（updateAllowedPermissionCodes/revoke/rotate）在<b>事务提交后</b>触发，避免「清缓存后、提交前」
  * 并发回填旧快照的竞态。</p>
  *
  * <p><b>采样-回填竞态闭环（复审第 2 条）</b>：读库<b>之前</b>先采样代际，写入的条目带「采样代际」；写入前
@@ -118,7 +118,7 @@ public class ApiKeyAuthenticatorImpl implements ApiKeyAuthenticator {
         SysAccount account = sysAccountService.getById(entity.getAccountId());
         int accountStatus = account == null || account.getStatus() == null ? 0 : account.getStatus();
         return new ApiKeyCredential(entity.getId(), entity.getKey(), entity.getAccountId(),
-                entity.getSecretHash(), parseScopes(entity.getScopes()),
+                entity.getSecretHash(), parseAllowedPermissionCodes(entity.getAllowedPermissionCodes()),
                 Integer.valueOf(1).equals(entity.getRevoked()),
                 Integer.valueOf(1).equals(entity.getDeleted()),
                 entity.getExpiresAt(), accountStatus);
@@ -243,7 +243,8 @@ public class ApiKeyAuthenticatorImpl implements ApiKeyAuthenticator {
      * 读取时用与写入一致的字符串序列化读取当前代际（{@link RedisUtil#getLongOrThrow}），不一致即失配。
      *
      * <p><b>fail-closed</b>：代际读取失败（Redis 异常/不可用）→ 视为未命中（不返回可能已失效的缓存）；
-     * 缓存值不是 {@link MetaCacheEntry}（旧格式/脏数据）→ 未命中。读取缓存本身失败 → 未命中（回退查库）。</p>
+     * 缓存值不是 {@link MetaCacheEntry}（旧格式/反序列化失败/脏数据）、或凭据为空 / 无
+     * {@code allowedPermissionCodes} 集合 → 一律视为未命中（回退查库，脏数据按空集 fail-closed 403）。</p>
      */
     private ApiKeyCredential readCache(String key) {
         if (redisUtil == null || !redisUtil.isAvailable()) {
@@ -259,7 +260,12 @@ public class ApiKeyAuthenticatorImpl implements ApiKeyAuthenticator {
                     return null;
                 }
                 if (entry.metaGeneration() == gen) {
-                    return entry.credential();
+                    ApiKeyCredential credential = entry.credential();
+                    if (credential == null || credential.allowedPermissionCodes() == null) {
+                        log.warn("[API Key] 元数据缓存条目缺少权限码集合（fail-closed 视为未命中）: key={}", key);
+                        return null;
+                    }
+                    return credential;
                 }
                 log.debug("[API Key] 元数据缓存代际失配（视为未命中）: key={}", key);
             }
@@ -272,8 +278,8 @@ public class ApiKeyAuthenticatorImpl implements ApiKeyAuthenticator {
     /**
      * 写 key 元数据缓存：写入的条目带「读库前采样的代际」（{@code sampledGen}）。
      *
-     * <p>写入前再次校验当前代际仍等于采样值——若采样后、写前已发生失效（updateScopes 等 bump 了代际），
-     * <b>不写</b>（否则会把旧 scopes 按旧代际写回，而下次读取会因代际更新而失配——本可避免的无效写入；
+     * <p>写入前再次校验当前代际仍等于采样值——若采样后、写前已发生失效（updateAllowedPermissionCodes 等 bump 了代际），
+     * <b>不写</b>（否则会把旧权限码按旧代际写回，而下次读取会因代际更新而失配——本可避免的无效写入；
      * 更重要的是：只写「代际未变」的条目才能保证缓存条目总是与 DB 版本一致）。</p>
      */
     private void writeCache(String key, ApiKeyCredential credential, long sampledGen) {
@@ -295,7 +301,7 @@ public class ApiKeyAuthenticatorImpl implements ApiKeyAuthenticator {
     }
 
     /**
-     * 采样 key 元数据代际：{@code apikey:meta:gen:{sha256(key)}}（UTF-8 原样字符串 key，与
+      * 采样 key 元数据代际：{@code apikey:meta:v2:gen:{sha256(key)}}（UTF-8 原样字符串 key，与
      * {@link RedisUtil#getLongOrThrow}/{@link RedisUtil#incrementOrThrow} 的序列化方式一致）。
      *
      * @return 代际值（键不存在→0）；Redis 不可用/读取异常返回 null（调用方按 fail-closed 不写/不命中）
@@ -409,21 +415,22 @@ public class ApiKeyAuthenticatorImpl implements ApiKeyAuthenticator {
         private static final long serialVersionUID = 1L;
     }
 
-    /** 解析 scopes JSON 数组（脏数据/非数组按空集处理：fail-closed，不放行任何 scope）。 */
-    static Set<String> parseScopes(String scopesJson) {
-        if (scopesJson == null || scopesJson.isBlank()) {
+    /** 解析 allowed_permission_codes JSON 数组（脏数据/非数组按空集处理：fail-closed，不放行任何接口）。 */
+    static Set<String> parseAllowedPermissionCodes(String codesJson) {
+        if (codesJson == null || codesJson.isBlank()) {
             return Set.of();
         }
         try {
             List<String> parsed = new com.fasterxml.jackson.databind.ObjectMapper()
-                    .readValue(scopesJson, new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {
+                    .readValue(codesJson, new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {
                     });
             if (parsed == null) {
                 return Set.of();
             }
-            return parsed.stream().filter(s -> s != null && !s.isBlank()).map(String::trim).collect(java.util.stream.Collectors.toSet());
+            return parsed.stream().filter(s -> s != null && !s.isBlank()).map(String::trim)
+                    .collect(java.util.stream.Collectors.toSet());
         } catch (Exception e) {
-            log.warn("[API Key] scopes JSON 解析失败，按空集 fail-closed: {}", e.getMessage());
+            log.warn("[API Key] allowed_permission_codes JSON 解析失败，按空集 fail-closed: {}", e.getMessage());
             return Set.of();
         }
     }

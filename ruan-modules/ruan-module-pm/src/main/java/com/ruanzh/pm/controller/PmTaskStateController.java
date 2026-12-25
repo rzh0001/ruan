@@ -1,11 +1,9 @@
 package com.ruanzh.pm.controller;
 
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.apikey.ApiKeyPermission;
-import com.ruanzh.apikey.ApiScope;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.base.BaseController;
 import com.ruanzh.idempotent.Idempotent;
-import com.ruanzh.pm.constant.PmApiScopes;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.entity.dto.DeletePmTaskStateReq;
 import com.ruanzh.pm.entity.dto.PmTaskStateCreateDto;
@@ -42,7 +40,7 @@ import java.util.UUID;
  *     <li>{@code DELETE /api/pm/task-state/{id}}：删项目覆盖状态（带 version，不可删全局内置态，删后回退全局）。</li>
  * </ul>
  *
- * <p>所有端点同时标注 {@code @ApiScope} + {@code @ApiKeyPermission} + {@code @OperationLog}；
+ * <p>所有端点同时标注 {@code @RequirePermission} + {@code @RequirePermission} + {@code @OperationLog}；
  * 写接口标注 {@code @Idempotent}。</p>
  *
  * @author ruanzh
@@ -64,8 +62,7 @@ public class PmTaskStateController extends BaseController {
      */
     @GetMapping("/project/{projectId}/statuses")
     @Operation(summary = "项目生效状态列表")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "状态列表", description = "查询项目生效状态列表（全局模板 + 项目覆盖）")
     public Result<List<PmTaskStateVO>> list(@PathVariable @Parameter(description = "项目ID") UUID projectId) {
         return success(pmTaskStateBizService.listEffective(projectId));
@@ -80,8 +77,7 @@ public class PmTaskStateController extends BaseController {
      */
     @PostMapping("/project/{projectId}/statuses")
     @Operation(summary = "项目新增/覆盖状态")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "新增状态", description = "项目新增/覆盖任务状态（同名 code 覆盖全局模板）")
     @Idempotent
     public Result<PmTaskStateVO> create(@PathVariable @Parameter(description = "项目ID") UUID projectId,
@@ -98,8 +94,7 @@ public class PmTaskStateController extends BaseController {
      */
     @PutMapping("/task-state/{id}")
     @Operation(summary = "修改项目覆盖状态")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "修改状态", description = "修改项目覆盖状态（带 version；不可改全局内置态）")
     @Idempotent
     public Result<PmTaskStateVO> update(@PathVariable @Parameter(description = "状态ID") UUID id,
@@ -116,8 +111,7 @@ public class PmTaskStateController extends BaseController {
      */
     @DeleteMapping("/task-state/{id}")
     @Operation(summary = "删除项目覆盖状态")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "删除状态", description = "删除项目覆盖状态（带 version；不可删全局内置态；删后回退全局）")
     @Idempotent
     public Result<Boolean> delete(@PathVariable @Parameter(description = "状态ID") UUID id,

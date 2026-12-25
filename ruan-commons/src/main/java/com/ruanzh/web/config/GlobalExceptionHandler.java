@@ -61,11 +61,11 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 处理 API Key 认证/权限异常（{@code ApiKeyAuthException}，由 {@code ApiKeyPermissionInterceptor}
+     * 处理 API Key 认证/权限异常（{@code ApiKeyAuthException}，由 {@code RequirePermissionInterceptor}
      * 等拦截器在 controller 之前抛出，携带 HTTP 状态码 401/403/413/429/503）。
      *
      * <p>按异常自带状态码写响应体（HTTP 状态码 = {@code Result.code}），避免落入兜底
-     * {@code handleGlobalException} 被当作 500；无快照/无权限等 {@code @ApiKeyPermission} 拒绝因此返回 403。</p>
+     * {@code handleGlobalException} 被当作 500；无快照/无权限等 {@code @RequirePermission} 拒绝因此返回 403。</p>
      */
     @ExceptionHandler(ApiKeyAuthException.class)
     public ResponseEntity<Result<Object>> handleApiKeyAuthException(ApiKeyAuthException e,

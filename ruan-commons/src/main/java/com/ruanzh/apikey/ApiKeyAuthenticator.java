@@ -13,7 +13,7 @@ import java.util.UUID;
  * （方言只放行 {@code AUTH_METADATA_TABLES} 白名单表）。实现方负责：</p>
  * <ul>
  *     <li>{@link #resolveCredential(String)}：在认证上下文内查 {@code sys_api_key} + {@code sys_account}，
- *         返回 key 元数据（含 revoked / deleted / expires_at / scopes / secret_hash / 账号状态与账号ID）；</li>
+ *         返回 key 元数据（含 revoked / deleted / expires_at / allowed_permission_codes / secret_hash / 账号状态与账号ID）；</li>
  *     <li>{@link #buildLoginAccount(UUID)}：在认证上下文内为绑定账号加载 {@link LoginAccount} 快照
  *         （权限/角色/部门），供 {@code LoginAccountContextInterceptor} 直接 bind。</li>
  * </ul>
@@ -80,37 +80,39 @@ public interface ApiKeyAuthenticator {
      * key 元数据（sys_api_key 一行 + 绑定账号状态）。
      *
      * <p><b>必须可 JDK 序列化</b>：{@code ApiKeyAuthenticatorImpl} 把本对象写入 Redis 元数据缓存
-     * （{@code apikey:meta:{sha256(key)}}），{@code RedisUtil} 默认使用
+     * （{@code apikey:meta:v2:{sha256(key)}}），{@code RedisUtil} 默认使用
      * {@code JdkSerializationRedisSerializer}。不实现 {@link java.io.Serializable} 会在写入/读取时
      * 抛 {@code NotSerializableException}，缓存永远不命中。字段全部是 JDK 可序列化类型
      * （{@code UUID}/{@code String}/{@code Set}/{@code LocalDateTime}/{@code boolean}/{@code int}），
-     * 其中 {@code scopes} 由紧凑构造器规范化为不可变集合。</p>
+     * 其中 {@code allowedPermissionCodes} 由紧凑构造器规范化为不可变集合（空集合 fail-closed）。
+     * {@code serialVersionUID=2L} 与 {@code apikey:meta:v2:} 缓存键前缀共同使旧版缓存条目立即失配。</p>
      *
-     * @param apiKeyId     sys_api_key.id
-     * @param apiKeyPublic 公开标识 pk_...
-     * @param accountId    绑定的 sys_account.id
-     * @param secretHash   hex(SHA-256(secret))，64 位小写 hex
-     * @param scopes       技术白名单 scope 集合
-     * @param revoked      是否吊销
-     * @param deleted      是否逻辑删除
-     * @param expiresAt    过期时间，null=永不过期
-     * @param accountStatus 绑定账号状态（sys_account.status）**仅供参考**：不作为拒绝依据，
-     *                      实时状态以 {@link #readAccountStatus(UUID)} 为唯一权威（复审第 3 条）
+     * @param apiKeyId               sys_api_key.id
+     * @param apiKeyPublic           公开标识 pk_...
+     * @param accountId              绑定的 sys_account.id
+     * @param secretHash             hex(SHA-256(secret))，64 位小写 hex
+     * @param allowedPermissionCodes 允许的三段式接口权限码集合（key 侧上限，空集 fail-closed）
+     * @param revoked                是否吊销
+     * @param deleted                是否逻辑删除
+     * @param expiresAt              过期时间，null=永不过期
+     * @param accountStatus          绑定账号状态（sys_account.status）**仅供参考**：不作为拒绝依据，
+     *                               实时状态以 {@link #readAccountStatus(UUID)} 为唯一权威（复审第 3 条）
      */
     record ApiKeyCredential(UUID apiKeyId,
                             String apiKeyPublic,
                             UUID accountId,
                             String secretHash,
-                            Set<String> scopes,
+                            Set<String> allowedPermissionCodes,
                             boolean revoked,
                             boolean deleted,
                             LocalDateTime expiresAt,
                             int accountStatus) implements java.io.Serializable {
 
-        private static final long serialVersionUID = 1L;
+        private static final long serialVersionUID = 2L;
 
         public ApiKeyCredential {
-            scopes = scopes == null ? Set.of() : Set.copyOf(scopes);
+            allowedPermissionCodes = allowedPermissionCodes == null
+                    ? Set.of() : Set.copyOf(allowedPermissionCodes);
         }
     }
 }

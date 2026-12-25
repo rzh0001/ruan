@@ -26,7 +26,7 @@ describe('用户 API Key API 封装', () => {
     jest.clearAllMocks()
   })
 
-  it('查询键常量：列表与 scope 列表各自稳定', () => {
+  it('查询键常量：列表与可达接口权限列表各自稳定', () => {
     expect(API_KEY_QUERY_KEY).toBe('userApiKeys')
     expect(API_SCOPES_QUERY_KEY).toBe('userApiKeyScopes')
   })
@@ -39,12 +39,16 @@ describe('用户 API Key API 封装', () => {
     })
   })
 
-  it('创建走 POST /api/user/apikey，body 仅含 name/scopes/expiresAt（无 accountId）', async () => {
+  it('创建走 POST /api/user/apikey，body 仅含 name/allowedPermissionCodes/expiresAt（无 accountId）', async () => {
     mockedClient.post.mockResolvedValue({ data: {} } as never)
-    await apiKeyApi.create({ name: 'agent', scopes: ['file:upload'], expiresAt: '2026-01-01 00:00:00' })
+    await apiKeyApi.create({
+      name: 'agent',
+      allowedPermissionCodes: ['pm:module:access'],
+      expiresAt: '2026-01-01 00:00:00',
+    })
     expect(mockedClient.post).toHaveBeenCalledWith('/api/user/apikey', {
       name: 'agent',
-      scopes: ['file:upload'],
+      allowedPermissionCodes: ['pm:module:access'],
       expiresAt: '2026-01-01 00:00:00',
     })
   })
@@ -61,17 +65,17 @@ describe('用户 API Key API 封装', () => {
     expect(mockedClient.post).toHaveBeenCalledWith('/api/user/apikey/k-1/rotate')
   })
 
-  it('改 scope 走 PUT /api/user/apikey/{id}/scopes，body {scopes}', async () => {
+  it('改接口权限走 PUT /api/user/apikey/{id}/scopes，body {allowedPermissionCodes}', async () => {
     mockedClient.put.mockResolvedValue({ data: {} } as never)
-    await apiKeyApi.updateScopes('k-1', ['orders:read'])
+    await apiKeyApi.updateAllowedPermissionCodes('k-1', ['pm:task:read'])
     expect(mockedClient.put).toHaveBeenCalledWith('/api/user/apikey/k-1/scopes', {
-      scopes: ['orders:read'],
+      allowedPermissionCodes: ['pm:task:read'],
     })
   })
 
-  it('已注册 scope 列表走 GET /api/user/apikey/scopes', async () => {
-    mockedClient.get.mockResolvedValue({ data: ['file:upload'] } as never)
-    await apiKeyApi.getScopes()
+  it('账户可达接口权限列表走 GET /api/user/apikey/scopes（含中文元数据）', async () => {
+    mockedClient.get.mockResolvedValue({ data: [] } as never)
+    await apiKeyApi.getAvailablePermissions()
     expect(mockedClient.get).toHaveBeenCalledWith('/api/user/apikey/scopes')
   })
 })

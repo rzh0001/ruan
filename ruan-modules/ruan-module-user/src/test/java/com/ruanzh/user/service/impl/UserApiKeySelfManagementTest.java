@@ -1,5 +1,7 @@
 package com.ruanzh.user.service.impl;
 
+import com.ruanzh.user.service.biz.UserApiKeyPermissionBizService;
+
 import com.mybatisflex.core.dialect.OperateType;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.ErrorCode;
@@ -53,6 +55,8 @@ class UserApiKeySelfManagementTest {
     @Mock
     private RedisUtil redisUtil;
     @Mock
+    private UserApiKeyPermissionBizService permissionBizService;
+    @Mock
     private UserApiKeyMapper mapper;
 
     private UserApiKeyServiceImpl service;
@@ -63,7 +67,7 @@ class UserApiKeySelfManagementTest {
 
     @BeforeEach
     void setUp() {
-        service = new UserApiKeyServiceImpl(sysAccountService, redisUtil);
+        service = new UserApiKeyServiceImpl(sysAccountService, redisUtil, permissionBizService);
         ReflectionTestUtils.setField(service, "mapper", mapper);
         scopeRules.captureExistingAndUnfreeze("exact:" + UserScopeProvider.SYS_API_KEY);
         scopeRules.register(rule);
@@ -153,7 +157,7 @@ class UserApiKeySelfManagementTest {
         BusinessException rotate = assertThrows(BusinessException.class, () -> service.rotate(otherKeyId));
         assertEquals(ErrorCode.DATA_NOT_FOUND.getCode(), rotate.getCode(), "轮换他人 key → 404");
         BusinessException scopes = assertThrows(BusinessException.class,
-                () -> service.updateScopes(otherKeyId, java.util.List.of("file:upload")));
+                () -> service.updateAllowedPermissionCodes(otherKeyId, java.util.List.of("pm:module:access")));
         assertEquals(ErrorCode.DATA_NOT_FOUND.getCode(), scopes.getCode(), "改他人 key scope → 404");
     }
 

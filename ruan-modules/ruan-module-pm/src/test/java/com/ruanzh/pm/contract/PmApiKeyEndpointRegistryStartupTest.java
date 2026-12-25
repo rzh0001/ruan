@@ -1,7 +1,8 @@
 package com.ruanzh.pm.contract;
 
-import com.ruanzh.apikey.ApiScopeRegistry;
-import com.ruanzh.pm.constant.PmApiScopes;
+import com.ruanzh.apikey.ApiKeyEndpointRegistry;
+import com.ruanzh.annotation.RequirePermission;
+import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.controller.PmAttachmentController;
 import com.ruanzh.pm.controller.PmBadCaseController;
 import com.ruanzh.pm.controller.PmMemberController;
@@ -36,15 +37,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * PM 端点（2a 13 + 2b 12 + 2c 12 = 37）通过 {@link ApiScopeRegistry} 启动扫描校验（fail-fast 同口径）：
- * 带 {@code @ApiScope} 的 handler 必须同时带 {@code @ApiKeyPermission} + {@code @OperationLog}，
- * 且不得用 {@code @SaCheckPermission} 替代；注册表 scope 并集 = {@code pm:read/pm:write/pm:admin/pm:project/file:upload}
- * 全部 5 个（2c 上传端点补齐 {@code file:upload}）。
+ * 契约 1（PM 侧）：37 个 PM 端点全部带 {@code @RequirePermission} + {@code @OperationLog}、
+ * 无 {@code @SaCheckPermission}，通过 {@link ApiKeyEndpointRegistry} 启动扫描（fail-fast 同口径）；
+ * 注册表派生系统域实际使用码仅 2 个（{@code pm:module:access} / {@code pm:project:create}），
+ * 非硬编码 32 个字面量名单。
  *
  * @author ruanzh
  * @since 1.0
  */
-class PmApiScopeRegistryStartupTest {
+class PmApiKeyEndpointRegistryStartupTest {
 
     private static Map<RequestMappingInfo, HandlerMethod> allHandlers() {
         Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
@@ -85,26 +86,23 @@ class PmApiScopeRegistryStartupTest {
         assertEquals(37, handlers.size(), "37 个端点均纳入扫描（2a 13 + 2b 12 + 2c 12）");
         when(mapping.getHandlerMethods()).thenReturn(handlers);
 
-        ApiScopeRegistry registry = new ApiScopeRegistry(null);
+        ApiKeyEndpointRegistry registry = new ApiKeyEndpointRegistry(null);
         assertDoesNotThrow(() -> registry.scan(mapping),
-                "带 @ApiScope 的端点必须同时有 @ApiKeyPermission + @OperationLog，且无 @SaCheckPermission");
-        assertEquals(Set.of(PmApiScopes.READ, PmApiScopes.WRITE, PmApiScopes.ADMIN, PmApiScopes.PROJECT,
-                        PmApiScopes.FILE_UPLOAD),
-                registry.allScopes(),
-                "注册 scope 并集：pm:read / pm:write / pm:admin / pm:project / file:upload（2c 上传端点补齐 file:upload）");
+                "带 @RequirePermission 的端点必须同时有 @OperationLog，且无 @SaCheckPermission");
+        assertEquals(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.PROJECT_CREATE),
+                registry.usedPermissionCodes(),
+                "系统域集合由 @RequirePermission 实际使用的码派生（当前仅 2 个）");
+        assertEquals(37, registry.endpointCount());
 
-        // 每个端点在注册表中都有非空 scope，且按 scope 白名单判定：key 含该 scope 才可调用
         for (HandlerMethod handler : handlers.values()) {
-            Set<String> scopes = registry.scopesOfMethod(handler.getMethod());
-            assertFalse(scopes.isEmpty(), "端点必须注册 scope: " + handler.getMethod().getName());
-            boolean allowed = scopes.stream().anyMatch(s -> PmApiScopes.ALL.contains(s));
-            assertTrue(allowed, "端点 scope 必须属于 PM 白名单: " + scopes);
-            assertTrue(registry.isAllowed(handler.getMethod(), scopes),
-                    "key 的 scope 含端点 scope → 允许（交集非空）: " + scopes);
-            assertFalse(registry.isAllowed(handler.getMethod(), Set.of("other:scope")),
-                    "key 的 scope 与端点无交集 → 拒绝: " + scopes);
-            assertFalse(registry.isAllowed(handler.getMethod(), Set.of()),
-                    "空 scope 的 key 一律拒绝（默认拒绝）");
+            assertTrue(registry.isAllowed(handler.getMethod()),
+                    "端点必须在白名单: " + handler.getMethod().getName());
+            RequirePermission annotation = handler.getMethod().getAnnotation(RequirePermission.class);
+            assertEquals(annotation.value(), registry.permissionCodeOf(handler.getMethod()));
+            assertFalse(ApiKeyEndpointRegistry.hasSaCheckPermission(handler),
+                    "不得混用 @SaCheckPermission: " + handler.getMethod().getName());
+            assertTrue(ApiKeyEndpointRegistry.hasOperationLog(handler),
+                    "API Key 可达端点必须留审计: " + handler.getMethod().getName());
         }
     }
 }

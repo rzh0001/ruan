@@ -2,11 +2,9 @@ package com.ruanzh.pm.controller;
 
 import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.apikey.ApiKeyPermission;
-import com.ruanzh.apikey.ApiScope;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.base.BaseController;
 import com.ruanzh.idempotent.Idempotent;
-import com.ruanzh.pm.constant.PmApiScopes;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.entity.dto.DeletePmTaskReq;
 import com.ruanzh.pm.entity.dto.PmTaskActivityQueryDto;
@@ -55,7 +53,7 @@ import java.util.UUID;
  *     <li>{@code POST /api/pm/task/{id}/comments-with-status}：评论+状态/标准（{@code pm:task:comment}/{@code pm:task:edit}/{@code pm:task:verify}）。</li>
  * </ul>
  *
- * <p>所有端点同时标注 {@code @ApiScope} + {@code @ApiKeyPermission}（系统域准入码）+ {@code @OperationLog}；
+ * <p>所有端点同时标注 {@code @RequirePermission} + {@code @RequirePermission}（系统域准入码）+ {@code @OperationLog}；
  * 写接口标注 {@code @Idempotent}。项目域权限码在 BizService 内按 projectId 动态查。</p>
  *
  * @author ruanzh
@@ -78,8 +76,7 @@ public class PmTaskController extends BaseController {
      */
     @GetMapping("/task")
     @Operation(summary = "任务列表")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "任务列表", description = "分页查询任务列表（按项目数据权限自动过滤）")
     public Result<Page<PmTaskVO>> page(@Valid @Parameter(description = "任务查询参数") PmTaskQueryDto queryDto) {
         return success(pmTaskBizService.page(queryDto));
@@ -93,8 +90,7 @@ public class PmTaskController extends BaseController {
      */
     @GetMapping("/task/{id}")
     @Operation(summary = "任务详情")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "任务详情", description = "查询任务本体视图（task + standards + 项目/计划基础信息）")
     public Result<PmTaskDetailVO> detail(@PathVariable @Parameter(description = "任务ID") UUID id) {
         return success(pmTaskBizService.detail(id));
@@ -108,8 +104,7 @@ public class PmTaskController extends BaseController {
      */
     @PostMapping("/task")
     @Operation(summary = "创建任务")
-    @ApiScope(PmApiScopes.WRITE)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "创建任务", description = "创建任务（带初始验收标准/案例；num 事务计数器分配）")
     @Idempotent
     public Result<PmTaskVO> create(@Valid @RequestBody @Parameter(description = "创建任务参数") PmTaskCreateDto dto) {
@@ -125,8 +120,7 @@ public class PmTaskController extends BaseController {
      */
     @PutMapping("/task/{id}")
     @Operation(summary = "更新任务")
-    @ApiScope(PmApiScopes.WRITE)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "更新任务", description = "更新任务（带 version；写 edit 活动 metadata 记字段 diff）")
     @Idempotent
     public Result<PmTaskVO> update(@PathVariable @Parameter(description = "任务ID") UUID id,
@@ -143,8 +137,7 @@ public class PmTaskController extends BaseController {
      */
     @DeleteMapping("/task/{id}")
     @Operation(summary = "删除任务")
-    @ApiScope(PmApiScopes.WRITE)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "删除任务", description = "逻辑删任务（带 version；写删除活动；子任务不级联）")
     @Idempotent
     public Result<Boolean> delete(@PathVariable @Parameter(description = "任务ID") UUID id,
@@ -160,8 +153,7 @@ public class PmTaskController extends BaseController {
      */
     @GetMapping("/task/{id}/context")
     @Operation(summary = "任务上下文包（Agent）")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "任务上下文", description = "查询 Agent 任务上下文包（与详情同一装配器 + 活动/附件/BadCase）")
     public Result<PmTaskContextVO> context(@PathVariable @Parameter(description = "任务ID") UUID id) {
         return success(pmTaskBizService.context(id));
@@ -176,8 +168,7 @@ public class PmTaskController extends BaseController {
      */
     @GetMapping("/task/{id}/activities")
     @Operation(summary = "任务活动历史分页")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "活动历史", description = "分页查询任务完整活动历史")
     public Result<Page<PmTaskActivityVO>> activities(@PathVariable @Parameter(description = "任务ID") UUID id,
                                                      @Valid @Parameter(description = "活动分页参数") PmTaskActivityQueryDto queryDto) {
@@ -193,8 +184,7 @@ public class PmTaskController extends BaseController {
      */
     @PostMapping("/task/{id}/comments")
     @Operation(summary = "评论任务")
-    @ApiScope(PmApiScopes.WRITE)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "评论", description = "评论任务（operation=comment 活动；附件挂到活动）")
     @Idempotent
     public Result<PmTaskActivityVO> comment(@PathVariable @Parameter(description = "任务ID") UUID id,
@@ -211,8 +201,7 @@ public class PmTaskController extends BaseController {
      */
     @PutMapping("/task/{id}/status")
     @Operation(summary = "改任务状态")
-    @ApiScope(PmApiScopes.WRITE)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "改状态", description = "改任务状态（生效状态集合校验 + version；写 edit 活动）")
     @Idempotent
     public Result<PmTaskVO> changeStatus(@PathVariable @Parameter(description = "任务ID") UUID id,
@@ -229,8 +218,7 @@ public class PmTaskController extends BaseController {
      */
     @PostMapping("/task/{id}/comments-with-status")
     @Operation(summary = "评论+状态/标准")
-    @ApiScope(PmApiScopes.WRITE)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "评论+状态/标准", description = "评论+改状态+勾选验收标准+验收证据（同一事务）")
     @Idempotent
     public Result<PmTaskDetailVO> commentWithStatus(@PathVariable @Parameter(description = "任务ID") UUID id,

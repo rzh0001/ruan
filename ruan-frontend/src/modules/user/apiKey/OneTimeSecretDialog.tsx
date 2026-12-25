@@ -122,9 +122,9 @@ export function OneTimeSecretDialog({ data, onClose }: OneTimeSecretDialogProps)
             </div>
           </div>
 
-          {data && data.scopes && data.scopes.length > 0 && (
+          {data && data.allowedPermissionCodes && data.allowedPermissionCodes.length > 0 && (
             <div className="text-xs text-muted-foreground">
-              已授权 Scope：{data.scopes.join('、')}
+              已授权接口权限：{data.allowedPermissionCodes.join('、')}
             </div>
           )}
         </div>

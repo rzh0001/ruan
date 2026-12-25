@@ -1,11 +1,9 @@
 package com.ruanzh.pm.controller;
 
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.apikey.ApiKeyPermission;
-import com.ruanzh.apikey.ApiScope;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.base.BaseController;
 import com.ruanzh.idempotent.Idempotent;
-import com.ruanzh.pm.constant.PmApiScopes;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.entity.dto.DeletePmProjectMemberReq;
 import com.ruanzh.pm.entity.dto.PmInviteCreateDto;
@@ -50,7 +48,7 @@ import java.util.UUID;
  *     <li>{@code PUT /api/pm/join-request/{id}/decision}：审批/同意（按 type 判权；version）。</li>
  * </ul>
  *
- * <p>所有端点同时标注 {@code @ApiScope} + {@code @ApiKeyPermission} + {@code @OperationLog}；写接口标注
+ * <p>所有端点同时标注 {@code @RequirePermission} + {@code @RequirePermission} + {@code @OperationLog}；写接口标注
  * {@code @Idempotent}；项目域权限码在 BizService 内按 projectId 动态查（{@code ProjectPermissionService}）。</p>
  *
  * @author ruanzh
@@ -73,8 +71,7 @@ public class PmMemberController extends BaseController {
      */
     @GetMapping("/project/{projectId}/members")
     @Operation(summary = "项目成员列表")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "成员列表", description = "查询项目成员列表")
     public Result<List<PmProjectMemberVO>> listMembers(@PathVariable @Parameter(description = "项目ID") UUID projectId) {
         return success(pmProjectMemberBizService.listMembers(projectId));
@@ -90,8 +87,7 @@ public class PmMemberController extends BaseController {
      */
     @PutMapping("/project/{projectId}/members/{memberId}")
     @Operation(summary = "修改成员角色")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "改成员角色", description = "修改项目成员角色（带 version；admin 不可动 owner）")
     @Idempotent
     public Result<PmProjectMemberVO> updateMemberRole(@PathVariable @Parameter(description = "项目ID") UUID projectId,
@@ -110,8 +106,7 @@ public class PmMemberController extends BaseController {
      */
     @DeleteMapping("/project/{projectId}/members/{memberId}")
     @Operation(summary = "移出项目成员")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "移出成员", description = "移出项目成员（带 version；逻辑删；owner 不可移除）")
     @Idempotent
     public Result<Boolean> removeMember(@PathVariable @Parameter(description = "项目ID") UUID projectId,
@@ -129,8 +124,7 @@ public class PmMemberController extends BaseController {
      */
     @PutMapping("/project/{projectId}/owner")
     @Operation(summary = "转让项目负责人")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "转让负责人", description = "转让项目 owner（仅 owner；FOR UPDATE 原子完成）")
     @Idempotent
     public Result<PmProjectVO> transferOwner(@PathVariable @Parameter(description = "项目ID") UUID projectId,
@@ -147,8 +141,7 @@ public class PmMemberController extends BaseController {
      */
     @PostMapping("/project/{projectId}/join-requests")
     @Operation(summary = "申请加入项目")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "申请加入", description = "申请加入项目（type=apply，account=当前账户）")
     @Idempotent
     public Result<PmProjectMemberManageVO> apply(@PathVariable @Parameter(description = "项目ID") UUID projectId,
@@ -165,8 +158,7 @@ public class PmMemberController extends BaseController {
      */
     @PostMapping("/project/{projectId}/invites")
     @Operation(summary = "邀请加入项目")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "邀请加入", description = "邀请账户加入项目（type=invite，target_role_id 非 owner）")
     @Idempotent
     public Result<PmProjectMemberManageVO> invite(@PathVariable @Parameter(description = "项目ID") UUID projectId,
@@ -182,8 +174,7 @@ public class PmMemberController extends BaseController {
      */
     @GetMapping("/project/{projectId}/join-requests")
     @Operation(summary = "申请/邀请列表")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "申请邀请列表", description = "查询项目申请/邀请列表（成员看全部，非成员见自己）")
     public Result<List<PmProjectMemberManageVO>> listJoinRequests(@PathVariable @Parameter(description = "项目ID") UUID projectId) {
         return success(pmProjectMemberManageBizService.list(projectId));
@@ -198,8 +189,7 @@ public class PmMemberController extends BaseController {
      */
     @PutMapping("/join-request/{id}/decision")
     @Operation(summary = "审批/同意申请或邀请")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "审批加入", description = "审批/同意加入申请或邀请（apply 由 admin/owner 审批；invite 由被邀请人同意）")
     @Idempotent
     public Result<PmProjectMemberManageVO> decide(@PathVariable @Parameter(description = "申请/邀请记录ID") UUID id,

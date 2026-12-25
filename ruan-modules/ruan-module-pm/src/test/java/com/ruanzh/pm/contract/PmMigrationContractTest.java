@@ -132,7 +132,7 @@ class PmMigrationContractTest {
     // ==================== 版本与不改历史迁移 ====================
 
     @Test
-    void v28_isLatestMigration_andVersionsAreContinuousFromV27() throws IOException {
+    void v29_isLatestMigration_andVersionsAreContinuousFromV27() throws IOException {
         List<String> versions = new ArrayList<>();
         try (Stream<Path> stream = Files.list(root().resolve(MIGRATION_DIR))) {
             stream.map(p -> p.getFileName().toString())
@@ -140,9 +140,9 @@ class PmMigrationContractTest {
                     .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
         }
         versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
-        assertEquals("28", versions.get(versions.size() - 1), "V28 为最新迁移版本，实际: " + versions);
-        assertEquals(List.of("27", "28"), versions.subList(versions.size() - 2, versions.size()),
-                "版本必须连续（V27→V28）");
+        assertEquals("29", versions.get(versions.size() - 1), "V29 为最新迁移版本，实际: " + versions);
+        assertEquals(List.of("27", "28", "29"), versions.subList(versions.size() - 3, versions.size()),
+                "版本必须连续（V27→V28→V29）");
         for (int i = 0; i < versions.size(); i++) {
             assertEquals(String.valueOf(i + 1), versions.get(i), "版本必须从 1 连续递增: " + versions);
         }

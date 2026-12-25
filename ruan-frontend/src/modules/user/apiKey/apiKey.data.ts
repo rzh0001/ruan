@@ -7,6 +7,7 @@ import { apiClient } from '@/lib/client'
 import type { Page } from '@/types/api'
 import { defaultQueryConfig } from '@/utils/query-utils'
 import type {
+  ApiKeyPermissionOption,
   UserApiKeyCreateDto,
   UserApiKeyCreatedVO,
   UserApiKeyQuery,
@@ -14,16 +15,16 @@ import type {
   UserApiKeyVO,
 } from './apiKey.types'
 
-/** 查询键前缀：API Key 列表/scope 列表统一失效时用。 */
+/** 查询键前缀：API Key 列表/可达权限列表统一失效时用。 */
 export const API_KEY_QUERY_KEY = 'userApiKeys'
-/** 已注册 scope 列表查询键。 */
+/** 账户可达接口权限列表查询键。 */
 export const API_SCOPES_QUERY_KEY = 'userApiKeyScopes'
 
 /**
  * 用户 API Key 自管 API（登录用户只能操作自己的 Key）。
  *
  * 响应经 apiClient 拦截器解包：`Result{code,message,data}` → 返回对象带 `data` 字段。
- * 端点均无 `@ApiScope`，API Key 认证的请求访问会被 403；未登录 401。
+ * 端点均无 `@RequirePermission`，API Key 认证的请求访问会被 403；未登录 401。
  */
 export const apiKeyApi = {
   /** 列表（分页，仅当前登录账户的 Key；只返回公开元数据，不含 secret）。 */
@@ -40,12 +41,14 @@ export const apiKeyApi = {
   /** 轮换：新建一行并立即吊销旧行，新 secret 仅一次返回。 */
   rotate: (id: string) => apiClient.post<UserApiKeyCreatedVO>(`/api/user/apikey/${id}/rotate`),
 
-  /** 改 scope 白名单（仅当前账户的 key）。 */
-  updateScopes: (id: string, scopes: string[]) =>
-    apiClient.put<UserApiKeyVO>(`/api/user/apikey/${id}/scopes`, { scopes } satisfies UserApiKeyScopesDto),
+  /** 改允许的接口权限码上限（仅当前账户的 key；写入校验 ⊆ 账户实际可达码）。 */
+  updateAllowedPermissionCodes: (id: string, allowedPermissionCodes: string[]) =>
+    apiClient.put<UserApiKeyVO>(`/api/user/apikey/${id}/scopes`, {
+      allowedPermissionCodes,
+    } satisfies UserApiKeyScopesDto),
 
-  /** 已注册 scope 码列表（字典序；可能为空数组）。 */
-  getScopes: () => apiClient.get<string[]>('/api/user/apikey/scopes'),
+  /** 当前账户实际持有且 API Key 可达的接口权限码列表（含中文名/描述/分组）。 */
+  getAvailablePermissions: () => apiClient.get<ApiKeyPermissionOption[]>('/api/user/apikey/scopes'),
 }
 
 /** 列表查询（分页 + 名称模糊）。 */
@@ -57,11 +60,11 @@ export function useApiKeyPage(params: UserApiKeyQuery) {
   })
 }
 
-/** 已注册 scope 列表（字典序；可能为空）。 */
-export function useRegisteredScopes() {
+/** 账户可达接口权限列表（含中文名/描述/分组；可能为空）。 */
+export function useAvailablePermissions() {
   return useQuery({
     queryKey: [API_SCOPES_QUERY_KEY],
-    queryFn: () => apiKeyApi.getScopes(),
+    queryFn: () => apiKeyApi.getAvailablePermissions(),
     ...defaultQueryConfig,
   })
 }
@@ -105,15 +108,16 @@ export function useRotateApiKey() {
   })
 }
 
-/** 修改 scope（成功后刷新列表）。 */
-export function useUpdateApiKeyScopes() {
+/** 修改允许的接口权限码（成功后刷新列表）。 */
+export function useUpdateApiKeyAllowedPermissionCodes() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, scopes }: { id: string; scopes: string[] }) => apiKeyApi.updateScopes(id, scopes),
+    mutationFn: ({ id, allowedPermissionCodes }: { id: string; allowedPermissionCodes: string[] }) =>
+      apiKeyApi.updateAllowedPermissionCodes(id, allowedPermissionCodes),
     onSuccess: () => {
-      toast.success('Scope 已更新')
+      toast.success('接口权限已更新')
       return qc.invalidateQueries({ queryKey: [API_KEY_QUERY_KEY] })
     },
-    onError: (error) => showError(error, '保存 Scope 失败'),
+    onError: (error) => showError(error, '保存接口权限失败'),
   })
 }

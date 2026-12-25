@@ -16,10 +16,10 @@ import { Button } from '@/components/ui/button'
 import {
   useApiKeyPage,
   useCreateApiKey,
-  useRegisteredScopes,
+  useAvailablePermissions,
   useRevokeApiKey,
   useRotateApiKey,
-  useUpdateApiKeyScopes,
+  useUpdateApiKeyAllowedPermissionCodes,
 } from './apiKey.data'
 import { ApiKeyCreateDialog } from './ApiKeyCreateDialog'
 import { ApiKeyListPanel } from './ApiKeyListPanel'
@@ -37,11 +37,11 @@ const SEARCH_FIELDS: SearchField[] = [
  * 用户个人域「API 密钥」页面（自管：任意登录用户只能看到/管理自己的 Key）。
  *
  * 行为：
- * - 列表分页 + 名称搜索；列：名称 / Key（公开标识 pk_）/ Scopes / 状态 / 最近使用 / 过期时间 / 创建时间 / 操作；
+ * - 列表分页 + 名称搜索；列：名称 / Key（公开标识 pk_）/ 接口权限 / 状态 / 最近使用 / 过期时间 / 创建时间 / 操作；
  * - 创建 → POST → 一次性 Secret 弹窗（key+secret+仅显示一次警告；只能「我已保存」关闭）；
  * - 轮换确认 → POST rotate → 一次性 Secret 弹窗；
  * - 吊销确认 → DELETE → toast + 刷新；
- * - 改 Scope → PUT → toast + 刷新；
+ * - 改接口权限 → PUT → toast + 刷新；
  * - 错误用 toast 展示后端中文 message（如 409 并发修改请刷新后重试）。
  */
 export function ApiKeyPage() {
@@ -51,12 +51,12 @@ export function ApiKeyPage() {
   const pageSize = Number(queryParams.pageSize) || 10
 
   const pageQuery = useApiKeyPage({ pageNum, pageSize, name: name || undefined })
-  const scopesQuery = useRegisteredScopes()
+  const permissionsQuery = useAvailablePermissions()
 
   const createMutation = useCreateApiKey()
   const rotateMutation = useRotateApiKey()
   const revokeMutation = useRevokeApiKey()
-  const updateScopesMutation = useUpdateApiKeyScopes()
+  const updatePermissionsMutation = useUpdateApiKeyAllowedPermissionCodes()
 
   const [createOpen, setCreateOpen] = useState(false)
   const [secretData, setSecretData] = useState<UserApiKeyCreatedVO | null>(null)
@@ -66,7 +66,7 @@ export function ApiKeyPage() {
 
   const records = pageQuery.data?.data?.records ?? []
   const total = pageQuery.data?.data?.totalRow ?? 0
-  const availableScopes = useMemo(() => scopesQuery.data?.data ?? [], [scopesQuery.data])
+  const availablePermissions = useMemo(() => permissionsQuery.data?.data ?? [], [permissionsQuery.data])
 
   const handleCreate = async (data: UserApiKeyCreateDto) => {
     try {
@@ -105,10 +105,10 @@ export function ApiKeyPage() {
     }
   }
 
-  const handleSaveScopes = async (scopes: string[]) => {
+  const handleSaveAllowedPermissionCodes = async (allowedPermissionCodes: string[]) => {
     if (!scopesTarget) return
     try {
-      await updateScopesMutation.mutateAsync({ id: scopesTarget.id, scopes })
+      await updatePermissionsMutation.mutateAsync({ id: scopesTarget.id, allowedPermissionCodes })
       setScopesTarget(null)
     } catch {
       // onError 已 toast
@@ -149,7 +149,7 @@ export function ApiKeyPage() {
       <ApiKeyCreateDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        availableScopes={availableScopes}
+        availablePermissions={availablePermissions}
         onSubmit={handleCreate}
         loading={createMutation.isPending}
       />
@@ -162,9 +162,9 @@ export function ApiKeyPage() {
           if (!open) setScopesTarget(null)
         }}
         target={scopesTarget}
-        availableScopes={availableScopes}
-        onSave={handleSaveScopes}
-        loading={updateScopesMutation.isPending}
+        availablePermissions={availablePermissions}
+        onSave={handleSaveAllowedPermissionCodes}
+        loading={updatePermissionsMutation.isPending}
       />
 
       <AlertDialog open={rotateTarget !== null} onOpenChange={(open) => { if (!open) setRotateTarget(null) }}>

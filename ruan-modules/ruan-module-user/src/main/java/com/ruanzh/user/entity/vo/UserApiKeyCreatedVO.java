@@ -27,8 +27,8 @@ public record UserApiKeyCreatedVO(
         String key,
         @Schema(description = "secret 明文 sk_...（仅此一次返回，禁止落日志/审计）")
         String secret,
-        @Schema(description = "技术白名单 scope 列表")
-        List<String> scopes,
+        @Schema(description = "允许的三段式接口权限码列表")
+        List<String> allowedPermissionCodes,
         @Schema(description = "过期时间，NULL=永不过期")
         LocalDateTime expiresAt,
         @Schema(description = "创建时间")

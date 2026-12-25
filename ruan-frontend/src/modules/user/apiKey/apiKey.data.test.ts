@@ -41,11 +41,11 @@ describe('用户 API Key API 封装', () => {
 
   it('创建走 POST /api/user/apikey，body 仅含 name/scopes/expiresAt（无 accountId）', async () => {
     mockedClient.post.mockResolvedValue({ data: {} } as never)
-    await apiKeyApi.create({ name: 'agent', scopes: ['file:upload'], expiresAt: '2026-01-01T00:00:00' })
+    await apiKeyApi.create({ name: 'agent', scopes: ['file:upload'], expiresAt: '2026-01-01 00:00:00' })
     expect(mockedClient.post).toHaveBeenCalledWith('/api/user/apikey', {
       name: 'agent',
       scopes: ['file:upload'],
-      expiresAt: '2026-01-01T00:00:00',
+      expiresAt: '2026-01-01 00:00:00',
     })
   })
 

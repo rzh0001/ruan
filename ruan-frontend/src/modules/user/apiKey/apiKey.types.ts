@@ -43,7 +43,7 @@ export interface UserApiKeyCreateDto {
   name: string
   /** 技术白名单 scope 列表（可空） */
   scopes?: string[]
-  /** 过期时间（可空 = 永不过期）；格式 yyyy-MM-ddTHH:mm:ss（LocalDateTime） */
+  /** 过期时间（可空 = 永不过期）；格式 yyyy-MM-dd HH:mm:ss（后端 LocalDateTime） */
   expiresAt?: string | null
 }
 

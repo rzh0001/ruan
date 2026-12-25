@@ -42,7 +42,7 @@ import static com.ruanzh.sys.entity.table.SysRoleTableDef.SYS_ROLE;
  *
  * <ul>
  *     <li>{@code GET /api/pm/project/{projectId}/members}：成员列表（项目成员 / superAdmin / {@code pm:project:manage}
- *         可见项目）；</li>
+ *         可见项目；API Key 请求另须 {@code pm:member:read}）；</li>
  *     <li>{@code PUT /api/pm/project/{projectId}/members/{memberId}}：改角色（{@code pm:member:update}；带 {@code version}；
  *         admin 不可动 owner、任何人都不能给自己改角色/升权；新角色须 {@code scope=project} 且 {@code status=1}
  *         且非 {@code project_owner}）；</li>
@@ -86,6 +86,7 @@ public class PmProjectMemberBizService {
      * @return 成员列表（按 joinedAt 升序）
      */
     public List<PmProjectMemberVO> listMembers(UUID projectId) {
+        projectPermissionService.requireApiKeyProjectRead(projectId, PmPermissionCodes.MEMBER_READ);
         projectPermissionService.requireVisibleProject(projectId);
         List<PmProjectMember> members = pmProjectMemberMapper.selectListByQuery(QueryWrapper.create()
                 .where(PM_PROJECT_MEMBER.PROJECT_ID.eq(projectId))

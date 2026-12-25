@@ -31,7 +31,8 @@ import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
  * 任务活动/评论业务服务（{@code pm_task_activity}，PM 技术设计 §4.6 / §4.7 / §6.6）。
  *
  * <ul>
- *     <li>{@code GET /api/pm/task/{id}/activities}：完整活动历史分页（项目成员可见任务）；</li>
+     *     <li>{@code GET /api/pm/task/{id}/activities}：完整活动历史分页（项目成员可见任务；
+     *         API Key 请求另须 {@code pm:task:read}）；</li>
  *     <li>{@code POST /api/pm/task/{id}/comments}：评论（项目域 {@code pm:task:comment}；{@code note} 或
  *         {@code attachmentIds} 至少一项非空；生成 {@code operation=comment} 活动；每个附件 fileId 写
  *         {@code pm_task_attachment} {@code owner_type=activity, owner_id=活动id}；取消 {@code extra}）。</li>
@@ -63,6 +64,7 @@ public class PmTaskActivityBizService {
     public Page<PmTaskActivityVO> pageActivities(UUID taskId, PmTaskActivityQueryDto queryDto) {
         projectPermissionService.requireCurrentAccountId();
         PmTask task = requireTask(taskId);
+        projectPermissionService.requireApiKeyProjectRead(task.getProjectId(), PmPermissionCodes.TASK_READ);
         projectPermissionService.requireVisibleProject(task.getProjectId());
         PmTaskActivityQueryDto query = queryDto != null ? queryDto : new PmTaskActivityQueryDto(null, null);
         Page<PmTaskActivity> page = PageUtils.of(query.pageNum(), query.pageSize());

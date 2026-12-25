@@ -185,7 +185,7 @@
   是成员但无码→403）。owner 专属动作（删项目、转让 owner）校验 `role_code=project_owner`。
 - **数据权限**：`pm_*` 11 张表由 PM 方言规则 `prefix:pm_*`（`REPLACE + FALLBACK_GLOBAL`，provider
   `PmProjectScopeProvider`，永不返回 null；放行返回 `1 = 1`）按成员项目/项目未删过滤；superAdmin 与
-  `pm:project:manage` 持有者放行；`pm_task_state.project_id IS NULL` 全局模板行可读；
+  `pm:project:manage` 持有者放行（API Key 请求须叠加 `pm:project:manage ∈ key.allowedPermissionCodes`，否则回落成员项目维度）；`pm_task_state.project_id IS NULL` 全局模板行可读；
   `pm_project_member`/`pm_project_member_manage` 本人行可读。详见 `docs/PM技术设计.md` §2.2。
 
 ## 3. SQL 种子（sys_permission + sys_role_permission）

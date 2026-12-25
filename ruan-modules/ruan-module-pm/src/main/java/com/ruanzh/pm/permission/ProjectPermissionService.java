@@ -232,6 +232,31 @@ public class ProjectPermissionService {
         }
     }
 
+    /**
+     * API Key 请求的细粒度读码校验（web 请求直接放行，维持既有数据权限过滤行为）。
+     *
+     * <p>API Key 读接口必须显式指定 {@code projectId}，先判 {@code code ∈ key.allowedPermissionCodes}
+     * （超管 {@code "*"} 不穿透、缺身份 403），再按 {@code (accountId, projectId)} 判目标项目角色权限码；
+     * 不传 {@code projectId} 一律 403（禁止 API Key 以空筛选跨项目读取）。</p>
+     *
+     * @param projectId 目标项目 ID（API Key 请求必填）
+     * @param code      项目域细粒度读码（如 {@code pm:badcase:read}）
+     * @throws ApiKeyAuthException 403：API Key 身份缺失、未传 projectId 或 key 未允许该读码
+     * @throws BusinessException   404 非成员/项目不存在；403 项目角色无该读码
+     */
+    public void requireApiKeyProjectRead(UUID projectId, String code) {
+        if (!ApiKeyIdentity.isApiKeyRequest()) {
+            return;
+        }
+        if (ApiKeyIdentity.current() == null) {
+            throw ApiKeyAuthException.forbidden("API Key 身份缺失");
+        }
+        if (projectId == null) {
+            throw ApiKeyAuthException.forbidden("API Key 读取必须指定 projectId");
+        }
+        require(projectId, code);
+    }
+
     /** API Key 请求：同时校验登录快照与 key 权限码上限，任一缺失一律 403 fail-closed。 */
     private void requireApiKeySnapshotAndPermission(String code) {
         if (currentAccountOrNull() == null) {

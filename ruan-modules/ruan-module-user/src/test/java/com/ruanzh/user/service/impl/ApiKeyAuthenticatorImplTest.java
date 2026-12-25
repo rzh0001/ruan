@@ -113,7 +113,7 @@ class ApiKeyAuthenticatorImplTest {
         key.setAccountId(accountId);
         key.setKey(KEY);
         key.setSecretHash(SECRET_HASH);
-        key.setScopes("[\"file:upload\",\"orders:read\"]");
+        key.setAllowedPermissionCodes("[\"pm:module:access\",\"pm:task:read\"]");
         key.setRevoked(0);
         return key;
     }
@@ -150,7 +150,7 @@ class ApiKeyAuthenticatorImplTest {
         assertEquals(KEY, credential.apiKeyPublic());
         assertEquals(accountId, credential.accountId());
         assertEquals(SECRET_HASH, credential.secretHash());
-        assertEquals(Set.of("file:upload", "orders:read"), credential.scopes());
+        assertEquals(Set.of("pm:module:access", "pm:task:read"), credential.allowedPermissionCodes());
         assertFalse(credential.revoked());
         assertFalse(credential.deleted());
         assertNull(credential.expiresAt());
@@ -209,12 +209,63 @@ class ApiKeyAuthenticatorImplTest {
     }
 
     @Test
-    void parseScopes_malformedFailsClosed() {
-        assertTrue(ApiKeyAuthenticatorImpl.parseScopes(null).isEmpty());
-        assertTrue(ApiKeyAuthenticatorImpl.parseScopes("").isEmpty());
-        assertTrue(ApiKeyAuthenticatorImpl.parseScopes("not-json").isEmpty());
-        assertEquals(Set.of("a", "b"), ApiKeyAuthenticatorImpl.parseScopes("[\" a \",\"b\",\"\",null]"));
-        assertEquals(Set.of(), ApiKeyAuthenticatorImpl.parseScopes("null"));
+    void parseAllowedPermissionCodes_malformedFailsClosed() {
+        assertTrue(ApiKeyAuthenticatorImpl.parseAllowedPermissionCodes(null).isEmpty());
+        assertTrue(ApiKeyAuthenticatorImpl.parseAllowedPermissionCodes("").isEmpty());
+        assertTrue(ApiKeyAuthenticatorImpl.parseAllowedPermissionCodes("not-json").isEmpty());
+        assertEquals(Set.of("pm:module:access", "pm:task:read"), ApiKeyAuthenticatorImpl.parseAllowedPermissionCodes("[\" pm:module:access \",\"pm:task:read\",\"\",null]"));
+        assertEquals(Set.of(), ApiKeyAuthenticatorImpl.parseAllowedPermissionCodes("null"));
+    }
+
+    /**
+     * 契约 7：缓存代际与权限回收、脏数据 fail-closed：
+     * <ul>
+     *     <li>旧版 {@code apikey:meta:*} 缓存键前缀不可达（v2 前缀 + serialVersionUID=2L 使旧条目立即失配）；</li>
+     *     <li>无权限码集合的脏条目一律视为未命中，回源按空集 fail-closed；</li>
+     *     <li>账号权限回收后递增账号代际，旧 LoginAccount 快照立即失配并回源拿到收紧后的权限。</li>
+     * </ul>
+     */
+    @Test
+    void cacheGenerationAndPermissionRevocation_failClosed() {
+        UUID keyId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        SysAccount account = new SysAccount();
+        account.setStatus(1);
+        UserApiKey revokedKey = keyEntity(keyId, accountId);
+        revokedKey.setAllowedPermissionCodes("not-json");
+        when(sysApiKeyMapper.selectOneByQuery(any())).thenReturn(revokedKey);
+        when(sysAccountService.getById(accountId)).thenReturn(account);
+
+        String sha = com.ruanzh.apikey.ApiKeySigner.sha256Hex(KEY.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        // 旧前缀条目不可达；同时注入一个带 null 集合的脏 v2 条目
+        redisStore.put("apikey:meta:" + sha, "legacy-credential");
+        redisStore.put(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha,
+                new ApiKeyAuthenticatorImpl.MetaCacheEntry(null, 0L));
+
+        ApiKeyAuthenticator.ApiKeyCredential credential = authenticator.resolveCredential(KEY);
+        assertNotNull(credential);
+        assertTrue(credential.allowedPermissionCodes().isEmpty(), "脏数据按空集 fail-closed");
+        assertEquals("legacy-credential", redisStore.get("apikey:meta:" + sha),
+                "旧前缀条目从未被读取/复用");
+        Object rewritten = redisStore.get(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha);
+        org.junit.jupiter.api.Assertions.assertInstanceOf(ApiKeyAuthenticatorImpl.MetaCacheEntry.class, rewritten,
+                "脏条目被回源后的合法条目覆盖");
+        assertTrue(((ApiKeyAuthenticatorImpl.MetaCacheEntry) rewritten).credential()
+                .allowedPermissionCodes().isEmpty(), "回源合法条目权限码为空集（fail-closed）");
+
+        // 账号快照缓存代际失效 → 权限回收后旧 key 即时失权
+        LoginAccount rich = new LoginAccount();
+        rich.setId(accountId);
+        rich.setPermissions(java.util.Set.of("pm:module:access"));
+        LoginAccount poor = new LoginAccount();
+        poor.setId(accountId);
+        poor.setPermissions(java.util.Set.of());
+        when(permissionLoadService.buildLoginAccount(account)).thenReturn(rich, poor);
+        assertEquals(java.util.Set.of("pm:module:access"), authenticator.buildLoginAccount(accountId).getPermissions());
+        org.mockito.Mockito.clearInvocations(permissionLoadService);
+        ApiKeyAuthenticatorImpl.evictAccountCache(accountId, redisUtil);
+        assertTrue(authenticator.buildLoginAccount(accountId).getPermissions().isEmpty(),
+                "账号权限回收并 bump 代际后，旧快照立即失配并回源");
     }
 
     // ---------- 重要-2：LoginAccount 缓存 ----------
@@ -391,7 +442,7 @@ class ApiKeyAuthenticatorImplTest {
     }
 
     /**
-     * 复审第 2 条：meta 缓存带代际——命中时若代际被 bump（updateScopes 等）→ 失配 → 回源查库拿新 scopes。
+     * 复审第 2 条：meta 缓存带代际——命中时若代际被 bump（updateAllowedPermissionCodes 等）→ 失配 → 回源查库拿新 scopes。
      */
     @Test
     void metaCache_generationBump_causesMissAndReloadWithNewScopes() {
@@ -400,17 +451,17 @@ class ApiKeyAuthenticatorImplTest {
         SysAccount account = new SysAccount();
         account.setStatus(1);
         UserApiKey oldKey = keyEntity(keyId, accountId);
-        oldKey.setScopes("[\"file:upload\"]");
+        oldKey.setAllowedPermissionCodes("[\"pm:module:access\"]");
         UserApiKey newKey = keyEntity(keyId, accountId);
-        newKey.setScopes("[\"file:upload\",\"orders:read\"]");
+        newKey.setAllowedPermissionCodes("[\"pm:module:access\",\"pm:task:read\"]");
         when(sysApiKeyMapper.selectOneByQuery(any())).thenReturn(oldKey, newKey);
         when(sysAccountService.getById(accountId)).thenReturn(account);
 
         // 首次：写缓存（代际 0），scopes=旧值
         ApiKeyAuthenticator.ApiKeyCredential first = authenticator.resolveCredential(KEY);
         assertNotNull(first);
-        assertTrue(first.scopes().contains("file:upload"));
-        assertFalse(first.scopes().contains("orders:read"));
+        assertTrue(first.allowedPermissionCodes().contains("pm:module:access"));
+        assertFalse(first.allowedPermissionCodes().contains("pm:task:read"));
 
         // 命中：第二次不再查库，返回旧 scopes
         org.mockito.Mockito.clearInvocations(sysApiKeyMapper);
@@ -418,15 +469,15 @@ class ApiKeyAuthenticatorImplTest {
         assertEquals(first, second);
         verify(sysApiKeyMapper, never()).selectOneByQuery(any());
 
-        // updateScopes 后：失效（bump meta 代际）→ 失配 → 回源拿到新 scopes
+        // updateAllowedPermissionCodes 后：失效（bump meta 代际）→ 失配 → 回源拿到新 scopes
         ApiKeyAuthenticatorImpl.evictMetaCache(KEY, redisUtil);
         ApiKeyAuthenticator.ApiKeyCredential third = authenticator.resolveCredential(KEY);
-        assertTrue(third.scopes().contains("orders:read"), "代际 bump 后必须回源拿到新 scopes");
+        assertTrue(third.allowedPermissionCodes().contains("pm:task:read"), "代际 bump 后必须回源拿到新 scopes");
         verify(sysApiKeyMapper, org.mockito.Mockito.times(1)).selectOneByQuery(any());
     }
 
     /**
-     * 复审第 2 条：meta 缓存的「采样-回填」竞态——A 读旧 scopes（代际 0），期间 B 提交 updateScopes
+     * 复审第 2 条：meta 缓存的「采样-回填」竞态——A 读旧 scopes（代际 0），期间 B 提交 updateAllowedPermissionCodes
      * 并 bump 代际到 1，A 写回条目带「采样代际 0」→ 下次读代际不一致 → 失配，不会把旧 scopes 提供给认证。
      */
     @Test

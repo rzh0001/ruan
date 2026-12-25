@@ -26,8 +26,8 @@ public record UserApiKeyVO(
         String name,
         @Schema(description = "公开标识 pk_...（公开，可进日志/审计）")
         String key,
-        @Schema(description = "技术白名单 scope 列表")
-        List<String> scopes,
+        @Schema(description = "允许的三段式接口权限码列表")
+        List<String> allowedPermissionCodes,
         @Schema(description = "最后使用时间")
         LocalDateTime lastUsedAt,
         @Schema(description = "过期时间，NULL=永不过期")

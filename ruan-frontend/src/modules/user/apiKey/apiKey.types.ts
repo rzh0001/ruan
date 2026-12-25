@@ -5,15 +5,32 @@
  * - 自管：任意登录用户只能看到/管理自己的 Key（后端 UserScopeProvider 强制 account_id = 当前登录账户）。
  */
 
-/** 列表 / 详情 / 改 scope 响应（不含 secret）。 */
+/** 接口权限域：系统域准入码 / 项目域动作码。 */
+export type ApiKeyPermissionDomain = 'system' | 'project'
+
+/** 后端 GET /api/user/apikey/scopes 返回账户实际可达的接口权限项。 */
+export interface ApiKeyPermissionOption {
+  /** 三段式权限码（来自 sys_permission.permission_code） */
+  code: string
+  /** 中文名称（来自 sys_permission.permission_name） */
+  name: string
+  /** 中文描述（来自 sys_permission.description） */
+  description: string
+  /** 权限域：system=系统域，project=项目域 */
+  domain: ApiKeyPermissionDomain
+  /** 所属模块（来自 sys_permission 权限码模块段） */
+  module: string
+}
+
+/** 列表 / 详情 / 改接口权限响应（不含 secret）。 */
 export interface UserApiKeyVO {
   id: string
   accountId: string
   name: string
   /** 公开标识 pk_...（可进日志/审计，非 secret） */
   key: string
-  /** 技术白名单 scope 列表；可为空数组 */
-  scopes: string[]
+  /** 允许的三段式接口权限码列表；空数组表示不允许任何接口（所有接口 403） */
+  allowedPermissionCodes: string[]
   /** 最后使用时间；可能为 null */
   lastUsedAt?: string | null
   /** 过期时间；null/空 = 永不过期 */
@@ -32,7 +49,7 @@ export interface UserApiKeyCreatedVO {
   key: string
   /** secret 明文 sk_...（仅此一次返回，禁止落日志/审计） */
   secret: string
-  scopes: string[]
+  allowedPermissionCodes: string[]
   expiresAt?: string | null
   created?: string
 }
@@ -41,8 +58,8 @@ export interface UserApiKeyCreatedVO {
 export interface UserApiKeyCreateDto {
   /** 名称（必填、trim，≤100） */
   name: string
-  /** 技术白名单 scope 列表（可空） */
-  scopes?: string[]
+  /** 允许的三段式接口权限码列表（⊆ 账户实际可达码；可空） */
+  allowedPermissionCodes?: string[]
   /** 过期时间（可空 = 永不过期）；格式 yyyy-MM-dd HH:mm:ss（后端 LocalDateTime） */
   expiresAt?: string | null
 }
@@ -55,7 +72,7 @@ export interface UserApiKeyQuery {
   name?: string
 }
 
-/** 修改 scope 请求。 */
+/** 修改接口权限请求。 */
 export interface UserApiKeyScopesDto {
-  scopes: string[]
+  allowedPermissionCodes: string[]
 }

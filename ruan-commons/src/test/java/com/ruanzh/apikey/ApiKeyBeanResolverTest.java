@@ -34,13 +34,13 @@ class ApiKeyBeanResolverTest {
         ApiKeyAuthenticator authenticator = mock(ApiKeyAuthenticator.class);
         com.ruanzh.util.RedisUtil redisUtil = mock(com.ruanzh.util.RedisUtil.class);
         com.ruanzh.util.IpUtil ipUtil = mock(com.ruanzh.util.IpUtil.class);
-        ApiScopeRegistry registry = mock(ApiScopeRegistry.class);
+        ApiKeyEndpointRegistry registry = mock(ApiKeyEndpointRegistry.class);
         tools.jackson.databind.ObjectMapper mapper = new tools.jackson.databind.ObjectMapper();
         when(context.getBean(ApiKeyProperties.class)).thenReturn(props);
         when(context.getBean(ApiKeyAuthenticator.class)).thenReturn(authenticator);
         when(context.getBean(com.ruanzh.util.RedisUtil.class)).thenReturn(redisUtil);
         when(context.getBean(com.ruanzh.util.IpUtil.class)).thenReturn(ipUtil);
-        when(context.getBean(ApiScopeRegistry.class)).thenReturn(registry);
+        when(context.getBean(ApiKeyEndpointRegistry.class)).thenReturn(registry);
         when(context.getBean(tools.jackson.databind.ObjectMapper.class)).thenReturn(mapper);
 
         MockServletContext servletContext = new MockServletContext();
@@ -54,7 +54,7 @@ class ApiKeyBeanResolverTest {
         org.junit.jupiter.api.Assertions.assertSame(authenticator, resolution.authenticator());
         org.junit.jupiter.api.Assertions.assertSame(redisUtil, resolution.redisUtil());
         org.junit.jupiter.api.Assertions.assertSame(ipUtil, resolution.ipUtil());
-        org.junit.jupiter.api.Assertions.assertSame(registry, resolution.scopeRegistry());
+        org.junit.jupiter.api.Assertions.assertSame(registry, resolution.endpointRegistry());
         org.junit.jupiter.api.Assertions.assertSame(mapper, resolution.objectMapper());
 
         // 已显式注入的字段不覆盖（从上下文取其它）

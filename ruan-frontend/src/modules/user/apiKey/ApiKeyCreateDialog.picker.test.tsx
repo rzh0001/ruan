@@ -3,7 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { toApiDateTime, toLocalDateTime } from '@/modules/commons/utils/date-utils'
 import { ApiKeyCreateDialog } from './ApiKeyCreateDialog'
-import type { UserApiKeyCreateDto } from './apiKey.types'
+import type { ApiKeyPermissionOption, UserApiKeyCreateDto } from './apiKey.types'
+
+const SAMPLE_PERMISSIONS: ApiKeyPermissionOption[] = [
+  { code: 'pm:module:access', name: '项目模块-准入', description: '进入项目管理模块', domain: 'system', module: 'pm' },
+]
 
 beforeAll(() => {
   if (!window.PointerEvent) {
@@ -41,7 +45,7 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
       <ApiKeyCreateDialog
         open
         onOpenChange={() => {}}
-        availableScopes={['file:upload']}
+        availablePermissions={SAMPLE_PERMISSIONS}
         onSubmit={onSubmit}
       />,
     )
@@ -87,7 +91,7 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
       <ApiKeyCreateDialog
         open
         onOpenChange={() => {}}
-        availableScopes={[]}
+        availablePermissions={[]}
         onSubmit={onSubmit}
       />,
     )
@@ -110,7 +114,7 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
       <ApiKeyCreateDialog
         open
         onOpenChange={() => {}}
-        availableScopes={[]}
+        availablePermissions={[]}
         onSubmit={onSubmit}
       />,
     )
@@ -137,7 +141,7 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
       <ApiKeyCreateDialog
         open
         onOpenChange={() => {}}
-        availableScopes={[]}
+        availablePermissions={[]}
         onSubmit={onSubmit}
       />,
     )
@@ -160,7 +164,7 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
       <ApiKeyCreateDialog
         open={false}
         onOpenChange={() => {}}
-        availableScopes={[]}
+        availablePermissions={[]}
         onSubmit={onSubmit}
       />,
     )
@@ -168,7 +172,7 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
       <ApiKeyCreateDialog
         open
         onOpenChange={() => {}}
-        availableScopes={[]}
+        availablePermissions={[]}
         onSubmit={onSubmit}
       />,
     )

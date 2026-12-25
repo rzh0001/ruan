@@ -5,7 +5,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.AppProperties;
 import com.ruanzh.apikey.ApiKeyAuth;
 import com.ruanzh.apikey.ApiKeyInterceptor;
-import com.ruanzh.apikey.ApiKeyPermissionInterceptor;
+import com.ruanzh.apikey.RequirePermissionInterceptor;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +31,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  *         不带该请求头的请求直接放行（走原 web 链）；</li>
  *     <li>{@code LoginAccountContextInterceptor}（order 90）：API Key 请求按请求属性直接 bind 快照，
  *         否则原逻辑 resolveAndBind；afterCompletion 清理；</li>
- *     <li>{@code ApiKeyPermissionInterceptor}（order 95）：{@code @ApiKeyPermission} 权限码校验，
+ *     <li>{@code RequirePermissionInterceptor}（order 95）：{@code @RequirePermission} 权限码校验，
  *         读 {@code LoginAccountContext} 快照（web 与 API Key 都生效，缺快照 fail-closed）；</li>
  *     <li>{@code SaInterceptor}（order 100）：请求属性存在 {@code API_KEY_IDENTITY} 直接放行，
  *         否则 {@code StpUtil.checkLogin()}；</li>
@@ -66,9 +66,9 @@ public class SaTokenConfiguration implements WebMvcConfigurer {
                 .order(90)
                 .addPathPatterns("/api/**");
 
-        // @ApiKeyPermission 权限码校验（order 95）：在 LoginAccountContextInterceptor(90) 绑定快照之后、
+        // @RequirePermission 权限码校验（order 95）：在 LoginAccountContextInterceptor(90) 绑定快照之后、
         // SaInterceptor(100) 之前；web 与 API Key 都生效，缺快照 fail-closed。
-        registry.addInterceptor(new ApiKeyPermissionInterceptor())
+        registry.addInterceptor(new RequirePermissionInterceptor())
                 .order(95)
                 .addPathPatterns("/api/**");
 

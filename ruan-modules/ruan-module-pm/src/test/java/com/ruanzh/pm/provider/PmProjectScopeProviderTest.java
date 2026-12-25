@@ -73,7 +73,7 @@ class PmProjectScopeProviderTest {
     @Test
     void wildcardPermission_orSuperAdmin_allowAll() {
         LoginAccount wildcard = accountWith(UUID.randomUUID(), false, "*");
-        assertTrue(render("pm_task", wildcard).contains("1 = 1"), "通配 * 视为系统管理员（与 @ApiKeyPermission 口径一致）");
+        assertTrue(render("pm_task", wildcard).contains("1 = 1"), "通配 * 视为系统管理员（与 @RequirePermission 口径一致）");
     }
 
     // ==================== 失败关闭 ====================

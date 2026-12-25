@@ -24,6 +24,11 @@
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-system</artifactId>
         </dependency>
+        <!-- 复用 PM 项目域权限码与pm_project_member批量查询（依赖方向 user → pm → system → commons，无循环） -->
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-pm</artifactId>
+        </dependency>
     </dependencies>
     <build>
         <plugins>

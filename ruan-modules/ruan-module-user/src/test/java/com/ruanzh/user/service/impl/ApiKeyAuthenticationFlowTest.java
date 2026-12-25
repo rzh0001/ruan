@@ -6,11 +6,11 @@ import com.ruanzh.apikey.ApiKeyAuthException;
 import com.ruanzh.apikey.ApiKeyAuthenticator;
 import com.ruanzh.apikey.ApiKeyIdentity;
 import com.ruanzh.apikey.ApiKeyInterceptor;
-import com.ruanzh.apikey.ApiKeyPermission;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.apikey.ApiKeyProperties;
 import com.ruanzh.apikey.ApiKeySigner;
-import com.ruanzh.apikey.ApiScope;
-import com.ruanzh.apikey.ApiScopeRegistry;
+
+import com.ruanzh.apikey.ApiKeyEndpointRegistry;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.context.SystemContext;
@@ -47,10 +47,9 @@ class ApiKeyAuthenticationFlowTest {
 
     private static final String KEY = "pk_8f3a1b2c9d0e1f2a";
     private static final String SECRET = "sk_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    private static final String SCOPE = "file:upload";
+    private static final String CODE = "pm:module:access";
 
-    @ApiScope(SCOPE)
-    @ApiKeyPermission("sys:apikey:manage")
+    @RequirePermission(CODE)
     @OperationLog(module = "API Key 管理", action = "测试")
     public void agentEndpoint() {
     }
@@ -85,8 +84,8 @@ class ApiKeyAuthenticationFlowTest {
         IpUtil ipUtil = mock(IpUtil.class);
         when(ipUtil.getIpAddress(org.mockito.ArgumentMatchers.any())).thenReturn("10.0.0.9");
 
-        ApiScopeRegistry registry = new ApiScopeRegistry(null);
-        registry.registerForTest(ApiKeyAuthenticationFlowTest.class.getDeclaredMethod("agentEndpoint"), Set.of(SCOPE));
+        ApiKeyEndpointRegistry registry = new ApiKeyEndpointRegistry(null);
+        registry.registerForTest(ApiKeyAuthenticationFlowTest.class.getDeclaredMethod("agentEndpoint"), CODE);
 
         ApiKeyAuthenticator authenticator = new ApiKeyAuthenticator() {
             @Override
@@ -97,7 +96,7 @@ class ApiKeyAuthenticationFlowTest {
                     return null;
                 }
                 return new ApiKeyCredential(keyId, KEY, accountId, ApiKeySigner.secretHash(SECRET),
-                        Set.of(SCOPE), false, false, null, 1);
+                        Set.of(CODE), false, false, null, 1);
             }
 
             @Override
@@ -110,7 +109,7 @@ class ApiKeyAuthenticationFlowTest {
                 account.setNickname("Agent");
                 account.setSuperAdmin(false);
                 account.setDataScope(4);
-                account.setPermissions(Set.of("sys:apikey:manage"));
+                account.setPermissions(Set.of("pm:module:access"));
                 account.setRoles(java.util.List.of("user"));
                 return account;
             }
@@ -155,11 +154,11 @@ class ApiKeyAuthenticationFlowTest {
 
         ApiKeyIdentity identity = (ApiKeyIdentity) request.getAttribute(ApiKeyAuth.ATTR_API_KEY_IDENTITY);
         assertNotNull(identity);
-        assertEquals(SCOPE, identity.scopes().iterator().next());
+        assertEquals(CODE, identity.allowedPermissionCodes().iterator().next());
         assertEquals("apikey", request.getAttribute(ApiKeyAuth.ATTR_AUTH_TYPE));
         assertEquals(KEY, request.getAttribute(ApiKeyAuth.ATTR_API_KEY_PUBLIC));
         assertEquals(accountId, identity.loginAccount().getId());
-        assertTrue(identity.loginAccount().getPermissions().contains("sys:apikey:manage"));
+        assertTrue(identity.loginAccount().getPermissions().contains("pm:module:access"));
 
         // LoginAccountContextInterceptor 按快照 bind（apiKey=true），不调 Sa-Token
         com.ruanzh.web.satoken.LoginAccountContextInterceptor contextInterceptor =
@@ -174,7 +173,7 @@ class ApiKeyAuthenticationFlowTest {
             assertEquals(accountId, snapshot.loginAccount().getId());
             // SaTokenUtils / BaseController 读快照，不读会话
             assertEquals(accountId, com.ruanzh.util.SaTokenUtils.getLoginIdAsUuid());
-            assertTrue(com.ruanzh.util.SaTokenUtils.hasPermission("sys:apikey:manage"));
+            assertTrue(com.ruanzh.util.SaTokenUtils.hasPermission("pm:module:access"));
             stp.verifyNoInteractions();
         }
         assertTrue(!SystemContext.isAuthentication(), "认证上下文已清理");

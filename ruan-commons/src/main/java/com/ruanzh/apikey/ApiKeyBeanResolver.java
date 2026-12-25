@@ -17,7 +17,7 @@ import tools.jackson.databind.ObjectMapper;
  * 拦截器（{@code WebMvcConfigurer} 构造期注入 Bean 易形成循环依赖）；本类在首次认证时从
  * 当前 Web 请求的 {@link WebApplicationContext} 按类型取 Bean：{@link ApiKeyProperties}、
  * {@link ApiKeyAuthenticator}（{@code ruan-module-system} 提供的 {@code apiKeyAuthenticator}）、
- * {@link RedisUtil}、{@link IpUtil}、{@link ApiScopeRegistry}、{@link ObjectMapper}。</p>
+ * {@link RedisUtil}、{@link IpUtil}、{@link ApiKeyEndpointRegistry}、{@link ObjectMapper}。</p>
  *
  * <p>上下文获取顺序：{@link RequestContextHolder} 的 {@link ServletRequestAttributes} →
  * 请求 {@code ServletContext} 的根上下文属性
@@ -39,7 +39,7 @@ final class ApiKeyBeanResolver {
                       ApiKeyAuthenticator authenticator,
                       RedisUtil redisUtil,
                       IpUtil ipUtil,
-                      ApiScopeRegistry scopeRegistry,
+                      ApiKeyEndpointRegistry endpointRegistry,
                       ObjectMapper objectMapper) {
     }
 
@@ -48,7 +48,7 @@ final class ApiKeyBeanResolver {
                               ApiKeyAuthenticator authenticator,
                               RedisUtil redisUtil,
                               IpUtil ipUtil,
-                              ApiScopeRegistry scopeRegistry,
+                              ApiKeyEndpointRegistry endpointRegistry,
                               ObjectMapper objectMapper) {
         WebApplicationContext context = currentWebContext();
         if (context == null) {
@@ -59,7 +59,7 @@ final class ApiKeyBeanResolver {
                 authenticator != null ? authenticator : lookup(context, ApiKeyAuthenticator.class),
                 redisUtil != null ? redisUtil : lookup(context, RedisUtil.class),
                 ipUtil != null ? ipUtil : lookup(context, IpUtil.class),
-                scopeRegistry != null ? scopeRegistry : lookup(context, ApiScopeRegistry.class),
+                endpointRegistry != null ? endpointRegistry : lookup(context, ApiKeyEndpointRegistry.class),
                 objectMapper != null ? objectMapper : lookup(context, ObjectMapper.class));
     }
 

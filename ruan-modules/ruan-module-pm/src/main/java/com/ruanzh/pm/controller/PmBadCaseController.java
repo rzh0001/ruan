@@ -1,11 +1,9 @@
 package com.ruanzh.pm.controller;
 
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.apikey.ApiKeyPermission;
-import com.ruanzh.apikey.ApiScope;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.base.BaseController;
 import com.ruanzh.idempotent.Idempotent;
-import com.ruanzh.pm.constant.PmApiScopes;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.entity.dto.DeletePmBadCaseReq;
 import com.ruanzh.pm.entity.dto.PmBadCaseCreateDto;
@@ -42,7 +40,7 @@ import java.util.UUID;
  *     <li>{@code DELETE /api/pm/bad-case/{id}}：逻辑删（{@code pm:badcase:delete}；带 version）。</li>
  * </ul>
  *
- * <p>所有端点同时标注 {@code @ApiScope} + {@code @ApiKeyPermission} + {@code @OperationLog}；
+ * <p>所有端点同时标注 {@code @RequirePermission} + {@code @RequirePermission} + {@code @OperationLog}；
  * 写接口标注 {@code @Idempotent}。</p>
  *
  * @author ruanzh
@@ -64,8 +62,7 @@ public class PmBadCaseController extends BaseController {
      */
     @GetMapping
     @Operation(summary = "检索 Bad Case")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "Bad Case 检索", description = "检索 Bad Case（projectId/source/category/status；含经验库 checklist）")
     public Result<List<PmBadCaseVO>> search(@Valid @Parameter(description = "检索条件") PmBadCaseQueryDto queryDto) {
         return success(pmBadCaseBizService.search(queryDto));
@@ -79,8 +76,7 @@ public class PmBadCaseController extends BaseController {
      */
     @PostMapping
     @Operation(summary = "记录 Bad Case")
-    @ApiScope(PmApiScopes.WRITE)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "记录 Bad Case", description = "记录 Bad Case（task_id 必填、source 必填）")
     @Idempotent
     public Result<PmBadCaseVO> create(@Valid @RequestBody @Parameter(description = "记录 Bad Case 参数") PmBadCaseCreateDto dto) {
@@ -96,8 +92,7 @@ public class PmBadCaseController extends BaseController {
      */
     @PutMapping("/{id}")
     @Operation(summary = "修改 Bad Case")
-    @ApiScope(PmApiScopes.WRITE)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "修改 Bad Case", description = "修改 Bad Case（带 version；可改 content/lesson/source/category/status）")
     @Idempotent
     public Result<PmBadCaseVO> update(@PathVariable @Parameter(description = "Bad Case ID") UUID id,
@@ -114,8 +109,7 @@ public class PmBadCaseController extends BaseController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除 Bad Case")
-    @ApiScope(PmApiScopes.WRITE)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "删除 Bad Case", description = "逻辑删 Bad Case（带 version）")
     @Idempotent
     public Result<Boolean> delete(@PathVariable @Parameter(description = "Bad Case ID") UUID id,

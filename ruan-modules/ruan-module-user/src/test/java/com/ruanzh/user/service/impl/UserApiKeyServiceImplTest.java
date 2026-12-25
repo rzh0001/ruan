@@ -1,5 +1,7 @@
 package com.ruanzh.user.service.impl;
 
+import com.ruanzh.user.service.biz.UserApiKeyPermissionBizService;
+
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
 import com.ruanzh.apikey.ApiKeyInterceptor;
@@ -63,13 +65,15 @@ class UserApiKeyServiceImplTest {
     @Mock
     private RedisUtil redisUtil;
     @Mock
+    private UserApiKeyPermissionBizService permissionBizService;
+    @Mock
     private UserApiKeyMapper mapper;
 
     private UserApiKeyServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new UserApiKeyServiceImpl(sysAccountService, redisUtil);
+        service = new UserApiKeyServiceImpl(sysAccountService, redisUtil, permissionBizService);
         ReflectionTestUtils.setField(service, "mapper", mapper);
         when(redisUtil.set(anyString(), any())).thenReturn(true);
         when(redisUtil.set(anyString(), any(), anyLong())).thenReturn(true);
@@ -140,7 +144,7 @@ class UserApiKeyServiceImplTest {
         key.setName("agent-key");
         key.setKey(pk);
         key.setSecretHash(ApiKeySigner.secretHash("sk_old"));
-        key.setScopes("[\"file:upload\"]");
+        key.setAllowedPermissionCodes("[\"file:upload\"]");
         key.setRevoked(revoked);
         return key;
     }
@@ -161,13 +165,13 @@ class UserApiKeyServiceImplTest {
         insertAssignsId();
 
         UserApiKeyCreatedVO created = service.create(
-                new UserApiKeyCreateDto(" agent-key ", List.of("file:upload", " file:upload ", "orders:read"), null));
+                new UserApiKeyCreateDto(" agent-key ", List.of("pm:module:access", " pm:task:read ", "pm:module:access"), null));
 
         assertNotNull(created.id());
         assertTrue(created.key().matches("pk_[0-9a-z]{8,28}"), "key 格式 pk_[0-9a-z]{8,28}: " + created.key());
         assertTrue(created.secret().matches("sk_[0-9a-f]{64}"), "secret 256bit hex: " + created.secret());
         assertEquals("agent-key", created.name());
-        assertEquals(List.of("file:upload", "orders:read"), created.scopes(), "scope 去空白去重保持顺序");
+        assertEquals(List.of("pm:module:access", "pm:task:read"), created.allowedPermissionCodes(), "scope 去空白去重保持顺序");
 
         ArgumentCaptor<UserApiKey> captor = ArgumentCaptor.forClass(UserApiKey.class);
         verify(mapper).insert(captor.capture());
@@ -175,7 +179,8 @@ class UserApiKeyServiceImplTest {
         assertEquals(ApiKeySigner.secretHash(created.secret()), saved.getSecretHash(), "库里只存 secret_hash");
         assertNotEquals(created.secret(), saved.getSecretHash(), "不得存明文 secret");
         assertEquals(0, saved.getRevoked());
-        assertEquals("[\"file:upload\",\"orders:read\"]", saved.getScopes());
+        assertEquals("[\"pm:module:access\",\"pm:task:read\"]", saved.getAllowedPermissionCodes());
+        assertEquals("[]", saved.getScopes(), "废弃 scopes 列恒写 []");
         assertEquals(accountId, saved.getAccountId(), "归属当前登录账户（自管，不接受 accountId 入参）");
         assertEquals(accountId, created.accountId());
     }
@@ -487,7 +492,7 @@ class UserApiKeyServiceImplTest {
 
     /**
      * 重要-6 复审（2B 最终·实质缺陷）：revoke 条件未命中不能直接当幂等成功——
-     * 若并发 updateScopes 先提交（只改 scopes/version，revoked 仍 0），条件更新 0 行；
+     * 若并发 updateAllowedPermissionCodes 先提交（只改 scopes/version，revoked 仍 0），条件更新 0 行；
      * 此时「当前读」最新行仍是 revoked=0 → 必须抛 CONFLICT(409)，不能返回成功让调用方以为已吊销。
      */
     @Test
@@ -496,7 +501,7 @@ class UserApiKeyServiceImplTest {
         UserApiKey key = existingKey(id, UUID.randomUUID(), "pk_8f3a1b2caaaaaaaaaaaaaaa1", 0);
         key.setVersion(0L);
         when(mapper.selectOneById(id)).thenReturn(key);
-        // 当前读（FOR UPDATE）拿到最新行：version 已被并发 updateScopes 从 0 改成 1，revoked 仍 0
+        // 当前读（FOR UPDATE）拿到最新行：version 已被并发 updateAllowedPermissionCodes 从 0 改成 1，revoked 仍 0
         UserApiKey latest = existingKey(id, key.getAccountId(), key.getKey(), 0);
         latest.setVersion(1L);
         when(mapper.selectOneByQuery(any(com.mybatisflex.core.query.QueryWrapper.class))).thenReturn(latest);
@@ -555,11 +560,11 @@ class UserApiKeyServiceImplTest {
     }
 
     /**
-     * 重要-6：updateScopes 也走条件更新（WHERE revoked=0 AND version=?），并递增 version：
+     * 重要-6：updateAllowedPermissionCodes 也走条件更新（WHERE revoked=0 AND version=?），并递增 version：
      * 并发 revoke/rotate 已把旧行置 1 后，改 scope 命中 0 行 → 当前读确认最新行存在 → 抛 409，不写已吊销行。
      */
     @Test
-    void updateScopes_conditionMiss_whenRevokedConcurrently_throws409_notSilentUpdate() {
+    void updateAllowedPermissionCodes_conditionMiss_whenRevokedConcurrently_throws409_notSilentUpdate() {
         UUID id = UUID.randomUUID();
         UserApiKey key = existingKey(id, UUID.randomUUID(), "pk_8f3a1b2cbbbbbbbbbbbbbbbb", 0);
         when(mapper.selectOneById(id)).thenReturn(key);
@@ -571,15 +576,15 @@ class UserApiKeyServiceImplTest {
         try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
             updateChain.when(() -> UpdateChain.of(UserApiKey.class)).thenReturn(chain);
             BusinessException ex = assertThrows(BusinessException.class,
-                    () -> service.updateScopes(id, List.of("orders:read")));
+                    () -> service.updateAllowedPermissionCodes(id, List.of("pm:task:read")));
             assertEquals(ErrorCode.CONFLICT.getCode(), ex.getCode());
             verify(redisUtil, never()).deleteOrThrow(anyString());
         }
     }
 
-    /** updateScopes 条件未命中且行已不存在 → 404（与并发冲突 409 区分）。 */
+    /** updateAllowedPermissionCodes 条件未命中且行已不存在 → 404（与并发冲突 409 区分）。 */
     @Test
-    void updateScopes_conditionMiss_rowGone_throwsNotFound() {
+    void updateAllowedPermissionCodes_conditionMiss_rowGone_throwsNotFound() {
         UUID id = UUID.randomUUID();
         UserApiKey key = existingKey(id, UUID.randomUUID(), "pk_8f3a1b2cccccccccccccccc", 0);
         when(mapper.selectOneById(id)).thenReturn(key);
@@ -590,17 +595,17 @@ class UserApiKeyServiceImplTest {
         try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
             updateChain.when(() -> UpdateChain.of(UserApiKey.class)).thenReturn(chain);
             BusinessException ex = assertThrows(BusinessException.class,
-                    () -> service.updateScopes(id, List.of("orders:read")));
+                    () -> service.updateAllowedPermissionCodes(id, List.of("pm:task:read")));
             assertEquals(ErrorCode.DATA_NOT_FOUND.getCode(), ex.getCode());
         }
     }
 
     /**
-     * 防御纵深：updateScopes 的 UpdateChain WHERE 必须带 account_id = 当前登录账户（即使 provider 规则缺失，
+     * 防御纵深：updateAllowedPermissionCodes 的 UpdateChain WHERE 必须带 account_id = 当前登录账户（即使 provider 规则缺失，
      * 也不能改到他人 key）+ revoked=0 + version 乐观锁。
      */
     @Test
-    void updateScopes_updateChainWhereCarriesCurrentAccountId() {
+    void updateAllowedPermissionCodes_updateChainWhereCarriesCurrentAccountId() {
         UUID id = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         String pk = "pk_8f3a1b2cabababababababab";
@@ -610,7 +615,7 @@ class UserApiKeyServiceImplTest {
 
         try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
             updateChain.when(() -> UpdateChain.of(UserApiKey.class)).thenReturn(chain);
-            service.updateScopes(id, List.of("orders:read"));
+            service.updateAllowedPermissionCodes(id, List.of("pm:task:read"));
 
             ArgumentCaptor<com.mybatisflex.core.query.QueryCondition> condCaptor =
                     ArgumentCaptor.forClass(com.mybatisflex.core.query.QueryCondition.class);
@@ -620,14 +625,14 @@ class UserApiKeyServiceImplTest {
                     .where(condCaptor.getAllValues().stream()
                             .reduce(null, (acc, c) -> acc == null ? c : acc.and(c)));
             String sql = rendered.toSQL();
-            assertTrue(sql.contains("`account_id` ="), "updateScopes WHERE 必须带 account_id: " + sql);
-            assertTrue(sql.contains("`revoked` = 0"), "updateScopes WHERE 必须带 revoked=0: " + sql);
-            assertTrue(sql.contains("`version` = 0"), "updateScopes WHERE 必须带乐观锁 version: " + sql);
+            assertTrue(sql.contains("`account_id` ="), "updateAllowedPermissionCodes WHERE 必须带 account_id: " + sql);
+            assertTrue(sql.contains("`revoked` = 0"), "updateAllowedPermissionCodes WHERE 必须带 revoked=0: " + sql);
+            assertTrue(sql.contains("`version` = 0"), "updateAllowedPermissionCodes WHERE 必须带乐观锁 version: " + sql);
         }
     }
 
     @Test
-    void updateScopes_evictsMetaCacheAndAccountCache() {
+    void updateAllowedPermissionCodes_evictsMetaCacheAndAccountCache() {
         UUID id = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         String pk = "pk_8f3a1b2ceeeeeeeeeeeeeeee";
@@ -639,7 +644,7 @@ class UserApiKeyServiceImplTest {
             updateChain.when(() -> UpdateChain.of(UserApiKey.class)).thenReturn(chain);
 
             // 无活动事务（同步器未激活）：runAfterCommit 立即执行缓存失效
-            service.updateScopes(id, List.of("orders:read"));
+            service.updateAllowedPermissionCodes(id, List.of("pm:task:read"));
 
             verify(redisUtil).deleteOrThrow(metaCacheKey(pk));
             // 重要-2 闭环：改 scope 同时失效账号权限快照缓存（递增账号级代际，旧快照立即失配）
@@ -648,11 +653,11 @@ class UserApiKeyServiceImplTest {
     }
 
     /**
-     * 复审第 1 条：updateScopes 的缓存失效在事务提交后才执行——事务内（提交前）不得提前失效，
+     * 复审第 1 条：updateAllowedPermissionCodes 的缓存失效在事务提交后才执行——事务内（提交前）不得提前失效，
      * afterCommit 才删 meta 缓存 + 递增账号快照代际，消除「清缓存后、提交前」并发回填竞态。
      */
     @Test
-    void updateScopes_inTransaction_invalidatesOnlyAfterCommit() {
+    void updateAllowedPermissionCodes_inTransaction_invalidatesOnlyAfterCommit() {
         UUID id = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         String pk = "pk_8f3a1b2c7777777777777777";
@@ -664,14 +669,14 @@ class UserApiKeyServiceImplTest {
         try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
             updateChain.when(() -> UpdateChain.of(UserApiKey.class)).thenReturn(chain);
 
-            service.updateScopes(id, List.of("orders:read"));
+            service.updateAllowedPermissionCodes(id, List.of("pm:task:read"));
 
             // 事务内：不得提前清缓存/递增代际
             verify(redisUtil, never()).deleteOrThrow(metaCacheKey(pk));
             verify(redisUtil, never()).incrementOrThrow(accountGenKey(accountId), 1L);
 
             List<TransactionSynchronization> syncs = clearAndGetSynchronizations();
-            assertFalse(syncs.isEmpty(), "updateScopes 必须注册 afterCommit 同步器");
+            assertFalse(syncs.isEmpty(), "updateAllowedPermissionCodes 必须注册 afterCommit 同步器");
             for (TransactionSynchronization sync : syncs) {
                 sync.afterCommit();
             }
@@ -685,7 +690,7 @@ class UserApiKeyServiceImplTest {
     }
 
     @Test
-    void updateScopes_evictMetaCacheFailure_isIgnored() {
+    void updateAllowedPermissionCodes_evictMetaCacheFailure_isIgnored() {
         UUID id = UUID.randomUUID();
         String pk = "pk_8f3a1b2c1111111111111111";
         UserApiKey key = existingKey(id, UUID.randomUUID(), pk, 0);
@@ -697,12 +702,12 @@ class UserApiKeyServiceImplTest {
             updateChain.when(() -> UpdateChain.of(UserApiKey.class)).thenReturn(chain);
 
             // 缓存清理失败只告警，不影响改 scope 结果
-            assertEquals(id, service.updateScopes(id, List.of("orders:read")).id());
+            assertEquals(id, service.updateAllowedPermissionCodes(id, List.of("pm:task:read")).id());
         }
     }
 
     @Test
-    void updateScopes_deleteOrThrowReturnsFalse_isWarnedButStillSucceeds() {
+    void updateAllowedPermissionCodes_deleteOrThrowReturnsFalse_isWarnedButStillSucceeds() {
         UUID id = UUID.randomUUID();
         String pk = "pk_8f3a1b2c2222222222222222";
         UserApiKey key = existingKey(id, UUID.randomUUID(), pk, 0);
@@ -714,7 +719,7 @@ class UserApiKeyServiceImplTest {
         try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
             updateChain.when(() -> UpdateChain.of(UserApiKey.class)).thenReturn(chain);
 
-            assertEquals(id, service.updateScopes(id, List.of("orders:read")).id());
+            assertEquals(id, service.updateAllowedPermissionCodes(id, List.of("pm:task:read")).id());
             verify(redisUtil).deleteOrThrow(metaCacheKey(pk));
         }
     }
@@ -832,11 +837,11 @@ class UserApiKeyServiceImplTest {
 
     @Test
     void scopesJson_roundTrip_normalizationAndMalformedFallback() {
-        assertEquals("[]", UserApiKeyServiceImpl.scopesToJson(null));
-        assertEquals("[\"b\",\"a\"]", UserApiKeyServiceImpl.scopesToJson(List.of(" b ", "a", "b", " ")),
+        assertEquals("[]", UserApiKeyServiceImpl.allowedPermissionCodesToJson(null));
+        assertEquals("[\"pm:task:read\",\"pm:module:access\"]", UserApiKeyServiceImpl.allowedPermissionCodesToJson(List.of(" pm:task:read ", "pm:module:access", "pm:task:read", " ")),
                 "去空白、去重、保持首次出现顺序");
-        assertEquals(List.of("a", "b"), UserApiKeyServiceImpl.readScopes("[\"a\",\"b\"]"));
-        assertTrue(UserApiKeyServiceImpl.readScopes(null).isEmpty());
-        assertTrue(UserApiKeyServiceImpl.readScopes("not-json").isEmpty(), "脏数据按空列表 fail-closed");
+        assertEquals(List.of("pm:module:access", "pm:task:read"), UserApiKeyServiceImpl.readAllowedPermissionCodes("[\"pm:module:access\",\"pm:task:read\"]"));
+        assertTrue(UserApiKeyServiceImpl.readAllowedPermissionCodes(null).isEmpty());
+        assertTrue(UserApiKeyServiceImpl.readAllowedPermissionCodes("not-json").isEmpty(), "脏数据按空列表 fail-closed");
     }
 }

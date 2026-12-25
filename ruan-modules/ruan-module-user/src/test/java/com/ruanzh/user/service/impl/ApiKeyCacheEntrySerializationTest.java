@@ -76,7 +76,7 @@ class ApiKeyCacheEntrySerializationTest {
         a.setPositionLevel(2);
         a.setIsDeptLeader(false);
         a.setRoles(new ArrayList<>(List.of("user", "ops")));
-        a.setPermissions(new java.util.HashSet<>(Set.of("sys:apikey:manage", "file:upload")));
+        a.setPermissions(new java.util.HashSet<>(Set.of("sys:apikey:manage", "pm:module:access")));
         a.setManagedDeptIds(new ArrayList<>(List.of(deptId)));
         a.setCurrentDeptId(deptId);
         DeptScopeOption opt = new DeptScopeOption();
@@ -148,7 +148,7 @@ class ApiKeyCacheEntrySerializationTest {
         LoginAccount acc = entry.account();
         assertEquals(accountId, acc.getId());
         assertEquals("agent", acc.getLoginName());
-        assertEquals(Set.of("sys:apikey:manage", "file:upload"), acc.getPermissions());
+        assertEquals(Set.of("sys:apikey:manage", "pm:module:access"), acc.getPermissions());
         assertEquals(List.of("user", "ops"), acc.getRoles());
         assertEquals(LocalDateTime.of(2026, 12, 1, 8, 30, 0, 123_000_000), acc.getLastLoginTime());
         assertEquals(LocalDateTime.of(2026, 12, 23, 10, 0, 0, 456_000_000), acc.getPermissionLoadTime());
@@ -179,7 +179,7 @@ class ApiKeyCacheEntrySerializationTest {
         ApiKeyAuthenticator.ApiKeyCredential credential = new ApiKeyAuthenticator.ApiKeyCredential(
                 keyId, "pk_8f3a1b2c9d0e1f2a", accountId,
                 ApiKeySigner.secretHash("sk_0123456789abcdef0123456789abcdef"),
-                Set.of("file:upload", "orders:read"), false, false,
+                Set.of("pm:module:access", "pm:task:read"), false, false,
                 LocalDateTime.of(2027, 1, 2, 3, 4, 5, 123_456_789), 1);
         ApiKeyAuthenticatorImpl.MetaCacheEntry original =
                 new ApiKeyAuthenticatorImpl.MetaCacheEntry(credential, 5L);
@@ -191,7 +191,7 @@ class ApiKeyCacheEntrySerializationTest {
         assertEquals(original, entry);
         assertEquals(5L, entry.metaGeneration());
         assertEquals(credential, entry.credential());
-        assertEquals(Set.of("file:upload", "orders:read"), entry.credential().scopes());
+        assertEquals(Set.of("pm:module:access", "pm:task:read"), entry.credential().allowedPermissionCodes());
     }
 
     @Test

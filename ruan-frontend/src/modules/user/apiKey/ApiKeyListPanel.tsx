@@ -37,7 +37,7 @@ const SEARCH_FIELDS: SearchField[] = [
 const DEFAULT_COLUMNS: TableColumn[] = [
   { key: 'name', label: '名称', visible: true, width: '140px' },
   { key: 'key', label: 'Key', visible: true, width: '200px' },
-  { key: 'scopes', label: 'Scopes', visible: true, width: '' },
+  { key: 'allowedPermissionCodes', label: '接口权限', visible: true, width: '' },
   { key: 'status', label: '状态', visible: true, width: '80px' },
   { key: 'lastUsedAt', label: '最近使用', visible: true, width: '165px' },
   { key: 'expiresAt', label: '过期时间', visible: true, width: '165px' },
@@ -94,12 +94,12 @@ export function ApiKeyListPanel({
         return <span className="font-medium">{record.name || '—'}</span>
       case 'key':
         return <code className="font-mono text-xs">{record.key}</code>
-      case 'scopes':
-        return record.scopes && record.scopes.length > 0 ? (
+      case 'allowedPermissionCodes':
+        return record.allowedPermissionCodes && record.allowedPermissionCodes.length > 0 ? (
           <div className="flex flex-wrap justify-center gap-1">
-            {record.scopes.map((scope) => (
-              <Badge key={scope} variant="secondary" className="font-mono text-[11px]">
-                {scope}
+            {record.allowedPermissionCodes.map((code) => (
+              <Badge key={code} variant="secondary" className="font-mono text-[11px]">
+                {code}
               </Badge>
             ))}
           </div>
@@ -125,13 +125,13 @@ export function ApiKeyListPanel({
 
   const renderActions = (record: UserApiKeyVO) => {
     const revoked = Number(record.revoked) === 1
-    // 已吊销：所有操作禁用；已过期（未吊销）：禁止轮换/改 Scope（后端 rotate 原样复制旧 expiresAt，
+    // 已吊销：所有操作禁用；已过期（未吊销）：禁止轮换/改接口权限（后端 rotate 原样复制旧 expiresAt，
     // 轮换出来仍是立即过期的 key，secret 一次性显示无法补救），仅允许吊销
     const expired = !revoked && statusOf(record) === 'expired'
     const items: ActionMenuItem[] = [
       {
         key: 'scopes',
-        label: '改 Scope',
+        label: '改接口权限',
         icon: <Settings className="h-4 w-4" />,
         onClick: () => onEditScopes(record),
         disabled: revoked || expired,

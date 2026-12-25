@@ -21,10 +21,12 @@ import java.util.UUID;
  * API Key 实体（表 sys_api_key，用户个人隐私域）。
  *
  * <p>一把 key 绑定一个 {@code sys_account.id}（{@code account_id} 列，继承自
- * {@link UserOwnedEntity} 并被 {@code UserScopeProvider} 强制过滤）与一组 scope（技术白名单）；
- * key 为公开标识（{@code pk_...}），secret 仅创建时展示一次、库里只存 {@code secret_hash}
- * （64 位小写 hex）。行不物理/逻辑删除：退役只靠 {@code revoked=1} / {@code expires_at}，
- * 保留历史审计归属；key 字符串永不复用（唯一键 {@code uk_sys_api_key_key} 不含 delete_time）。</p>
+ * {@link UserOwnedEntity} 并被 {@code UserScopeProvider} 强制过滤）与一组允许的三段式接口权限码
+ * （{@code allowed_permission_codes}，JSON 数组）；key 为公开标识（{@code pk_...}），secret 仅创建时展示一次、
+ * 库里只存 {@code secret_hash}（64 位小写 hex）。行不物理/逻辑删除：退役只靠 {@code revoked=1} /
+ * {@code expires_at}，保留历史审计归属；key 字符串永不复用（唯一键 {@code uk_sys_api_key_key} 不含 delete_time）。</p>
+ *
+ * <p>旧 {@code scopes} 列由 V29 标为废弃：恒写 {@code []}，不复用、不解析、不参与判定。</p>
  *
  * <p><b>表名保留历史前缀 sys_</b>：V25 已发布迁移不改（owner 决策）；生命周期归用户个人域，
  * 由 {@code ruan-module-user} 承接（原 system 模块 → user 模块，表/列不变）。</p>
@@ -63,8 +65,12 @@ public class UserApiKey extends UserOwnedEntity {
     @Schema(description = "secret 的 SHA-256 哈希", hidden = true)
     private String secretHash;
 
-    /** 技术白名单：允许的接口 scope 数组（JSON 字符串），默认 []；不授予业务权限。 */
-    @Schema(description = "技术白名单 scope JSON 数组")
+    /** 允许的三段式接口权限码数组（JSON 字符串），默认 []；空集表示不允许任何接口（fail-closed）。 */
+    @Schema(description = "API Key 允许的三段式接口权限码 JSON 数组")
+    private String allowedPermissionCodes;
+
+    /** 【已废弃】旧技术白名单 scope JSON 数组，恒写 []，不复用/不解析/不参与判定。 */
+    @Schema(description = "【已废弃】旧技术白名单 scope JSON 数组（恒写 []）")
     private String scopes;
 
     /** 最后使用时间（节流更新，>60s 才写库）。 */

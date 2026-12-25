@@ -122,7 +122,7 @@ class RepeatableReadAndFilterTest {
         // ApiKeyIdentity 规范化 scopes（null → 空集，防御性拷贝）
         ApiKeyIdentity identity = new ApiKeyIdentity(java.util.UUID.randomUUID(), "pk_x",
                 java.util.UUID.randomUUID(), new com.ruanzh.common.LoginAccount(), null);
-        assertTrue(identity.scopes().isEmpty());
+        assertTrue(identity.allowedPermissionCodes().isEmpty());
         assertEquals("pk_x", identity.apiKeyPublic());
         assertEquals("pk_", ApiKeyAuth.KEY_PREFIX);
         assertEquals("sk_", ApiKeyAuth.SECRET_PREFIX);

@@ -1,11 +1,9 @@
 package com.ruanzh.pm.controller;
 
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.apikey.ApiKeyPermission;
-import com.ruanzh.apikey.ApiScope;
+import com.ruanzh.annotation.RequirePermission;
 import com.ruanzh.base.BaseController;
 import com.ruanzh.idempotent.Idempotent;
-import com.ruanzh.pm.constant.PmApiScopes;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.entity.dto.DeletePmPlanReq;
 import com.ruanzh.pm.entity.dto.PmPlanCreateDto;
@@ -40,7 +38,7 @@ import java.util.UUID;
  *     <li>{@code DELETE /api/pm/plan/{id}}：逻辑删计划（{@code pm:plan:delete} + version）。</li>
  * </ul>
  *
- * <p>所有端点同时标注 {@code @ApiScope} + {@code @ApiKeyPermission} + {@code @OperationLog}；
+ * <p>所有端点同时标注 {@code @RequirePermission} + {@code @RequirePermission} + {@code @OperationLog}；
  * 写接口标注 {@code @Idempotent}；项目域权限码在 {@link PmPlanBizService} 按 projectId 动态查。</p>
  *
  * @author ruanzh
@@ -62,8 +60,7 @@ public class PmPlanController extends BaseController {
      */
     @GetMapping("/project/{projectId}/plans")
     @Operation(summary = "项目计划列表")
-    @ApiScope(PmApiScopes.READ)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "计划列表", description = "查询项目计划列表")
     public Result<List<PmPlanVO>> list(@PathVariable @Parameter(description = "项目ID") UUID projectId) {
         return success(pmPlanBizService.list(projectId));
@@ -78,8 +75,7 @@ public class PmPlanController extends BaseController {
      */
     @PostMapping("/project/{projectId}/plans")
     @Operation(summary = "新建计划")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "新建计划", description = "在项目下新建计划/排期")
     @Idempotent
     public Result<PmPlanVO> create(@PathVariable @Parameter(description = "项目ID") UUID projectId,
@@ -96,8 +92,7 @@ public class PmPlanController extends BaseController {
      */
     @PutMapping("/plan/{id}")
     @Operation(summary = "修改计划")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "修改计划", description = "修改计划/排期（带 version 乐观锁）")
     @Idempotent
     public Result<PmPlanVO> update(@PathVariable @Parameter(description = "计划ID") UUID id,
@@ -114,8 +109,7 @@ public class PmPlanController extends BaseController {
      */
     @DeleteMapping("/plan/{id}")
     @Operation(summary = "删除计划")
-    @ApiScope(PmApiScopes.ADMIN)
-    @ApiKeyPermission(PmPermissionCodes.MODULE_ACCESS)
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
     @OperationLog(module = "项目管理", action = "删除计划", description = "逻辑删计划/排期（带 version 乐观锁）")
     @Idempotent
     public Result<Boolean> delete(@PathVariable @Parameter(description = "计划ID") UUID id,

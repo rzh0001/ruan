@@ -5,6 +5,8 @@
  * 任务状态名称/颜色不从前端硬编码，统一取自 /api/pm/project/{projectId}/statuses。
  */
 
+export { toApiDateTime, toLocalDateTime } from '@/modules/commons/utils/date-utils'
+
 export const PM_PERMISSIONS = {
   MODULE_ACCESS: 'pm:module:access',
   PROJECT_CREATE: 'pm:project:create',
@@ -160,19 +162,6 @@ export function pmCodeOptions(
     label,
     value,
   }))
-}
-
-/** datetime-local 输入值 → 后端 yyyy-MM-dd HH:mm:ss */
-export function toApiDateTime(value?: string): string | undefined {
-  if (!value) return undefined
-  const normalized = value.replace('T', ' ')
-  return normalized.length === 16 ? `${normalized}:00` : normalized
-}
-
-/** 后端 yyyy-MM-dd HH:mm:ss → datetime-local 输入值 */
-export function toLocalDateTime(value?: string | null): string {
-  if (!value) return ''
-  return value.replace(' ', 'T').slice(0, 16)
 }
 
 /** 把后端日期字段规整为可显示的 yyyy-MM-dd HH:mm:ss（空值回退为 '—'） */

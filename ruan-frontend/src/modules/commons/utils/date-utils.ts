@@ -97,3 +97,19 @@ export function now(pattern: string = DATE_TIME_PATTERN): string {
 export function today(pattern: string = DATE_PATTERN): string {
   return dfFormat(new Date(), pattern)
 }
+
+/**
+ * datetime-local 输入值 → 后端 LocalDateTime 接受的 yyyy-MM-dd HH:mm:ss。
+ * 空值返回 undefined，由调用方决定是否转为 null（永不过期）。
+ */
+export function toApiDateTime(value?: string): string | undefined {
+  if (!value) return undefined
+  const normalized = value.replace('T', ' ')
+  return normalized.length === 16 ? `${normalized}:00` : normalized
+}
+
+/** 后端 yyyy-MM-dd HH:mm:ss → datetime-local 输入值 */
+export function toLocalDateTime(value?: string | null): string {
+  if (!value) return ''
+  return value.replace(' ', 'T').slice(0, 16)
+}

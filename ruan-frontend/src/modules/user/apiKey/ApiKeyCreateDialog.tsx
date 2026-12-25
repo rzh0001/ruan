@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { DateTimePicker } from '@/components/ui/date-time-picker'
+import { toApiDateTime } from '@/modules/commons/utils/date-utils'
 import type { UserApiKeyCreateDto } from './apiKey.types'
 
 interface ApiKeyCreateDialogProps {
@@ -35,7 +36,7 @@ const NAME_MAX_LENGTH = 100
  * 创建 API 密钥弹窗：
  * - 名称必填（trim、≤100）；
  * - scopes 多选 checkbox（来自已注册 scope；空列表时给出提示并允许不选）；
- * - 过期时间可选（datetime-local，空=永不过期；发送 yyyy-MM-ddTHH:mm:ss，与后端 LocalDateTime 兼容）。
+ * - 过期时间可选（datetime-local，空=永不过期；经 toApiDateTime 转为 yyyy-MM-dd HH:mm:ss，与后端 LocalDateTime 兼容）。
  */
 export function ApiKeyCreateDialog({
   open,
@@ -79,8 +80,8 @@ export function ApiKeyCreateDialog({
       return
     }
     setError(null)
-    // datetime-local 值可能为 yyyy-MM-ddTHH:mm（16 位）或带秒（19 位）：统一补成 yyyy-MM-ddTHH:mm:ss
-    const normalizedExpiresAt = expiresAt ? (expiresAt.length === 16 ? `${expiresAt}:00` : expiresAt) : null
+    // datetime-local 值经共享转换函数统一为后端 LocalDateTime 格式 yyyy-MM-dd HH:mm:ss；空值 = 永不过期
+    const normalizedExpiresAt = toApiDateTime(expiresAt) ?? null
     const payload: UserApiKeyCreateDto = {
       name: trimmed,
       scopes,
@@ -150,6 +151,7 @@ export function ApiKeyCreateDialog({
               step={1}
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.target.value)}
+              allowClear
             />
           </div>
 

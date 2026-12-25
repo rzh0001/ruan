@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
+import { toApiDateTime, toLocalDateTime } from '@/modules/commons/utils/date-utils'
 import { ApiKeyCreateDialog } from './ApiKeyCreateDialog'
 import type { UserApiKeyCreateDto } from './apiKey.types'
 
@@ -33,7 +34,7 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
     jest.restoreAllMocks()
   })
 
-  it('点击输入框任意位置弹 shadcn 自绘面板（不调用 showPicker），选择日期时间后提交仍补秒为 yyyy-MM-ddTHH:mm:ss', async () => {
+  it('点击输入框任意位置弹 shadcn 自绘面板（不调用 showPicker），选择日期时间后提交为 yyyy-MM-dd HH:mm:ss', async () => {
     const onSubmit = jest.fn<(data: UserApiKeyCreateDto) => void>()
     const showPicker = jest.fn()
     render(
@@ -66,13 +67,17 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
     fireEvent.click(screen.getByRole('button', { name: '确定' }))
 
     const expectedDate = `${year}-${String(month).padStart(2, '0')}-15T16:45`
+    const expectedBackendDate = `${year}-${String(month).padStart(2, '0')}-15 16:45:00`
     expect(expiresInput.value).toBe(expectedDate)
 
     fireEvent.click(screen.getByRole('button', { name: '创建' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'agent', expiresAt: `${expectedDate}:00` }),
+      expect.objectContaining({ name: 'agent', expiresAt: expectedBackendDate }),
     )
+    const submitted = onSubmit.mock.calls[0][0]
+    expect(submitted.expiresAt).toBe(toApiDateTime(expectedDate))
+    expect(submitted.expiresAt).not.toContain('T')
     expect(showPicker).not.toHaveBeenCalled()
   })
 
@@ -97,5 +102,77 @@ describe('ApiKeyCreateDialog 过期时间选择', () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'agent', expiresAt: null }),
     )
+  })
+
+  it('面板提供「清空」按钮（allowClear），清空后输入框为空且提交 expiresAt 为 null', async () => {
+    const onSubmit = jest.fn<(data: UserApiKeyCreateDto) => void>()
+    render(
+      <ApiKeyCreateDialog
+        open
+        onOpenChange={() => {}}
+        availableScopes={[]}
+        onSubmit={onSubmit}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/名称/), { target: { value: 'agent' } })
+    const expiresInput = screen.getByLabelText(/过期时间/) as HTMLInputElement
+    fireEvent.click(expiresInput)
+    expect(screen.getByTestId('datetime-picker-panel')).toBeTruthy()
+
+    const clearButton = screen.getByRole('button', { name: '清空' })
+    fireEvent.click(clearButton)
+    expect(expiresInput.value).toBe('')
+
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'agent', expiresAt: null }),
+    )
+  })
+
+  it('刷新回显口径一致：后端 yyyy-MM-dd HH:mm:ss 与 datetime-local 互转，关闭重开后不残留旧值', async () => {
+    const onSubmit = jest.fn<(data: UserApiKeyCreateDto) => void>()
+    const { rerender } = render(
+      <ApiKeyCreateDialog
+        open
+        onOpenChange={() => {}}
+        availableScopes={[]}
+        onSubmit={onSubmit}
+      />,
+    )
+
+    const backendValue = '2027-06-15 16:45:00'
+    const localValue = toLocalDateTime(backendValue)
+    expect(localValue).toBe('2027-06-15T16:45')
+    expect(toApiDateTime(localValue)).toBe(backendValue)
+
+    fireEvent.change(screen.getByLabelText(/名称/), { target: { value: 'agent' } })
+    fireEvent.change(screen.getByLabelText(/过期时间/), { target: { value: localValue } })
+    expect((screen.getByLabelText(/过期时间/) as HTMLInputElement).value).toBe(localValue)
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'agent', expiresAt: backendValue }),
+    )
+
+    rerender(
+      <ApiKeyCreateDialog
+        open={false}
+        onOpenChange={() => {}}
+        availableScopes={[]}
+        onSubmit={onSubmit}
+      />,
+    )
+    rerender(
+      <ApiKeyCreateDialog
+        open
+        onOpenChange={() => {}}
+        availableScopes={[]}
+        onSubmit={onSubmit}
+      />,
+    )
+    expect((screen.getByLabelText(/过期时间/) as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText(/名称/) as HTMLInputElement).value).toBe('')
   })
 })

@@ -188,6 +188,15 @@ describe('ApiKeyPage', () => {
     })
   })
 
+  it('刷新回显：后端 yyyy-MM-dd HH:mm:ss 过期时间按同格式展示', () => {
+    const keyWithExpiry: UserApiKeyVO = { ...activeKey, expiresAt: '2027-06-15 16:45:00' }
+    setupHooks({ data: { data: { records: [keyWithExpiry], totalRow: 1 } } })
+    render(<ApiKeyPage />)
+
+    expect(screen.getByText('2027-06-15 16:45:00')).toBeTruthy()
+    expect(screen.getByText('正常')).toBeTruthy()
+  })
+
   it('已过期（未吊销）行：改 Scope/轮换禁用，仅吊销可用（过期轮换会得到立即过期的新 Key）', () => {
     setupHooks({ data: { data: { records: [expiredKey], totalRow: 1 } } })
     render(<ApiKeyPage />)

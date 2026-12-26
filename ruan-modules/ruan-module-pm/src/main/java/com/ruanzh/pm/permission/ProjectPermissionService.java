@@ -233,6 +233,32 @@ public class ProjectPermissionService {
     }
 
     /**
+     * API Key 请求的多个候选权限码「任一命中」校验（web 请求直接放行）：
+     * 用于非成员也可调用的写端点（如申请加入），申请人尚无目标项目角色，只判 {@code key.allowedPermissionCodes}
+     * 是否包含任一指定写码（严格字面量，超管 {@code "*"} 不穿透）；全部不含或身份缺失 → 403。
+     *
+     * @param codes 候选权限码
+     * @throws ApiKeyAuthException 403：身份缺失或候选权限码均不在 key 允许集合内
+     */
+    public void requireAnyApiKeyPermission(String... codes) {
+        if (!ApiKeyIdentity.isApiKeyRequest()) {
+            return;
+        }
+        ApiKeyIdentity identity = ApiKeyIdentity.current();
+        if (identity == null) {
+            throw ApiKeyAuthException.forbidden("API Key 身份缺失");
+        }
+        if (codes != null) {
+            for (String code : codes) {
+                if (identity.allows(code)) {
+                    return;
+                }
+            }
+        }
+        throw ApiKeyAuthException.forbidden("API Key 无此操作所需的写权限码");
+    }
+
+    /**
      * API Key 请求的细粒度读码校验（web 请求直接放行，维持既有数据权限过滤行为）。
      *
      * <p>API Key 读接口必须显式指定 {@code projectId}，先判 {@code code ∈ key.allowedPermissionCodes}

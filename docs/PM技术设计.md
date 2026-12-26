@@ -198,7 +198,7 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 | `PUT /api/pm/project/{projectId}/members/{memberId}` | 改角色（带 `version`；admin 不可动 owner、任何人都不能给自己升权） | `pm:member:update` |
 | `DELETE /api/pm/project/{projectId}/members/{memberId}` | 移出成员（带 `version`） | `pm:member:remove` |
 | `PUT /api/pm/project/{projectId}/owner` | 转让 owner（带 `version`，`FOR UPDATE`） | owner 专属 |
-| `POST /api/pm/project/{projectId}/join-requests` | 申请加入（固定 `type=apply`、`account_id=当前账户`，同一 account+project 仅一条 pending） | 非成员可调用 |
+| `POST /api/pm/project/{projectId}/join-requests` | 申请加入（固定 `type=apply`、`account_id=当前账户`，同一 account+project 仅一条 pending） | web 非成员可调用；API Key 另须 `key.allowedPermissionCodes` 含 `pm:member:invite` 或 `pm:member:update` |
 | `POST /api/pm/project/{projectId}/invites` | 邀请加入（固定 `type=invite`，必填 `target_role_id` 仅 member/admin、不可 owner，必填 `expires_at`） | `pm:member:invite` |
 | `GET /api/pm/project/{projectId}/join-requests` | 申请/邀请列表（项目成员看全部；非成员仅可见自己的记录） | 项目成员 / 本人 |
 | `PUT /api/pm/join-request/{id}/decision` | 审批/同意（`status` + 可选 `targetRoleId`；apply 由 admin/owner 可改 admin，invite 由被邀请人同意仅允许改 `status/handled_by/handled_at`；带 `version`） | 按 type 判权 |
@@ -240,7 +240,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 | `PUT /api/pm/project/{projectId}/members/{memberId}` | `pm:module:access` | `pm:member:update` |
 | `DELETE /api/pm/project/{projectId}/members/{memberId}` | `pm:module:access` | `pm:member:remove` |
 | `PUT /api/pm/project/{projectId}/owner` | `pm:module:access` | owner 专属（`role_code=project_owner`） |
-| `POST /api/pm/project/{projectId}/join-requests` | `pm:module:access` | 非成员可申请 |
+| `POST /api/pm/project/{projectId}/join-requests` | `pm:module:access` | web 非成员可申请；API Key 须 `key.allowedPermissionCodes` 含 `pm:member:invite` 或 `pm:member:update`（否则 HTTP 403，不写申请记录），且项目存在未删、非成员、无 pending |
 | `POST /api/pm/project/{projectId}/invites` | `pm:module:access` | `pm:member:invite` |
 | `GET /api/pm/project/{projectId}/join-requests` | `pm:module:access` | 项目成员 / 本人；API Key 另须 `pm:member:read` |
 | `PUT /api/pm/join-request/{id}/decision` | `pm:module:access` | 按 type 判权 |
@@ -262,7 +262,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 | `POST /api/pm/task/{id}/comments` | `pm:module:access` | `pm:task:comment` |
 | `PUT /api/pm/task/{id}/status` | `pm:module:access` | `pm:task:edit` |
 | `POST /api/pm/task/{id}/comments-with-status` | `pm:module:access` | `pm:task:edit` / `pm:task:comment` / `pm:task:verify` |
-| `POST /api/pm/upload` | `pm:module:access` | 必带 `projectId`，项目成员 |
+| `POST /api/pm/upload` | `pm:module:access` | 必带 `projectId`，项目域 `pm:attachment:upload`（Service 入口 `ProjectPermissionService.require(projectId, ATTACHMENT_UPLOAD)`：API Key 先判 `key.allowedPermissionCodes` 含 `pm:attachment:upload` 再判项目角色码，只读 key HTTP 403 且 `sys_file` 0 新增；web 由项目角色码决定；Controller 缺 `@RequestParam projectId` → HTTP 400，Service 内 `projectId=null`/非成员/项目不存在 → `BusinessException(NOT_FOUND)`（HTTP 200 + `Result.code=404`）；web 项目角色无写码同样为 HTTP 200 + `Result.code=403`） |
 | `GET /api/pm/attachment/{attachmentId}/download` | `pm:module:access` | `pm:attachment:read`（仅此端点豁免 sys_file owner-scope） |
 
 > 所有上表接口均标注 `@OperationLog`（写操作必标；读接口按审计约定标注）；`@Idempotent` 标注所有写接口（见 §5.1）；`@RequirePermission` 不替代 `role_code=project_owner` 与项目域动态判权。
@@ -288,6 +288,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 - **删除项目**：**仅 owner**（`role_code=project_owner`），`project_admin`、`pm:project:manage`、superAdmin 均不可删（403）；带 `version` 条件逻辑删，0 行 → 409；子表保留不级联，项目删后其任务/活动/附件对成员不可见；项目成员权限缓存提交后失效。
 - **成员进入（无直接加成员接口）**：成员只经「申请 → 审批通过」或「邀请 → 被邀请人同意」写入成员表；同一 `account + project` 仅允许一条 pending（含申请与邀请），重复 → 409。
 - **申请与邀请**：申请固定 `type=apply`、`account_id=当前账户`，非成员可对未删项目发起，已是成员 → 409；邀请固定 `type=invite`，须 `pm:member:invite`，不可邀请自己，目标角色须为有效启用的项目角色且不可 owner，到期时间必填且晚于当前（否则 400），已是成员或已有 pending → 409。
+- **申请加入的 API Key 写码约束**：`POST /api/pm/project/{projectId}/join-requests` 对 API Key 额外要求 `key.allowedPermissionCodes` 含 `pm:member:invite` 或 `pm:member:update` 任一成员写码（`ProjectPermissionService.requireAnyApiKeyPermission`），不满足 → HTTP 403（`ApiKeyAuthException`）且不写申请记录（申请人尚非目标项目成员，不判目标项目角色码）；web 会话保持「非成员可申请」不变。候选只取 `pm:member:invite`/`pm:member:update` 是有意收窄：`pm:member:approve` 属审批他人申请、`pm:member:remove` 属移除成员，与「发起自己的加入申请」无关，不纳入门槛；API Key 写码校验先于 `requireProjectExists`，无写码时统一 403（不泄露项目是否存在），有写码后再按项目存在/非成员/pending 判 404/409。API Key 处理邀请同意（`PUT /api/pm/join-request/{id}/decision`，`type=invite`）只要求是被邀请人本人，不额外要求 `pm:member:invite/update` 写码（与 web 端被邀请人同意模型一致）。
 - **审批/同意按 type 判权**：`apply` 由 `pm:member:approve` 的 owner/admin 处理且不可自审（403）；`invite` 仅被邀请人本人可处理（他人 403），仅允许改状态与处理人/处理时间，传目标角色 → 400；通过后校验授予角色并写成员行、更新记录状态同事务完成，任一 0 行整体 409 回滚；拒绝不写成员、不触发缓存失效。
 - **过期懒判定**：pending 记录到期后在本次处理中置 `status=expired` 并独立提交落库，外层返回 400「该申请已过期」；再次处理返回 409「该申请已处理，不可重复审批」。
 - **角色变更与移出**：须 `pm:member:update` / `pm:member:remove`；admin 不可动 owner、任何人都不可改自己角色或给自己升权、owner 不可移除（403）；新角色须 `scope=project`、`status=1` 且非 owner（400）；带 `version`，0 行 → 409；成员角色变更/移出后权限缓存 `afterCommit` 失效。
@@ -298,6 +299,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 - **创建**：必填 `projectId`/`type`/`title`；`status` 可指定但须属于该项目生效状态集合（从 `pm_task_state` 推导），默认 `backlog`；`priority` 默认 3；`num` 由 `pm_project.num_seq` 同事务事务计数器分配，唯一键兜底、无应用层重试；`reporterId` 为当前账户、`projectId` 冗余到子表；初始 `standards` + `cases` 同事务写入；写一条 `operation=system` 活动（创建事实）。
 - **更新**：允许改 `title/description/type/priority/status/assigneeId/parentId/planId/estimate`；禁止改 `id/projectId/num/reporterId/created/deleted/version`；状态须属该项目生效集合；带 `version` 条件更新，0 行 → 409；每次实际字段变更写一条 `operation=edit` 活动（metadata 记 `field/from/to`，只追加）。
 - **写权限边界**：按项目域码（`pm:task:create/edit/delete/comment/verify`）经 `ProjectPermissionService` 动态判权；默认 `project_member` 编辑/改状态仅限 `assignee=自己 或 reporter=自己`（否则 403），不可转派 `assigneeId` 或调整 `parentId`（403）；admin/owner 及自定义角色按权限码判、无额外限制；`pm:project:manage` 不旁路项目内任务写。
+- **上传写权限边界**：`POST /api/pm/upload`（Controller `@RequirePermission(pm:module:access)` 系统域准入 + `@OperationLog`）在对象存储上传与 `sys_file` 落库之前由 `PmTaskAttachmentBizService.upload` 调用 `ProjectPermissionService.require(projectId, PmPermissionCodes.ATTACHMENT_UPLOAD)`：API Key 要求 `pm:attachment:upload ∈ key.allowedPermissionCodes` 且当前项目角色持有 `pm:attachment:upload`，只读 key 返回 HTTP 403（`ApiKeyAuthException`），`sys_file`/`pm_task_attachment`/`pm_task_activity` 均 0 写入；web 会话由项目角色码决定（无项目写码 403、非成员 404）。内部挂载 `linkFiles` 不重复索要 `pm:attachment:upload`，由调用方入口权限（评论 `pm:task:comment`、验收证据 `pm:task:verify`、上传 `pm:attachment:upload`）约束，避免仅勾评论写码的 API Key 评论附件被误拒。
 - **删除**：带 `version` 条件逻辑删（`deleted=1`、`delete_time` 毫秒），0 行 → 409；写 `operation=edit` 活动（`deleted 0→1`）；子任务不级联删、活动流保留。
 - **验收标准与证据**：标准状态仅 `pending/passed/failed`；勾选标准与状态修改按动作判权（`pm:task:verify`）并在同一事务校验任务与标准的 `version`，任一 0 行 → 409 且整体回滚（无半写入）；验收证据挂 `owner_type=standard`（案例证据归其所属标准）、评论附件挂 `owner_type=activity`、任务正文图片挂 `owner_type=task`；无 DoD 门禁、允许跳步与回退；纯追加评论/附件不带 `version`，同请求改实体时须带被改实体 `version`。
 - **活动流原则**：每次修改任务及其子数据（创建/更新/改状态/勾选标准/转派/附件挂载/删除）都写一条 `pm_task_activity`，`operation=comment|attachment|edit|system`；活动只追加、禁止修改删除；`session_id/model` 原样落库，可追溯到执行会话与模型。
@@ -342,7 +344,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 
 ### 7.8 附件与 Bad Case
 
-- **上传**：`POST /api/pm/upload`（`@RequirePermission(pm:module:access)`，项目域 `pm:attachment:upload`）必带 `projectId` 且当前账户为真实项目成员（非成员 404）；复用文件模块上传能力（去重/大小/类型校验）并落 `sys_file` 记录，**不创建 `sys_user_file`「我的文件」记录**；可选 `ownerType(task|standard)+ownerId` → 写 `pm_task_attachment` 关联行并写一条 `operation=attachment` 活动；同 owner + file 重复挂载走业务幂等（复用，不重复计数）。
+- **上传**：`POST /api/pm/upload`（`@RequirePermission(pm:module:access)` + `@OperationLog`，项目域 `pm:attachment:upload`）必带 `projectId` 且当前账户在目标项目角色持有 `pm:attachment:upload`（API Key 还须 `pm:attachment:upload ∈ key.allowedPermissionCodes`，只读 key HTTP 403；web 无项目写码 403；非成员 404），校验在对象存储上传前完成；复用文件模块上传能力（去重/大小/类型校验）并落 `sys_file` 记录，**不创建 `sys_user_file`「我的文件」记录**；可选 `ownerType(task|standard)+ownerId` → 写 `pm_task_attachment` 关联行并写一条 `operation=attachment` 活动；同 owner + file 重复挂载走业务幂等（复用，不重复计数）。
 - **引用计数闭环**：PM 附件关联写入是 `sys_file.ref_count` 的唯一 +1 来源，每条关联只 +1；不挂载上传不产生 PM 引用（+0）；逻辑删任务/标准时子表保留、**不 decrement**（证据不丢）；仅在明确删除附件行或彻底清除时对称 `decrement`。
 - **受控下载**：仅 `GET /api/pm/attachment/{attachmentId}/download` 豁免 `sys_file` owner-scope（内部身份读文件），鉴权顺序为先按附件受项目数据权限过滤（非成员/不可见 404）→ 再按实体所属 `projectId` 判 `pm:attachment:read`（成员无码 403）→ 读不到文件 404；流式响应带 Content-Type/Content-Disposition/Content-Length。
 - **Bad Case**：`task_id NOT NULL`、`source` 必填，`status` 默认 `open`，`actor_type` 按认证方式缺省（web→user / API Key→agent）；改/删按实体所属项目动态判 `pm:badcase:update/delete` 并带 `version`（0 行 → 409）；检索参数 `projectId/source/category/status` 均可空，传 `projectId` 须为可见项目（404）。

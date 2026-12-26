@@ -47,7 +47,9 @@ import static com.ruanzh.pm.entity.table.PmProjectTableDef.PM_PROJECT;
  *
  * <ul>
  *     <li>{@code POST /api/pm/project/{projectId}/join-requests}：申请加入（固定 {@code type=apply}、
- *         {@code account_id=当前账户}；非成员可调用，需项目存在未删且当前账户非成员）；</li>
+ *         {@code account_id=当前账户}；web 非成员可调用，需项目存在未删且当前账户非成员；
+ *         API Key 须 {@code key.allowedPermissionCodes} 含 {@code pm:member:invite} 或 {@code pm:member:update}
+ *         任一成员写码，只读 key 一律 403 且不写申请记录）；</li>
  *     <li>{@code POST /api/pm/project/{projectId}/invites}：邀请加入（{@code pm:member:invite}；固定
  *         {@code type=invite}；{@code targetRoleId} 须为有效项目角色且不可为 {@code project_owner}；
  *         {@code expiresAt} 必填且须晚于当前时间；不能邀请自己 / 已是成员 / 已有 pending）；</li>
@@ -92,7 +94,8 @@ public class PmProjectMemberManageBizService {
     private final ObjectProvider<PlatformTransactionManager> transactionManagerProvider;
 
     /**
-     * 申请加入项目（固定 {@code type=apply}、{@code account_id=当前登录账户}；非成员可调用）。
+     * 申请加入项目（固定 {@code type=apply}、{@code account_id=当前登录账户}；web 非成员可调用；
+     * API Key 另须 {@code key.allowedPermissionCodes} 含 {@code pm:member:invite} 或 {@code pm:member:update}）。
      *
      * @param projectId 项目 ID
      * @param dto       申请参数（可空，仅 message）
@@ -101,6 +104,9 @@ public class PmProjectMemberManageBizService {
     @Transactional(rollbackFor = Exception.class)
     public PmProjectMemberManageVO apply(UUID projectId, PmJoinRequestCreateDto dto) {
         UUID accountId = projectPermissionService.requireCurrentAccountId();
+        // API Key 申请加入写约束：申请人尚非目标项目成员（无该项目角色），判 key 侧成员写码上限；web 原行为不变
+        projectPermissionService.requireAnyApiKeyPermission(
+                PmPermissionCodes.MEMBER_INVITE, PmPermissionCodes.MEMBER_UPDATE);
         requireProjectExists(projectId);
         if (findMember(projectId, accountId) != null) {
             throw new BusinessException(ErrorCode.CONFLICT, "已是项目成员，无需申请");

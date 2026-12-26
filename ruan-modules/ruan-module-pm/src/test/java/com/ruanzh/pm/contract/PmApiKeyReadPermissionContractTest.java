@@ -10,13 +10,18 @@ import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.controller.PmBadCaseController;
 import com.ruanzh.pm.controller.PmMemberController;
+import com.ruanzh.pm.controller.PmPlanController;
+import com.ruanzh.pm.controller.PmProjectController;
 import com.ruanzh.pm.controller.PmTaskController;
+import com.ruanzh.pm.controller.PmTaskStateController;
 import com.ruanzh.pm.dao.PmBadCaseMapper;
+import com.ruanzh.pm.dao.PmPlanMapper;
 import com.ruanzh.pm.dao.PmProjectMapper;
 import com.ruanzh.pm.dao.PmProjectMemberManageMapper;
 import com.ruanzh.pm.dao.PmProjectMemberMapper;
 import com.ruanzh.pm.dao.PmTaskActivityMapper;
 import com.ruanzh.pm.dao.PmTaskMapper;
+import com.ruanzh.pm.dao.PmTaskStateMapper;
 import com.ruanzh.pm.entity.PmBadCase;
 import com.ruanzh.pm.entity.PmProject;
 import com.ruanzh.pm.entity.PmProjectMember;
@@ -25,17 +30,23 @@ import com.ruanzh.pm.entity.vo.PmTaskContextVO;
 import com.ruanzh.pm.entity.vo.PmTaskDetailVO;
 import com.ruanzh.pm.permission.ProjectPermissionService;
 import com.ruanzh.pm.service.PmBadCaseService;
+import com.ruanzh.pm.service.PmPlanService;
 import com.ruanzh.pm.service.PmProjectMemberManageService;
 import com.ruanzh.pm.service.PmProjectMemberService;
+import com.ruanzh.pm.service.PmProjectService;
 import com.ruanzh.pm.service.PmTaskActivityService;
 import com.ruanzh.pm.service.PmTaskCaseService;
 import com.ruanzh.pm.service.PmTaskService;
 import com.ruanzh.pm.service.PmTaskStandardService;
+import com.ruanzh.pm.service.PmTaskStateService;
 import com.ruanzh.pm.service.biz.PmBadCaseBizService;
+import com.ruanzh.pm.service.biz.PmPlanBizService;
+import com.ruanzh.pm.service.biz.PmProjectBizService;
 import com.ruanzh.pm.service.biz.PmProjectMemberBizService;
 import com.ruanzh.pm.service.biz.PmProjectMemberManageBizService;
 import com.ruanzh.pm.service.biz.PmTaskActivityBizService;
 import com.ruanzh.pm.service.biz.PmTaskBizService;
+import com.ruanzh.pm.service.biz.PmTaskStateBizService;
 import com.ruanzh.pm.service.biz.PmTaskViewAssembler;
 import com.ruanzh.pm.util.PmTaskNoAllocator;
 import com.ruanzh.sys.dao.SysPermissionMapper;
@@ -80,7 +91,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *     <li>web 会话维持原行为（不传 projectId 的 Bad Case 检索 200）。</li>
  * </ul>
  *
- * <p>项目角色权限来自 {@link PmPermissionCodes#PROJECT_CODES} 常量（与 V28 种子一致），不写死名单。</p>
+ * <p>项目角色权限来自 {@link PmPermissionCodes#PROJECT_CODES} 常量（V28 30 个 + V30 3 个读码），不写死名单。
+ * 同时覆盖 V30 补齐的 plans / statuses / project detail / project page 四个 GET 与 API Key 空 projectId 拒绝。</p>
  */
 class PmApiKeyReadPermissionContractTest {
 
@@ -182,10 +194,31 @@ class PmApiKeyReadPermissionContractTest {
                 pmProjectMemberMapperForBiz, pmProjectMapper, sysRoleMapper, permissionService,
                 memberBizService, null);
 
+        PmPlanMapper pmPlanMapper = mock(PmPlanMapper.class);
+        when(pmPlanMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
+        PmPlanBizService planBizService = new PmPlanBizService(
+                mock(PmPlanService.class), pmPlanMapper, permissionService);
+
+        PmTaskStateMapper pmTaskStateMapper = mock(PmTaskStateMapper.class);
+        when(pmTaskStateMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
+        PmTaskStateBizService taskStateBizService = new PmTaskStateBizService(
+                mock(PmTaskStateService.class), pmTaskStateMapper, permissionService);
+
+        PmProjectService pmProjectService = mock(PmProjectService.class);
+        Page<PmProject> projectPage = new Page<>();
+        projectPage.setRecords(List.of(project));
+        when(pmProjectService.page(any(Page.class), any(QueryWrapper.class))).thenReturn(projectPage);
+        PmProjectBizService projectBizService = new PmProjectBizService(
+                pmProjectService, pmProjectMapper, mock(PmProjectMemberService.class),
+                mock(PmTaskStateService.class), pmTaskStateMapper, sysRoleMapper, permissionService);
+
         controllers = new Object[]{
                 new PmBadCaseController(badCaseBizService),
                 new PmTaskController(taskBizService, activityBizService),
-                new PmMemberController(memberBizService, manageBizService)
+                new PmMemberController(memberBizService, manageBizService),
+                new PmPlanController(planBizService),
+                new PmTaskStateController(taskStateBizService),
+                new PmProjectController(projectBizService)
         };
         mockMvc = MockMvcBuilders.standaloneSetup(controllers)
                 .addInterceptors(apiKeyAuth(Set.of(PmPermissionCodes.MODULE_ACCESS)))
@@ -313,6 +346,105 @@ class PmApiKeyReadPermissionContractTest {
         mvc.perform(get(TASK_PAGE_URL + projectId))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
         mvc.perform(get("/api/pm/project/" + projectId + "/members"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+    }
+
+    // ==================== V30：plans / statuses / project 细粒度读码 ====================
+
+    private static final String PROJECT_API_BASE = "/api/pm/project/";
+    private static final String PLAN_PAGE_SUFFIX = "/plans";
+    private static final String STATUS_SUFFIX = "/statuses";
+    private static final String PROJECT_PAGE_URL = "/api/pm/project";
+
+    @Test
+    void onlyModuleAccessKey_v30ReadGetsAll403_includingNullProjectIdPage() throws Exception {
+        String base = PROJECT_API_BASE + projectId;
+        mockMvc.perform(get(base + PLAN_PAGE_SUFFIX))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mockMvc.perform(get(base + STATUS_SUFFIX))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mockMvc.perform(get(PROJECT_PAGE_URL + "/" + projectId))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mockMvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mockMvc.perform(get(PROJECT_PAGE_URL))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    void addPlanReadKey_onlyPlans200_otherNewReadsStill403() throws Exception {
+        MockMvc mvc = withKeyCodes(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.PLAN_READ));
+        mvc.perform(get(PROJECT_API_BASE + projectId + PLAN_PAGE_SUFFIX))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_API_BASE + projectId + STATUS_SUFFIX))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mvc.perform(get(PROJECT_PAGE_URL + "/" + projectId))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    void addTaskStateReadKey_onlyStatuses200_otherNewReadsStill403() throws Exception {
+        MockMvc mvc = withKeyCodes(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.TASK_STATE_READ));
+        mvc.perform(get(PROJECT_API_BASE + projectId + STATUS_SUFFIX))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_API_BASE + projectId + PLAN_PAGE_SUFFIX))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mvc.perform(get(PROJECT_PAGE_URL + "/" + projectId))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    void addProjectReadKey_detailAndProjectPageWithProjectId200_butNullProjectIdStill403() throws Exception {
+        MockMvc mvc = withKeyCodes(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.PROJECT_READ));
+        mvc.perform(get(PROJECT_PAGE_URL + "/" + projectId))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        // 即使已勾 pm:project:read，API Key 调 GET /api/pm/project 不传 projectId 仍 403
+        mvc.perform(get(PROJECT_PAGE_URL))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mvc.perform(get(PROJECT_API_BASE + projectId + PLAN_PAGE_SUFFIX))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mvc.perform(get(PROJECT_API_BASE + projectId + STATUS_SUFFIX))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    void allThreeNewReadCodesKey_allFourGets200_pageWithoutProjectIdStill403() throws Exception {
+        MockMvc mvc = withKeyCodes(Set.of(PmPermissionCodes.MODULE_ACCESS,
+                PmPermissionCodes.PLAN_READ, PmPermissionCodes.TASK_STATE_READ, PmPermissionCodes.PROJECT_READ));
+        mvc.perform(get(PROJECT_API_BASE + projectId + PLAN_PAGE_SUFFIX))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_API_BASE + projectId + STATUS_SUFFIX))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_PAGE_URL + "/" + projectId))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_PAGE_URL))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    void webSession_v30ReadEndpointsWithOrWithoutProjectId_unchanged200() throws Exception {
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controllers)
+                .addInterceptors(webAuth())
+                .setControllerAdvice(new GlobalExceptionHandler(), new GlobalResponseWrapper(new ObjectMapper()))
+                .build();
+        mvc.perform(get(PROJECT_API_BASE + projectId + PLAN_PAGE_SUFFIX))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_API_BASE + projectId + STATUS_SUFFIX))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_PAGE_URL + "/" + projectId))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        // web 不传 projectId 正常分页（行为不变）
+        mvc.perform(get(PROJECT_PAGE_URL))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
     }
 }

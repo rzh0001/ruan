@@ -125,15 +125,23 @@ public class PmProjectBizService {
     }
 
     /**
-     * 我的项目列表（分页，项目维度数据权限自动过滤：普通用户仅自己参与的项目，superAdmin/管理码放行）。
+     * 我的项目列表（分页，项目维度数据权限自动过滤：普通用户仅自己参与的项目，superAdmin/管理码放行；
+     * API Key 须传 projectId 且具备 pm:project:read）。
      *
-     * @param queryDto 查询参数（keyword 模糊 name/key；pageNum/pageSize）
+     * @param queryDto 查询参数（keyword 模糊 name/key；pageNum/pageSize；projectId 可选筛选）
      * @return 项目分页
      */
     public Page<PmProjectVO> page(PmProjectQueryDto queryDto) {
         requireCurrentAccountId();
-        PmProjectQueryDto query = queryDto != null ? queryDto : new PmProjectQueryDto(null, null, null);
+        PmProjectQueryDto query = queryDto != null ? queryDto : new PmProjectQueryDto(null, null, null, null);
+        // API Key 请求须显式传 projectId 且持有 pm:project:read，web 空 projectId 维持原数据权限过滤
+        projectPermissionService.requireApiKeyProjectRead(query.projectId(), PmPermissionCodes.PROJECT_READ);
         QueryWrapper queryWrapper = QueryWrapper.create();
+        if (query.projectId() != null) {
+            // 传 projectId 时须为可见项目（项目成员 / superAdmin / pm:project:manage），否则 404
+            projectPermissionService.requireVisibleProject(query.projectId());
+            queryWrapper.and(PM_PROJECT.ID.eq(query.projectId()));
+        }
         if (query.keyword() != null && !query.keyword().isBlank()) {
             // MyBatis-Flex QueryColumn.like 自动包 %keyword% 两侧通配，此处传原始关键字（不要重复加 %）
             String kw = query.keyword().trim();
@@ -164,6 +172,7 @@ public class PmProjectBizService {
      * @return 项目 VO
      */
     public PmProjectVO detail(UUID projectId) {
+        projectPermissionService.requireApiKeyProjectRead(projectId, PmPermissionCodes.PROJECT_READ);
         PmProject project = projectPermissionService.requireVisibleProject(projectId);
         return toVo(project);
     }

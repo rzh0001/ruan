@@ -5,6 +5,7 @@ import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.apikey.ApiKeyAuthException;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.orm.RuanDataPermissionDialect;
@@ -279,8 +280,9 @@ class PmProjectBizServiceTest {
         dbPage.setRecords(List.of(project(projectId, "PROJ")));
         when(pmProjectService.page(any(Page.class), any(QueryWrapper.class))).thenReturn(dbPage);
 
-        Page<PmProjectVO> result = service.page(new PmProjectQueryDto("pro", 2, 20));
+        Page<PmProjectVO> result = service.page(new PmProjectQueryDto("pro", 2, 20, null));
 
+        verify(projectPermissionService).requireApiKeyProjectRead(null, PmPermissionCodes.PROJECT_READ);
         assertEquals(2, result.getPageNumber());
         assertEquals(20, result.getPageSize());
         assertEquals(41, result.getTotalRow());
@@ -311,6 +313,31 @@ class PmProjectBizServiceTest {
         assertTrue(result.getRecords().isEmpty());
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void page_withProjectId_filtersByProjectIdAndChecksApiKeyRead() {
+        Page<PmProject> dbPage = new Page<>(1, 10, 1);
+        dbPage.setRecords(List.of(project(projectId, "PROJ")));
+        when(pmProjectService.page(any(Page.class), any(QueryWrapper.class))).thenReturn(dbPage);
+        when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(project(projectId, "PROJ"));
+
+        Page<PmProjectVO> result = service.page(new PmProjectQueryDto(null, null, null, projectId));
+
+        assertEquals(1, result.getRecords().size());
+        verify(projectPermissionService).requireApiKeyProjectRead(projectId, PmPermissionCodes.PROJECT_READ);
+        ArgumentCaptor<QueryWrapper> wrapperCaptor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(pmProjectService).page(any(Page.class), wrapperCaptor.capture());
+        assertTrue(wrapperCaptor.getValue().toSQL().contains("`id` ="), "按 projectId 过滤: " + wrapperCaptor.getValue().toSQL());
+    }
+
+    @Test
+    void page_apiKeyReadGuardDenied_stopsBeforeQuery() {
+        doThrow(ApiKeyAuthException.forbidden("API Key 读取必须指定 projectId"))
+                .when(projectPermissionService).requireApiKeyProjectRead(null, PmPermissionCodes.PROJECT_READ);
+        assertThrows(ApiKeyAuthException.class, () -> service.page(null));
+        verify(pmProjectService, never()).page(any(Page.class), any(QueryWrapper.class));
+    }
+
     // ==================== GET /api/pm/project/{id}（详情） ====================
 
     @Test
@@ -320,6 +347,7 @@ class PmProjectBizServiceTest {
         assertEquals(projectId, vo.id());
         assertEquals("PROJ", vo.key());
         assertEquals("desc", vo.description());
+        verify(projectPermissionService).requireApiKeyProjectRead(projectId, PmPermissionCodes.PROJECT_READ);
     }
 
     // ==================== PUT /api/pm/project/{id}（改项目设置） ====================

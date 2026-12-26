@@ -39,7 +39,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * 契约 3/8：账户实际可达接口权限码派生与写入校验（不写死 32 个字面量名单）：
+ * 契约 3/8：账户实际可达接口权限码派生与写入校验（不写死固定字面量名单，超管可达码动态派生）：
  * <ul>
  *     <li>系统域集合由 {@code @RequirePermission} 注解实际使用的码派生，与
  *         {@code loadUserPermissions} 及 {@code sys_permission(type=3,status=1)} 取交集；</li>
@@ -118,10 +118,13 @@ class UserApiKeyPermissionBizServiceTest {
         List<UserApiKeyPermissionVO> options = service.reachablePermissions(accountId);
         Set<String> codes = service.reachableCodes(accountId);
 
-        assertEquals(32, codes.size(), "超管展示 32 个具体可达码（2 系统域 + 30 项目域，由注解+权限系统派生）");
+        assertEquals(35, codes.size(), "超管展示 35 个具体可达码（2 系统域 + 33 项目域，由注解+权限系统派生）");
         assertFalse(codes.contains("*"), "超管不展示 *");
         assertFalse(codes.contains(PmPermissionCodes.PROJECT_MANAGE),
                 "pm:project:manage 未被 @RequirePermission 使用，不是 API Key 可达码");
+        assertTrue(codes.containsAll(List.of(PmPermissionCodes.PLAN_READ,
+                        PmPermissionCodes.TASK_STATE_READ, PmPermissionCodes.PROJECT_READ)),
+                "V30 新增 3 个读码须在可达集合内");
         assertFalse(codes.contains("system:user:view"), "不得展示其它模块码");
         assertEquals(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.PROJECT_CREATE),
                 options.stream().filter(vo -> UserApiKeyPermissionBizService.DOMAIN_SYSTEM.equals(vo.domain()))
@@ -148,8 +151,10 @@ class UserApiKeyPermissionBizServiceTest {
     @Test
     void validateAllowedPermissionCodes_superAdminAndNormalUser_cannotEscalate() {
         bindSuperAdmin();
-        // 超管同样只能写入 32 个可达码，不能写 *、菜单码、旧 5 组粗码、其它模块码
+        // 超管同样只能写入 35 个可达码，不能写 *、菜单码、旧 5 组粗码、其它模块码、pm:project:manage
         assertThrows(ApiKeyAuthException.class, () -> service.validateAllowedPermissionCodes(accountId, List.of("*")));
+        assertThrows(ApiKeyAuthException.class, () -> service.validateAllowedPermissionCodes(accountId,
+                List.of(PmPermissionCodes.PROJECT_MANAGE)));
         assertThrows(ApiKeyAuthException.class, () -> service.validateAllowedPermissionCodes(accountId, List.of("system:user:view")));
         assertThrows(ApiKeyAuthException.class, () -> service.validateAllowedPermissionCodes(accountId,
                 List.of("pm:read", "pm:write", "pm:admin", "pm:project", "file:upload")));
@@ -160,7 +165,8 @@ class UserApiKeyPermissionBizServiceTest {
         service.validateAllowedPermissionCodes(accountId, null);
         // 合法可达码通过
         service.validateAllowedPermissionCodes(accountId,
-                List.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.TASK_READ));
+                List.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.TASK_READ,
+                        PmPermissionCodes.PLAN_READ, PmPermissionCodes.TASK_STATE_READ, PmPermissionCodes.PROJECT_READ));
 
         bindNormalUser(PmPermissionCodes.MODULE_ACCESS);
         assertThrows(ApiKeyAuthException.class,

@@ -88,7 +88,7 @@ class ApiKeyAuthMigrationContractTest {
     @Test
     void v25_doesNotModifyEarlierMigrations_orReferencePmTables() throws IOException {
         Path root = locateRoot();
-        // 版本号单调递增：V29 是当前最大版本
+        // 版本号单调递增：V30 是当前最大版本
         List<String> versions = new ArrayList<>();
         try (var stream = Files.list(root.resolve("ruan-starter/src/main/resources/db/migration"))) {
             stream.map(p -> p.getFileName().toString())
@@ -96,8 +96,8 @@ class ApiKeyAuthMigrationContractTest {
                     .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
         }
         versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
-        assertEquals("29", versions.get(versions.size() - 1),
-                "V29 为最新迁移版本（allowed_permission_codes 新增 + 旧 scopes 标废弃；"
+        assertEquals("30", versions.get(versions.size() - 1),
+                "V30 为最新迁移版本（PM 细粒度读码种子；V29 allowed_permission_codes 新增 + 旧 scopes 标废弃；"
                         + "V28 PM 阶段 1；V27 种子「API 密钥」菜单；V26 退役 sys:apikey:manage；V25 保留不改），实际: " + versions);
         assertTrue(versions.contains("25"), "V25 已发布迁移必须保留（不改 V25 文件）");
         String sql = readMigration();

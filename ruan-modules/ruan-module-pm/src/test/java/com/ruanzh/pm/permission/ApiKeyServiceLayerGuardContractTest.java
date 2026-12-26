@@ -162,7 +162,7 @@ class ApiKeyServiceLayerGuardContractTest {
         bindApiKeyRequest(PmPermissionCodes.TASK_READ);
         assertFalse(service.hasSystemPermission(PmPermissionCodes.PROJECT_MANAGE),
                 "超管账号 + 只读 key → 系统域绕过码不可穿透");
-        // 仅当 key 显式允许该管理码时才为真（该码不在 32 个可达码内，故 API Key 实际不可用此绕过分支）
+        // 仅当 key 显式允许该管理码时才为真（该码不在 35 个可达码内，故 API Key 实际不可用此绕过分支）
         bindApiKeyRequest(PmPermissionCodes.PROJECT_MANAGE);
         org.junit.jupiter.api.Assertions.assertTrue(service.hasSystemPermission(PmPermissionCodes.PROJECT_MANAGE));
     }

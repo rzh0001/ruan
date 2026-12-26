@@ -4,6 +4,7 @@ import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.apikey.ApiKeyAuthException;
 import com.ruanzh.orm.RuanDataPermissionDialect;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.dao.PmPlanMapper;
@@ -120,6 +121,7 @@ class PmPlanBizServiceTest {
         assertEquals(planId, list.get(0).id());
         assertEquals(projectId, list.get(0).projectId());
         assertEquals("迭代1", list.get(0).name());
+        verify(projectPermissionService).requireApiKeyProjectRead(projectId, PmPermissionCodes.PLAN_READ);
         verify(projectPermissionService).requireVisibleProject(projectId);
         ArgumentCaptor<QueryWrapper> captor = ArgumentCaptor.forClass(QueryWrapper.class);
         verify(pmPlanMapper).selectListByQuery(captor.capture());
@@ -133,6 +135,17 @@ class PmPlanBizServiceTest {
                 .when(projectPermissionService).requireVisibleProject(projectId);
         BusinessException ex = assertThrows(BusinessException.class, () -> service.list(projectId));
         assertEquals(ErrorCode.NOT_FOUND.getCode(), ex.getCode());
+        verify(pmPlanMapper, never()).selectListByQuery(any(QueryWrapper.class));
+    }
+
+    @Test
+    void list_apiKeyReadCodeDenied_stopsBeforeVisibilityAndQuery() {
+        doThrow(ApiKeyAuthException.forbidden("API Key 无此接口权限码: pm:plan:read"))
+                .when(projectPermissionService).requireApiKeyProjectRead(projectId, PmPermissionCodes.PLAN_READ);
+        ApiKeyAuthException ex = assertThrows(
+                ApiKeyAuthException.class, () -> service.list(projectId));
+        assertEquals(403, ex.getStatus());
+        verify(projectPermissionService, never()).requireVisibleProject(any());
         verify(pmPlanMapper, never()).selectListByQuery(any(QueryWrapper.class));
     }
 

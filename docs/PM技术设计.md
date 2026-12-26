@@ -223,16 +223,16 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 ### 6.6 接口 → `@RequirePermission` / `@OperationLog` 映射（工程硬约束）
 API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同时构成端点白名单）+ `@OperationLog`，启动 fail-fast；未标注 `@RequirePermission` 的端点 API Key 请求 403。`@RequirePermission` 判系统域码（如 `pm:module:access`），API Key 请求先判 `code ∈ key.allowedPermissionCodes`（超管 `*` 不穿透），再判账号权限；项目域权限码统一在 Service 按 projectId 动态查并同样先判 key 侧上限。下表覆盖 §4.6、§6.1–6.5 的**全部接口**；owner 专属动作（转让 owner、删本项目）除 `role_code=project_owner` 外，API Key 请求还要求 `pm:project:update` 在 `key.allowedPermissionCodes` 内；系统域 `pm:project:manage` 绕过分支同样要求该码在 key 允许集合内。
 
-**读接口细粒度码（API Key）**：V28 项目角色均持有 `pm:badcase:read`/`pm:task:read`/`pm:member:read`/`pm:attachment:read`，因此这些读码的 GET 端点在 Service 层经 `ProjectPermissionService.requireApiKeyProjectRead(projectId, code)` 统一校验（API Key 须传 `projectId`，先判 key 侧上限再判项目角色码；不传 `projectId` → 403）；web 会话维持原有「projectId 可空、按数据权限方言过滤」行为。`plans`/`statuses`/`project` GET 在 V28 无对应细粒度读码，维持 `pm:module:access`。`PmProjectScopeProvider` 的 `1=1` 放行分支对 API Key 请求叠加 `pm:project:manage ∈ key.allowedPermissionCodes`，否则回落成员项目维度。
+**读接口细粒度码（API Key）**：项目角色持有对应细粒度读码（V28：`pm:badcase:read`/`pm:task:read`/`pm:member:read`/`pm:attachment:read` 等；V30 新增：`pm:plan:read`/`pm:task-state:read`/`pm:project:read`），因此这些读码的 GET 端点在 Service 层经 `ProjectPermissionService.requireApiKeyProjectRead(projectId, code)` 统一校验（API Key 须传 `projectId` 且 key 允许对应读码，先判 key 侧上限再判项目角色码；不传 `projectId` → 403）；web 会话维持原有「projectId 可空、按数据权限方言过滤」行为（含 `GET /api/pm/project` 空 `projectId` 正常分页）。内部任务写接口的状态合法性校验复用 `effectiveStates`，不额外要求 `pm:task-state:read`。`PmProjectScopeProvider` 的 `1=1` 放行分支对 API Key 请求叠加 `pm:project:manage ∈ key.allowedPermissionCodes`，否则回落成员项目维度。
 
 | 接口 | `@RequirePermission`（系统域码） | 项目域权限码 / 判权 |
 |---|---|---|
 | `POST /api/pm/project` | `pm:project:create` | 创建者自动 owner |
-| `GET /api/pm/project` | `pm:module:access` | 数据权限自动过滤 |
-| `GET /api/pm/project/{id}` | `pm:module:access` | 项目成员 / superAdmin / `pm:project:manage` |
+| `GET /api/pm/project` | `pm:module:access` | 数据权限自动过滤；API Key 另须传 `projectId` 且具备 `pm:project:read` |
+| `GET /api/pm/project/{id}` | `pm:module:access` | 项目成员 / superAdmin / `pm:project:manage`；API Key 另须 `pm:project:read` |
 | `PUT /api/pm/project/{id}` | `pm:module:access` | `pm:project:update` 或 `pm:project:manage` |
 | `DELETE /api/pm/project/{id}` | `pm:module:access` | 仅 owner（`role_code=project_owner`） |
-| `GET /api/pm/project/{projectId}/plans` | `pm:module:access` | 项目成员 |
+| `GET /api/pm/project/{projectId}/plans` | `pm:module:access` | 项目成员；API Key 另须 `pm:plan:read` |
 | `POST /api/pm/project/{projectId}/plans` | `pm:module:access` | `pm:plan:create` |
 | `PUT /api/pm/plan/{id}` | `pm:module:access` | `pm:plan:update` |
 | `DELETE /api/pm/plan/{id}` | `pm:module:access` | `pm:plan:delete` |
@@ -244,7 +244,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 | `POST /api/pm/project/{projectId}/invites` | `pm:module:access` | `pm:member:invite` |
 | `GET /api/pm/project/{projectId}/join-requests` | `pm:module:access` | 项目成员 / 本人；API Key 另须 `pm:member:read` |
 | `PUT /api/pm/join-request/{id}/decision` | `pm:module:access` | 按 type 判权 |
-| `GET /api/pm/project/{projectId}/statuses` | `pm:module:access` | 项目成员 |
+| `GET /api/pm/project/{projectId}/statuses` | `pm:module:access` | 项目成员；API Key 另须 `pm:task-state:read` |
 | `POST /api/pm/project/{projectId}/statuses` | `pm:module:access` | `pm:project:update` 或 `pm:project:manage` |
 | `PUT /api/pm/task-state/{id}` | `pm:module:access` | `pm:project:update` 或 `pm:project:manage` |
 | `DELETE /api/pm/task-state/{id}` | `pm:module:access` | `pm:project:update` 或 `pm:project:manage` |

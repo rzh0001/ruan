@@ -1,5 +1,6 @@
 package com.ruanzh.pm.contract;
 
+import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.sys.constant.PermissionConstants;
 import com.ruanzh.sys.constant.PermissionDomain;
 import org.junit.jupiter.api.Test;
@@ -25,9 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * V28 迁移契约（PM 模块阶段 1：sys_role.scope 列 + 11 张 pm_ 表 + PM 权限/角色/菜单种子）：
+ * PM 迁移契约（V28 阶段 1 基座 + V30 细粒度读码种子）：
  * 纯 SQL 文本断言，不连库；锁定 PRD §5.3 / §5.8.2 / §8.3.3 的 DDL 与种子约定、幂等写法、
- * 版本连续（V27→V28）与不改已发布迁移。
+ * 版本连续与不改已发布迁移（含 V25/V28/V29）。
  *
  * @author ruanzh
  * @since 1.0
@@ -36,6 +37,7 @@ class PmMigrationContractTest {
 
     private static final String MIGRATION_DIR = "ruan-starter/src/main/resources/db/migration";
     private static final String V28_FILE = "V28__pm_module_foundation.sql";
+    private static final String V30_FILE = "V30__pm_read_permission_codes.sql";
 
     /** 11 张 pm_ 表（PRD §5.3）。 */
     private static final List<String> PM_TABLES = List.of(
@@ -92,7 +94,7 @@ class PmMigrationContractTest {
     private static final List<String> SYSTEM_CODES = List.of(
             "pm:module:access", "pm:project:create", "pm:project:manage");
 
-    /** 项目域 PM 权限码全集（30 个，全部展开）。 */
+    /** V28 项目域 PM 权限码（30 个，全部展开；V30 另增 3 个读码见 {@link #V30_READ_CODES}）。 */
     private static final List<String> PROJECT_CODES = List.of(
             "pm:task:read", "pm:task:create", "pm:task:comment", "pm:task:edit", "pm:task:delete", "pm:task:verify",
             "pm:standard:read", "pm:standard:create", "pm:standard:update", "pm:standard:delete",
@@ -101,6 +103,16 @@ class PmMigrationContractTest {
             "pm:badcase:read", "pm:badcase:create", "pm:badcase:update", "pm:badcase:delete",
             "pm:member:read", "pm:member:invite", "pm:member:approve", "pm:member:update", "pm:member:remove",
             "pm:project:update", "pm:plan:create", "pm:plan:update", "pm:plan:delete");
+
+    /** V30 新增项目域细粒度读码（3 个）。 */
+    private static final List<String> V30_READ_CODES = List.of(
+            "pm:plan:read", "pm:task-state:read", "pm:project:read");
+
+    /** V30 新权限码固定 UUID v7（与 SQL 种子一一对应）。 */
+    private static final List<String> V30_PERMISSION_UUIDS = List.of(
+            "018cc251-f466-7000-8000-000000000001",
+            "018cc251-f466-7000-8000-000000000002",
+            "018cc251-f466-7000-8000-000000000003");
 
     private static final String ADMIN_ROLE_UUID = "018cc251-f400-71d7-834f-5e1cc912b79f";
     private static final String USER_ROLE_UUID = "018cc251-f401-7c58-8b8d-7f32383c0581";
@@ -123,6 +135,10 @@ class PmMigrationContractTest {
         return Files.readString(root().resolve(MIGRATION_DIR).resolve(V28_FILE), StandardCharsets.UTF_8);
     }
 
+    private static String readV30() throws IOException {
+        return Files.readString(root().resolve(MIGRATION_DIR).resolve(V30_FILE), StandardCharsets.UTF_8);
+    }
+
     /** 剥离 SQL 行注释与块注释。 */
     private static String stripComments(String sql) {
         String noBlock = sql.replaceAll("(?s)/\\*.*?\\*/", " ");
@@ -132,7 +148,7 @@ class PmMigrationContractTest {
     // ==================== 版本与不改历史迁移 ====================
 
     @Test
-    void v29_isLatestMigration_andVersionsAreContinuousFromV27() throws IOException {
+    void v30_isLatestMigration_andVersionsAreContinuousFromV1() throws IOException {
         List<String> versions = new ArrayList<>();
         try (Stream<Path> stream = Files.list(root().resolve(MIGRATION_DIR))) {
             stream.map(p -> p.getFileName().toString())
@@ -140,9 +156,9 @@ class PmMigrationContractTest {
                     .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
         }
         versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
-        assertEquals("29", versions.get(versions.size() - 1), "V29 为最新迁移版本，实际: " + versions);
-        assertEquals(List.of("27", "28", "29"), versions.subList(versions.size() - 3, versions.size()),
-                "版本必须连续（V27→V28→V29）");
+        assertEquals("30", versions.get(versions.size() - 1), "V30 为最新迁移版本，实际: " + versions);
+        assertEquals(List.of("27", "28", "29", "30"), versions.subList(versions.size() - 4, versions.size()),
+                "版本必须连续（V27→V28→V29→V30）");
         for (int i = 0; i < versions.size(); i++) {
             assertEquals(String.valueOf(i + 1), versions.get(i), "版本必须从 1 连续递增: " + versions);
         }
@@ -499,6 +515,75 @@ class PmMigrationContractTest {
         assertEquals(open, close, "括号必须配平");
     }
 
+    // ==================== V30 细粒度读码种子与授权 ====================
+
+    @Test
+    void v30_seedsThreeReadCodes_withFixedUuidV7AndApiPermissionFlags() throws IOException {
+        String sql = stripComments(readV30());
+        Matcher insert = Pattern.compile("INSERT IGNORE INTO sys_permission[\\s\\S]*?;").matcher(sql);
+        assertTrue(insert.find(), "V30 必须种子 sys_permission");
+        String block = insert.group();
+        assertFalse(insert.find(), "V30 只有 1 个 sys_permission 种子 INSERT");
+        assertFalse(block.contains("UUID_TO_BIN(UUID())"), "sys_permission 主键必须为固定 UUID v7");
+        assertEquals(3, count(block, "UUID_TO_BIN('018cc251-f466-"), "恰好 3 行权限种子");
+
+        String[] expectedRows = {
+                "UUID_TO_BIN('" + V30_PERMISSION_UUIDS.get(0) + "'), '计划-查看', 'pm:plan:read', 3, '查看项目计划列表', 350, 1)",
+                "UUID_TO_BIN('" + V30_PERMISSION_UUIDS.get(1) + "'), '任务状态-查看', 'pm:task-state:read', 3, '查看项目生效任务状态列表', 351, 1)",
+                "UUID_TO_BIN('" + V30_PERMISSION_UUIDS.get(2) + "'), '项目-查看', 'pm:project:read', 3, '查看项目详情与项目列表（API Key 须指定 projectId）', 352, 1)"
+        };
+        for (int i = 0; i < expectedRows.length; i++) {
+            assertTrue(block.contains(expectedRows[i]), "权限种子行完整匹配（中文名/码/type=3/status=1）: " + expectedRows[i]);
+            String code = V30_READ_CODES.get(i);
+            assertTrue(code.matches("pm:[a-zA-Z-]+:[a-zA-Z-]+"), "三段式权限码: " + code);
+            assertTrue(PermissionDomain.allows(PermissionConstants.RoleScope.PROJECT, code),
+                    "V30 读码属于项目域: " + code);
+            assertFalse(PermissionDomain.allows(PermissionConstants.RoleScope.SYSTEM, code),
+                    "V30 读码不属于系统域: " + code);
+        }
+    }
+
+    @Test
+    void v30_grantsOnlyThreeDefaultProjectRoles_withPerRowRandomUuid() throws IOException {
+        String sql = stripComments(readV30());
+        Matcher m = Pattern.compile("INSERT IGNORE INTO sys_role_permission[\\s\\S]*?;").matcher(sql);
+        Map<String, Set<String>> grantsByRole = new LinkedHashMap<>();
+        while (m.find()) {
+            String block = m.group();
+            assertTrue(block.contains("SELECT UUID_TO_BIN(UUID()),"), "授权主键必须逐行 UUID_TO_BIN(UUID())");
+            assertFalse(block.contains("permission_code LIKE"), "授权必须显式 IN 列表，禁止 LIKE 泛化");
+            assertTrue(block.contains("IN ('pm:plan:read', 'pm:task-state:read', 'pm:project:read')"),
+                    "授权必须恰好 3 个 V30 读码: " + block);
+            Matcher role = Pattern.compile("UUID_TO_BIN\\('([^']+)'\\)").matcher(block);
+            assertTrue(role.find(), "授权块须指定角色 UUID");
+            grantsByRole.put(role.group(1), grantBlockCodes(sql, role.group(1)));
+        }
+        assertEquals(3, grantsByRole.size(), "V30 恰好 3 个项目角色授权块");
+        for (String roleUuid : List.of(OWNER_ROLE_UUID, ADMIN_PROJECT_ROLE_UUID, MEMBER_ROLE_UUID)) {
+            assertEquals(new HashSet<>(V30_READ_CODES), grantsByRole.get(roleUuid),
+                    "默认项目角色须获授全部 3 个 V30 读码: " + roleUuid);
+        }
+        assertFalse(grantsByRole.containsKey(ADMIN_ROLE_UUID), "系统角色 admin 不得直接授 V30 项目域码");
+        assertFalse(grantsByRole.containsKey(USER_ROLE_UUID), "系统角色 user 不得直接授 V30 项目域码");
+
+        String upper = sql.toUpperCase(Locale.ROOT);
+        assertFalse(upper.contains("UPDATE ") || upper.contains("DELETE ") || upper.contains("ALTER TABLE")
+                || upper.contains("DROP "), "V30 只做 INSERT IGNORE 种子，不改已有数据/结构");
+        assertTrue(sql.chars().filter(c -> c == '\'').count() % 2 == 0, "单引号配平");
+    }
+
+    @Test
+    void pmPermissionCodes_projectCodesMatchV28PlusV30_withoutProjectManage() {
+        Set<String> expected = new HashSet<>(PROJECT_CODES);
+        expected.addAll(V30_READ_CODES);
+        assertEquals(33, expected.size(), "项目域码 = V28 30 + V30 3 = 33");
+        assertEquals(expected, new HashSet<>(PmPermissionCodes.PROJECT_CODES),
+                "PmPermissionCodes.PROJECT_CODES 必须与 V28+V30 种子一致");
+        assertEquals(33, PmPermissionCodes.PROJECT_CODES.size(), "PROJECT_CODES 无重复");
+        assertFalse(PmPermissionCodes.PROJECT_CODES.contains(PmPermissionCodes.PROJECT_MANAGE),
+                "pm:project:manage 是系统域码，不得混入 PROJECT_CODES（即不可作为 API Key 项目域可授予码）");
+    }
+
     // ==================== helpers ====================
 
     private static int count(String text, String token) {
@@ -520,7 +605,7 @@ class PmMigrationContractTest {
             if (!block.contains(roleUuid)) {
                 continue;
             }
-            Matcher code = Pattern.compile("'(pm:[a-zA-Z]+:[a-zA-Z]+)'").matcher(block);
+            Matcher code = Pattern.compile("'(pm:[a-zA-Z-]+:[a-zA-Z-]+)'").matcher(block);
             while (code.find()) {
                 codes.add(code.group(1));
             }

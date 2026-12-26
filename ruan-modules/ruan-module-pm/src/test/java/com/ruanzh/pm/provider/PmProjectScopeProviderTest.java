@@ -119,6 +119,21 @@ class PmProjectScopeProviderTest {
                 "API Key 请求身份缺失时不得 1=1（fail-closed）");
     }
 
+    @Test
+    void apiKey_withV30ReadCodesOnly_stillFallsBackToMemberDimension_noManageBypass() {
+        UUID accountId = UUID.randomUUID();
+        LoginAccount superAdmin = accountWith(accountId, true, "*");
+        bindApiKey(accountId, superAdmin, Set.of(PmPermissionCodes.MODULE_ACCESS,
+                PmPermissionCodes.PLAN_READ, PmPermissionCodes.TASK_STATE_READ, PmPermissionCodes.PROJECT_READ));
+        for (String table : PmProjectScopeProvider.PM_TABLES) {
+            String sql = render(table, superAdmin);
+            assertFalse(sql.contains(PmProjectScopeProvider.ALLOW_ALL),
+                    table + " 新读码不得触发数据权限 1=1 放行: " + sql);
+            assertTrue(sql.contains(ScopeSqlLiterals.uuidBinary(accountId)),
+                    table + " 仍按成员项目维度过滤: " + sql);
+        }
+    }
+
     // ==================== 失败关闭 ====================
 
     @Test

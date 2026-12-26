@@ -96,7 +96,7 @@ class PmControllerDelegateTest {
         when(biz.update(projectId, updateDto)).thenReturn(vo);
         when(biz.delete(projectId, deleteReq)).thenReturn(true);
 
-        PmProjectQueryDto queryDto = new PmProjectQueryDto("kw", 1, 10);
+        PmProjectQueryDto queryDto = new PmProjectQueryDto("kw", 1, 10, null);
 
         Result<PmProjectVO> created = controller.create(createDto);
         assertEquals(200, created.getCode());

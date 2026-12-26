@@ -64,12 +64,22 @@ public class PmTaskStateBizService {
 
     /**
      * 项目生效状态列表：全局模板 + 项目覆盖（同名 code 项目覆盖行替换全局模板；项目新增状态按 code 追加），
-     * 按 sortOrder、code 升序排序（项目成员 / superAdmin / {@code pm:project:manage}）。
+     * 按 sortOrder、code 升序排序。web 对项目成员 / superAdmin / {@code pm:project:manage} 放行；
+     * API Key 另须具备 {@code pm:task-state:read}。
      *
      * @param projectId 项目 ID
      * @return 生效状态列表
      */
     public List<PmTaskStateVO> listEffective(UUID projectId) {
+        projectPermissionService.requireApiKeyProjectRead(projectId, PmPermissionCodes.TASK_STATE_READ);
+        return effectiveStates(projectId);
+    }
+
+    /**
+     * 生效状态查询与合并（不重复判 API Key 读码）：供已按写权限判权的任务创建/改状态内部校验复用，
+     * 避免只勾任务写码的 API Key 因内部状态合法性校验被额外要求 {@code pm:task-state:read}。
+     */
+    List<PmTaskStateVO> effectiveStates(UUID projectId) {
         projectPermissionService.requireVisibleProject(projectId);
 
         List<PmTaskState> projectRows = pmTaskStateMapper.selectListByQuery(QueryWrapper.create()

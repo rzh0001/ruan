@@ -211,4 +211,33 @@ class ApiKeyServiceLayerGuardContractTest {
         RequestContextHolder.resetRequestAttributes();
         service.requireApiKeyProjectRead(null, PmPermissionCodes.BADCASE_READ);
     }
+
+    @Test
+    void requireAnyApiKeyPermission_requiresAtLeastOneAllowedCode_webUnaffected() {
+        bindApiKeyRequest(PmPermissionCodes.MODULE_ACCESS);
+        assertEquals(403, assertThrows(ApiKeyAuthException.class, () -> service.requireAnyApiKeyPermission(
+                PmPermissionCodes.MEMBER_INVITE, PmPermissionCodes.MEMBER_UPDATE)).getStatus());
+        assertEquals(403, assertThrows(ApiKeyAuthException.class, () -> service.requireAnyApiKeyPermission())
+                .getStatus());
+        bindApiKeyRequest("*");
+        assertEquals(403, assertThrows(ApiKeyAuthException.class, () -> service.requireAnyApiKeyPermission(
+                PmPermissionCodes.MEMBER_INVITE)).getStatus(), "超管 * 不穿透 key 侧上限");
+
+        bindApiKeyRequest(PmPermissionCodes.MEMBER_INVITE);
+        service.requireAnyApiKeyPermission(PmPermissionCodes.MEMBER_INVITE, PmPermissionCodes.MEMBER_UPDATE);
+        bindApiKeyRequest(PmPermissionCodes.MEMBER_UPDATE);
+        service.requireAnyApiKeyPermission(PmPermissionCodes.MEMBER_INVITE, PmPermissionCodes.MEMBER_UPDATE);
+
+        RequestContextHolder.resetRequestAttributes();
+        service.requireAnyApiKeyPermission(PmPermissionCodes.MEMBER_INVITE);
+    }
+
+    @Test
+    void requireAnyApiKeyPermission_missingIdentity_failClosed403() {
+        bindApiKeyRequest(PmPermissionCodes.MEMBER_INVITE);
+        ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes())
+                .getRequest().removeAttribute("API_KEY_IDENTITY");
+        assertEquals(403, assertThrows(ApiKeyAuthException.class, () -> service.requireAnyApiKeyPermission(
+                PmPermissionCodes.MEMBER_INVITE)).getStatus(), "AUTH_TYPE=apikey 但缺 ApiKeyIdentity 必须 403 fail-closed");
+    }
 }

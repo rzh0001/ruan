@@ -127,3 +127,22 @@ Review 遗漏
 是否新增测试用例：是——JobInfoServiceImplTest 新增 init_skipsInvalidCronJobsAndSchedulesValidJobs
 关联任务：修复脏 cron 导致后端启动失败（2026-12-17）
 ```
+
+### BC-004 只读 API Key 通过 PM 上传与申请加入写入数据（2026-12-26）
+
+```text
+编号：BC-004
+任务类型：修复
+发生阶段：正式环境权限实测与回归验收
+问题现象：仅含 pm:module:access 与 7 个细粒度读码的只读 API Key 调用 POST /api/pm/upload 返回 200 并写入 sys_file（带 ownerType/ownerId 时还写 pm_task_attachment 与 pm_task_activity）；调用 POST /api/pm/project/{projectId}/join-requests 也无 key 侧写码校验（对非成员项目可写申请记录）。
+触发条件：附件上传 BizService 入口只校验项目成员身份（permissionsOf != null）未调 ProjectPermissionService.require 校验 pm:attachment:upload；申请加入对 API Key 没有成员角色可查，但缺少 key.allowedPermissionCodes 写码约束。
+漏掉的门禁：API Key 方案 E 收口时只覆盖了 @RequirePermission 系统域准入与 GET 细粒度读码，遗漏「非成员/跨角色写端点」与「Service 内只校验成员未校验写码」两类写入口审计；契约测试只覆盖 GET 读权限未覆盖上传与申请加入写权限。
+造成的影响：只读凭证可绕过授权写入文件表与 PM 关联/活动表，破坏最小权限与只读承诺。
+根因分类：影响范围评估不足；测试覆盖不足
+正确处理方式：上传在对象存储 I/O 与落库前统一调 ProjectPermissionService.require(projectId, pm:attachment:upload)（API Key 先判 key 侧再判项目角色码）；申请加入对 API Key 用 requireAnyApiKeyPermission(pm:member:invite, pm:member:update) 判 key 侧成员写码（非成员无项目角色，web 行为不变）；内部 linkFiles 保持由调用方入口写码约束；补 HTTP 契约测试与隔离环境真后端 HMAC 实测，验证只读 key 403 且表 0 新增。
+沉淀结论：所有写端点验收必须同时验证「只含准入码+读码的 key 返回 HTTP 403 且目标表 0 新增」与「含对应写码的 key 正常写入」；对非成员可调用的写接口，API Key 侧必须显式指定 key 写码集合，不能默认复用项目角色码。
+是否更新规范：是（docs/PM技术设计.md §6.3/§6.6/§7.2/§7.3/§7.8 结果态口径）
+是否新增检查项：是——新增/改造写端点时自查非成员可调用分支与只读 key 零写入断言
+是否新增测试用例：是——PmApiKeyWritePermissionContractTest、PmTaskAttachmentBizServiceTest、ApiKeyServiceLayerGuardContractTest
+关联任务：item 107 修复只读 API Key 上传与申请加入写入缺口（2026-12-26）
+```

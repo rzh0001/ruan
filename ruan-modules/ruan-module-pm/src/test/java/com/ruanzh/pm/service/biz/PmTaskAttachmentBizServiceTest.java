@@ -155,7 +155,7 @@ class PmTaskAttachmentBizServiceTest {
         assertEquals("shot.png", vo.fileName());
         assertNull(vo.attachmentId());
         assertNull(vo.downloadUrl());
-        verify(projectPermissionService).permissionsOf(any(), eq(projectId));
+        verify(projectPermissionService).require(projectId, PmPermissionCodes.ATTACHMENT_UPLOAD);
         ArgumentCaptor<SysFile> captor = ArgumentCaptor.forClass(SysFile.class);
         verify(sysFileMapper).insert(captor.capture());
         assertEquals("shot.png", captor.getValue().getFileName());
@@ -400,11 +400,29 @@ class PmTaskAttachmentBizServiceTest {
                 () -> service.upload(projectId, PmStatus.OWNER_TASK, taskId, upload()));
         assertEquals(ErrorCode.NOT_FOUND.getCode(), exOwner.getCode());
 
-        when(projectPermissionService.permissionsOf(any(), any())).thenReturn(null);
+        org.mockito.Mockito.doThrow(new BusinessException(ErrorCode.NOT_FOUND, "项目不存在或你不是项目成员"))
+                .when(projectPermissionService).require(projectId, PmPermissionCodes.ATTACHMENT_UPLOAD);
         BusinessException exProject = assertThrows(BusinessException.class,
                 () -> service.upload(projectId, null, null, upload()));
         assertEquals(ErrorCode.NOT_FOUND.getCode(), exProject.getCode(), "非项目成员（含非成员 superAdmin）→ 404");
         verify(fileService, never()).prepareUpload(any(), any(), any());
+    }
+
+    @Test
+    void upload_deniedPermission_stopsBeforePrepareUpload_andNullProjectId404() {
+        org.mockito.Mockito.doThrow(new BusinessException(ErrorCode.FORBIDDEN, "无项目权限: pm:attachment:upload"))
+                .when(projectPermissionService).require(projectId, PmPermissionCodes.ATTACHMENT_UPLOAD);
+        BusinessException ex403 = assertThrows(BusinessException.class,
+                () -> service.upload(projectId, null, null, upload()));
+        assertEquals(ErrorCode.FORBIDDEN.getCode(), ex403.getCode());
+        verify(fileService, never()).prepareUpload(any(), any(), any());
+        verify(sysFileMapper, never()).insert(any(SysFile.class));
+        verify(pmTaskAttachmentService, never()).save(any(PmTaskAttachment.class));
+        verify(pmTaskActivityLog, never()).append(any(), any(), any(), any(), any(), any(), any());
+
+        BusinessException exNullProject = assertThrows(BusinessException.class,
+                () -> service.upload(null, null, null, upload()));
+        assertEquals(ErrorCode.NOT_FOUND.getCode(), exNullProject.getCode(), "Service 内 projectId 为 null 维持原 404 语义");
     }
 
     // ==================== linkFiles ====================

@@ -47,11 +47,15 @@ import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
  * 任务附件业务服务（{@code pm_task_attachment}，复用 {@code sys_file} 存储；PM 技术设计 §4.6 / §6.6 / PRD §8.3.3(4)）。
  *
  * <ul>
- *     <li>{@code POST /api/pm/upload}：内部上传（scope {@code file:upload}，必带 {@code projectId}，项目成员）：
+ *     <li>{@code POST /api/pm/upload}：内部上传（系统准入 {@code pm:module:access} + 项目域
+ *         {@code pm:attachment:upload}，必带 {@code projectId}）：
  *         复用 {@link FileService#prepareUpload}（去重/大小/类型校验）并落 {@code sys_file} 记录，
  *         <b>不创建 {@code sys_user_file}「我的文件」记录</b>；若同时带 {@code ownerType/ownerId}
  *         （{@code task|standard}）则写 {@code pm_task_attachment} 关联行（调 {@code FileService.incrementRef}）
- *         并写一条 {@code operation=attachment} 活动。</li>
+ *         并写一条 {@code operation=attachment} 活动。入口先经
+ *         {@link ProjectPermissionService#require(UUID, String)} 判权：API Key 须 {@code key.allowedPermissionCodes}
+ *         含 {@code pm:attachment:upload} 且项目角色持有该码（非成员 404 / 无码或只读 key 403），
+ *         web 按项目角色码判权；全部判权在对象存储上传与 {@code sys_file} 落库之前完成。</li>
  *     <li>{@code GET /api/pm/attachment/{attachmentId}/download}：受控下载（项目域 {@code pm:attachment:read}；
  *         先查 {@code pm_task_attachment}（受项目数据权限过滤）→ 再按实体 projectId 判权 → 内部身份读
  *         {@code sys_file}（<b>仅此端点豁免 sys_file owner-scope</b>）→ 返回文件流元数据）。</li>
@@ -100,7 +104,7 @@ public class PmTaskAttachmentBizService {
      * 最终 ref_count 相对上传前 +1；同 owner+file 重复挂载幂等（不重复 +1）；不挂载上传时不产生 PM 引用（不 +1），
      * 文件由上传人自己的「我的文件」/后续引用管理（本端点不建 {@code sys_user_file} 记录）。</p>
      *
-     * @param projectId 项目 ID（必填；须为项目成员可见项目）
+     * @param projectId 项目 ID（必填；当前账户须具备该项目 {@code pm:attachment:upload}）
      * @param ownerType 可选挂载对象类型：task|standard（与 ownerId 同时给或同时不给）
      * @param ownerId   可选挂载对象 ID
      * @param file      上传文件
@@ -109,9 +113,12 @@ public class PmTaskAttachmentBizService {
     @Transactional(rollbackFor = Exception.class)
     public PmUploadVO upload(UUID projectId, String ownerType, UUID ownerId, MultipartFile file) {
         UUID accountId = projectPermissionService.requireCurrentAccountId();
-        if (projectId == null || accountId == null || projectPermissionService.permissionsOf(accountId, projectId) == null) {
+        if (projectId == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "项目不存在或你不是项目成员");
         }
+        // 细粒度写权限必须在对象存储上传与 sys_file 落库之前校验：
+        // API Key 由 ProjectPermissionService.require 先判 key.allowedPermissionCodes 再判项目角色码；web 按项目角色码判权
+        projectPermissionService.require(projectId, PmPermissionCodes.ATTACHMENT_UPLOAD);
         if (file == null || file.isEmpty()) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "上传文件不能为空");
         }

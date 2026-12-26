@@ -34,8 +34,10 @@ import java.util.UUID;
  *
  * <ul>
  *     <li>{@code POST /api/pm/project}：创建项目（系统域 {@code pm:project:create}）；</li>
- *     <li>{@code GET /api/pm/project}：我的项目列表（分页，项目维度数据权限自动过滤）；</li>
- *     <li>{@code GET /api/pm/project/{id}}：项目详情（项目成员 / superAdmin / {@code pm:project:manage}）；</li>
+ *     <li>{@code GET /api/pm/project}：我的项目列表（分页，项目维度数据权限自动过滤；支持可选 {@code projectId}
+ *         筛选，API Key 必传 {@code projectId} 且须具备 {@code pm:project:read}）；</li>
+ *     <li>{@code GET /api/pm/project/{id}}：项目详情（项目成员 / superAdmin / {@code pm:project:manage}；
+ *         API Key 另须具备 {@code pm:project:read}）；</li>
  *     <li>{@code PUT /api/pm/project/{id}}：改项目设置（{@code pm:project:update} 或 {@code pm:project:manage}）；</li>
  *     <li>{@code DELETE /api/pm/project/{id}}：逻辑删项目（<b>仅 owner</b>：{@code role_code=project_owner}，
  *         不含 admin / {@code pm:project:manage}）。</li>
@@ -73,9 +75,9 @@ public class PmProjectController extends BaseController {
     }
 
     /**
-     * 我的项目列表（分页，项目维度数据权限自动过滤）。
+     * 我的项目列表（分页，项目维度数据权限自动过滤；API Key 须传 projectId 且具备 pm:project:read）。
      *
-     * @param queryDto 查询参数（keyword/pageNum/pageSize）
+     * @param queryDto 查询参数（keyword/pageNum/pageSize/projectId）
      * @return 项目分页
      */
     @GetMapping

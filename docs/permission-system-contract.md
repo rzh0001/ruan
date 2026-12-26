@@ -153,7 +153,7 @@
   强制 `@OperationLog`、遇 `@SaCheckPermission`（含与 `@RequirePermission` 同时标注，类级/方法级）直接 fail-fast，
   提示只使用 `@RequirePermission`（否则白名单通过但权限判定走 Sa-Token 会话，形成绕过路径）。
 
-### 2.8 PM 模块权限码与角色作用域（V28 种子，2026-12 阶段 1）
+### 2.8 PM 模块权限码与角色作用域（V28 种子 + V30 细粒度读码）
 
 - **角色作用域** `sys_role.scope`（V28 加列，`VARCHAR(16) NOT NULL DEFAULT 'system'`，存量角色统一回落 `system`，索引 `idx_role_scope`）：
   `system`=系统角色（现有 admin/user 等全局权限）/ `project`=项目角色（PM 模块项目内权限）。两域正交，复用
@@ -163,22 +163,24 @@
 - **系统域码（scope=system 角色持有，3 个）**：`pm:module:access`（进入项目管理模块、看自己参与的项目）、
   `pm:project:create`（创建项目，创建者自动成为 owner）、`pm:project:manage`（全局项目管理：读/改任意项目设置、
   介入任意项目成员管理；**不含删除项目**——仅 owner 可删；不含项目内任务写操作——需项目角色）。
-- **项目域码（scope=project 角色持有，30 个，按 projectId 动态查）**：
+- **项目域码（scope=project 角色持有，33 个，按 projectId 动态查）**：
   - 任务：`pm:task:read`/`pm:task:create`/`pm:task:comment`/`pm:task:edit`/`pm:task:delete`/`pm:task:verify`；
   - 标准/案例：`pm:standard:read`/`pm:standard:create`/`pm:standard:update`/`pm:standard:delete`、
     `pm:case:read`/`pm:case:create`/`pm:case:update`/`pm:case:delete`；
   - 附件：`pm:attachment:upload`/`pm:attachment:read`/`pm:attachment:delete`；
   - Bad Case：`pm:badcase:read`/`pm:badcase:create`/`pm:badcase:update`/`pm:badcase:delete`；
   - 成员/项目/计划：`pm:member:read`/`pm:member:invite`/`pm:member:approve`/`pm:member:update`/`pm:member:remove`、
-    `pm:project:update`、`pm:plan:create`/`pm:plan:update`/`pm:plan:delete`。
+    `pm:project:read`（V30）/`pm:project:update`、`pm:plan:read`（V30）/`pm:plan:create`/`pm:plan:update`/`pm:plan:delete`；
+  - 任务状态：`pm:task-state:read`（V30，仅查看生效状态列表；状态写操作仍走 `pm:project:update` 或 `pm:project:manage`）。
   - 状态可自由编辑（无状态机、无 `pm:task:transition` 流转码）；`pm:project:update` 属项目域码（非系统域）。
-- **默认授权（V28）**：`admin`（系统角色，`scope=system`）只授予 PM 系统域 3 码
+- **默认授权（V28 + V30）**：`admin`（系统角色，`scope=system`）只授予 PM 系统域 3 码
   `pm:module:access`、`pm:project:create`、`pm:project:manage`——项目域码只能由 `scope=project` 的项目角色持有
   （`PermissionDomain` / `SysRolePermissionServiceImpl` 域约束：系统角色只能绑系统域码、项目角色只能绑项目域码）；
   `user` 授予 `pm:module:access` + `pm:project:create`；
   项目角色 `project_owner`（全部项目域码）/`project_admin`（owner 全部除 owner 专属，另含 `pm:project:update`、
   `pm:member:*`、`pm:plan:*`、`pm:task:delete`、`pm:badcase:update/delete`）/`project_member`（全部 read +
-  `pm:task:create/comment/edit/verify`、标准/案例增删改、附件上传/读/删、`pm:badcase:create`、`pm:member:read`）。
+  `pm:task:create/comment/edit/verify`、标准/案例增删改、附件上传/读/删、`pm:badcase:create`、`pm:member:read`）；
+  V30 新增的 `pm:plan:read`/`pm:task-state:read`/`pm:project:read` 均授予上述三个默认项目角色，不授予系统角色。
 - **判权（PRD §5.8.2）**：系统域码进 `LoginAccount.permissions`（`@RequirePermission`/`@SaCheckPermission`）；项目域码由
   `ProjectPermissionService.require(projectId, code)` 按 `pm_project_member → role_id → sys_role_permission`
   动态查（Redis 60s 缓存，成员/角色/账号变更 afterCommit 失效，Redis 故障 fail-closed；无成员/项目已删→404，

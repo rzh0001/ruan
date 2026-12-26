@@ -113,7 +113,7 @@ CREATE TABLE sys_api_key (
 - **权限码上限（key 侧先判）**：`ApiKeyInterceptor` 把 `allowedPermissionCodes` 写入 `ApiKeyIdentity`；order 95 先判 `code ∈ key.allowedPermissionCodes`（严格字面量，超管 `*` 不穿透、空集 fail-closed），再判账号权限（允许 superAdmin / 全串 `*`）；Service 层（`ProjectPermissionService` 的 `require`/`hasPermission`/`requireProjectOwner`/`hasSystemPermission` 及 BizService 绕过分支）同口径先判 key 侧；缺 `LoginAccountContext.Snapshot` 或 `ApiKeyIdentity` 一律 403。
 - **账户可达码派生（不写死名单）**：`GET /api/user/apikey/scopes` 返回当前账户实际持有且 API Key 可达的码列表（`code`/`name`/`description`/`domain`/`module`，中文元数据来自 `sys_permission`）：
   - 系统域集合 = `ApiKeyEndpointRegistry.usedPermissionCodes()`（`@RequirePermission` 运行期实际使用的码，当前 2 个：`pm:module:access`、`pm:project:create`）∩ `PermissionLoadServiceImpl.loadUserPermissions(accountId)` ∩ `sys_permission(permission_type=3 AND status=1)`；
-  - 项目域集合 = `PmPermissionCodes.PROJECT_CODES`（30 个 `pm:*` 动作码）∩ 账户所有有效项目的角色权限并集 ∩ `sys_permission(permission_type=3 AND status=1)`；UI 明示「跨项目并集上限，实际还受目标项目角色权限约束」。
+  - 项目域集合 = `PmPermissionCodes.PROJECT_CODES`（33 个 `pm:*` 动作码：V28 30 个 + V30 新增 `pm:plan:read`/`pm:task-state:read`/`pm:project:read`）∩ 账户所有有效项目的角色权限并集 ∩ `sys_permission(permission_type=3 AND status=1)`；与系统域 2 码合计最多 35 个可达码，`pm:project:manage` 不在可授予码内；UI 明示「跨项目并集上限，实际还受目标项目角色权限约束」。
   - 超管展示具体码、不展示 `*`；创建/修改写入校验 `allowedPermissionCodes ⊆ 账户实际可达码`（超管同样校验），禁止 `*`/旧 5 组粗码/菜单码/未持有码；空集 `[]` 表示不允许任何接口（fail-closed）。
 - **存储与缓存**：V29 新增 `sys_api_key.allowed_permission_codes JSON NOT NULL DEFAULT ('[]')`，旧 `scopes` 保留列恒写 `[]`、注释标废弃、不复用/不解析/不参与判定；缓存键升级为 `apikey:meta:v2:{sha256(key)}` 且 `ApiKeyCredential.serialVersionUID=2L`，沿用 `apikey:meta:v2:gen` 代际失效，旧条目立即失配；反序列化失败/无集合按空集 fail-closed 403。
 

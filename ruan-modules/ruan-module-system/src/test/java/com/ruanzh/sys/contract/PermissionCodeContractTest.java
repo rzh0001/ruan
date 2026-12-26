@@ -280,7 +280,7 @@ class PermissionCodeContractTest {
         String v25 = Files.readString(root.resolve("ruan-starter/src/main/resources/db/migration/V25__api_key_auth.sql"),
                 StandardCharsets.UTF_8);
         assertTrue(v25.contains("'sys:apikey:manage'"), "V25 不得被追改（仍种子 sys:apikey:manage）");
-        // 5) 版本连续：V29 是最大迁移版本
+        // 5) 版本连续：V30 是最大迁移版本
         List<String> versions = new ArrayList<>();
         try (var stream = Files.list(root.resolve("ruan-starter/src/main/resources/db/migration"))) {
             stream.map(p -> p.getFileName().toString())
@@ -288,10 +288,10 @@ class PermissionCodeContractTest {
                     .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
         }
         versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
-        assertEquals("29", versions.get(versions.size() - 1),
-                "V29 为最新迁移版本（API Key allowed_permission_codes 改造），实际: " + versions);
-        assertEquals(List.of("26", "27", "28", "29"), versions.subList(versions.size() - 4, versions.size()),
-                "版本必须连续（V26→V27→V28→V29）");
+        assertEquals("30", versions.get(versions.size() - 1),
+                "V30 为最新迁移版本（PM 细粒度读码种子），实际: " + versions);
+        assertEquals(List.of("26", "27", "28", "29", "30"), versions.subList(versions.size() - 5, versions.size()),
+                "版本必须连续（V26→V27→V28→V29→V30）");
     }
 
     /** 统计关键词出现次数（大小写不敏感，基于已剥离注释的 SQL）。 */

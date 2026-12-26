@@ -94,15 +94,22 @@ public final class PmPermissionCodes {
     /** 成员-移除。 */
     public static final String MEMBER_REMOVE = "pm:member:remove";
 
+    /** 项目-查看（详情与列表；API Key 须指定 projectId）。 */
+    public static final String PROJECT_READ = "pm:project:read";
     /** 项目-更新（项目设置，项目内）。 */
     public static final String PROJECT_UPDATE = "pm:project:update";
 
+    /** 计划-查看。 */
+    public static final String PLAN_READ = "pm:plan:read";
     /** 计划-创建。 */
     public static final String PLAN_CREATE = "pm:plan:create";
     /** 计划-更新。 */
     public static final String PLAN_UPDATE = "pm:plan:update";
     /** 计划-删除。 */
     public static final String PLAN_DELETE = "pm:plan:delete";
+
+    /** 任务状态-查看（生效状态列表）。 */
+    public static final String TASK_STATE_READ = "pm:task-state:read";
 
     /** 默认项目角色编码（固定，不可改/不可删）。 */
     public static final String ROLE_PROJECT_OWNER = "project_owner";
@@ -115,7 +122,7 @@ public final class PmPermissionCodes {
     public static final List<String> FIXED_PROJECT_ROLE_CODES =
             List.of(ROLE_PROJECT_OWNER, ROLE_PROJECT_ADMIN, ROLE_PROJECT_MEMBER);
 
-    /** 项目域权限码全集（除系统域 3 个外的全部 pm 码）。 */
+    /** 项目域权限码全集（除系统域 3 个外的全部 pm 码；含 V28 30 个 + V30 新增 3 个读码）。 */
     public static final List<String> PROJECT_CODES = List.of(
             TASK_READ, TASK_CREATE, TASK_COMMENT, TASK_EDIT, TASK_DELETE, TASK_VERIFY,
             STANDARD_READ, STANDARD_CREATE, STANDARD_UPDATE, STANDARD_DELETE,
@@ -123,7 +130,8 @@ public final class PmPermissionCodes {
             ATTACHMENT_UPLOAD, ATTACHMENT_READ, ATTACHMENT_DELETE,
             BADCASE_READ, BADCASE_CREATE, BADCASE_UPDATE, BADCASE_DELETE,
             MEMBER_READ, MEMBER_INVITE, MEMBER_APPROVE, MEMBER_UPDATE, MEMBER_REMOVE,
-            PROJECT_UPDATE, PLAN_CREATE, PLAN_UPDATE, PLAN_DELETE);
+            PROJECT_READ, PROJECT_UPDATE, PLAN_READ, PLAN_CREATE, PLAN_UPDATE, PLAN_DELETE,
+            TASK_STATE_READ);
 
     /** 全部 PM 权限码（系统域 + 项目域）。 */
     public static final List<String> ALL_CODES = java.util.stream.Stream.concat(

@@ -40,7 +40,7 @@ import static org.mockito.Mockito.when;
  * 契约 1（PM 侧）：37 个 PM 端点全部带 {@code @RequirePermission} + {@code @OperationLog}、
  * 无 {@code @SaCheckPermission}，通过 {@link ApiKeyEndpointRegistry} 启动扫描（fail-fast 同口径）；
  * 注册表派生系统域实际使用码仅 2 个（{@code pm:module:access} / {@code pm:project:create}），
- * 非硬编码 32 个字面量名单。
+ * 非硬编码固定字面量名单。
  *
  * @author ruanzh
  * @since 1.0

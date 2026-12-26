@@ -595,7 +595,7 @@ public class PmTaskBizService {
 
     /** 校验状态 code 属于该项目生效状态集合（全局模板 + 项目覆盖，数据推导；不写死列表）。 */
     private void assertStatusEffective(UUID projectId, String status) {
-        List<PmTaskStateVO> effective = pmTaskStateBizService.listEffective(projectId);
+        List<PmTaskStateVO> effective = pmTaskStateBizService.effectiveStates(projectId);
         if (effective != null) {
             for (PmTaskStateVO state : effective) {
                 if (state != null && status.equals(state.code())) {

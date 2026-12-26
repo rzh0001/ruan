@@ -4,6 +4,7 @@ import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.apikey.ApiKeyAuthException;
 import com.ruanzh.orm.RuanDataPermissionDialect;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.dao.PmTaskStateMapper;
@@ -127,6 +128,7 @@ class PmTaskStateBizServiceTest {
                         state(globalDone, null, "done", "已完成", 3, "done")));
 
         List<PmTaskStateVO> effective = service.listEffective(projectId);
+        verify(projectPermissionService).requireApiKeyProjectRead(projectId, PmPermissionCodes.TASK_STATE_READ);
 
         // 全局模板 3 个中 todo 被项目覆盖行替换（code/name/sortOrder 来自覆盖行），backlog/done 仍来自全局，
         // 再追加项目新增状态 custom；按 sortOrder/code 排序
@@ -175,6 +177,25 @@ class PmTaskStateBizServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> service.listEffective(projectId));
         assertEquals(ErrorCode.NOT_FOUND.getCode(), ex.getCode());
         verify(pmTaskStateMapper, never()).selectListByQuery(any(QueryWrapper.class));
+    }
+
+    @Test
+    void listEffective_apiKeyReadCodeDenied_stopsBeforeVisibilityAndQuery() {
+        doThrow(ApiKeyAuthException.forbidden("API Key 无此接口权限码"))
+                .when(projectPermissionService).requireApiKeyProjectRead(projectId, PmPermissionCodes.TASK_STATE_READ);
+        ApiKeyAuthException ex = assertThrows(ApiKeyAuthException.class,
+                () -> service.listEffective(projectId));
+        assertEquals(403, ex.getStatus());
+        verify(projectPermissionService, never()).requireVisibleProject(any());
+        verify(pmTaskStateMapper, never()).selectListByQuery(any(QueryWrapper.class));
+    }
+
+    @Test
+    void effectiveStates_internalWriteReuse_skipsApiKeyReadCodeGuard() {
+        when(pmTaskStateMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
+        service.effectiveStates(projectId);
+        verify(projectPermissionService, never()).requireApiKeyProjectRead(any(), anyString());
+        verify(projectPermissionService).requireVisibleProject(projectId);
     }
 
     @Test

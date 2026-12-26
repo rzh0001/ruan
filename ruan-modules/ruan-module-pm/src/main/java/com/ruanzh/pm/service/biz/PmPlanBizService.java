@@ -52,12 +52,14 @@ public class PmPlanBizService {
     private final ProjectPermissionService projectPermissionService;
 
     /**
-     * 项目计划列表（项目成员可读；项目维度数据权限自动过滤）。
+     * 项目计划列表（web：项目成员可读；API Key：须传 projectId 且具备 pm:plan:read）。
      *
      * @param projectId 项目 ID
      * @return 计划列表（按 created 倒序）
      */
     public List<PmPlanVO> list(UUID projectId) {
+        // API Key 请求须具备 pm:plan:read（key 侧上限 ∩ 项目角色），web 维持原可见性校验
+        projectPermissionService.requireApiKeyProjectRead(projectId, PmPermissionCodes.PLAN_READ);
         projectPermissionService.requireVisibleProject(projectId);
         List<PmPlan> plans = pmPlanMapper.selectListByQuery(QueryWrapper.create()
                 .where(PM_PLAN.PROJECT_ID.eq(projectId))

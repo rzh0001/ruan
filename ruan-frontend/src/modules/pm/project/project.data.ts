@@ -44,6 +44,7 @@ export type PmProjectUpdateInput = PmProjectUpdateDto & { id: string }
 
 export interface PmProjectQueryDto extends BaseQuery {
   keyword?: string
+  projectId?: string
 }
 
 export interface VersionReq {

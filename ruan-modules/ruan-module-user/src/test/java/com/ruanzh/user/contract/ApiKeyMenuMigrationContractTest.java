@@ -83,10 +83,10 @@ class ApiKeyMenuMigrationContractTest {
                     .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
         }
         versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
-        assertEquals("29", versions.get(versions.size() - 1),
-                "V29 必须为最新迁移版本（API Key allowed_permission_codes 改造），实际: " + versions);
-        assertEquals(List.of("26", "27", "28", "29"), versions.subList(versions.size() - 4, versions.size()),
-                "版本必须连续（V26→V27→V28→V29）");
+        assertEquals("30", versions.get(versions.size() - 1),
+                "V30 必须为最新迁移版本（PM 细粒度读码种子），实际: " + versions);
+        assertEquals(List.of("26", "27", "28", "29", "30"), versions.subList(versions.size() - 5, versions.size()),
+                "版本必须连续（V26→V27→V28→V29→V30）");
         for (int i = 0; i < versions.size(); i++) {
             assertEquals(String.valueOf(i + 1), versions.get(i), "版本必须从 1 连续递增: " + versions);
         }

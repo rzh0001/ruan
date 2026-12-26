@@ -39,7 +39,7 @@ import static com.ruanzh.sys.entity.table.SysRoleTableDef.SYS_ROLE;
 /**
  * API Key 「账户实际可达接口权限码」聚合与写入校验（方案 E v1.0 §3.2）。
  *
- * <p><b>不写死 32 个字面量名单</b>：系统域集合由 {@link ApiKeyEndpointRegistry#usedPermissionCodes()}
+ * <p><b>不写死固定字面量名单</b>：系统域集合由 {@link ApiKeyEndpointRegistry#usedPermissionCodes()}
  * （运行期所有 {@code @RequirePermission} 注解实际使用的码）派生并与
  * {@link PermissionLoadService#loadUserPermissions(UUID)} 及
  * {@code sys_permission(permission_type=3 AND status=1)} 取交集；项目域集合由权限系统域常量

@@ -134,7 +134,7 @@ class PmTaskBizServiceTest {
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(accountId);
         when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(project());
         when(projectPermissionService.roleCodeOf(any(), any())).thenReturn(PmPermissionCodes.ROLE_PROJECT_ADMIN);
-        when(pmTaskStateBizService.listEffective(projectId)).thenReturn(states());
+        when(pmTaskStateBizService.effectiveStates(projectId)).thenReturn(states());
         when(pmTaskActivityLog.append(any(), any(), anyString(), any(), any(), any(), any()))
                 .thenReturn(activity(PmStatus.OP_COMMENT));
         when(pmTaskActivityLog.appendSystem(any(), any(), anyString(), any()))
@@ -368,7 +368,7 @@ class PmTaskBizServiceTest {
         verify(pmTaskService, never()).save(any(PmTask.class));
 
         // 生效状态集合从 pm_task_state 数据推导（todo 有效）
-        when(pmTaskStateBizService.listEffective(projectId)).thenReturn(states());
+        when(pmTaskStateBizService.effectiveStates(projectId)).thenReturn(states());
         when(pmTaskNoAllocator.allocate(projectId)).thenReturn(9);
         doAnswer(inv -> {
             ((PmTask) inv.getArgument(0)).setId(taskId);
@@ -396,7 +396,7 @@ class PmTaskBizServiceTest {
         org.mockito.Mockito.reset(projectPermissionService);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(accountId);
         when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(project());
-        when(pmTaskStateBizService.listEffective(projectId)).thenReturn(states());
+        when(pmTaskStateBizService.effectiveStates(projectId)).thenReturn(states());
         when(pmTaskNoAllocator.allocate(projectId))
                 .thenThrow(new BusinessException(ErrorCode.NOT_FOUND, "项目不存在或不可见"));
         BusinessException ex404 = assertThrows(BusinessException.class, () -> service.create(

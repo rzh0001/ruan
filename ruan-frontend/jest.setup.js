@@ -11,6 +11,7 @@ jest.mock('next/navigation', () => ({
     get: jest.fn(),
   }),
   usePathname: () => '/',
+  redirect: jest.fn(),
 }))
 
 // Mock sonner toast

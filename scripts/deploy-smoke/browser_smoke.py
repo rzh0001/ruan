@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""部署后登录态浏览器冒烟（Chromium 1440×900）。
+
+用法：
+  python3 scripts/deploy-smoke/browser_smoke.py \
+    --base-url http://10.0.0.27:8805 \
+    --credentials /path/to/credentials.json
+
+凭据来源（二选一，禁止硬编码）：
+  1. --credentials 指定的 JSON 文件，包含 LOGIN_NAME / PASSWORD（可选 BASE_URL）；
+     Unix 下要求文件权限不向同组/其他用户开放（chmod 600）。
+  2. 环境变量 RUAN_SMOKE_LOGIN_NAME / RUAN_SMOKE_PASSWORD。
+
+覆盖：仪表盘、系统管理、文件、运维、API 密钥、PM 三页、/pm 父路由与 RSC 预取、
+任务详情弹窗（4 个标签）、侧栏高亮、面包屑返回导航。
+逐条归因 console/pageerror 与 HTTP>=400：未登录阶段 /api/system/sys-menu/navigation 401
+与未登录跳转 /login 属已知允许，其余均判失败；/pm 任何 404 均判失败。
+脚本不打印任何口令/secret，退出码 0 表示全部通过。
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+from urllib.parse import urlparse
+
+try:
+    from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
+except ImportError:
+    print("缺少 Python Playwright 依赖：请先执行 python3 -m pip install playwright && python3 -m playwright install chromium", file=sys.stderr)
+    sys.exit(2)
+
+
+VIEWPORT = {"width": 1440, "height": 900}
+
+# 覆盖部署验收要求的分组代表页；全部使用登录态直达并校验页面标题
+PAGES = [
+    ("/dashboard", "仪表板"),
+    ("/system/account", "账户管理"),
+    ("/system/sysMenu", "菜单管理"),
+    ("/file", "我的文件"),
+    ("/job/job-info", "定时任务管理"),
+    ("/api-key", "API 密钥"),
+    ("/pm/project", "项目列表"),
+    ("/pm/task", "任务看板"),
+    ("/pm/bad-case", "Bad Case 经验库"),
+]
+
+TASK_DETAIL_TABS = ["基本信息", "验收标准与案例", "评论与活动", "附件与上下文"]
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="ruan 部署后登录态 Chromium 1440x900 冒烟")
+    parser.add_argument("--base-url", default=os.environ.get("RUAN_SMOKE_BASE_URL", ""))
+    parser.add_argument("--credentials", default=os.environ.get("RUAN_SMOKE_CREDENTIALS", ""))
+    parser.add_argument("--screenshot-dir", default="")
+    parser.add_argument("--timeout-ms", type=int, default=20000)
+    parser.add_argument("--headed", action="store_true")
+    return parser.parse_args()
+
+
+def load_credentials(path):
+    data = {}
+    if path:
+        if not os.path.isfile(path):
+            raise SystemExit("凭据文件不存在: %s" % path)
+        if os.name != "nt" and (os.stat(path).st_mode & 0o077):
+            raise SystemExit("凭据文件权限过宽，请执行 chmod 600 后重试: %s" % path)
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    login_name = os.environ.get("RUAN_SMOKE_LOGIN_NAME") or data.get("LOGIN_NAME")
+    password = os.environ.get("RUAN_SMOKE_PASSWORD") or data.get("PASSWORD")
+    if not login_name or not password:
+        raise SystemExit("缺少登录凭据：请通过 --credentials JSON（LOGIN_NAME/PASSWORD）或 RUAN_SMOKE_LOGIN_NAME/RUAN_SMOKE_PASSWORD 提供")
+    return str(login_name), str(password), data.get("BASE_URL", "")
+
+
+class SmokeRunner:
+    def __init__(self, base_url, timeout_ms, screenshot_dir):
+        self.base_url = base_url.rstrip("/")
+        self.timeout_ms = timeout_ms
+        self.screenshot_dir = screenshot_dir
+        self.step = "初始化"
+        self.phase = "pre-login"
+        self.events = []
+        self.responses = []
+        self.checks = []
+        self.failures = []
+
+    # ---------- 事件采集与归因 ----------
+
+    def on_console(self, message):
+        if message.type not in ("error", "warning"):
+            return
+        self.events.append({
+            "kind": "console",
+            "level": message.type,
+            "text": (message.text or "")[:500],
+            "url": message.location.get("url", "") if isinstance(message.location, dict) else "",
+            "step": self.step,
+            "phase": self.phase,
+        })
+
+    def on_pageerror(self, error):
+        self.events.append({
+            "kind": "pageerror",
+            "text": (getattr(error, "stack", None) or str(error))[:800],
+            "url": "",
+            "step": self.step,
+            "phase": self.phase,
+        })
+
+    def on_response(self, response):
+        try:
+            path = urlparse(response.url).path
+        except ValueError:
+            path = ""
+        item = {
+            "kind": "http",
+            "status": response.status,
+            "method": response.request.method,
+            "url": response.url,
+            "path": path,
+            "step": self.step,
+            "phase": self.phase,
+        }
+        self.responses.append(item)
+        if response.status >= 400:
+            self.events.append(dict(item))
+
+    def attribute(self, event, index):
+        """返回 (处置, 原因)。处置：allow / fail / info。"""
+        kind = event["kind"]
+        phase = event.get("phase", "post-login")
+        path = event.get("path") or urlparse(event.get("url", "")).path
+        if kind == "http":
+            if event["status"] == 404 and (path == "/pm" or path.startswith("/pm/")):
+                return "fail", "/pm 路由出现 404（本次修复目标，必须为 0）"
+            if phase == "pre-login" and event["status"] == 401 and path == "/api/system/sys-menu/navigation":
+                return "allow", "已知：未登录阶段 GET /api/system/sys-menu/navigation 401"
+            if phase == "pre-login" and path == "/login" and event["status"] in (401, 403):
+                return "allow", "已知：未登录跳转 /login（401/403）"
+            return "fail", "未预期的 HTTP>=400"
+        if kind == "pageerror":
+            return "fail", "未捕获的页面异常"
+        if kind == "console":
+            level = event.get("level", "")
+            text = event.get("text", "")
+            if level == "warning":
+                return "info", "console.warning（已记录，不阻断）"
+            if level != "error":
+                return "info", "console.%s" % level
+            if phase == "pre-login" and "401" in text and ("Failed to load resource" in text or "Request failed" in text):
+                allowed_nav = sum(
+                    1 for prior in self.events[:index]
+                    if prior["kind"] == "http" and prior.get("phase") == "pre-login"
+                    and prior.get("status") == 401 and prior.get("path") == "/api/system/sys-menu/navigation"
+                )
+                used = sum(
+                    1 for prior in self.events[:index]
+                    if prior["kind"] == "console" and prior.get("level") == "error"
+                    and prior.get("phase") == "pre-login" and "401" in prior.get("text", "")
+                    and ("Failed to load resource" in prior.get("text", "") or "Request failed" in prior.get("text", ""))
+                )
+                if used < allowed_nav:
+                    return "allow", "已知：未登录阶段导航接口 401 派生的资源加载失败（对应 /api/system/sys-menu/navigation 401）"
+                return "fail", "console.error 401 未关联到已知的未登录导航接口 401"
+            return "fail", "未预期的 console.error"
+        return "info", "其他"
+
+    # ---------- 断言与输出 ----------
+
+    def check(self, name, detail=""):
+        self.checks.append({"name": name, "ok": True, "detail": detail})
+        print("PASS | %s%s" % (name, (" | " + detail) if detail else ""), flush=True)
+
+    def fail(self, name, reason):
+        self.failures.append((name, reason))
+        self.checks.append({"name": name, "ok": False, "detail": reason})
+        print("FAIL | %s | %s" % (name, reason), flush=True)
+
+    def settle(self, page):
+        try:
+            page.wait_for_load_state("networkidle", timeout=8000)
+        except PlaywrightTimeoutError:
+            pass
+        page.wait_for_timeout(400)
+
+    def screenshot(self, page, name):
+        if not self.screenshot_dir:
+            return ""
+        os.makedirs(self.screenshot_dir, exist_ok=True)
+        path = os.path.join(self.screenshot_dir, name + ".png")
+        page.screenshot(path=path, full_page=False)
+        return path
+
+    def assert_heading(self, page, marker):
+        try:
+            page.locator("h1").filter(has_text=marker).first.wait_for(state="visible", timeout=self.timeout_ms)
+        except PlaywrightTimeoutError:
+            if page.get_by_text("无权限访问").count() > 0:
+                raise AssertionError("页面显示「无权限访问」（冒烟账号缺少权限码）")
+            raise AssertionError("未渲染预期页面标题「%s」，当前 URL=%s" % (marker, page.url))
+
+    def navigate(self, page, path, marker):
+        self.step = path
+        response = page.goto(self.base_url + path, wait_until="domcontentloaded", timeout=self.timeout_ms)
+        status = response.status if response is not None else 0
+        if status >= 400:
+            raise AssertionError("HTTP %s" % status)
+        self.assert_heading(page, marker)
+        self.settle(page)
+        if page.get_by_text("无权限访问").count() > 0:
+            raise AssertionError("页面显示「无权限访问」")
+
+    # ---------- 冒烟主流程 ----------
+
+    def run(self, page, login_name, password):
+        self.step = "登录"
+        page.goto(self.base_url + "/login", wait_until="domcontentloaded", timeout=self.timeout_ms)
+        login_input = page.locator('input[name="loginName"], input[placeholder="请输入登录名"]').first
+        login_input.wait_for(state="visible", timeout=self.timeout_ms)
+        password_input = page.locator('input[type="password"]').first
+        login_input.fill(login_name)
+        password_input.fill(password)
+        page.locator('button[type="submit"]').first.click()
+        try:
+            page.wait_for_url(lambda url: "/login" not in url, timeout=self.timeout_ms)
+        except PlaywrightTimeoutError:
+            raise AssertionError("登录后仍停留在 /login（可能是凭据错误或账号被要求强制改密）")
+        self.phase = "post-login"
+        self.settle(page)
+        if page.get_by_text("无权限访问").count() > 0 or "/login" in page.url:
+            raise AssertionError("登录后状态异常，当前 URL=%s" % page.url)
+        self.check("登录成功并离开 /login", urlparse(page.url).path)
+
+        # 1) 覆盖仪表盘、系统管理、文件、运维、API 密钥、PM 三页
+        for path, marker in PAGES:
+            try:
+                self.navigate(page, path, marker)
+                self.check("%s 渲染正常（%s）" % (path, marker), "HTTP<400")
+                if path in ("/pm/project", "/pm/task", "/pm/bad-case"):
+                    self.screenshot(page, "pm" + path.replace("/", "-"))
+                elif path == "/api-key":
+                    self.screenshot(page, "api-key")
+            except Exception as exc:  # noqa: BLE001 - 汇总全部页面结果后统一退出
+                self.fail("%s 渲染正常（%s）" % (path, marker), str(exc))
+
+        # 2) /pm 父路由：RSC 预取、直接访问、面包屑点击、侧栏高亮、返回导航
+        try:
+            self.step = "/pm/project（侧栏/面包屑）"
+            self.navigate(page, "/pm/project", "项目列表")
+            highlight = page.evaluate(
+                """() => {
+                  const buttons = Array.from(document.querySelectorAll('nav button'));
+                  const pick = (text) => buttons.find((btn) => (btn.textContent || '').includes(text));
+                  const parent = pick('项目管理');
+                  const child = pick('项目列表');
+                  return { parent: parent ? parent.className : '', child: child ? child.className : '' };
+                }"""
+            )
+            if "text-primary" not in highlight["parent"] or "bg-primary/5" not in highlight["parent"]:
+                raise AssertionError("侧栏父级「项目管理」未高亮: %s" % highlight["parent"])
+            if "text-primary" not in highlight["child"] or "bg-primary/10" not in highlight["child"]:
+                raise AssertionError("侧栏叶子「项目列表」未高亮: %s" % highlight["child"])
+            self.check("侧栏高亮正确（父级 bg-primary/5 + 叶子 bg-primary/10）")
+        except Exception as exc:  # noqa: BLE001
+            self.fail("侧栏高亮正确（父级 bg-primary/5 + 叶子 bg-primary/10）", str(exc))
+
+        try:
+            self.step = "/pm?_rsc=1（RSC 预取）"
+            rsc = page.evaluate(
+                """async () => {
+                  const rsc = await fetch('/pm?_rsc=1', { credentials: 'include', headers: { RSC: '1' } });
+                  const rscBody = await rsc.text();
+                  const plain = await fetch('/pm', { credentials: 'include' });
+                  return {
+                    rsc: { status: rsc.status, url: rsc.url, redirected: rsc.redirected, body: rscBody.slice(0, 20000) },
+                    plain: { status: plain.status, url: plain.url, redirected: plain.redirected },
+                  };
+                }"""
+            )
+            if rsc["rsc"]["status"] >= 400:
+                raise AssertionError("GET /pm?_rsc=1 返回 HTTP %s" % rsc["rsc"]["status"])
+            if rsc["plain"]["status"] >= 400:
+                raise AssertionError("GET /pm 返回 HTTP %s" % rsc["plain"]["status"])
+            rsc_body = rsc["rsc"].get("body", "")
+            rsc_redirects = (
+                urlparse(rsc["rsc"]["url"]).path == "/pm/project"
+                or ("NEXT_REDIRECT" in rsc_body and "/pm/project" in rsc_body)
+            )
+            if not rsc_redirects:
+                raise AssertionError("GET /pm?_rsc=1 响应未包含 /pm/project 重定向（RSC 预取将无法跳转）")
+            self.check(
+                "GET /pm 与 /pm?_rsc=1 均非 404，RSC 预取载荷含 /pm/project 重定向",
+                "rsc=%s plain=%s" % (rsc["rsc"]["status"], rsc["plain"]["status"]),
+            )
+        except Exception as exc:  # noqa: BLE001
+            self.fail("GET /pm 与 /pm?_rsc=1 均非 404，RSC 预取载荷含 /pm/project 重定向", str(exc))
+
+        try:
+            self.step = "直接访问 /pm"
+            page.goto(self.base_url + "/pm", wait_until="domcontentloaded", timeout=self.timeout_ms)
+            page.wait_for_url(lambda url: urlparse(url).path == "/pm/project", timeout=self.timeout_ms)
+            self.assert_heading(page, "项目列表")
+            self.settle(page)
+            self.check("直接访问 /pm 重定向到 /pm/project 并正常渲染")
+        except Exception as exc:  # noqa: BLE001
+            self.fail("直接访问 /pm 重定向到 /pm/project 并正常渲染", str(exc))
+
+        try:
+            self.step = "面包屑父级点击与返回导航"
+            self.navigate(page, "/pm/bad-case", "Bad Case 经验库")
+            link = page.locator('a[href="/pm"]').first
+            link.wait_for(state="visible", timeout=self.timeout_ms)
+            link.click()
+            page.wait_for_url(lambda url: urlparse(url).path == "/pm/project", timeout=self.timeout_ms)
+            self.assert_heading(page, "项目列表")
+            self.settle(page)
+            page.go_back(wait_until="domcontentloaded", timeout=self.timeout_ms)
+            page.wait_for_timeout(800)
+            if urlparse(page.url).path != "/pm/bad-case":
+                raise AssertionError("返回导航落到 %s，预期 /pm/bad-case" % urlparse(page.url).path)
+            self.assert_heading(page, "Bad Case 经验库")
+            self.settle(page)
+            self.check("面包屑「项目管理」点击直达项目列表，返回可回到 Bad Case 页")
+        except Exception as exc:  # noqa: BLE001
+            self.fail("面包屑「项目管理」点击直达项目列表，返回可回到 Bad Case 页", str(exc))
+
+        # 3) 任务详情弹窗与 4 个标签
+        try:
+            self.step = "/pm/task 任务详情弹窗"
+            self.navigate(page, "/pm/task", "任务看板")
+            detail_button = page.get_by_role("button", name="详情", exact=True).first
+            try:
+                detail_button.wait_for(state="visible", timeout=self.timeout_ms)
+            except PlaywrightTimeoutError:
+                raise AssertionError("任务列表没有可点击的「详情」行（列表为空或无权限）")
+            detail_button.click()
+            dialog = page.get_by_role("dialog")
+            dialog.wait_for(state="visible", timeout=10000)
+            for label in TASK_DETAIL_TABS:
+                dialog.get_by_role("tab", name=label).first.wait_for(state="visible", timeout=5000)
+            for label in TASK_DETAIL_TABS[1:] + TASK_DETAIL_TABS[:1]:
+                dialog.get_by_role("tab", name=label).first.click()
+                self.settle(page)
+            self.screenshot(page, "pm-task-detail")
+            dialog.get_by_role("button", name="关闭").first.click()
+            dialog.wait_for(state="hidden", timeout=5000)
+            self.check("任务详情弹窗可打开，4 个标签齐全且切换无异常", "/".join(TASK_DETAIL_TABS))
+        except Exception as exc:  # noqa: BLE001
+            self.fail("任务详情弹窗可打开，4 个标签齐全且切换无异常", str(exc))
+
+    def finish(self, page):
+        # 等待末轮异步请求收尾
+        try:
+            page.wait_for_load_state("networkidle", timeout=5000)
+        except PlaywrightTimeoutError:
+            pass
+
+        print("\n== 控制台/网络逐条归因 ==")
+        counts = {"allow": 0, "fail": 0, "info": 0}
+        if not self.events:
+            print("（无 console warning/error、pageerror 或 HTTP>=400 事件）")
+        for index, event in enumerate(self.events):
+            disposition, reason = self.attribute(event, index)
+            counts[disposition] += 1
+            if event["kind"] == "http":
+                row = "HTTP %s %s %s" % (event["status"], event.get("method", ""), event.get("url", ""))
+            elif event["kind"] == "pageerror":
+                row = "pageerror: %s" % event.get("text", "").replace("\n", " ")
+            else:
+                row = "console.%s: %s" % (event.get("level", ""), event.get("text", "").replace("\n", " "))
+            tag = {"allow": "允许", "fail": "故障", "info": "提示"}[disposition]
+            print("[%s] [%s] %s | %s" % (tag, event.get("step", ""), row[:400], reason))
+            if disposition == "fail":
+                self.failures.append(("事件归因", row[:400]))
+
+        # 额外硬断言：整个会话内 /pm 与 /pm?_rsc=1 不得出现 404
+        pm_404 = [
+            r for r in self.responses
+            if r["status"] == 404 and (r["path"] == "/pm" or r["path"].startswith("/pm/"))
+        ]
+        if pm_404:
+            for item in pm_404:
+                self.failures.append(("事件归因", "/pm 出现 404: %s" % item["url"]))
+            print("[故障] /pm 404 共 %d 条: %s" % (len(pm_404), ", ".join(i["url"] for i in pm_404)))
+
+        print("\n== 冒烟结果 ==")
+        passed = sum(1 for c in self.checks if c["ok"])
+        print("检查项: 通过 %d / 共 %d；事件归因: 允许 %d、提示 %d、故障 %d" % (
+            passed, len(self.checks), counts["allow"], counts["info"], counts["fail"]))
+        if self.failures:
+            print("失败项:")
+            for name, reason in self.failures:
+                print("  - %s: %s" % (name, reason))
+            return 1
+        print("全部通过")
+        return 0
+
+
+def main():
+    args = parse_args()
+    login_name, password, base_from_file = load_credentials(args.credentials)
+    base_url = args.base_url or base_from_file
+    if not base_url:
+        raise SystemExit("缺少 --base-url（或凭据文件 BASE_URL / RUAN_SMOKE_BASE_URL）")
+
+    runner = SmokeRunner(base_url, args.timeout_ms, args.screenshot_dir)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=not args.headed)
+        context = browser.new_context(viewport=VIEWPORT, device_scale_factor=1)
+        page = context.new_page()
+        page.on("console", runner.on_console)
+        page.on("pageerror", runner.on_pageerror)
+        page.on("response", runner.on_response)
+        exit_code = 1
+        try:
+            try:
+                runner.run(page, login_name, password)
+            except Exception as exc:  # noqa: BLE001 - 登录等阻断性失败
+                runner.fail("冒烟主流程", str(exc))
+            exit_code = runner.finish(page)
+        finally:
+            context.close()
+            browser.close()
+    sys.exit(exit_code)
+
+
+if __name__ == "__main__":
+    main()

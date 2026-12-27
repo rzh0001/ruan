@@ -49,3 +49,13 @@ PM 模块**真库/真事务并发 409 行为级冒烟**脚本，可重复执行�
   返回 VO 与 DB 一致（MyBatis L1 cache 回归守卫）。
 - 用法：`bash scripts/verify-pm-concurrency-mysql.sh`（需本地有 `mysql:8.0` / `redis:7` 镜像、mvn 与 `/tmp/ruan-m2`）
 - 退出码：0 全部通过；非 0 失败并清理临时容器。
+
+## deploy-smoke/browser_smoke.py
+
+部署后登录态浏览器冒烟（Playwright Chromium，1440×900），纳入 `skills/deploy-ruan/deploy.sh` 的必过步骤，清单见 `docs/部署验收清单.md`。
+
+- 覆盖：仪表盘、系统管理（账户/菜单）、文件、运维（定时任务）、API 密钥、PM 三页、`/pm` 父路由（`GET /pm`、`GET /pm?_rsc=1`、面包屑点击、侧栏高亮、返回导航）与 `/pm/task` 任务详情 4 个标签。
+- 逐条归因 `console.error` / `pageerror` / `HTTP>=400`：未登录阶段的 `/api/system/sys-menu/navigation` 401 与 `/login` 跳转允许，其余（含任意 `/pm` 404）判失败。
+- 凭据从 `--credentials` 指向的 0600 JSON（`LOGIN_NAME`/`PASSWORD`，可选 `BASE_URL`；Unix 下权限过宽会直接失败）或环境变量 `RUAN_SMOKE_LOGIN_NAME`/`RUAN_SMOKE_PASSWORD` 读取，不打印明文。
+- 用法：`python3 scripts/deploy-smoke/browser_smoke.py --base-url http://10.0.0.27:8805 --credentials /path/to/credentials.json [--screenshot-dir DIR]`
+- 退出码：0 全部通过；非 0 输出失败项与事件归因。

@@ -15,7 +15,7 @@
 任务详情弹窗（4 个标签；测试库无任务数据时显式跳过）、侧栏高亮、面包屑返回导航。
 逐条归因 console/pageerror 与 HTTP>=400：未登录阶段 /api/system/sys-menu/navigation 401
 与未登录跳转 /login 属已知允许，其余均判失败；/pm 任何 404 均判失败。
-脚本不打印任何口令/secret；退出码 0 表示无失败，允许任务列表为空时将详情步骤显式计为 SKIP。
+脚本不打印任何口令/secret；退出码 0 表示无失败，仅确认任务列表为空时详情步骤显式计为 SKIP。
 """
 
 import argparse
@@ -52,11 +52,18 @@ TASK_DETAIL_CHECK_NAME = "任务详情弹窗可打开，4 个标签齐全且切�
 TASK_DETAIL_EMPTY_REASON = "测试库无任务数据，跳过任务详情弹窗（4 标签）；如需完整覆盖请先建冒烟种子项目/任务"
 TASK_LIST_EMPTY_STATE_JS = """() => {
   const isVisible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
-  const buttons = Array.from(document.querySelectorAll('button'));
+  const loadingVisible = Array.from(document.querySelectorAll('span')).some(
+    (el) => isVisible(el) && (el.textContent || '').trim() === '加载中...'
+  );
+  if (loadingVisible) return false;
+  const tables = Array.from(document.querySelectorAll('table')).filter(isVisible);
+  if (tables.length !== 1) return false;
+  const table = tables[0];
+  const buttons = Array.from(table.querySelectorAll('button'));
   if (buttons.some((button) => isVisible(button) && (button.textContent || '').trim() === '详情')) {
     return false;
   }
-  const rows = Array.from(document.querySelectorAll('tbody tr')).filter(isVisible);
+  const rows = Array.from(table.querySelectorAll('tbody tr')).filter(isVisible);
   if (rows.length !== 1) return false;
   const cells = Array.from(rows[0].querySelectorAll('td')).filter(isVisible);
   return cells.length === 1 && (cells[0].textContent || '').trim() === '暂无数据';
@@ -242,7 +249,11 @@ class SmokeRunner:
             if detail_button.is_visible():
                 return detail_button, False
             if self.task_list_is_empty(page):
-                return detail_button, True
+                page.wait_for_timeout(300)
+                if detail_button.is_visible():
+                    return detail_button, False
+                if self.task_list_is_empty(page):
+                    return detail_button, True
             if time.monotonic() >= deadline:
                 raise AssertionError("任务列表未出现可点击的「详情」按钮，且无法确认列表为空（可能仍有数据、仍在加载或加载异常）")
             page.wait_for_timeout(200)
@@ -429,7 +440,7 @@ class SmokeRunner:
             for name, reason in self.failures:
                 print("  - %s: %s" % (name, reason))
             return 1
-        print("全部通过%s" % ("（跳过 %d 项）" % len(self.skips) if self.skips else ""))
+        print("无失败（跳过 %d 项）" % len(self.skips) if self.skips else "全部通过")
         return 0
 
 

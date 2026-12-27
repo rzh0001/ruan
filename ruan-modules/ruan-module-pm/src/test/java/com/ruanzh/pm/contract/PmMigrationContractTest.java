@@ -156,9 +156,9 @@ class PmMigrationContractTest {
                     .forEach(n -> versions.add(n.substring(1, n.indexOf("__"))));
         }
         versions.sort((a, b) -> Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
-        assertEquals("30", versions.get(versions.size() - 1), "V30 为最新迁移版本，实际: " + versions);
-        assertEquals(List.of("27", "28", "29", "30"), versions.subList(versions.size() - 4, versions.size()),
-                "版本必须连续（V27→V28→V29→V30）");
+        assertEquals("31", versions.get(versions.size() - 1), "V31 为最新迁移版本，实际: " + versions);
+        assertEquals(List.of("28", "29", "30", "31"), versions.subList(versions.size() - 4, versions.size()),
+                "版本必须连续（V28→V29→V30→V31）");
         for (int i = 0; i < versions.size(); i++) {
             assertEquals(String.valueOf(i + 1), versions.get(i), "版本必须从 1 连续递增: " + versions);
         }

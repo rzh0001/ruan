@@ -12,10 +12,10 @@
   2. 环境变量 RUAN_SMOKE_LOGIN_NAME / RUAN_SMOKE_PASSWORD。
 
 覆盖：仪表盘、系统管理、文件、运维、API 密钥、PM 三页、/pm 父路由与 RSC 预取、
-任务详情弹窗（4 个标签）、侧栏高亮、面包屑返回导航。
+任务详情弹窗（4 个标签；测试库无任务数据时显式跳过）、侧栏高亮、面包屑返回导航。
 逐条归因 console/pageerror 与 HTTP>=400：未登录阶段 /api/system/sys-menu/navigation 401
 与未登录跳转 /login 属已知允许，其余均判失败；/pm 任何 404 均判失败。
-脚本不打印任何口令/secret，退出码 0 表示全部通过。
+脚本不打印任何口令/secret；退出码 0 表示无失败，允许任务列表为空时将详情步骤显式计为 SKIP。
 """
 
 import argparse
@@ -48,6 +48,19 @@ PAGES = [
 ]
 
 TASK_DETAIL_TABS = ["基本信息", "验收标准与案例", "评论与活动", "附件与上下文"]
+TASK_DETAIL_CHECK_NAME = "任务详情弹窗可打开，4 个标签齐全且切换无异常"
+TASK_DETAIL_EMPTY_REASON = "测试库无任务数据，跳过任务详情弹窗（4 标签）；如需完整覆盖请先建冒烟种子项目/任务"
+TASK_LIST_EMPTY_STATE_JS = """() => {
+  const isVisible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  const buttons = Array.from(document.querySelectorAll('button'));
+  if (buttons.some((button) => isVisible(button) && (button.textContent || '').trim() === '详情')) {
+    return false;
+  }
+  const rows = Array.from(document.querySelectorAll('tbody tr')).filter(isVisible);
+  if (rows.length !== 1) return false;
+  const cells = Array.from(rows[0].querySelectorAll('td')).filter(isVisible);
+  return cells.length === 1 && (cells[0].textContent || '').trim() === '暂无数据';
+}"""
 
 
 def parse_args():
@@ -86,6 +99,7 @@ class SmokeRunner:
         self.events = []
         self.responses = []
         self.checks = []
+        self.skips = []
         self.failures = []
 
     # ---------- 事件采集与归因 ----------
@@ -180,6 +194,10 @@ class SmokeRunner:
         self.checks.append({"name": name, "ok": False, "detail": reason})
         print("FAIL | %s | %s" % (name, reason), flush=True)
 
+    def skip(self, name, reason):
+        self.skips.append((name, reason))
+        print("SKIP | %s | %s" % (name, reason), flush=True)
+
     def settle(self, page):
         try:
             page.wait_for_load_state("networkidle", timeout=8000)
@@ -213,6 +231,21 @@ class SmokeRunner:
         self.settle(page)
         if page.get_by_text("无权限访问").count() > 0:
             raise AssertionError("页面显示「无权限访问」")
+
+    def task_list_is_empty(self, page):
+        return bool(page.evaluate(TASK_LIST_EMPTY_STATE_JS))
+
+    def wait_for_task_detail_entry(self, page):
+        detail_button = page.get_by_role("button", name="详情", exact=True).first
+        deadline = time.monotonic() + self.timeout_ms / 1000.0
+        while True:
+            if detail_button.is_visible():
+                return detail_button, False
+            if self.task_list_is_empty(page):
+                return detail_button, True
+            if time.monotonic() >= deadline:
+                raise AssertionError("任务列表未出现可点击的「详情」按钮，且无法确认列表为空（可能仍有数据、仍在加载或加载异常）")
+            page.wait_for_timeout(200)
 
     # ---------- 冒烟主流程 ----------
 
@@ -332,11 +365,10 @@ class SmokeRunner:
         try:
             self.step = "/pm/task 任务详情弹窗"
             self.navigate(page, "/pm/task", "任务看板")
-            detail_button = page.get_by_role("button", name="详情", exact=True).first
-            try:
-                detail_button.wait_for(state="visible", timeout=self.timeout_ms)
-            except PlaywrightTimeoutError:
-                raise AssertionError("任务列表没有可点击的「详情」行（列表为空或无权限）")
+            detail_button, is_empty = self.wait_for_task_detail_entry(page)
+            if is_empty:
+                self.skip(TASK_DETAIL_CHECK_NAME, TASK_DETAIL_EMPTY_REASON)
+                return
             detail_button.click()
             dialog = page.get_by_role("dialog")
             dialog.wait_for(state="visible", timeout=10000)
@@ -348,9 +380,9 @@ class SmokeRunner:
             self.screenshot(page, "pm-task-detail")
             dialog.get_by_role("button", name="关闭").first.click()
             dialog.wait_for(state="hidden", timeout=5000)
-            self.check("任务详情弹窗可打开，4 个标签齐全且切换无异常", "/".join(TASK_DETAIL_TABS))
+            self.check(TASK_DETAIL_CHECK_NAME, "/".join(TASK_DETAIL_TABS))
         except Exception as exc:  # noqa: BLE001
-            self.fail("任务详情弹窗可打开，4 个标签齐全且切换无异常", str(exc))
+            self.fail(TASK_DETAIL_CHECK_NAME, str(exc))
 
     def finish(self, page):
         # 等待末轮异步请求收尾
@@ -389,14 +421,15 @@ class SmokeRunner:
 
         print("\n== 冒烟结果 ==")
         passed = sum(1 for c in self.checks if c["ok"])
-        print("检查项: 通过 %d / 共 %d；事件归因: 允许 %d、提示 %d、故障 %d" % (
-            passed, len(self.checks), counts["allow"], counts["info"], counts["fail"]))
+        print("检查项: 通过 %d、跳过 %d / 共 %d；事件归因: 允许 %d、提示 %d、故障 %d" % (
+            passed, len(self.skips), len(self.checks) + len(self.skips),
+            counts["allow"], counts["info"], counts["fail"]))
         if self.failures:
             print("失败项:")
             for name, reason in self.failures:
                 print("  - %s: %s" % (name, reason))
             return 1
-        print("全部通过")
+        print("全部通过%s" % ("（跳过 %d 项）" % len(self.skips) if self.skips else ""))
         return 0
 
 

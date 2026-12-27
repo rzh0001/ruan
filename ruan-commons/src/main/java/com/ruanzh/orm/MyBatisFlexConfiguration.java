@@ -51,6 +51,7 @@ public class MyBatisFlexConfiguration {
         RuanDataPermissionDialect.registerOwnerScopedTable("sys_file_folder", "user_id");
         RuanDataPermissionDialect.registerOwnerScopedTable("sys_password_history", "account_id");
         RuanDataPermissionDialect.registerOwnerScopedTable("sys_file_upload_log", "user_id");
+        RuanDataPermissionDialect.registerOwnerScopedTable("sys_notification", "recipient_id");
         // 代码生成器/开发期表：无业务敏感数据，豁免数据权限注入，避免误判为"未注册表"被 1=0 拦截
         for (String devTable : new String[]{
                 "gen_table", "gen_table_column", "gen_datasource", "gen_template", "gen_template_group"}) {

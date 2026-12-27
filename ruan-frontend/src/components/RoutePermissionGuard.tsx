@@ -39,6 +39,8 @@ export const ROUTE_PERMISSIONS: ReadonlyArray<RoutePermissionRule> = [
   { prefix: '/pm/project', codes: ['pm:module:access'] },
   { prefix: '/pm/task', codes: ['pm:module:access', 'pm:task:read'] },
   { prefix: '/pm/bad-case', codes: ['pm:module:access', 'pm:badcase:read'] },
+  // 目录入口 /pm 由 page.tsx 重定向到 /pm/project；保留准入码兜底，须排在上面三个规则之后
+  { prefix: '/pm', codes: ['pm:module:access'] },
   { prefix: '/dev', codes: ['dev:tableConfig:view'] },
   // 测试/诊断页不对普通登录用户放行，仅超管可见
   { prefix: '/test', codes: [], superAdminOnly: true },

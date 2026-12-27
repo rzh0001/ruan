@@ -21,6 +21,7 @@ import { useTabSync } from '@/hooks/useTabSync'
 import { useNavigationMenu, getMenuBreadcrumb } from '@/hooks/useNavigationMenu'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Breadcrumb } from '@/components/Breadcrumb'
+import { NotificationBell } from '@/modules/notification/NotificationBell'
 import type { LoginAccount } from '@/types/auth'
 
 // 动态导入 Sidebar 和 TabBar，减少首屏 JS 体积
@@ -236,8 +237,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               <Breadcrumb items={getBreadcrumbItems()} />
             </div>
             
-            {/* 当前部门展示 + 多部门切换（右上角） */}
+            {/* 通知中心 + 当前部门展示/切换（右上角） */}
             <div className="flex items-center gap-2">
+              <NotificationBell />
               {(user?.availableDepts?.length ?? 0) > 1 ? (
                 <DeptSwitcher />
               ) : (

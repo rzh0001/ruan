@@ -163,7 +163,7 @@ apiClient.interceptors.response.use(
     error.response = response
     throw error
   },
-  (error) => {
+  (async (error) => {
     // 「后端服务不可用」统一识别：网络层失败（ERR_NETWORK / ECONNABORTED）或代理/网关 5xx 非 JSON 返回（500/502/503/504 等）。
     // 请求取消（ERR_CANCELED）不算不可用，直接走下方原有错误流程。
     // 命中后给出明确中文提示，并保留原始 error 供 console 调试；其余错误（业务 JSON、401/强制改密等）走既有流程。
@@ -209,13 +209,23 @@ apiClient.interceptors.response.use(
       handleMustChangePassword()
     }
     
-    // 尝试从 Blob 响应体中提取文本内容
-    const extractBlobMessage = async (data: unknown): Promise<string | null> => {
+    // 从 Blob 响应体中提取后端统一 JSON 错误（下载/导出接口使用 responseType: 'blob'，
+    // 后端返回真实 HTTP 4xx/5xx + JSON 时 axios 会把响应体作为 Blob 放在 error.response.data）
+    const readBlobText = (blob: Blob): Promise<string> => {
+      if (typeof blob.text === 'function') return blob.text()
+      // jsdom 等环境未实现 Blob.prototype.text，用 FileReader 兜底
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '')
+        reader.onerror = () => reject(reader.error)
+        reader.readAsText(blob)
+      })
+    }
+    const extractBlobMessage = async (data: unknown): Promise<{ message?: string; code?: number } | null> => {
       if (data instanceof Blob && data.type.includes('json')) {
         try {
-          const text = await data.text()
-          const parsed = JSON.parse(text)
-          return parsed.message || parsed.msg || null
+          const parsed = JSON.parse(await readBlobText(data)) as { message?: string; msg?: string; code?: number }
+          return { message: parsed.message || parsed.msg, code: parsed.code }
         } catch {
           return null
         }
@@ -230,8 +240,11 @@ apiClient.interceptors.response.use(
       response?: unknown
     }
     
-    // 优先从 response.data 中提取消息；如果是 Blob 则尝试解析
-    let errorMessage = error.response?.data?.message || error.message
+    const blobError = error.response?.data instanceof Blob
+      ? await extractBlobMessage(error.response.data)
+      : null
+    // 优先从 response.data 中提取消息；如果是 Blob 则回填解析出的后端中文文案
+    let errorMessage = blobError?.message || error.response?.data?.message || error.message
     // HTTP 500 但响应体是纯文本（如网关返回的 "Internal Server Error"，或后端未走 JSON 统一包装）：
     // 不再展示 axios 英文 "Request failed with status code 500"
     if (error.response?.status === 500 && typeof error.response?.data === 'string' && error.response.data.trim()) {
@@ -245,18 +258,9 @@ apiClient.interceptors.response.use(
     const enhancedError: EnhancedError = new Error(
       errorMessage || '网络错误'
     )
-    enhancedError.code = error.response?.data?.code
+    enhancedError.code = blobError?.code ?? error.response?.data?.code
     enhancedError.status = error.response?.status
     enhancedError.response = error.response
-    
-    // 异步解析 Blob 中的详细错误信息（不阻塞 await）
-    if (error.response?.data instanceof Blob) {
-      extractBlobMessage(error.response.data).then((blobMsg) => {
-        if (blobMsg) {
-          console.warn('API Error (extracted from blob):', blobMsg)
-        }
-      })
-    }
     
     // 只记录有值的属性，避免输出空对象
     const logInfo: Record<string, unknown> = {}
@@ -274,7 +278,7 @@ apiClient.interceptors.response.use(
     }
     
     return Promise.reject(enhancedError)
-  }
+  })
 )
 
 // 处理未授权的统一函数

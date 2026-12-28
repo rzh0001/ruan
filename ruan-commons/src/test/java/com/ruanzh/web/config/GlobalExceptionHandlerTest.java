@@ -31,9 +31,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
@@ -250,6 +252,17 @@ class GlobalExceptionHandlerTest {
                 businessResponse(new BusinessException(ErrorCode.DATA_NOT_FOUND, "数据不存在"));
         assertEquals(404, legacyNotFound.getStatusCode().value());
         assertEquals(2001, legacyNotFound.getBody().getCode());
+
+        assertEquals(404, businessResponse(new BusinessException(ErrorCode.USER_NOT_EXIST, "用户不存在")).getStatusCode().value());
+        assertEquals(409, businessResponse(new BusinessException(ErrorCode.USER_EXISTS, "用户已存在")).getStatusCode().value());
+        assertEquals(400, businessResponse(new BusinessException(ErrorCode.INVALID_PASSWORD, "密码错误")).getStatusCode().value());
+        assertEquals(401, businessResponse(new BusinessException(ErrorCode.TOKEN_EXPIRED, "Token已过期")).getStatusCode().value());
+        assertEquals(403, businessResponse(new BusinessException(ErrorCode.PERMISSION_DENIED, "权限不足")).getStatusCode().value());
+        assertEquals(403, businessResponse(new BusinessException(ErrorCode.USER_BLOCKED, "用户已被禁用")).getStatusCode().value());
+        assertEquals(409, businessResponse(new BusinessException(ErrorCode.DATA_EXISTS, "数据已存在")).getStatusCode().value());
+        assertEquals(400, businessResponse(new BusinessException(ErrorCode.DATA_INVALID, "数据格式错误")).getStatusCode().value());
+        assertEquals(400, businessResponse(new BusinessException(9999, "未知业务码")).getStatusCode().value(),
+                "未登记的非 HTTP 业务码按 400 返回，不再返回 HTTP 200");
     }
 
     private org.springframework.http.ResponseEntity<Result<Object>> businessResponse(BusinessException e) {
@@ -297,6 +310,19 @@ class GlobalExceptionHandlerTest {
         assertEquals(400, result.getCode());
         assertEquals("文件上传请求格式错误，请使用 multipart/form-data 并携带文件", result.getMessage());
         assertFalse(result.getMessage().contains("Current request"));
+    }
+
+    @Test
+    void maxUploadSizeExceeded_returns413Not400() throws Exception {
+        mockUri();
+        Result<Object> result = handler.handleMaxUploadSizeExceeded(
+                new MaxUploadSizeExceededException(1024L), request);
+        assertEquals(413, result.getCode());
+        assertEquals("上传文件超出大小限制", result.getMessage());
+        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE,
+                GlobalExceptionHandler.class.getMethod("handleMaxUploadSizeExceeded",
+                        MaxUploadSizeExceededException.class, HttpServletRequest.class)
+                        .getAnnotation(org.springframework.web.bind.annotation.ResponseStatus.class).value());
     }
 
     @Test

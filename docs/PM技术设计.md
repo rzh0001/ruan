@@ -264,7 +264,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 | `POST /api/pm/task/{id}/comments` | `pm:module:access` | `pm:task:comment` |
 | `PUT /api/pm/task/{id}/status` | `pm:module:access` | `pm:task:edit`，或任务执行人（`assigneeId=当前账户`）+ `pm:task:verify`；API Key 所选路径所需权限码须同时在 `allowedPermissionCodes` 内；不放开其他字段编辑 |
 | `POST /api/pm/task/{id}/comments-with-status` | `pm:module:access` | 评论 → `pm:task:comment`；改状态 → `pm:task:edit` 或任务执行人 + `pm:task:verify`；标准/证据 → `pm:task:verify` |
-| `POST /api/pm/upload` | `pm:module:access` | 必带 `projectId`，项目域 `pm:attachment:upload`（Service 入口 `ProjectPermissionService.require(projectId, ATTACHMENT_UPLOAD)`：API Key 先判 `key.allowedPermissionCodes` 含 `pm:attachment:upload` 再判项目角色码，只读 key HTTP 403 且 `sys_file` 0 新增；web 由项目角色码决定；Controller 缺 `projectId` → HTTP 400，缺 `file` multipart part / 非 multipart 请求 → HTTP 400 + `body.code=400`；Service 内 `projectId=null`/非成员/项目不存在 → HTTP 404 + `body.code=404`；web 项目角色无写码 → HTTP 403 + `body.code=403`） |
+| `POST /api/pm/upload` | `pm:module:access` | 必带 `projectId`，项目域 `pm:attachment:upload`（Service 入口 `ProjectPermissionService.require(projectId, ATTACHMENT_UPLOAD)`：API Key 先判 `key.allowedPermissionCodes` 含 `pm:attachment:upload` 再判项目角色码，只读 key HTTP 403 且 `sys_file` 0 新增；web 由项目角色码决定；Controller 缺 `projectId` → HTTP 400，缺 `file` multipart part / 非 multipart 请求 → HTTP 400 + `body.code=400`，上传超限 → HTTP 413 + `body.code=413`；Service 内 `projectId=null`/非成员/项目不存在 → HTTP 404 + `body.code=404`；web 项目角色无写码 → HTTP 403 + `body.code=403`） |
 | `GET /api/pm/attachment/{attachmentId}/download` | `pm:module:access` | `pm:attachment:read`（仅此端点豁免 sys_file owner-scope） |
 
 > 所有上表接口均标注 `@OperationLog`（写操作必标；读接口按审计约定标注）；`@Idempotent` 标注所有写接口（见 §5.1）；`@RequirePermission` 不替代 `role_code=project_owner` 与项目域动态判权。

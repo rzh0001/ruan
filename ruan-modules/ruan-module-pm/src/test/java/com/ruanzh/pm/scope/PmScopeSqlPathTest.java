@@ -28,6 +28,7 @@ import com.ruanzh.pm.entity.PmTaskAttachment;
 import com.ruanzh.pm.entity.PmTaskCase;
 import com.ruanzh.pm.entity.PmTaskStandard;
 import com.ruanzh.pm.entity.PmTaskState;
+import com.ruanzh.pm.entity.table.PmProjectTableDef;
 import com.ruanzh.pm.entity.table.PmTaskTableDef;
 import com.ruanzh.pm.permission.PmProjectScopeProvider;
 import org.junit.jupiter.api.AfterEach;
@@ -181,6 +182,20 @@ class PmScopeSqlPathTest {
         String withOrSql = selectSql(withOr);
         assertTrue(withOrSql.contains("( `status` = 'todo' OR `priority` = 1 ) AND (`project_id` IN ("),
                 "既有 OR 条件与注入条件都必须整体加括号（OR 优先级不被绕过）: " + withOrSql);
+    }
+
+    @Test
+    void member_myProjectsQuery_injectsMemberProjectScope() {
+        memberAccount();
+        // 与 PmProjectBizService.listMyProjects 同形状的查询（按 updated/created/id 倒序，无 projectId 条件）
+        String sql = selectSql(QueryWrapper.create().from("pm_project")
+                .orderBy(PmProjectTableDef.PM_PROJECT.UPDATED.desc(),
+                        PmProjectTableDef.PM_PROJECT.CREATED.desc(),
+                        PmProjectTableDef.PM_PROJECT.ID.desc()));
+        assertTrue(sql.contains("`id` IN (SELECT `project_id` FROM `pm_project_member`"),
+                "my-projects 必须经 pm_project 范围条件过滤到成员项目: " + sql);
+        assertTrue(sql.contains(literal(accountId)), "my-projects 注入当前账户字面量: " + sql);
+        assertFalse(sql.contains("1 = 1"), "普通成员不得因 my-projects 无 projectId 而放行全量: " + sql);
     }
 
     @Test

@@ -28,7 +28,7 @@ const del = apiClient.delete as ReturnType<typeof jest.fn>
 const PROJECT_ID = '018cc251-f450-7000-8000-000000000001'
 const CHILD_ID = '018cc251-f450-7000-8000-000000000002'
 
-describe('PM API 契约（37 个 PM 后端端点）', () => {
+describe('PM API 契约（38 个 PM 后端端点，其中 37 个由前端消费）', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     get.mockResolvedValue({ data: {} } as never)

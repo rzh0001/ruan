@@ -383,6 +383,32 @@ describe('apiClient 响应拦截器：后端不可用错误改写为中文文案
     expect(err?.code).toBe(503)
   })
 
+  it('下载/导出 blob 响应返回真实 HTTP 4xx + JSON 时回填服务端中文文案与业务码', async () => {
+    const blob = new Blob([JSON.stringify({ code: 403, message: '无项目权限: pm:attachment:read' })], {
+      type: 'application/json',
+    })
+    adapterMock.mockRejectedValueOnce({
+      message: 'Request failed with status code 403',
+      config: { url: '/api/pm/attachment/1/download', method: 'get', headers: {}, responseType: 'blob' },
+      response: {
+        status: 403,
+        statusText: 'Forbidden',
+        data: blob,
+        headers: {},
+        config: { url: '/api/pm/attachment/1/download', method: 'get', headers: {}, responseType: 'blob' },
+      },
+    })
+
+    const err = await apiClient
+      .get('/api/pm/attachment/1/download', { responseType: 'blob' })
+      .then(() => null)
+      .catch((e: unknown) => e as Error & { status?: number; code?: number })
+
+    expect(err?.message).toBe('无项目权限: pm:attachment:read')
+    expect(err?.code).toBe(403)
+    expect(err?.status).toBe(403)
+  })
+
   it('后端自身 500 JSON 错误展示服务端 message，不被改写成后端不可用文案', async () => {
     adapterMock.mockRejectedValueOnce(backend500JsonError())
 

@@ -27,6 +27,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import com.mybatisflex.core.exception.MybatisFlexException;
@@ -369,6 +370,21 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 处理上传文件超出大小限制异常（{@link MaxUploadSizeExceededException} 是
+     * {@link MultipartException} 子类，作为更具体的异常类型优先匹配，避免被误判为 400 格式错误）。
+     *
+     * <p>返回 HTTP 413 + {@code Result{code:413}}，仅 warn 日志、不打印 ERROR 全栈。</p>
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
+    public Result<Object> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e,
+            HttpServletRequest request) {
+        log.warn("上传文件超出大小限制: {}", request == null ? "" : request.getRequestURI());
+        log.debug("上传文件超出大小限制详情: ", e);
+        return Result.error(HttpStatus.PAYLOAD_TOO_LARGE.value(), "上传文件超出大小限制");
+    }
+
+    /**
      * 处理 multipart 请求解析异常（如请求不是 multipart/form-data）。
      *
      * <p>返回 HTTP 400 + {@code Result{code:400}}，不把客户端请求格式问题记成服务端 ERROR 堆栈。</p>
@@ -378,7 +394,7 @@ public class GlobalExceptionHandler {
     public Result<Object> handleMultipartException(MultipartException e,
             HttpServletRequest request) {
         log.warn("文件上传请求解析失败: {} - {}",
-                request == null ? "" : request.getRequestURI(), e.getMessage());
+                request == null ? "" : request.getRequestURI(), e.getClass().getSimpleName());
         log.debug("文件上传请求解析失败详情: ", e);
         return Result.error(ErrorCode.BAD_REQUEST.getCode(), "文件上传请求格式错误，请使用 multipart/form-data 并携带文件");
     }

@@ -403,6 +403,7 @@ public class PmTaskBizService {
      */
     @Transactional(rollbackFor = Exception.class)
     public PmTaskVO changeStatus(UUID id, PmTaskStatusUpdateDto dto) {
+        projectPermissionService.requireApiKeySnapshot();
         PmTask existing = requireTask(id);
         UUID projectId = existing.getProjectId();
         UUID accountId = projectPermissionService.requireCurrentAccountId();
@@ -482,6 +483,7 @@ public class PmTaskBizService {
      */
     @Transactional(rollbackFor = Exception.class)
     public PmTaskDetailVO commentWithStatus(UUID id, PmTaskCommentWithStatusDto dto) {
+        projectPermissionService.requireApiKeySnapshot();
         PmTask task = requireTask(id);
         UUID projectId = task.getProjectId();
         UUID accountId = projectPermissionService.requireCurrentAccountId();
@@ -588,15 +590,8 @@ public class PmTaskBizService {
      */
     private void requireStatusChangePermission(PmTask task, UUID accountId, UUID projectId) {
         boolean apiKeyRequest = ApiKeyIdentity.isApiKeyRequest();
+        projectPermissionService.requireApiKeySnapshot();
         ApiKeyIdentity identity = apiKeyRequest ? ApiKeyIdentity.current() : null;
-        if (apiKeyRequest) {
-            if (identity == null) {
-                throw ApiKeyAuthException.forbidden("API Key 身份缺失");
-            }
-            if (projectPermissionService.currentAccountOrNull() == null) {
-                throw ApiKeyAuthException.forbidden("缺少登录账户快照");
-            }
-        }
         Set<String> codes = projectPermissionService.permissionsOf(accountId, projectId);
         if (codes == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "项目不存在或你不是项目成员");

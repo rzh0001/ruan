@@ -167,7 +167,8 @@ class PmApiKeyReadPermissionContractTest {
         when(pmTaskActivityMapper.paginate(any(), any())).thenReturn(new Page<>());
         PmTaskActivityBizService activityBizService = new PmTaskActivityBizService(
                 pmTaskActivityMapper, pmTaskMapper, mock(com.ruanzh.pm.service.biz.PmTaskAttachmentBizService.class),
-                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), permissionService);
+                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), permissionService,
+                mock(com.ruanzh.pm.service.biz.PmTaskNotificationPublisher.class));
         PmTaskViewAssembler assembler = mock(PmTaskViewAssembler.class);
         when(assembler.assembleDetail(any(), any()))
                 .thenReturn(new PmTaskDetailVO(null, List.of(), null, null));
@@ -180,7 +181,8 @@ class PmApiKeyReadPermissionContractTest {
                 mock(PmTaskNoAllocator.class), mock(com.ruanzh.pm.service.biz.PmTaskStateBizService.class),
                 mock(com.ruanzh.pm.service.biz.PmTaskStandardBizService.class), activityBizService,
                 mock(com.ruanzh.pm.service.biz.PmTaskAttachmentBizService.class),
-                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), assembler, permissionService);
+                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), assembler, permissionService,
+                mock(com.ruanzh.pm.service.biz.PmTaskNotificationPublisher.class));
 
         PmProjectMemberMapper pmProjectMemberMapperForBiz = pmProjectMemberMapper;
         PmProjectMemberBizService memberBizService = new PmProjectMemberBizService(

@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.UUID;
 
 /**
- * 任务详情/上下文里的项目基础信息（名称、key、代码定位指针 repoUrl/baseBranch）。
+ * 项目基础信息（任务详情/上下文内嵌，以及 API Key 冷启动可见项目最小只读列表）。
  *
  * @param id         项目 ID
  * @param key        项目 KEY（工作项编号前缀，如 PROJ）
@@ -15,7 +15,7 @@ import java.util.UUID;
  * @author ruanzh
  * @since 1.0
  */
-@Schema(description = "项目基础信息（任务详情/上下文内嵌）")
+@Schema(description = "项目基础信息（任务详情/上下文内嵌，及可见项目最小只读列表）")
 public record PmProjectBriefVO(
         @Schema(description = "项目ID") UUID id,
         @Schema(description = "项目KEY（工作项编号前缀）") String key,

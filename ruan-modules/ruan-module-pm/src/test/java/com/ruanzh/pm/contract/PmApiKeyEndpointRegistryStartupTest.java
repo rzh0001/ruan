@@ -37,7 +37,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 契约 1（PM 侧）：37 个 PM 端点全部带 {@code @RequirePermission} + {@code @OperationLog}、
+ * 契约 1（PM 侧）：38 个 PM 端点全部带 {@code @RequirePermission} + {@code @OperationLog}、
  * 无 {@code @SaCheckPermission}，通过 {@link ApiKeyEndpointRegistry} 启动扫描（fail-fast 同口径）；
  * 注册表派生系统域实际使用码仅 2 个（{@code pm:module:access} / {@code pm:project:create}），
  * 非硬编码固定字面量名单。
@@ -83,7 +83,7 @@ class PmApiKeyEndpointRegistryStartupTest {
     void registryScan_acceptsAllPmEndpoints_noFailFast() {
         RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
         Map<RequestMappingInfo, HandlerMethod> handlers = allHandlers();
-        assertEquals(37, handlers.size(), "37 个端点均纳入扫描（2a 13 + 2b 12 + 2c 12）");
+        assertEquals(38, handlers.size(), "38 个端点均纳入扫描（2a 13 + 2b 12 + 2c 12 + my-projects 1）");
         when(mapping.getHandlerMethods()).thenReturn(handlers);
 
         ApiKeyEndpointRegistry registry = new ApiKeyEndpointRegistry(null);
@@ -92,7 +92,7 @@ class PmApiKeyEndpointRegistryStartupTest {
         assertEquals(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.PROJECT_CREATE),
                 registry.usedPermissionCodes(),
                 "系统域集合由 @RequirePermission 实际使用的码派生（当前仅 2 个）");
-        assertEquals(37, registry.endpointCount());
+        assertEquals(38, registry.endpointCount());
 
         for (HandlerMethod handler : handlers.values()) {
             assertTrue(registry.isAllowed(handler.getMethod()),

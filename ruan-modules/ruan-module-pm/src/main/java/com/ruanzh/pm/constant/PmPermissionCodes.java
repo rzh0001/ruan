@@ -46,7 +46,7 @@ public final class PmPermissionCodes {
     public static final String TASK_EDIT = "pm:task:edit";
     /** 任务-删除（逻辑删，保留活动流）。 */
     public static final String TASK_DELETE = "pm:task:delete";
-    /** 任务-验收（勾选验收标准状态 pending/passed/failed）。 */
+    /** 任务-验收（勾选验收标准状态 pending/passed/failed；任务执行人另可凭本码推进自己被分派任务的状态）。 */
     public static final String TASK_VERIFY = "pm:task:verify";
 
     /** 验收标准-查看。 */

@@ -16,6 +16,7 @@ import com.ruanzh.pm.entity.dto.DeletePmProjectReq;
 import com.ruanzh.pm.entity.dto.PmProjectCreateDto;
 import com.ruanzh.pm.entity.dto.PmProjectQueryDto;
 import com.ruanzh.pm.entity.dto.PmProjectUpdateDto;
+import com.ruanzh.pm.entity.vo.PmProjectBriefVO;
 import com.ruanzh.pm.entity.vo.PmProjectVO;
 import com.ruanzh.pm.permission.ProjectPermissionService;
 import com.ruanzh.pm.service.PmProjectMemberService;
@@ -163,6 +164,35 @@ public class PmProjectBizService {
                 result == null ? 0L : result.getTotalRow());
         voPage.setRecords(records);
         return voPage;
+    }
+
+    /**
+     * 我的可见项目（最小只读列表：{@code id/key/name/repoUrl/baseBranch}，不分页、不要求 projectId）。
+     *
+     * <p>用于 API Key 冷启动与 Web 登录态同口径获取「当前账户可见项目」：数据权限由
+     * {@code PmProjectScopeProvider} 统一过滤（普通账户仅成员项目，superAdmin / {@code pm:project:manage}
+     * 放行；API Key 请求须显式允许 {@code pm:project:manage} 才放行全量，否则回落成员项目维度），
+     * 不暴露其他项目，也不提供任何写能力。入口系统域权限码为 {@code pm:module:access}，不额外要求
+     * {@code pm:project:read}，与 Web 项目列表口径一致。</p>
+     *
+     * @return 当前账户可见项目的最小只读列表（按 updated/created/id 倒序）
+     */
+    public List<PmProjectBriefVO> listMyProjects() {
+        requireCurrentAccountId();
+        List<PmProject> projects = pmProjectMapper.selectListByQuery(QueryWrapper.create()
+                .orderBy(PM_PROJECT.UPDATED.desc(), PM_PROJECT.CREATED.desc(), PM_PROJECT.ID.desc()));
+        if (projects == null || projects.isEmpty()) {
+            return List.of();
+        }
+        List<PmProjectBriefVO> result = new ArrayList<>(projects.size());
+        for (PmProject project : projects) {
+            if (project == null) {
+                continue;
+            }
+            result.add(new PmProjectBriefVO(project.getId(), project.getKey(), project.getName(),
+                    project.getRepoUrl(), project.getBaseBranch()));
+        }
+        return result;
     }
 
     /**

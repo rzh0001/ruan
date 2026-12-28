@@ -10,6 +10,7 @@ import com.ruanzh.pm.entity.dto.DeletePmProjectReq;
 import com.ruanzh.pm.entity.dto.PmProjectCreateDto;
 import com.ruanzh.pm.entity.dto.PmProjectQueryDto;
 import com.ruanzh.pm.entity.dto.PmProjectUpdateDto;
+import com.ruanzh.pm.entity.vo.PmProjectBriefVO;
 import com.ruanzh.pm.entity.vo.PmProjectVO;
 import com.ruanzh.pm.service.biz.PmProjectBizService;
 import com.ruanzh.web.domain.Result;
@@ -27,15 +28,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
- * PM 项目接口（{@code /api/pm/project}，PM 技术设计 §6.1 / §6.6，5 个端点）。
+ * PM 项目接口（{@code /api/pm/project}，PM 技术设计 §6.1 / §6.6，6 个端点）。
  *
  * <ul>
  *     <li>{@code POST /api/pm/project}：创建项目（系统域 {@code pm:project:create}）；</li>
  *     <li>{@code GET /api/pm/project}：我的项目列表（分页，项目维度数据权限自动过滤；支持可选 {@code projectId}
  *         筛选，API Key 必传 {@code projectId} 且须具备 {@code pm:project:read}）；</li>
+ *     <li>{@code GET /api/pm/project/my-projects}：我的可见项目最小只读列表（不分页、不要求 {@code projectId}，
+ *         供 API Key 冷启动与 Web 同口径获取可见项目；数据权限自动过滤，不泄露其他项目）；</li>
  *     <li>{@code GET /api/pm/project/{id}}：项目详情（项目成员 / superAdmin / {@code pm:project:manage}；
  *         API Key 另须具备 {@code pm:project:read}）；</li>
  *     <li>{@code PUT /api/pm/project/{id}}：改项目设置（{@code pm:project:update} 或 {@code pm:project:manage}）；</li>
@@ -86,6 +90,19 @@ public class PmProjectController extends BaseController {
     @OperationLog(module = "项目管理", action = "列表", description = "查询我的项目列表（项目维度数据权限自动过滤）")
     public Result<Page<PmProjectVO>> page(@Valid @Parameter(description = "查询参数") PmProjectQueryDto queryDto) {
         return success(pmProjectBizService.page(queryDto));
+    }
+
+    /**
+     * 我的可见项目（最小只读列表；数据权限自动过滤；API Key 与 Web 登录态同口径）。
+     *
+     * @return 当前账户可见项目的最小只读列表
+     */
+    @GetMapping("/my-projects")
+    @Operation(summary = "我的可见项目（最小只读）")
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
+    @OperationLog(module = "项目管理", action = "可见项目列表", description = "查询当前账户可见项目最小只读列表（API Key 冷启动）")
+    public Result<List<PmProjectBriefVO>> listMyProjects() {
+        return success(pmProjectBizService.listMyProjects());
     }
 
     /**

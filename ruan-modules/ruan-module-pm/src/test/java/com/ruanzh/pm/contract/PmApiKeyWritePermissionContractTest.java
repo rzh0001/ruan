@@ -368,7 +368,7 @@ class PmApiKeyWritePermissionContractTest {
         projectRoleCodes = Set.of(PmPermissionCodes.TASK_READ, PmPermissionCodes.ATTACHMENT_READ);
         MockMvc mvc = mvc(true, Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.ATTACHMENT_UPLOAD), accountId);
         mvc.perform(multipart("/api/pm/upload").file(probeFile()).param("projectId", projectId.toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(403));
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
         verify(fileService, never()).prepareUpload(any(), any(), any());
         verify(sysFileMapper, never()).insert(any(SysFile.class));
     }
@@ -378,11 +378,11 @@ class PmApiKeyWritePermissionContractTest {
         MockMvc mvc = mvc(true, Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.ATTACHMENT_UPLOAD),
                 outsiderAccountId);
         mvc.perform(multipart("/api/pm/upload").file(probeFile()).param("projectId", projectId.toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(404));
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(404));
         mvc.perform(multipart("/api/pm/upload").file(probeFile())
                         .param("projectId", projectId.toString())
                         .param("ownerType", PmStatus.OWNER_TASK).param("ownerId", taskId.toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(404));
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(404));
         verify(fileService, never()).prepareUpload(any(), any(), any());
         verify(sysFileMapper, never()).insert(any(SysFile.class));
         verify(attachmentService, never()).save(any(PmTaskAttachment.class));
@@ -437,7 +437,7 @@ class PmApiKeyWritePermissionContractTest {
 
         MockMvc memberMvc = mvc(false, Set.of(), accountId, PmPermissionCodes.MODULE_ACCESS);
         memberMvc.perform(post("/api/pm/project/" + projectId + "/join-requests"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(409));
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(409));
     }
 
     // ==================== 既有读/空 projectId/自管端点不回归 ====================

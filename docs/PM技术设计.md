@@ -152,6 +152,25 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 ### 4.7 活动记录原则（owner 确认）
 每一次修改任务及其子数据（创建/普通更新/改状态/勾选标准/转派/附件挂载/删除）都写一条 `pm_task_activity`，`operation=edit|comment|attachment|system`，`metadata` 记 `{field,from,to}`；活动只追加，禁止修改/删除。
 
+### 4.8 任务业务通知接入（item 129）
+
+PM 任务写操作在业务事务内组装 `NotificationPublishCommand`，统一调用通知中心
+`NotificationService.publish`，由平台在业务事务 AFTER_COMMIT 后异步幂等落库到 `sys_notification`；
+PM 模块不直接写通知表，通知发布/平台投递失败只记 warn，不回滚已提交主业务。
+
+| eventType | 触发入口 | 接收人 | 通知文案 | 幂等键 `eventKey` |
+|---|---|---|---|---|
+| `pm.task.assign` | 创建任务带执行人；普通更新中 `assigneeId` 变化且新执行人非空 | 写后执行人 + 报告人，去重，排除操作人 | 标题「任务已指派」；摘要含任务标题与指派提示 | `pm-task:assign:<taskId>:<写后version>:<actorId>` |
+| `pm.task.comment` | 评论接口；评论+状态/标准接口的评论部分；改状态接口状态未变但写评论备注 | 执行人 + 报告人，去重，排除操作人 | 标题「任务有新评论」；摘要含任务标题与查看提示 | `pm-task:comment:<taskId>:<activityId>:<actorId>` |
+| `pm.task.status` | 改状态接口实际改状态；评论+状态/标准接口实际改状态；普通更新中 `status` 变化且未同时转派 | 执行人 + 报告人，去重，排除操作人 | 标题「任务状态已变更」；摘要含任务标题与旧/新状态显示名 | `pm-task:status:<taskId>:<写后version>:<actorId>` |
+| `pm.task.edit` | 普通更新实际修改非指派/状态字段；清空执行人按普通编辑处理 | 执行人 + 报告人，去重，排除操作人 | 标题「任务已更新」；摘要含任务标题与实际变更字段中文名 | `pm-task:edit:<taskId>:<写后version>:<actorId>` |
+
+- 普通更新同一请求多字段同时变化只发一条，优先级为 **指派/转派 > 状态变更 > 普通编辑**，避免双发；无字段变化、乐观锁冲突回滚不发通知。
+- 评论+状态/标准同一请求同时含评论与状态变更时发两条独立事件，分别使用评论活动 ID 与写后任务版本；仅勾选验收标准/证据不发通知。
+- `category=pm`、`channel=in_app`、`targetType=task`、`targetId=taskId`、`targetUrl=/pm/task`；独立详情页 `/pm/task/[id]` 与点击跳转留待 PM 模块版本。
+- `payload` 只存最小非敏感上下文：`taskId`、`projectId`、`event`，状态事件附 `fromStatus/toStatus`，编辑事件附 `changedFields`；不存任务描述、评论正文、会话内容或任何凭据。通知正文对任务标题与摘要按平台上限裁剪（UTF-16 安全，不拆代理对）。
+- 同一接收人同一 `eventKey` 由平台唯一键 `uk_noti_idempotency` 幂等去重；API Key 访问 `/api/notification/**` 一律 403，站内通知仅面向 Web 会话审计与铃铛展示，bot 接力由 Orca handoff 唤醒，见 `docs/PM与Orca-bot接力指南.md`。
+
 ## 5. 幂等与并发（已定）
 
 ### 5.1 防重复提交（基础设施，独立于 PM）

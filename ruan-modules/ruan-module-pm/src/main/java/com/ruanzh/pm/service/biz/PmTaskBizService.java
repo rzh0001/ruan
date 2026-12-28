@@ -136,6 +136,7 @@ public class PmTaskBizService {
     private final PmTaskActivityLog pmTaskActivityLog;
     private final PmTaskViewAssembler pmTaskViewAssembler;
     private final ProjectPermissionService projectPermissionService;
+    private final PmTaskNotificationPublisher pmTaskNotificationPublisher;
 
     // ======================= 查询 =======================
 
@@ -296,8 +297,11 @@ public class PmTaskBizService {
             }
         }
 
-        // 创建写一条 operation=system 活动（记录创建事实）
+        // 创建写一条 operation=system 活动（记录创建事实）；带执行人时发布指派通知
         pmTaskActivityLog.appendSystem(task.getId(), projectId, "创建任务", null);
+        if (task.getAssigneeId() != null) {
+            pmTaskNotificationPublisher.publishAssigned(task, accountId);
+        }
 
         PmTask saved = reloadTask(task.getId());
         return PmTaskViewAssembler.toTaskVo(saved != null ? saved : task, project.getKey());
@@ -385,6 +389,7 @@ public class PmTaskBizService {
         if (!changes.isEmpty()) {
             pmTaskActivityLog.append(id, projectId, PmStatus.OP_EDIT, null,
                     PmTaskActivityLog.editMetadata(changes), null, null);
+            publishUpdateNotification(existing, title, status, assigneeId, accountId, changes);
         }
         PmTask fresh = reloadTask(id);
         return PmTaskViewAssembler.toTaskVo(fresh != null ? fresh : existing, projectKeyOf(projectId));
@@ -414,8 +419,11 @@ public class PmTaskBizService {
         if (status.equals(existing.getStatus())) {
             // 状态未变化：不写字段更新；有备注则记一条评论活动
             if (note != null) {
-                pmTaskActivityLog.append(id, projectId, PmStatus.OP_COMMENT, note, null,
+                PmTaskActivity commentActivity = pmTaskActivityLog.append(id, projectId, PmStatus.OP_COMMENT, note, null,
                         dto.sessionId(), dto.model());
+                if (commentActivity != null && commentActivity.getId() != null) {
+                    pmTaskNotificationPublisher.publishCommented(existing, accountId, commentActivity.getId());
+                }
             }
             return PmTaskViewAssembler.toTaskVo(existing, projectKeyOf(projectId));
         }
@@ -432,6 +440,12 @@ public class PmTaskBizService {
                 PmTaskActivityLog.editMetadata(List.of(
                         new PmTaskActivityLog.FieldChange("status", existing.getStatus(), status))),
                 dto.sessionId(), dto.model());
+        PmTask notificationTask = notificationSnapshot(existing, existing.getTitle(), status,
+                existing.getAssigneeId(), nextVersion(existing));
+        Map<String, String> statusLabels = stateLabels(projectId, existing.getStatus(), status);
+        pmTaskNotificationPublisher.publishStatusChanged(notificationTask, accountId,
+                existing.getStatus(), status,
+                statusLabels.get(existing.getStatus()), statusLabels.get(status));
         PmTask fresh = reloadTask(id);
         return PmTaskViewAssembler.toTaskVo(fresh != null ? fresh : existing, projectKeyOf(projectId));
     }
@@ -530,7 +544,8 @@ public class PmTaskBizService {
         }
 
         // 1) 改状态（顶层 version = pm_task.version；命中 0 行 → 409）
-        if (hasStatus && !status.equals(task.getStatus())) {
+        boolean statusChanged = hasStatus && !status.equals(task.getStatus());
+        if (statusChanged) {
             boolean statusUpdated = UpdateChain.of(PmTask.class)
                     .set(PM_TASK.STATUS, status)
                     .where(PM_TASK.ID.eq(id))
@@ -561,13 +576,26 @@ public class PmTaskBizService {
             }
         }
         // 4) 评论（operation=comment）+ 附件（owner_type=activity，owner_id=该评论活动 id）
+        PmTaskActivity commentActivity = null;
         if (hasComment) {
-            PmTaskActivity comment = pmTaskActivityLog.append(id, projectId, PmStatus.OP_COMMENT, note, null,
+            commentActivity = pmTaskActivityLog.append(id, projectId, PmStatus.OP_COMMENT, note, null,
                     dto.sessionId(), dto.model());
             if (!attachmentIds.isEmpty()) {
-                pmTaskAttachmentBizService.linkFiles(projectId, PmStatus.OWNER_ACTIVITY, comment.getId(),
+                pmTaskAttachmentBizService.linkFiles(projectId, PmStatus.OWNER_ACTIVITY, commentActivity.getId(),
                         attachmentIds);
             }
+        }
+        PmTask notificationTask = notificationSnapshot(task, task.getTitle(),
+                statusChanged ? status : task.getStatus(), task.getAssigneeId(),
+                statusChanged ? nextVersion(task) : task.getVersion());
+        if (statusChanged) {
+            Map<String, String> statusLabels = stateLabels(projectId, task.getStatus(), status);
+            pmTaskNotificationPublisher.publishStatusChanged(notificationTask, accountId,
+                    task.getStatus(), status,
+                    statusLabels.get(task.getStatus()), statusLabels.get(status));
+        }
+        if (commentActivity != null) {
+            pmTaskNotificationPublisher.publishCommented(notificationTask, accountId, commentActivity.getId());
         }
         PmTask fresh = reloadTask(id);
         PmProject project = projectPermissionService.requireVisibleProject(projectId);
@@ -575,6 +603,82 @@ public class PmTaskBizService {
     }
 
     // ======================= 权限/校验辅助 =======================
+
+    /**
+     * 普通更新的通知归类：同一请求多字段同时变化时只发一条，优先级
+     * 指派/转派 &gt; 状态变更 &gt; 普通编辑，避免同一操作双发。
+     */
+    private void publishUpdateNotification(PmTask existing, String title, String status, UUID assigneeId,
+                                           UUID accountId, List<PmTaskActivityLog.FieldChange> changes) {
+        boolean assigneeChanged = !Objects.equals(existing.getAssigneeId(), assigneeId);
+        boolean statusChanged = !Objects.equals(existing.getStatus(), status);
+        List<String> editedFields = new ArrayList<>();
+        for (PmTaskActivityLog.FieldChange change : changes) {
+            boolean assigned = "assigneeId".equals(change.field()) && assigneeChanged && assigneeId != null;
+            if (!assigned && !"status".equals(change.field())) {
+                editedFields.add(change.field());
+            }
+        }
+        PmTask notificationTask = notificationSnapshot(existing, title, status, assigneeId, nextVersion(existing));
+        if (assigneeChanged && assigneeId != null) {
+            pmTaskNotificationPublisher.publishAssigned(notificationTask, accountId);
+        } else if (statusChanged) {
+            Map<String, String> statusLabels = stateLabels(existing.getProjectId(),
+                    existing.getStatus(), status);
+            pmTaskNotificationPublisher.publishStatusChanged(notificationTask, accountId,
+                    existing.getStatus(), status,
+                    statusLabels.get(existing.getStatus()), statusLabels.get(status));
+        } else if (!editedFields.isEmpty()) {
+            pmTaskNotificationPublisher.publishEdited(notificationTask, accountId, editedFields);
+        }
+    }
+
+    /** 通知用任务快照：接收人和文案均取本次写操作后的值，不修改已加载实体。 */
+    private static PmTask notificationSnapshot(PmTask base, String title, String status, UUID assigneeId,
+                                               Long version) {
+        PmTask snapshot = new PmTask();
+        snapshot.setId(base.getId());
+        snapshot.setProjectId(base.getProjectId());
+        snapshot.setNum(base.getNum());
+        snapshot.setTitle(title);
+        snapshot.setStatus(status);
+        snapshot.setAssigneeId(assigneeId);
+        snapshot.setReporterId(base.getReporterId());
+        snapshot.setVersion(version);
+        return snapshot;
+    }
+
+    private static Long nextVersion(PmTask task) {
+        return (task.getVersion() == null ? 0L : task.getVersion()) + 1L;
+    }
+
+    /**
+     * 一次解析状态 code → 项目生效状态显示名；解析失败只记 warn 并回退 code，
+     * 不影响主业务结果。
+     */
+    private Map<String, String> stateLabels(UUID projectId, String... codes) {
+        Map<String, String> labels = new HashMap<>();
+        try {
+            List<PmTaskStateVO> effective = pmTaskStateBizService.effectiveStates(projectId);
+            if (effective != null) {
+                for (PmTaskStateVO state : effective) {
+                    if (state != null && state.code() != null) {
+                        labels.putIfAbsent(state.code(), state.name() == null ? state.code() : state.name());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[PM通知] 解析状态显示名失败，回退状态 code: projectId={}", projectId, e);
+        }
+        if (codes != null) {
+            for (String code : codes) {
+                if (code != null) {
+                    labels.putIfAbsent(code, code);
+                }
+            }
+        }
+        return labels;
+    }
 
     /**
      * 状态推进权限：完整编辑权限（{@code pm:task:edit}）保持既有口径；未持有该码时，

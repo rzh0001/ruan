@@ -31,6 +31,7 @@ import com.ruanzh.pm.service.biz.PmTaskActivityBizService;
 import com.ruanzh.pm.service.biz.PmTaskActivityLog;
 import com.ruanzh.pm.service.biz.PmTaskAttachmentBizService;
 import com.ruanzh.pm.service.biz.PmTaskBizService;
+import com.ruanzh.pm.service.biz.PmTaskNotificationPublisher;
 import com.ruanzh.pm.service.biz.PmTaskStandardBizService;
 import com.ruanzh.pm.service.biz.PmTaskStateBizService;
 import com.ruanzh.pm.service.biz.PmTaskViewAssembler;
@@ -201,7 +202,8 @@ class PmTaskStatusPermissionContractTest {
                 mock(PmTaskCaseService.class), mock(PmTaskStandardMapper.class), pmProjectMapper,
                 mock(PmPlanMapper.class), memberMapper, mock(PmTaskNoAllocator.class),
                 stateBizService, mock(PmTaskStandardBizService.class), mock(PmTaskActivityBizService.class),
-                mock(PmTaskAttachmentBizService.class), activityLog, assembler, permissionService);
+                mock(PmTaskAttachmentBizService.class), activityLog, assembler, permissionService,
+                mock(PmTaskNotificationPublisher.class));
         controllers = new Object[]{
                 new PmTaskController(taskBizService, mock(PmTaskActivityBizService.class))
         };

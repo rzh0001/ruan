@@ -49,8 +49,10 @@ import java.util.UUID;
  *     <li>{@code GET /api/pm/task/{id}/context}：Agent 上下文包（与详情同一装配器 + 最近50条活动 + 附件 + BadCase）；</li>
  *     <li>{@code GET /api/pm/task/{id}/activities}：完整活动历史分页；</li>
  *     <li>{@code POST /api/pm/task/{id}/comments}：评论（{@code pm:task:comment}）；</li>
- *     <li>{@code PUT /api/pm/task/{id}/status}：改状态（{@code pm:task:edit}；带 version；状态自由编辑）；</li>
- *     <li>{@code POST /api/pm/task/{id}/comments-with-status}：评论+状态/标准（{@code pm:task:comment}/{@code pm:task:edit}/{@code pm:task:verify}）。</li>
+ *     <li>{@code PUT /api/pm/task/{id}/status}：改状态（{@code pm:task:edit}，或任务执行人凭 {@code pm:task:verify}
+ *         推进自己被分派任务的状态；带 version；状态自由编辑）；</li>
+ *     <li>{@code POST /api/pm/task/{id}/comments-with-status}：评论+状态/标准（评论 → {@code pm:task:comment}；
+ *         改状态 → {@code pm:task:edit} 或任务执行人 + {@code pm:task:verify}；标准/证据 → {@code pm:task:verify}）。</li>
  * </ul>
  *
  * <p>所有端点同时标注 {@code @RequirePermission} + {@code @RequirePermission}（系统域准入码）+ {@code @OperationLog}；

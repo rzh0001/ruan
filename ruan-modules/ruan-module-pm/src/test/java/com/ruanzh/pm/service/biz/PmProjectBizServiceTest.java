@@ -19,6 +19,7 @@ import com.ruanzh.pm.entity.dto.DeletePmProjectReq;
 import com.ruanzh.pm.entity.dto.PmProjectCreateDto;
 import com.ruanzh.pm.entity.dto.PmProjectQueryDto;
 import com.ruanzh.pm.entity.dto.PmProjectUpdateDto;
+import com.ruanzh.pm.entity.vo.PmProjectBriefVO;
 import com.ruanzh.pm.entity.vo.PmProjectVO;
 import com.ruanzh.pm.permission.ProjectPermissionService;
 import com.ruanzh.pm.service.PmProjectMemberService;
@@ -336,6 +337,47 @@ class PmProjectBizServiceTest {
                 .when(projectPermissionService).requireApiKeyProjectRead(null, PmPermissionCodes.PROJECT_READ);
         assertThrows(ApiKeyAuthException.class, () -> service.page(null));
         verify(pmProjectService, never()).page(any(Page.class), any(QueryWrapper.class));
+    }
+
+    // ==================== GET /api/pm/project/my-projects（最小只读） ====================
+
+    @Test
+    void listMyProjects_returnsMinimalBriefList_inUpdatedDescOrder() {
+        UUID secondProjectId = UUID.randomUUID();
+        PmProject first = project(projectId, "PROJ");
+        PmProject second = project(secondProjectId, "SEC");
+        second.setName("项目SEC");
+        when(pmProjectMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(first, second));
+
+        List<PmProjectBriefVO> result = service.listMyProjects();
+
+        assertEquals(2, result.size());
+        assertEquals(projectId, result.get(0).id());
+        assertEquals("PROJ", result.get(0).key());
+        assertEquals("项目PROJ", result.get(0).name());
+        assertEquals("https://git.example.com/repo", result.get(0).repoUrl());
+        assertEquals("master", result.get(0).baseBranch());
+        assertEquals(secondProjectId, result.get(1).id());
+        ArgumentCaptor<QueryWrapper> queryCaptor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(pmProjectMapper).selectListByQuery(queryCaptor.capture());
+        String sql = queryCaptor.getValue().toSQL();
+        assertTrue(sql.contains("`updated` DESC"), "按 updated 倒序: " + sql);
+        assertTrue(sql.contains("`created` DESC"), "按 created 倒序: " + sql);
+        assertTrue(sql.contains("`id` DESC"), "按 id 倒序: " + sql);
+        verify(projectPermissionService, never()).requireApiKeyProjectRead(any(), anyString());
+    }
+
+    @Test
+    void listMyProjects_empty_returnsEmptyList() {
+        when(pmProjectMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
+        assertTrue(service.listMyProjects().isEmpty());
+    }
+
+    @Test
+    void listMyProjects_withoutLoginSnapshot_401() {
+        when(projectPermissionService.currentAccountOrNull()).thenReturn(null);
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.listMyProjects());
+        assertEquals(ErrorCode.UNAUTHORIZED.getCode(), ex.getCode());
     }
 
     // ==================== GET /api/pm/project/{id}（详情） ====================

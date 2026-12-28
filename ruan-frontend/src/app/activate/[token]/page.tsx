@@ -13,7 +13,7 @@ type ActivateState = 'loading' | 'success' | 'error'
 
 /**
  * 把激活接口的错误文案整理成用户可读的提示。
- * 后端未找到令牌 / 令牌过期时抛 BusinessException（转发后为 HTTP 200 + 业务码非 200），
+ * 后端未找到令牌 / 令牌过期时抛 BusinessException（统一返回真实 HTTP 4xx + 业务码/文案），
  * 常见文案：「激活链接错误」「激活链接失效」「激活链接已失效」。
  */
 export function activateErrorMessage(message?: string): string {

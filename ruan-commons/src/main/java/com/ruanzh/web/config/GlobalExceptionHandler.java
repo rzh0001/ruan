@@ -5,7 +5,6 @@ import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import cn.dev33.satoken.exception.DisableServiceException;
 import com.ruanzh.ErrorCode;
-import com.ruanzh.apikey.ApiKeyAuth;
 import com.ruanzh.apikey.ApiKeyAuthException;
 import com.ruanzh.web.domain.Result;
 import com.ruanzh.web.exception.BusinessException;
@@ -27,6 +26,10 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.http.converter.HttpMessageNotWritableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import com.mybatisflex.core.exception.MybatisFlexException;
 
 import java.sql.SQLIntegrityConstraintViolationException;
@@ -214,11 +217,13 @@ public class GlobalExceptionHandler {
     /**
      * 处理业务异常。
      *
-     * <p><b>HTTP 状态与业务码统一（小项 3）</b>：Key 管理契约（{@code UserApiKeyServiceImpl} 吊销/轮换
-     * 写黑名单失败）抛 {@code BusinessException(503, ...)}，认证拦截器对同类「依赖不可用」返回
-     * <b>HTTP 503</b>；这里对 {@code code == 503} 的业务异常同样返回 HTTP 503（body 仍为
-     * {@code Result{code:503, message}}），使「服务不可用」在 web 与 API Key 两条链路上语义一致。
-     * 其余业务码保持既有约定（HTTP 200 + body code），不影响前端既有错误处理。</p>
+     * <p><b>HTTP 状态与业务码统一</b>：标准 4xx/5xx 业务码直接作为 HTTP 状态码返回；
+     * 历史非 HTTP 业务码按语义映射（1001/2001→404、1002/2002/4009→409、1003/2003→400、
+     * 1004→401、1005/1006→403），body 仍保留原业务码 {@code Result{code, message}}。
+     * 例如 {@code BusinessException(ErrorCode.NOT_FOUND)} 返回 HTTP 404 + body.code=404，
+     * {@code BusinessException(ErrorCode.CONFLICT)} 返回 HTTP 409 + body.code=409，
+     * {@code BusinessException(ErrorCode.REPEAT_REQUEST)} 返回 HTTP 409 + body.code=4009，
+     * {@code BusinessException(503, ...)} 返回 HTTP 503 + body.code=503。</p>
      */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Result<Object>> handleBusinessException(BusinessException e,
@@ -226,10 +231,35 @@ public class GlobalExceptionHandler {
         log.warn("业务异常: {}", e.getMessage());
         log.debug("业务异常: ", e);
         Result<Object> body = Result.error(e.getCode(), e.getMessage());
-        if (Integer.valueOf(ApiKeyAuth.CODE_SERVICE_UNAVAILABLE).equals(e.getCode())) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+        return ResponseEntity.status(resolveBusinessHttpStatus(e.getCode())).body(body);
+    }
+
+    /**
+     * 业务码 → HTTP 状态码（标准 4xx/5xx 直接映射，历史业务码按语义映射）。
+     *
+     * @param code 业务码（可空）
+     * @return 非 2xx 的 HTTP 状态
+     */
+    static HttpStatus resolveBusinessHttpStatus(Integer code) {
+        if (code == null) {
+            return HttpStatus.INTERNAL_SERVER_ERROR;
         }
-        return ResponseEntity.ok(body);
+        HttpStatus standard = HttpStatus.resolve(code);
+        if (standard != null && standard.isError()) {
+            return standard;
+        }
+        return switch (code) {
+            case 1001 -> HttpStatus.NOT_FOUND;
+            case 1002 -> HttpStatus.CONFLICT;
+            case 1003 -> HttpStatus.BAD_REQUEST;
+            case 1004 -> HttpStatus.UNAUTHORIZED;
+            case 1005, 1006 -> HttpStatus.FORBIDDEN;
+            case 2001 -> HttpStatus.NOT_FOUND;
+            case 2002 -> HttpStatus.CONFLICT;
+            case 2003 -> HttpStatus.BAD_REQUEST;
+            case 4009 -> HttpStatus.CONFLICT;
+            default -> HttpStatus.BAD_REQUEST;
+        };
     }
 
     /**
@@ -319,6 +349,70 @@ public class GlobalExceptionHandler {
             HttpServletRequest request) {
         String message = String.format("缺少必填参数: %s (%s)", e.getParameterName(), e.getParameterType());
         log.warn("缺少请求参数: {} - {}", request.getRequestURI(), message);
+        return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
+    }
+
+    /**
+     * 处理缺少 multipart 请求 part 异常（如上传接口缺 file 文件参数）。
+     *
+     * <p>统一返回 HTTP 400 + {@code Result{code:400}}，不进入兜底 500 分支、不打印 ERROR 堆栈。</p>
+     */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Object> handleMissingServletRequestPart(MissingServletRequestPartException e,
+            HttpServletRequest request) {
+        String partName = e.getRequestPartName();
+        String message = String.format("缺少必填参数: %s",
+                partName == null || partName.isBlank() ? "文件" : partName);
+        log.warn("缺少请求体参数: {} - {}", request == null ? "" : request.getRequestURI(), message);
+        log.debug("缺少请求体参数详情: ", e);
+        return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
+    }
+
+    /**
+     * 处理上传文件超出大小限制异常（{@link MaxUploadSizeExceededException} 是
+     * {@link MultipartException} 子类，作为更具体的异常类型优先匹配，避免被误判为 400 格式错误）。
+     *
+     * <p>返回 HTTP 413 + {@code Result{code:413}}，仅 warn 日志、不打印 ERROR 全栈。</p>
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
+    public Result<Object> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e,
+            HttpServletRequest request) {
+        log.warn("上传文件超出大小限制: {}", request == null ? "" : request.getRequestURI());
+        log.debug("上传文件超出大小限制详情: ", e);
+        return Result.error(HttpStatus.PAYLOAD_TOO_LARGE.value(), "上传文件超出大小限制");
+    }
+
+    /**
+     * 处理 multipart 请求解析异常（如请求不是 multipart/form-data）。
+     *
+     * <p>返回 HTTP 400 + {@code Result{code:400}}，不把客户端请求格式问题记成服务端 ERROR 堆栈。</p>
+     */
+    @ExceptionHandler(MultipartException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Object> handleMultipartException(MultipartException e,
+            HttpServletRequest request) {
+        log.warn("文件上传请求解析失败: {} - {}",
+                request == null ? "" : request.getRequestURI(), e.getClass().getSimpleName());
+        log.debug("文件上传请求解析失败详情: ", e);
+        return Result.error(ErrorCode.BAD_REQUEST.getCode(), "文件上传请求格式错误，请使用 multipart/form-data 并携带文件");
+    }
+
+    /**
+     * 处理路径/查询参数类型转换异常（如 UUID 路径参数格式非法）。
+     *
+     * <p>返回 HTTP 400 + {@code Result{code:400}}，只回显参数名，不回显非法原值，不打印 ERROR 堆栈。</p>
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Object> handleMethodArgumentTypeMismatch(MethodArgumentTypeMismatchException e,
+            HttpServletRequest request) {
+        String name = e.getName() == null || e.getName().isBlank() ? "参数" : e.getName();
+        String message = "参数格式不正确: " + name;
+        log.warn("请求参数类型不匹配: {} - {}",
+                request == null ? "" : request.getRequestURI(), message);
+        log.debug("请求参数类型不匹配详情: ", e);
         return Result.error(ErrorCode.BAD_REQUEST.getCode(), message);
     }
 

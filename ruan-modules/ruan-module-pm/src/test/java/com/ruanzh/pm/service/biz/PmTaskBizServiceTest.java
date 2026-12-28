@@ -5,6 +5,10 @@ import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.apikey.ApiKeyAuth;
+import com.ruanzh.apikey.ApiKeyAuthException;
+import com.ruanzh.apikey.ApiKeyIdentity;
+import com.ruanzh.common.LoginAccount;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.constant.PmStatus;
 import com.ruanzh.pm.dao.PmPlanMapper;
@@ -40,6 +44,7 @@ import com.ruanzh.pm.service.PmTaskStandardService;
 import com.ruanzh.pm.util.PmTaskNoAllocator;
 import com.ruanzh.web.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -48,8 +53,12 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
@@ -124,6 +133,7 @@ class PmTaskBizServiceTest {
     private final UUID taskId = UUID.randomUUID();
     private final UUID accountId = UUID.randomUUID();
     private final UUID otherAccountId = UUID.randomUUID();
+    private LoginAccount loginAccount;
 
     @BeforeEach
     void setUp() {
@@ -134,11 +144,30 @@ class PmTaskBizServiceTest {
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(accountId);
         when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(project());
         when(projectPermissionService.roleCodeOf(any(), any())).thenReturn(PmPermissionCodes.ROLE_PROJECT_ADMIN);
+        loginAccount = new LoginAccount();
+        loginAccount.setId(accountId);
+        when(projectPermissionService.currentAccountOrNull()).thenReturn(loginAccount);
+        // 默认项目角色持有编辑与验收码；仅状态推进用例按需覆盖为 verify-only / edit-only
+        when(projectPermissionService.permissionsOf(accountId, projectId))
+                .thenReturn(Set.of(PmPermissionCodes.TASK_EDIT, PmPermissionCodes.TASK_VERIFY));
         when(pmTaskStateBizService.effectiveStates(projectId)).thenReturn(states());
         when(pmTaskActivityLog.append(any(), any(), anyString(), any(), any(), any(), any()))
                 .thenReturn(activity(PmStatus.OP_COMMENT));
         when(pmTaskActivityLog.appendSystem(any(), any(), anyString(), any()))
                 .thenReturn(activity(PmStatus.OP_SYSTEM));
+    }
+
+    @AfterEach
+    void tearDown() {
+        RequestContextHolder.resetRequestAttributes();
+    }
+
+    private void bindApiKey(Set<String> allowedCodes) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute(ApiKeyAuth.ATTR_AUTH_TYPE, ApiKeyAuth.AUTH_TYPE_APIKEY);
+        request.setAttribute(ApiKeyAuth.ATTR_API_KEY_IDENTITY,
+                new ApiKeyIdentity(UUID.randomUUID(), "pk_status_test", accountId, loginAccount, allowedCodes));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
     }
 
     private PmProject project() {
@@ -636,7 +665,7 @@ class PmTaskBizServiceTest {
                     "sess-1", "claude-sonnet-4.5"));
             assertEquals(PmStatus.DONE, vo.status());
         }
-        verify(projectPermissionService).require(projectId, PmPermissionCodes.TASK_EDIT);
+        verify(projectPermissionService).permissionsOf(accountId, projectId);
         verify(chain).set(PM_TASK.STATUS, PmStatus.DONE);
         java.util.List<Object> condValues = conditionValues(chain);
         assertTrue(condValues.contains(taskId) && condValues.contains(1L) && condValues.contains(0));
@@ -672,6 +701,99 @@ class PmTaskBizServiceTest {
         BusinessException ex403 = assertThrows(BusinessException.class, () -> service.changeStatus(taskId,
                 new PmTaskStatusUpdateDto(PmStatus.DONE, 0L, null, null, null)));
         assertEquals(ErrorCode.FORBIDDEN.getCode(), ex403.getCode(), "默认 member 且非 assignee/创建者不能改状态");
+    }
+
+    // ==================== 状态推进权限（#112：pm:task:verify + assignee） ====================
+
+    @Test
+    void changeStatus_verifyOnly_assigneeCanAdvanceOwnTask() {
+        when(projectPermissionService.permissionsOf(accountId, projectId))
+                .thenReturn(Set.of(PmPermissionCodes.TASK_VERIFY));
+        when(projectPermissionService.roleCodeOf(accountId, projectId))
+                .thenReturn(PmPermissionCodes.ROLE_PROJECT_MEMBER);
+        PmTask existing = task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(existing, task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.DONE, 2L));
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            PmTaskVO vo = service.changeStatus(taskId,
+                    new PmTaskStatusUpdateDto(PmStatus.DONE, 1L, null, null, null));
+            assertEquals(PmStatus.DONE, vo.status());
+        }
+        verify(projectPermissionService, never()).require(projectId, PmPermissionCodes.TASK_EDIT);
+        verify(chain).update();
+    }
+
+    @Test
+    void changeStatus_verifyOnly_nonAssigneeEvenIfReporterForbidden() {
+        when(projectPermissionService.permissionsOf(accountId, projectId))
+                .thenReturn(Set.of(PmPermissionCodes.TASK_VERIFY));
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 0L));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.changeStatus(taskId,
+                new PmTaskStatusUpdateDto(PmStatus.DONE, 0L, null, null, null)));
+        assertEquals(ErrorCode.FORBIDDEN.getCode(), ex.getCode());
+        assertTrue(ex.getMessage().contains(PmPermissionCodes.TASK_VERIFY), ex.getMessage());
+    }
+
+    @Test
+    void changeStatus_apiKeyVerifyOnly_assigneeSucceeds() {
+        bindApiKey(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.TASK_VERIFY));
+        when(projectPermissionService.permissionsOf(accountId, projectId))
+                .thenReturn(Set.of(PmPermissionCodes.TASK_VERIFY));
+        PmTask existing = task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(existing, task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.DONE, 2L));
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            assertEquals(PmStatus.DONE, service.changeStatus(taskId,
+                    new PmTaskStatusUpdateDto(PmStatus.DONE, 1L, null, null, null)).status());
+        }
+        verify(chain).update();
+    }
+
+    @Test
+    void changeStatus_apiKeyVerifyOnly_nonAssigneeForbidden() {
+        bindApiKey(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.TASK_VERIFY));
+        when(projectPermissionService.permissionsOf(accountId, projectId))
+                .thenReturn(Set.of(PmPermissionCodes.TASK_VERIFY));
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, otherAccountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 0L));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.changeStatus(taskId,
+                new PmTaskStatusUpdateDto(PmStatus.DONE, 0L, null, null, null)));
+        assertEquals(ErrorCode.FORBIDDEN.getCode(), ex.getCode());
+    }
+
+    @Test
+    void changeStatus_apiKeyWithoutAllowedStatusCode_forbidden() {
+        bindApiKey(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.TASK_COMMENT));
+        when(projectPermissionService.permissionsOf(accountId, projectId))
+                .thenReturn(Set.of(PmPermissionCodes.TASK_VERIFY));
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 0L));
+        ApiKeyAuthException ex = assertThrows(ApiKeyAuthException.class, () -> service.changeStatus(taskId,
+                new PmTaskStatusUpdateDto(PmStatus.DONE, 0L, null, null, null)));
+        assertEquals(ApiKeyAuth.CODE_FORBIDDEN, ex.getStatus());
+        assertTrue(ex.getMessage().contains(PmPermissionCodes.TASK_EDIT)
+                && ex.getMessage().contains(PmPermissionCodes.TASK_VERIFY), ex.getMessage());
+    }
+
+    @Test
+    void update_apiKeyVerifyOnly_neverOpensFieldEditing() {
+        bindApiKey(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.TASK_VERIFY));
+        when(projectPermissionService.permissionsOf(accountId, projectId))
+                .thenReturn(Set.of(PmPermissionCodes.TASK_VERIFY));
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 0L));
+        doThrow(ApiKeyAuthException.forbidden("API Key 无此接口权限码: pm:task:edit"))
+                .when(projectPermissionService).require(projectId, PmPermissionCodes.TASK_EDIT);
+
+        ApiKeyAuthException ex = assertThrows(ApiKeyAuthException.class, () -> service.update(taskId,
+                new PmTaskUpdateDto(0L, "越权改标题", null, PmStatus.TYPE_TASK, null, null, null, null, null, null)));
+        assertEquals(ApiKeyAuth.CODE_FORBIDDEN, ex.getStatus());
+        verify(projectPermissionService).require(projectId, PmPermissionCodes.TASK_EDIT);
     }
 
     // ==================== DELETE /api/pm/task/{id} ====================
@@ -757,6 +879,53 @@ class PmTaskBizServiceTest {
     }
 
     @Test
+    void commentWithStatus_statusOnly_verifyOnlyAssigneeSucceeds_nonAssigneeForbidden() {
+        when(projectPermissionService.permissionsOf(accountId, projectId))
+                .thenReturn(Set.of(PmPermissionCodes.TASK_VERIFY));
+        PmTask mine = task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 3L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(mine, task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.DONE, 4L));
+        when(pmTaskViewAssembler.assembleDetail(any(), any()))
+                .thenReturn(new PmTaskDetailVO(null, List.of(), null, null));
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.commentWithStatus(taskId, new PmTaskCommentWithStatusDto(null, null, null, PmStatus.DONE,
+                    null, 3L, null, null));
+        }
+        verify(chain).set(PM_TASK.STATUS, PmStatus.DONE);
+        verify(projectPermissionService, never()).require(projectId, PmPermissionCodes.TASK_EDIT);
+
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 3L));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.commentWithStatus(taskId,
+                new PmTaskCommentWithStatusDto(null, null, null, PmStatus.DONE, null, 3L, null, null)));
+        assertEquals(ErrorCode.FORBIDDEN.getCode(), ex.getCode());
+    }
+
+    @Test
+    void commentWithStatus_assigneeWithCommentAndVerify_apiKeySucceeds() {
+        bindApiKey(Set.of(PmPermissionCodes.MODULE_ACCESS,
+                PmPermissionCodes.TASK_COMMENT, PmPermissionCodes.TASK_VERIFY));
+        when(projectPermissionService.permissionsOf(accountId, projectId))
+                .thenReturn(Set.of(PmPermissionCodes.TASK_COMMENT, PmPermissionCodes.TASK_VERIFY));
+        PmTask mine = task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 5L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(mine, task(taskId, accountId, otherAccountId, PmStatus.TYPE_TASK, PmStatus.DONE, 6L));
+        when(pmTaskViewAssembler.assembleDetail(any(), any()))
+                .thenReturn(new PmTaskDetailVO(null, List.of(), null, null));
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.commentWithStatus(taskId, new PmTaskCommentWithStatusDto("已修复并自测", null, null,
+                    PmStatus.DONE, null, 5L, null, null));
+        }
+        verify(projectPermissionService).require(projectId, PmPermissionCodes.TASK_COMMENT);
+        verify(projectPermissionService, never()).require(projectId, PmPermissionCodes.TASK_EDIT);
+        verify(chain).set(PM_TASK.STATUS, PmStatus.DONE);
+    }
+
+    @Test
     void commentWithStatus_statusAndStandardsAndEvidence_inSameTransaction() {
         PmTask existing = task(taskId, accountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 4L);
         when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
@@ -777,7 +946,6 @@ class PmTaskBizServiceTest {
                     List.of(new PmStandardStatusUpdateDto(standardId, PmStatus.PASSED, 0L)), 4L, "s1", "m1"));
         }
         verify(projectPermissionService).require(projectId, PmPermissionCodes.TASK_COMMENT);
-        verify(projectPermissionService).require(projectId, PmPermissionCodes.TASK_EDIT);
         verify(projectPermissionService).require(projectId, PmPermissionCodes.TASK_VERIFY);
         verify(chain).set(PM_TASK.STATUS, PmStatus.DONE);
         verify(chain).update();

@@ -16,7 +16,8 @@ import java.util.UUID;
  * （必填）；同一事务校验/递增，任一命中 0 行 → 409。无 DoD 门禁；纯追加评论/附件不填 {@code version}。</p>
  *
  * <p>按请求实际包含的动作判项目域权限：带评论 → {@code pm:task:comment}；改 {@code status} →
- * {@code pm:task:edit}；带 {@code standards} 或 {@code evidence} → {@code pm:task:verify}。</p>
+ * {@code pm:task:edit} 或任务执行人 + {@code pm:task:verify}；带 {@code standards} 或 {@code evidence} →
+ * {@code pm:task:verify}。</p>
  *
  * @param note          评论正文（可空）
  * @param attachmentIds 评论附件文件 ID 列表（{@code sys_file.id}；可空，挂 owner_type=activity）

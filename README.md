@@ -106,8 +106,14 @@ npm run dev      # 开发服务器，默认端口 3000
 | Profile | 用途 | 说明 |
 |---|---|---|
 | `dev` | 本地开发 | 连接本地 infra，Swagger 通常开启 |
-| `test` | 测试/联调 | 连接 `www.zirui.vip` 远程库；Redis 故意指向错误主机以验证降级；Sa-Token 回退本地 |
+| `test` | 测试/联调（历史） | 连接 `www.zirui.vip` 远程库；Redis 故意指向错误主机以验证降级；Sa-Token 回退本地 |
+| `platform` | 独立测试/平台部署 | 非 prod，不触发 `ProdBotSeedGuard` 对 V2 bot 种子的 fail-fast；数据源与 Redis 全部环境变量注入（支持 `DB_URL` / `SPRING_DATASOURCE_URL`、`REDIS_HOST` / `SPRING_DATA_REDIS_HOST`），Flyway 在新独立 schema（如 `ruan_test_applayout`）执行 V1+V2；邮件 Mock 开启，无硬编码主机 |
 | `prod` | 生产 | 全部配置走环境变量，无明文；必须注入 `BOOTSTRAP_ADMIN_PASSWORD`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`APP_FRONTEND_URL`（前端 origin，如 `https://admin.example.com`，邮件里的激活/登录/解封链接都指向它）、`APP_HOST`（后端 API 地址），邮件 Mock 默认关闭（`EMAIL_MOCK=false` 可显式开启排障）；CORS 白名单 `CORS_ALLOWED_ORIGINS`（逗号分隔前端 Origin，空=不放行跨域）、可信反向代理 `TRUSTED_PROXIES`（IP/CIDR，逗号分隔，仅这些代理的请求解析 X-Forwarded-For） |
+
+### 独立测试库（V1+V2）部署口径
+- 仅指向新建干净 schema（如 `ruan_test_applayout`），禁止复用旧 V1..V31 库或执行 repair；生产不动。
+- 以 `SPRING_PROFILES_ACTIVE=platform` 启动，注入 `DB_URL`（或 `SPRING_DATASOURCE_URL`）、`DB_USERNAME`、`DB_PASSWORD`、`REDIS_HOST`、`REDIS_PASSWORD`；可选 `APP_HOST`、`APP_FRONTEND_URL`、`CORS_ALLOWED_ORIGINS`、`BOOTSTRAP_ADMIN_PASSWORD`。
+- 迁移完成后执行 `scripts/init-test-bot-credentials.sh`（0600 凭据文件、不打印明文），再重启后端或清 Redis API Key 缓存；5 个 bot 无 `dashboard:view`，登录首落 `/dashboard` 显示「未授权访问」属预期，通过应用切换器进入 PM。
 
 ---
 

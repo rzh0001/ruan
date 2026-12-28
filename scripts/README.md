@@ -51,6 +51,13 @@ PM 模块**真库/真事务并发 409 行为级冒烟**脚本，可重复执行�
 - 用法：`bash scripts/verify-pm-concurrency-mysql.sh`（需本地有 `mysql:8.0` / `redis:7` 镜像、mvn 与 `/tmp/ruan-m2`）
 - 退出码：0 全部通过；非 0 失败并清理临时容器。
 
+## platform profile（独立测试库 V1+V2 部署）
+
+- `ruan-starter/src/main/resources/application-platform.yml`：非 prod（不触发 `ProdBotSeedGuard` 对 V2 bot 种子的 fail-fast），数据源与 Redis 全部由环境变量注入，支持 `DB_URL` / `SPRING_DATASOURCE_URL` 与 `REDIS_HOST` / `SPRING_DATA_REDIS_HOST` 两套命名；`dev` profile 数据源 URL 与 Redis host 也已改为可环境变量注入（`DB_URL` / `SPRING_DATASOURCE_URL`、`REDIS_HOST` / `SPRING_DATA_REDIS_HOST`），保留本地默认值。
+- 仅对新建干净 schema（如 `ruan_test_applayout`）启用 `SPRING_PROFILES_ACTIVE=platform`；`spring.flyway.baseline-on-migrate=false` 且 `clean-disabled=true`，误指向旧库会直接失败而不是静默跳过。
+- 启动后执行 `scripts/init-test-bot-credentials.sh` 生成 5 bot 凭据（见下节），再重启后端或清 API Key 缓存。
+- 端到端自验：`bash scripts/verify-platform-profile.sh`（需本地 mysql:8.0、redis:7 镜像与已构建 exec jar；临时容器/文件跑完即删）覆盖 platform profile 启动、空库 V1+V2、`GET /api/system/apps` 401 边界、凭据脚本 0600/不打印、5 账户/5 Key 生效与零业务种子。
+
 ## init-test-bot-credentials.sh
 
 本地/测试库 5 个 bot 凭据初始化（配合 `V2__bot_init.sql` 使用，禁止指向生产库）。

@@ -7,8 +7,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.annotation.Profile;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,6 +26,15 @@ class ProdBotSeedGuardTest {
 
     @Mock
     private SysAccountMapper sysAccountMapper;
+
+    @Test
+    void guardOnlyActiveInProdProfile() {
+        Profile profile = ProdBotSeedGuard.class.getAnnotation(Profile.class);
+        assertNotNull(profile);
+        assertEquals(1, profile.value().length);
+        assertEquals("prod", profile.value()[0],
+                "非 prod（如 platform）测试环境加载 V2 bot 种子不得被 fail-fast 拦截");
+    }
 
     @Test
     void prodWithBotSeedFailsFast() {

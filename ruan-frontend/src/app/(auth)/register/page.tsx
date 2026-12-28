@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { RegisterForm } from '@/components/RegisterForm'
 import { useAuthStore } from '@/stores/auth'
+import { fetchLandingPath } from '@/app-registry/useApps'
 
 /**
  * 注册成功后的落点。
@@ -51,7 +52,13 @@ export default function RegisterPage() {
   // 已登录用户直接进入系统（与登录页一致：处于「必须先修改密码」时停留登录页由全局弹窗引导）
   useEffect(() => {
     if (token && isAuthenticated && user && !mustChangePassword) {
-      router.replace('/dashboard')
+      let active = true
+      void fetchLandingPath().then((target) => {
+        if (active) router.replace(target)
+      })
+      return () => {
+        active = false
+      }
     }
   }, [token, isAuthenticated, user, mustChangePassword, router])
 

@@ -11,7 +11,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
  */
 @Schema(description = "菜单表查询DTO")
 public record SysMenuQueryDto(
-    
+
+    @Schema(description = "归属应用ID")
+    UUID appId,
+
     @Schema(description = "菜单名称")
     String menuName,
     

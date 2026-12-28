@@ -30,6 +30,7 @@ type BadCaseFormData = z.infer<typeof badCaseSchema>
 
 interface BadCaseFormProps {
   initialData?: PmBadCaseVO | null
+  defaultProjectId?: string
   onSubmit: (data: PmBadCaseCreateDto | PmBadCaseUpdateDto) => Promise<void> | void
   onCancel: () => void
   loading?: boolean
@@ -37,13 +38,19 @@ interface BadCaseFormProps {
 
 const optionalText = (value?: string) => value?.trim() || undefined
 
-export function BadCaseForm({ initialData, onSubmit, onCancel, loading }: BadCaseFormProps) {
+export function BadCaseForm({
+  initialData,
+  defaultProjectId,
+  onSubmit,
+  onCancel,
+  loading,
+}: BadCaseFormProps) {
   const isEdit = Boolean(initialData)
 
   const form = useForm<BadCaseFormData>({
     resolver: zodResolver(badCaseSchema),
     defaultValues: {
-      projectId: initialData?.projectId ?? '',
+      projectId: initialData?.projectId ?? defaultProjectId ?? '',
       taskId: initialData?.taskId ?? '',
       content: initialData?.content ?? '',
       lesson: initialData?.lesson ?? '',

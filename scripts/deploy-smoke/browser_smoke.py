@@ -13,6 +13,9 @@
 
 覆盖：仪表盘、系统管理、文件、运维、API 密钥、PM 三页、/pm 父路由与 RSC 预取、
 任务详情弹窗（4 个标签；测试库无任务数据时显式跳过）、侧栏高亮、面包屑返回导航。
+新增 `/system/app` 应用管理页；支持 `init-test-bot-credentials.sh` 产出的 `bots[]` 凭据
+（`--bot <loginName>`），按 v4 口径将 5 bot 登录首落 `/dashboard` 的「未授权访问」
+视为预期，并通过应用切换器进入 `pm-workspace.default_path=/pm/project`。
 逐条归因 console/pageerror 与 HTTP>=400：未登录阶段 /api/system/sys-menu/navigation 401
 与未登录跳转 /login 属已知允许，其余均判失败；/pm 任何 404 均判失败。
 脚本不打印任何口令/secret；退出码 0 表示无失败，仅确认任务列表为空时详情步骤显式计为 SKIP。
@@ -21,6 +24,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from urllib.parse import urlparse
@@ -38,6 +42,7 @@ VIEWPORT = {"width": 1440, "height": 900}
 PAGES = [
     ("/dashboard", "仪表板"),
     ("/system/account", "账户管理"),
+    ("/system/app", "应用管理"),
     ("/system/sysMenu", "菜单管理"),
     ("/file", "我的文件"),
     ("/job/job-info", "定时任务管理"),
@@ -46,6 +51,15 @@ PAGES = [
     ("/pm/task", "任务看板"),
     ("/pm/bad-case", "Bad Case 经验库"),
 ]
+
+# v4 bot 口径：5 个 bot 仅具 PM 与登录可见页权限，后台管理页显式跳过
+BOT_PAGES = [
+    ("/api-key", "API 密钥"),
+    ("/pm/project", "项目列表"),
+    ("/pm/task", "任务看板"),
+    ("/pm/bad-case", "Bad Case 经验库"),
+]
+ADMIN_ONLY_PAGES = [item for item in PAGES if item not in BOT_PAGES]
 
 TASK_DETAIL_TABS = ["基本信息", "验收标准与案例", "评论与活动", "附件与上下文"]
 TASK_DETAIL_CHECK_NAME = "任务详情弹窗可打开，4 个标签齐全且切换无异常"
@@ -74,13 +88,17 @@ def parse_args():
     parser = argparse.ArgumentParser(description="ruan 部署后登录态 Chromium 1440x900 冒烟")
     parser.add_argument("--base-url", default=os.environ.get("RUAN_SMOKE_BASE_URL", ""))
     parser.add_argument("--credentials", default=os.environ.get("RUAN_SMOKE_CREDENTIALS", ""))
+    parser.add_argument("--bot", default=os.environ.get("RUAN_SMOKE_BOT", ""),
+                        help="从 bot 凭据文件 bots[] 中按 loginName 选择账号（v4 bot 口径）")
+    parser.add_argument("--allow-unauthorized-landing", action="store_true",
+                        help="允许登录首落 default_path 显示未授权页（v4 默认拒绝口径）")
     parser.add_argument("--screenshot-dir", default="")
     parser.add_argument("--timeout-ms", type=int, default=20000)
     parser.add_argument("--headed", action="store_true")
     return parser.parse_args()
 
 
-def load_credentials(path):
+def load_credentials(path, bot_name=""):
     data = {}
     if path:
         if not os.path.isfile(path):
@@ -89,18 +107,27 @@ def load_credentials(path):
             raise SystemExit("凭据文件权限过宽，请执行 chmod 600 后重试: %s" % path)
         with open(path, "r", encoding="utf-8") as handle:
             data = json.load(handle)
+    bots = data.get("bots") if isinstance(data, dict) else None
+    if isinstance(bots, list) and bots:
+        selected_name = bot_name or bots[0].get("loginName")
+        selected = next((b for b in bots if b.get("loginName") == selected_name), None)
+        if not selected or not selected.get("password"):
+            raise SystemExit("凭据文件 bots[] 中未找到 bot: %s" % selected_name)
+        return str(selected["loginName"]), str(selected["password"]), str(data.get("BASE_URL", "")), True
     login_name = os.environ.get("RUAN_SMOKE_LOGIN_NAME") or data.get("LOGIN_NAME")
     password = os.environ.get("RUAN_SMOKE_PASSWORD") or data.get("PASSWORD")
     if not login_name or not password:
         raise SystemExit("缺少登录凭据：请通过 --credentials JSON（LOGIN_NAME/PASSWORD）或 RUAN_SMOKE_LOGIN_NAME/RUAN_SMOKE_PASSWORD 提供")
-    return str(login_name), str(password), data.get("BASE_URL", "")
+    return str(login_name), str(password), str(data.get("BASE_URL", "")), False
 
 
 class SmokeRunner:
-    def __init__(self, base_url, timeout_ms, screenshot_dir):
+    def __init__(self, base_url, timeout_ms, screenshot_dir, bot_mode=False, allow_unauthorized_landing=False):
         self.base_url = base_url.rstrip("/")
         self.timeout_ms = timeout_ms
         self.screenshot_dir = screenshot_dir
+        self.bot_mode = bot_mode
+        self.allow_unauthorized_landing = allow_unauthorized_landing
         self.step = "初始化"
         self.phase = "pre-login"
         self.events = []
@@ -224,8 +251,8 @@ class SmokeRunner:
         try:
             page.locator("h1").filter(has_text=marker).first.wait_for(state="visible", timeout=self.timeout_ms)
         except PlaywrightTimeoutError:
-            if page.get_by_text("无权限访问").count() > 0:
-                raise AssertionError("页面显示「无权限访问」（冒烟账号缺少权限码）")
+            if page.get_by_text("未授权访问").count() > 0:
+                raise AssertionError("页面显示「未授权访问」（冒烟账号缺少权限码）")
             raise AssertionError("未渲染预期页面标题「%s」，当前 URL=%s" % (marker, page.url))
 
     def navigate(self, page, path, marker):
@@ -236,8 +263,8 @@ class SmokeRunner:
             raise AssertionError("HTTP %s" % status)
         self.assert_heading(page, marker)
         self.settle(page)
-        if page.get_by_text("无权限访问").count() > 0:
-            raise AssertionError("页面显示「无权限访问」")
+        if page.get_by_text("未授权访问").count() > 0:
+            raise AssertionError("页面显示「未授权访问」")
 
     def task_list_is_empty(self, page):
         return bool(page.evaluate(TASK_LIST_EMPTY_STATE_JS))
@@ -275,12 +302,27 @@ class SmokeRunner:
             raise AssertionError("登录后仍停留在 /login（可能是凭据错误或账号被要求强制改密）")
         self.phase = "post-login"
         self.settle(page)
-        if page.get_by_text("无权限访问").count() > 0 or "/login" in page.url:
+        if page.get_by_text("未授权访问").count() > 0 and (
+                self.bot_mode or self.allow_unauthorized_landing) and urlparse(page.url).path == "/dashboard":
+            self.check("登录首落 default_path=/dashboard 显示「未授权访问」（v4 预期，无首个可达菜单兜底）",
+                       urlparse(page.url).path)
+            self.step = "应用切换器进入项目管理"
+            page.get_by_role("button", name=re.compile("切换应用")).first.click(timeout=self.timeout_ms)
+            page.get_by_role("menuitem", name=re.compile("项目管理")).first.click(timeout=self.timeout_ms)
+            page.wait_for_url(lambda url: urlparse(url).path == "/pm/project", timeout=self.timeout_ms)
+            self.assert_heading(page, "项目列表")
+            self.check("应用切换器跳转 pm-workspace.default_path=/pm/project")
+        elif page.get_by_text("未授权访问").count() > 0 or "/login" in page.url:
             raise AssertionError("登录后状态异常，当前 URL=%s" % page.url)
-        self.check("登录成功并离开 /login", urlparse(page.url).path)
+        else:
+            self.check("登录成功并离开 /login", urlparse(page.url).path)
 
         # 1) 覆盖仪表盘、系统管理、文件、运维、API 密钥、PM 三页
-        for path, marker in PAGES:
+        use_bot_pages = self.bot_mode or self.allow_unauthorized_landing
+        if use_bot_pages:
+            for path, marker in ADMIN_ONLY_PAGES:
+                self.skip("%s 渲染正常（%s）" % (path, marker), "v4 bot/低权限口径：后台菜单未授权，由 RoutePermissionGuard 显示未授权页")
+        for path, marker in (BOT_PAGES if use_bot_pages else PAGES):
             try:
                 self.navigate(page, path, marker)
                 self.check("%s 渲染正常（%s）" % (path, marker), "HTTP<400")
@@ -446,12 +488,13 @@ class SmokeRunner:
 
 def main():
     args = parse_args()
-    login_name, password, base_from_file = load_credentials(args.credentials)
+    login_name, password, base_from_file, bot_mode = load_credentials(args.credentials, args.bot)
     base_url = args.base_url or base_from_file
     if not base_url:
         raise SystemExit("缺少 --base-url（或凭据文件 BASE_URL / RUAN_SMOKE_BASE_URL）")
 
-    runner = SmokeRunner(base_url, args.timeout_ms, args.screenshot_dir)
+    runner = SmokeRunner(base_url, args.timeout_ms, args.screenshot_dir,
+                         bot_mode=bot_mode, allow_unauthorized_landing=args.allow_unauthorized_landing)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=not args.headed)
         context = browser.new_context(viewport=VIEWPORT, device_scale_factor=1)

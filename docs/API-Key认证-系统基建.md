@@ -114,9 +114,9 @@ CREATE TABLE sys_api_key (
 - **冷启动可见项目与任务状态推进**：`GET /api/pm/project/my-projects`（`@RequirePermission(pm:module:access)` + `@OperationLog`）返回当前账户可见项目的最小只读列表（`id/key/name/repoUrl/baseBranch`），API Key 与 Web 登录态同口径由 `PmProjectScopeProvider` 过滤（仅成员项目；API Key 超管/管理码放行须 key 显式允许 `pm:project:manage`，否则回落成员项目维度），不要求 `projectId` 也不额外要求 `pm:project:read`；原 `GET /api/pm/project` 对 API Key「必须传 `projectId` 且具备 `pm:project:read`」的约束不变。任务状态推进在项目域 `pm:task:edit` 之外允许「任务执行人 + `pm:task:verify`」，API Key 所选路径的权限码须同时在 `allowedPermissionCodes` 内，且不放开 `PUT /api/pm/task/{id}` 等字段编辑。
 - **账户可达码派生（不写死名单）**：`GET /api/user/apikey/scopes` 返回当前账户实际持有且 API Key 可达的码列表（`code`/`name`/`description`/`domain`/`module`，中文元数据来自 `sys_permission`）：
   - 系统域集合 = `ApiKeyEndpointRegistry.usedPermissionCodes()`（`@RequirePermission` 运行期实际使用的码，当前 2 个：`pm:module:access`、`pm:project:create`）∩ `PermissionLoadServiceImpl.loadUserPermissions(accountId)` ∩ `sys_permission(permission_type=3 AND status=1)`；
-  - 项目域集合 = `PmPermissionCodes.PROJECT_CODES`（33 个 `pm:*` 动作码：V28 30 个 + V30 新增 `pm:plan:read`/`pm:task-state:read`/`pm:project:read`）∩ 账户所有有效项目的角色权限并集 ∩ `sys_permission(permission_type=3 AND status=1)`；与系统域 2 码合计最多 35 个可达码，`pm:project:manage` 不在可授予码内；UI 明示「跨项目并集上限，实际还受目标项目角色权限约束」。
+  - 项目域集合 = `PmPermissionCodes.PROJECT_CODES`（33 个 `pm:*` 动作码，含 `pm:plan:read`/`pm:task-state:read`/`pm:project:read`）∩ 账户所有有效项目的角色权限并集 ∩ `sys_permission(permission_type=3 AND status=1)`；与系统域 2 码合计最多 35 个可达码，`pm:project:manage` 不在可授予码内；UI 明示「跨项目并集上限，实际还受目标项目角色权限约束」。
   - 超管展示具体码、不展示 `*`；创建/修改写入校验 `allowedPermissionCodes ⊆ 账户实际可达码`（超管同样校验），禁止 `*`/旧 5 组粗码/菜单码/未持有码；空集 `[]` 表示不允许任何接口（fail-closed）。
-- **存储与缓存**：V29 新增 `sys_api_key.allowed_permission_codes JSON NOT NULL DEFAULT ('[]')`，旧 `scopes` 保留列恒写 `[]`、注释标废弃、不复用/不解析/不参与判定；缓存键升级为 `apikey:meta:v2:{sha256(key)}` 且 `ApiKeyCredential.serialVersionUID=2L`，沿用 `apikey:meta:v2:gen` 代际失效，旧条目立即失配；反序列化失败/无集合按空集 fail-closed 403。
+- **存储与缓存**：`sys_api_key.allowed_permission_codes JSON NOT NULL DEFAULT ('[]')`，旧 `scopes` 保留列恒写 `[]`、注释标废弃、不复用/不解析/不参与判定；缓存键升级为 `apikey:meta:v2:{sha256(key)}` 且 `ApiKeyCredential.serialVersionUID=2L`，沿用 `apikey:meta:v2:gen` 代际失效，旧条目立即失配；反序列化失败/无集合按空集 fail-closed 403。
 
 ---
 
@@ -135,7 +135,7 @@ CREATE TABLE sys_api_key (
 
 - **操作审计加三列（迁移 + 索引）**：`sys_operation_log` 增 `auth_type VARCHAR(16)`、`api_key VARCHAR(32)`、`trace_id VARCHAR(64)`（迁移片段见下）；`SysOperationLog` 实体/DTO/查询接口的前端筛选同步；
 - **auth_type 单一来源（本轮定）**：apikey 拦截器写请求属性 `AUTH_TYPE=apikey`；web 不新增拦截器，审计切面按「`AUTH_TYPE` 属性 > Sa device 映射（default→web）」取值；**`email` 枚举删除**（email 登录与普通登录共用 doFinishLogin，不单独打标，统一记 web）；
-- **三列迁移片段**：`ALTER TABLE sys_operation_log ADD COLUMN auth_type VARCHAR(16) NULL COMMENT '认证方式', ADD COLUMN api_key VARCHAR(32) NULL COMMENT 'API Key公开标识', ADD COLUMN trace_id VARCHAR(64) NULL COMMENT '链路追踪号'`，对 `api_key`、`trace_id` 建普通索引（沿用 V21–V24 幂等写法）；
+- **三列迁移片段**：`ALTER TABLE sys_operation_log ADD COLUMN auth_type VARCHAR(16) NULL COMMENT '认证方式', ADD COLUMN api_key VARCHAR(32) NULL COMMENT 'API Key公开标识', ADD COLUMN trace_id VARCHAR(64) NULL COMMENT '链路追踪号'`，对 `api_key`、`trace_id` 建普通索引（随 `V1__init_full.sql` 建表）；
 - **@OperationLog 覆盖**：所有 apikey 可达端点必须带 `@OperationLog`（否则调用不留审计），作为基建约束 + 门禁测试；
 - **Key 生命周期接口**：`POST /api/user/apikey`（创建，secret 仅此一次返回，响应 `Cache-Control: no-store`，禁止入日志/审计 params）、`GET /api/user/apikey`（列表，仅显 key 前缀/元数据）、`DELETE /api/user/apikey/{id}`（置 `revoked=1`，不物理/逻辑删）、`POST /api/user/apikey/{id}/rotate`（**新建一行、生成新 `pk_` + 新 `sk_`，旧行置 `revoked=1` 立即吊销**，新 secret 仅此一次返回；沿用 key 字符串永不复用约束）、`PUT /api/user/apikey/{id}/scopes`（改允许的接口权限码 `allowedPermissionCodes`）、`GET /api/user/apikey/scopes`（账户实际可达接口权限及中文元数据）；任意登录用户自管自己的 Key（行级隔离由 `UserScopeProvider` 强制 `account_id = 当前账户`），不需要 `sys:apikey:manage`；创建时校验绑定账号存在且状态正常，写入校验 `⊆ 账户实际可达码`；不写 sys_login_log（agent 无登录会话语义）。
 
@@ -158,4 +158,4 @@ CREATE TABLE sys_api_key (
 13. AUTH_TYPE 来源：web 记 web、apikey 记 apikey、email 登录记 web、api_key 列 web 为 NULL。
 14. `ApiKeyEndpointRegistry` 启动契约：`@RequirePermission` 必须有 `@OperationLog`、禁 `@SaCheckPermission`；未标注端点不进白名单。
 
-> 状态：v1.0（方案 E 定稿落地：端点白名单 + 账户可达三段式权限码上限 + V29 迁移）。
+> 状态：v1.0（方案 E 定稿落地：端点白名单 + 账户可达三段式权限码上限；`sys_api_key` 结构随 `V1__init_full.sql` 全量终态建立）。

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { useCrudPage } from '@/hooks/useCrudPage'
+import { usePmProjectStore } from '@/stores/pmProject'
 import { TaskListPanel } from './TaskListPanel'
 import { TaskForm } from './TaskForm'
 import { TaskDetailDialog } from './TaskDetailDialog'
@@ -19,6 +20,7 @@ import {
 } from './task.data'
 
 export function TaskPage() {
+  const currentProjectId = usePmProjectStore((state) => state.currentProjectId)
   const createMutation = useCreateTask()
   const updateMutation = useUpdateTask()
   const deleteMutation = useDeleteTask()
@@ -114,6 +116,7 @@ export function TaskPage() {
           </DialogHeader>
           <TaskForm
             initialData={editingItem}
+            defaultProjectId={currentProjectId ?? undefined}
             onSubmit={handleFormSubmit}
             onCancel={() => setIsFormOpen(false)}
             loading={isSubmitting}

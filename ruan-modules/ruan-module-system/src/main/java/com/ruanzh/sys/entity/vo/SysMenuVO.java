@@ -16,6 +16,9 @@ public record SysMenuVO(
         /* 菜单ID */
         @Schema(description = "菜单ID")
         UUID id,
+        /* 归属应用ID */
+        @Schema(description = "归属应用ID")
+        UUID appId,
         /* 菜单名称 */
         @Schema(description = "菜单名称")
         String menuName,

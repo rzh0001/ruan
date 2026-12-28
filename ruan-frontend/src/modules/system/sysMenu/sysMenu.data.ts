@@ -7,6 +7,8 @@ import { BaseQuery, BaseEntity } from '@/types/api'
  * 菜单表 实体类型（树形 VO 对应后端 Menu 树 VO）
  */
 export interface SysMenu extends BaseEntity {
+  /** 归属应用ID */
+  appId?: string
   /** 菜单名称 */
   menuName: string
   /** 菜单编码 */
@@ -39,6 +41,8 @@ export interface SysMenu extends BaseEntity {
  * 菜单表 创建DTO
  */
 export interface SysMenuCreateDto {
+  /** 归属应用ID */
+  appId: string
   /** 菜单名称 */
   menuName: string
   /** 菜单编码 */
@@ -79,6 +83,8 @@ export interface SysMenuUpdateDto extends SysMenuCreateDto {
  * 菜单表 查询DTO
  */
 export interface SysMenuQueryDto extends BaseQuery {
+  /** 归属应用ID */
+  appId?: string
   /** 菜单名称 */
   menuName?: string
   /** 菜单编码 */
@@ -116,14 +122,17 @@ export const sysMenuApi = {
   /**
    * 获取菜单表树形数据
    */
-  getTree: () => 
-    apiClient.get<SysMenu[]>('/api/system/sys-menu/tree'),
+  getTree: (appId?: string) =>
+    apiClient.get<SysMenu[]>('/api/system/sys-menu/tree', appId ? { params: { appId } } : undefined),
   
   /**
    * 获取导航菜单树形数据（前端导航用）
    */
-  getNavigationTree: () => 
-    apiClient.get<SysMenu[]>('/api/system/sys-menu/navigation'),
+  getNavigationTree: (appCode?: string) =>
+    apiClient.get<SysMenu[]>(
+      '/api/system/sys-menu/navigation',
+      appCode ? { params: { appCode } } : undefined,
+    ),
   
   /**
    * 根据ID查询菜单表详情
@@ -198,13 +207,14 @@ export function useSysMenuTableData(queryParams: SysMenuQueryDto, forceRefreshTr
 }
 
 /** 菜单表树形数据管理 */
-export function useSysMenuTree() {
+export function useSysMenuTree(appId?: string) {
   return useQuery({
-    queryKey: ['sysMenu', 'tree'],
+    queryKey: ['sysMenu', 'tree', appId ?? ''],
     queryFn: async () => {
-      const response = await sysMenuApi.getTree()
+      const response = await sysMenuApi.getTree(appId)
       return response.data
     },
+    enabled: Boolean(appId),
     ...defaultQueryConfig,
   })
 }
@@ -220,19 +230,31 @@ export function useGetSysMenu(id: string, options?: { enabled?: boolean }) {
 }
 
 export function useCreateSysMenu() {
-  return useCreateMutation<SysMenuCreateDto>('sysMenu', '菜单表', sysMenuApi.create, [['sysMenu', 'tree']])
+  return useCreateMutation<SysMenuCreateDto>('sysMenu', '菜单表', sysMenuApi.create, [
+    ['sysMenu', 'tree'],
+    ['navigation-menu'],
+  ])
 }
 
 export function useUpdateSysMenu() {
-  return useUpdateMutation<SysMenuUpdateDto>('sysMenu', '菜单表', sysMenuApi.update, [['sysMenu', 'tree']])
+  return useUpdateMutation<SysMenuUpdateDto>('sysMenu', '菜单表', sysMenuApi.update, [
+    ['sysMenu', 'tree'],
+    ['navigation-menu'],
+  ])
 }
 
 export function useDeleteSysMenu() {
-  return useDeleteMutation('sysMenu', '菜单表', sysMenuApi.delete, [['sysMenu', 'tree']])
+  return useDeleteMutation('sysMenu', '菜单表', sysMenuApi.delete, [
+    ['sysMenu', 'tree'],
+    ['navigation-menu'],
+  ])
 }
 
 export function useBatchDeleteSysMenus() {
-  return useBatchDeleteMutation('sysMenu', '菜单表', sysMenuApi.batchDelete, [['sysMenu', 'tree']])
+  return useBatchDeleteMutation('sysMenu', '菜单表', sysMenuApi.batchDelete, [
+    ['sysMenu', 'tree'],
+    ['navigation-menu'],
+  ])
 }
 
 export function useImportSysMenus() {

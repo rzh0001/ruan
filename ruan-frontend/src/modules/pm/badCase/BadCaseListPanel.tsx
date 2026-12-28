@@ -12,6 +12,7 @@ import { RecordDetailDialog, EmptyValue } from '@/components/RecordDetailDialog'
 import { useSelection } from '@/hooks/useSelection'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import { pmCodeLabel, pmCodeOptions, pmDateTime, pmDateTimeShort } from '@/modules/pm/pm.shared'
+import { usePmProjectFilterSync } from '@/modules/pm/usePmProjectFilterSync'
 import { projectApi } from '@/modules/pm/project/project.data'
 import { taskApi } from '@/modules/pm/task/task.data'
 import { useBadCaseList, type PmBadCaseVO } from './badCase.data'
@@ -78,6 +79,7 @@ export function BadCaseListPanel({
   )
 
   const { params: queryParams, updateParams } = useUrlSearchParams(searchFields)
+  usePmProjectFilterSync(updateParams, queryParams.projectId as string | undefined)
   // 后端 GET /api/pm/bad-case 只接受这四个筛选参数
   const badCaseFilters = useMemo(() => ({
     projectId: queryParams.projectId as string | undefined,

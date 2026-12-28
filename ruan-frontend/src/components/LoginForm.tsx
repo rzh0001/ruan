@@ -18,6 +18,7 @@ import { useAuthStore } from '@/stores/auth'
 import { authApi } from '@/lib/auth'
 import { ButtonLoading } from '@/components/Loading'
 import { resolveRedirectTarget } from '@/utils/auth-utils'
+import { fetchLandingPath } from '@/app-registry/useApps'
 
 const loginSchema = z.object({
   loginName: z.string().min(3, '登录名至少3个字符').max(20, '登录名最多20个字符'),
@@ -55,8 +56,14 @@ export function LoginForm() {
       }
       
       // 检查是否有重定向参数（站内路径白名单，防止开放重定向）
-      const redirectTo = resolveRedirectTarget(window.location.search)
-      
+      const explicit = resolveRedirectTarget(window.location.search, '')
+      const safeExplicit =
+        explicit && explicit !== '/login' && !explicit.startsWith('/login?') && !explicit.startsWith('/activate/')
+          ? explicit
+          : ''
+      // 无显式目标时按启用应用列表首个 defaultPath 落地（无权限由路由守卫显示未授权页面）
+      const redirectTo = safeExplicit || (await fetchLandingPath())
+
       // 使用replace而不是push，避免用户按返回键回到登录页
       router.replace(redirectTo)
     } catch (err) {

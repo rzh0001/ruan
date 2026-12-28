@@ -45,18 +45,20 @@ class ProdConfigurationTest {
     }
 
     @Test
-    void prodSensitivePropertiesUseRequiredPlaceholders() throws IOException {
+    void prodSensitivePropertiesUseSpringCompatibleEnvPlaceholders() throws IOException {
         PropertySource<?> source = source("application-prod.yml");
-        assertRequired(source, "spring.datasource.url", "DB_URL");
-        assertRequired(source, "spring.datasource.password", "DB_PASSWORD");
-        assertRequired(source, "spring.data.redis.host", "REDIS_HOST");
-        assertRequired(source, "spring.data.redis.password", "REDIS_PASSWORD");
-        assertRequired(source, "spring.mail.host", "MAIL_HOST");
-        assertRequired(source, "spring.mail.username", "MAIL_USERNAME");
-        assertRequired(source, "spring.mail.password", "MAIL_PASSWORD");
-        assertRequired(source, "app.host", "APP_HOST");
-        assertRequired(source, "app.frontend-url", "APP_FRONTEND_URL");
-        assertRequired(source, "app.bootstrap-admin.password", "BOOTSTRAP_ADMIN_PASSWORD");
+        assertEnvPlaceholder(source, "spring.datasource.url", "DB_URL");
+        assertEnvPlaceholder(source, "spring.datasource.password", "DB_PASSWORD");
+        assertEnvPlaceholder(source, "spring.data.redis.host", "REDIS_HOST");
+        assertEnvPlaceholder(source, "spring.data.redis.password", "REDIS_PASSWORD");
+        assertEnvPlaceholder(source, "spring.mail.host", "MAIL_HOST");
+        assertEnvPlaceholder(source, "spring.mail.username", "MAIL_USERNAME");
+        assertEnvPlaceholder(source, "spring.mail.password", "MAIL_PASSWORD");
+        assertEnvPlaceholder(source, "app.host", "APP_HOST");
+        assertEnvPlaceholder(source, "app.frontend-url", "APP_FRONTEND_URL");
+        assertEnvPlaceholder(source, "app.bootstrap-admin.password", "BOOTSTRAP_ADMIN_PASSWORD");
+        assertFalse(Files.readString(locate("application-prod.yml")).contains(":?"),
+                "Spring 占位符不支持 ${VAR:?} 语法，必填校验由 ProdConfigurationGuard 执行");
     }
 
     @Test
@@ -83,8 +85,8 @@ class ProdConfigurationTest {
         }
     }
 
-    private static void assertRequired(PropertySource<?> source, String key, String envName) {
-        assertEquals("${" + envName + ":?" + envName + " is required for prod}", source.getProperty(key));
+    private static void assertEnvPlaceholder(PropertySource<?> source, String key, String envName) {
+        assertEquals("${" + envName + ":}", source.getProperty(key));
     }
 
     @Test

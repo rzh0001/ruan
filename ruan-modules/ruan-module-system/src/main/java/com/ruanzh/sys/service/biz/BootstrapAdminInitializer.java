@@ -11,6 +11,8 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -29,6 +31,7 @@ import java.time.LocalDateTime;
  */
 @Slf4j
 @Component
+@Order(Ordered.LOWEST_PRECEDENCE)
 @RequiredArgsConstructor
 public class BootstrapAdminInitializer implements ApplicationRunner {
 
@@ -59,9 +62,9 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
 
         String initialPassword = appProperties.getBootstrapAdmin().getPassword();
         if (initialPassword == null || initialPassword.isBlank()) {
-            if (environment.acceptsProfiles(Profiles.of("prod"))) {
+            if (environment.acceptsProfiles(Profiles.of("prod", "platform"))) {
                 throw new IllegalStateException(
-                        "生产环境必须配置 app.bootstrap-admin.password（环境变量 BOOTSTRAP_ADMIN_PASSWORD）");
+                        "prod/platform 环境必须配置 app.bootstrap-admin.password（环境变量 BOOTSTRAP_ADMIN_PASSWORD）");
             }
             log.warn("未配置 app.bootstrap-admin.password，跳过出厂超管初始口令注入");
             return;

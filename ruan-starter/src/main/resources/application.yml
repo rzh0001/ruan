@@ -27,7 +27,7 @@ server:
 spring:
   application:
     name: ruan
-  # 不设默认 profile：启动或 IDE 调试必须显式传 --spring.profiles.active=dev|test|prod
+  # 不设默认 profile：启动或 IDE 调试必须显式传 --spring.profiles.active=dev|test|platform|prod
   autoconfigure:
     exclude:
       # Spring Boot 4.1.0 Bug: QuartzAutoConfiguration$JdbcStoreTypeConfiguration 引用了被移除的 DatabaseInitializationDependencyConfigurer

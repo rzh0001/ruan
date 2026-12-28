@@ -65,7 +65,8 @@ class SecurityConfigurationTest {
 
     @Test
     void noEnvironmentYamlDeclaresWildcardCredentialCors() throws IOException {
-        for (String name : List.of("application.yml", "application-dev.yml", "application-prod.yml", "application-test.yml")) {
+        for (String name : List.of("application.yml", "application-dev.yml", "application-prod.yml",
+                "application-test.yml", "application-platform.yml")) {
             PropertySource<?> source = source(name);
             Object origins = source.getProperty("app.cors.allowed-origins");
             Object patterns = source.getProperty("app.cors.allowed-origin-patterns");

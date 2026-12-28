@@ -4,6 +4,11 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ruanzh.apikey.ApiKeyAuth;
 import com.ruanzh.apikey.ApiKeyAuthException;
 import com.ruanzh.apikey.RequirePermissionInterceptor;
+import com.ruanzh.sys.entity.SysApp;
+import com.ruanzh.sys.service.SysAppService;
+import com.ruanzh.sys.service.SysMenuService;
+import com.ruanzh.sys.service.biz.SysVoConverter;
+import com.ruanzh.web.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -17,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * 应用管理接口权限契约：
@@ -61,6 +67,31 @@ class SysAppControllerSecurityTest {
         ApiKeyAuthException navEx = assertThrows(ApiKeyAuthException.class,
                 () -> interceptor.preHandle(request, new MockHttpServletResponse(), navigationHandler));
         assertEquals(403, navEx.getStatus());
+    }
+
+    @Test
+    void navigationReturns404ForUnknownOrDisabledAppCode() {
+        SysMenuService menuService = mock(SysMenuService.class);
+        SysAppService appService = mock(SysAppService.class);
+        SysMenuController controller = new SysMenuController(menuService, appService, mock(SysVoConverter.class));
+        when(appService.getEnabledByCode("missing-app")).thenReturn(null);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> controller.getNavigationTree("missing-app"));
+        assertEquals(404, ex.getCode());
+    }
+
+    @Test
+    void navigationDefaultsToRuanAdminWhenAppCodeBlank() {
+        SysMenuService menuService = mock(SysMenuService.class);
+        SysAppService appService = mock(SysAppService.class);
+        SysMenuController controller = new SysMenuController(menuService, appService, mock(SysVoConverter.class));
+        SysApp app = new SysApp();
+        app.setId(java.util.UUID.randomUUID());
+        when(appService.getEnabledByCode("ruan-admin")).thenReturn(app);
+        when(menuService.getNavigationTreeByAppId(app.getId())).thenReturn(java.util.List.of());
+
+        assertEquals(java.util.List.of(), controller.getNavigationTree("  "));
     }
 
     private void assertPermission(String methodName, String expected) throws Exception {

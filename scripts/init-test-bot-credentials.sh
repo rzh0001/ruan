@@ -192,11 +192,13 @@ def sql_json_array(codes: list[str]) -> str:
 
 credentials = {"generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(), "bots": []}
 statements = ["SET NAMES utf8mb4;", "START TRANSACTION;"]
+plaintext_secrets = []
 for login_name, key_id, key_name, allowed_codes in BOTS:
     password = random_password()
     secret = "sk_" + secrets.token_hex(32)
     secret_hash = hashlib.sha256(secret.encode()).hexdigest()
     password_hash = bcrypt_hash(password)
+    plaintext_secrets.extend([password, secret])
     codes_sql = sql_json_array(allowed_codes)
     key_id_hex = uuid7_hex()
 
@@ -231,10 +233,25 @@ for login_name, key_id, key_name, allowed_codes in BOTS:
         }
     )
 
+bot_names = ",".join("'%s'" % bot[0] for bot in BOTS)
+key_names = ",".join("'%s'" % bot[1] for bot in BOTS)
+# 在事务提交前完成 5 账户/5 Key 校验：任一不满足则 1/0 触发除零错误，
+# MySQL 自动回滚未提交事务，避免「库内凭据已轮换但 0600 凭据文件未落盘」的失配。
+statements.append("SET @ok_accounts = (SELECT COUNT(*) FROM sys_account "
+                  "WHERE login_name IN (%s) AND deleted = 0 AND password LIKE '\\$2%%');" % bot_names)
+statements.append("SET @ok_keys = (SELECT COUNT(*) FROM sys_api_key k JOIN sys_account a ON a.id = k.account_id "
+                  "WHERE a.login_name IN (%s) AND a.deleted = 0 AND k.deleted = 0 AND k.revoked = 0 "
+                  "AND k.`key` IN (%s) AND LENGTH(k.secret_hash) = 64);" % (bot_names, key_names))
+statements.append("SELECT 1 / (@ok_accounts = 5 AND @ok_keys = 5) AS verify_ok;")
 statements.append("COMMIT;")
+
 with open(sql_path, "w", encoding="utf-8") as fp:
     fp.write("\n".join(statements) + "\n")
 os.chmod(sql_path, 0o600)
+sql_text = "\n".join(statements)
+for value in plaintext_secrets:
+    if value in sql_text:
+        raise SystemExit("安全检查失败：临时 SQL 中出现明文口令或 secret")
 
 fd = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w", encoding="utf-8") as fp:
@@ -253,7 +270,17 @@ if [ "$ACCOUNT_READY" != "5" ] || [ "$KEY_READY" != "5" ]; then
 fi
 
 chmod 600 "$TMP_CREDENTIALS"
+if [ -L "$TMP_CREDENTIALS" ]; then
+    echo "拒绝符号链接凭据文件" >&2
+    exit 1
+fi
 mv "$TMP_CREDENTIALS" "$OUTPUT_ABS"
+
+CRED_MODE="$(python3 -c 'import os,sys; print(oct(os.stat(sys.argv[1]).st_mode & 0o777)[2:])' "$OUTPUT_ABS")"
+if [ "$CRED_MODE" != "600" ]; then
+    echo "凭据文件权限异常: $CRED_MODE（需要 600）" >&2
+    exit 1
+fi
 
 echo "已为 5 个 bot 设置随机测试口令并创建/轮换 5 把 API Key，凭据写入: ${OUTPUT_ABS}（权限 0600，内容未打印）"
 echo "提示：如数据库已启动过应用，请重启后端或清除 Redis 中 apikey:meta / apikey:account 缓存后再联调。"

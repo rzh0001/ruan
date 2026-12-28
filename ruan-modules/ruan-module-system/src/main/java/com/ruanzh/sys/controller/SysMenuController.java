@@ -28,6 +28,7 @@ import com.ruanzh.sys.entity.dto.SysMenuQueryDto;
 import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
 import com.ruanzh.sys.entity.SysApp;
 import com.ruanzh.sys.service.SysAppService;
+import com.ruanzh.ErrorCode;
 import jakarta.validation.Valid;
 
 /**
@@ -213,7 +214,8 @@ public class SysMenuController extends BaseController {
         String resolvedAppCode = appCode == null || appCode.isBlank() ? "ruan-admin" : appCode.trim();
         SysApp app = sysAppService.getEnabledByCode(resolvedAppCode);
         if (app == null) {
-            return List.of();
+            // 未知/停用/未授权应用统一 404，不泄露应用是否存在
+            throw new BusinessException(ErrorCode.NOT_FOUND, "导航应用不存在");
         }
         return sysMenuService.getNavigationTreeByAppId(app.getId());
     }

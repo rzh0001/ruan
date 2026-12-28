@@ -100,6 +100,32 @@ class V1V2MigrationContractTest {
     }
 
     @Test
+    void v1EveryMenuPathHasMatchingFrontendRoute() throws IOException {
+        String sql = read(V1);
+        List<String> paths = new ArrayList<>();
+        Matcher menuRow = Pattern.compile("INSERT INTO `sys_menu`[^\\n]*").matcher(sql);
+        while (menuRow.find()) {
+            String pathValue = sqlColumns(menuRow.group()).get(6);
+            if (!"NULL".equals(pathValue)) {
+                paths.add(pathValue.replace("'", ""));
+            }
+        }
+        assertEquals(20, paths.size(), "V1 带 path 的菜单种子共 20 条");
+        Path appRoot = root().resolve("ruan-frontend/src/app");
+        for (String path : paths) {
+            assertTrue(path.startsWith("/"), "菜单 path 必须以 / 开头: " + path);
+            boolean dashboardRoute = Files.isRegularFile(
+                    appRoot.resolve("(dashboard)").resolve(path.substring(1)).resolve("page.tsx"));
+            boolean pmRoute = Files.isRegularFile(
+                    appRoot.resolve("(pm)").resolve(path.substring(1)).resolve("page.tsx"));
+            assertTrue(dashboardRoute || pmRoute,
+                    "菜单 path 在前端路由组中缺少对应 page.tsx: " + path);
+        }
+        assertTrue(paths.contains("/system/sysDict/data"), "字典数据路径必须为 /system/sysDict/data");
+        assertTrue(paths.contains("/system/app"), "应用管理路径必须为 /system/app");
+    }
+
+    @Test
     void v2UsesOnlyInsertIgnoreAndFixedUuids() throws IOException {
         String sql = read(V2);
         assertEquals(2, count(sql, "INSERT IGNORE INTO "), "V2 共 2 个 INSERT IGNORE 种子块（账户、角色绑定）");
@@ -181,6 +207,29 @@ class V1V2MigrationContractTest {
             index += token.length();
         }
         return count;
+    }
+
+    /** 按逗号拆分单条 INSERT VALUES(...)，忽略引号内的逗号。 */
+    private static List<String> sqlColumns(String insertLine) {
+        int start = insertLine.indexOf("VALUES (") + "VALUES (".length();
+        String values = insertLine.substring(start, insertLine.lastIndexOf(");"));
+        List<String> columns = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < values.length(); i++) {
+            char c = values.charAt(i);
+            if (c == '\'' && (current.length() == 0 || current.charAt(current.length() - 1) != '\\')) {
+                quoted = !quoted;
+            }
+            if (c == ',' && !quoted) {
+                columns.add(current.toString().trim());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+        columns.add(current.toString().trim());
+        return columns;
     }
 
     private static Path root() {

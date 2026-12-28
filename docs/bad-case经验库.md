@@ -146,3 +146,60 @@ Review 遗漏
 是否新增测试用例：是——PmApiKeyWritePermissionContractTest、PmTaskAttachmentBizServiceTest、ApiKeyServiceLayerGuardContractTest
 关联任务：item 107 修复只读 API Key 上传与申请加入写入缺口（2026-12-26）
 ```
+
+### BC-005 参数异常未纳入全局异常处理器导致 500 与 ERROR 全栈（2026-12-28）
+
+```text
+编号：BC-005
+任务类型：修复
+发生阶段：正式环境 PM 实测（#116/#117/#122）
+问题现象：POST /api/pm/upload 缺 multipart file 参数、非法 UUID 路径参数均返回 HTTP 500 并打印 ERROR 全栈。
+触发条件：调用方省略 file part 或传入非 UUID 路径参数，抛 MissingServletRequestPartException / MultipartException / MethodArgumentTypeMismatchException，全局异常处理器未覆盖，落入 Exception 兜底。
+漏掉的门禁：异常输入契约测试；参数类异常与 500 兜底分离；日志级别检查。
+造成的影响：客户端参数错误被记为服务端故障，产生 ERROR 全栈噪音并阻断实测。
+根因分类：测试覆盖不足；规范缺失（参数异常覆盖清单未列 multipart part 与类型转换）
+正确处理方式：GlobalExceptionHandler 新增 MissingServletRequestPartException / MultipartException / MethodArgumentTypeMismatchException 处理器（MaxUploadSizeExceededException 单独 413），统一 400 + Result{code:400}、只回显参数名不回显非法原值、仅 warn + debug 日志；补 Controller + GlobalExceptionHandler 的 MockMvc 契约测试与日志级别断言。
+沉淀结论：新增接收 multipart 或路径 UUID 的端点时，必须覆盖「缺 part / 非 multipart / 非法 UUID」三类请求，断言 HTTP 400 + body.code=400 且无 ERROR 全栈。
+是否更新规范：是（docs/PM技术设计.md §6.6 上传行错误语义）
+是否新增检查项：是——参数异常契约测试须含三类异常输入与无 ERROR 日志断言
+是否新增测试用例：是——PmParameterErrorContractTest、GlobalExceptionHandlerTest
+关联任务：item 111 修复正式环境 PM 三类阻断（2026-12-28）
+```
+
+### BC-006 业务异常 HTTP 200 与 JSR-303 HTTP 400 契约不一致（2026-12-28）
+
+```text
+编号：BC-006
+任务类型：修复
+发生阶段：正式环境 PM 实测（#115/#118）
+问题现象：BusinessException 返回 HTTP 200 + body.code=400/404/409，而 JSR-303 参数校验失败返回 HTTP 400，导致 HTTP 层状态码语义分裂。
+触发条件：业务异常经 GlobalExceptionHandler 固定 ResponseEntity.ok(body)（仅 503 特判），前端按 body.code 解析但网关/监控/第三方 bot 按 HTTP 状态判定。
+漏掉的门禁：HTTP 状态码契约测试；前后端异常契约一致性评审。
+造成的影响：调用方和基础设施无法依据 HTTP 状态识别业务失败，与既有 400 契约冲突。
+根因分类：规范缺失；影响范围评估不足
+正确处理方式：GlobalExceptionHandler.handleBusinessException 将业务码映射为真实 HTTP 状态（标准 4xx/5xx 直映，历史 1001/1002/1003/1004/1005/1006/2001/2002/2003/4009 按语义映射），响应体保留原 Result.code；前端 apiClient 同时兼容真实 HTTP 4xx/5xx + JSON 与历史 HTTP 200 + body.code≠200；同步契约文档与既有测试断言，补映射与前端解析测试。
+沉淀结论：业务异常统一返回真实 HTTP 状态码且保留业务码 body.code；前端错误解析必须同时兼容两种响应形态，避免既有 200+body.code 调用方被中断。
+是否更新规范：是（docs/permission-system-contract.md §2.6、docs/PM技术设计.md §7.6、docs/通知中心平台能力.md）
+是否新增检查项：是——新增业务异常须断言 HTTP 状态与 body.code 双契约
+是否新增测试用例：是——GlobalExceptionHandlerTest、IdempotentErrorContractTest、NotificationContractTest、PmApiKey*PermissionContractTest、client.backendUnavailable.test.ts
+关联任务：item 111 修复正式环境 PM 三类阻断（2026-12-28）
+```
+
+### BC-007 API Key 状态流转权限与冷启动项目发现缺口（2026-12-28）
+
+```text
+编号：BC-007
+任务类型：修复
+发生阶段：正式环境 PM 实测（#112/#120/#123）
+问题现象：bot_tester 的 9 码 API Key 含 task:comment/task:verify 但无 task:edit，无法推进自己被分派任务状态；API Key 列项目必须外部预置 projectId，否则一律 403，冷启动需人工查库配置。
+触发条件：状态推进仅校验 pm:task:edit；GET /api/pm/project 对 API Key 强制要求 projectId + pm:project:read，且无最小只读的「我的可见项目」入口。
+漏掉的门禁：API Key 冷启动路径设计；执行 bot 权限模型与角色矩阵对齐；最小只读端点审计。
+造成的影响：测试/执行 bot 需额外授予高权限 task:edit 才能推进状态，存在越权改他人任务字段风险；新 bot 无法自助发现可见项目。
+根因分类：影响范围评估不足；权限模型设计缺口
+正确处理方式：状态推进开放「任务执行人（assignee_id=当前账户）+ pm:task:verify」路径并强制 key.allowedPermissionCodes 上限，不放开 PUT /api/pm/task/{id} 字段编辑；新增 GET /api/pm/project/my-projects（pm:module:access + @OperationLog）返回 id/key/name/repoUrl/baseBranch 最小只读列表，数据范围由 PmProjectScopeProvider 与 Web 同口径过滤，不要求 projectId 或 pm:project:read；补 HTTP 契约与 Service 单测。
+沉淀结论：面向 bot 的写权限须按动作拆分（状态流转与字段编辑分离），且必须校验执行人归属与 key 侧允许码；面向 API Key 的冷启动必须提供零外部配置的最小只读项目发现入口，与 Web 数据权限同口径。
+是否更新规范：是（docs/permission-system-contract.md §2.8、docs/PM技术设计.md §4.6/§6.6/§7.2/§7.6、docs/API-Key认证-系统基建.md）
+是否新增检查项：是——API Key 契约测试须覆盖「执行 bot 仅凭 verify 推进自己状态、越权改字段 403」与「无 projectId 冷启动列表仅返回可见项目」
+是否新增测试用例：是——PmTaskStatusPermissionContractTest、PmApiKeyReadPermissionContractTest、PmTaskBizServiceTest、PmProjectBizServiceTest
+关联任务：item 111 修复正式环境 PM 三类阻断（2026-12-28）
+```

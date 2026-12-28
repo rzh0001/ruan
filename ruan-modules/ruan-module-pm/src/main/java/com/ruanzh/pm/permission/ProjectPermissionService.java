@@ -283,11 +283,19 @@ public class ProjectPermissionService {
         require(projectId, code);
     }
 
+    /** API Key 请求：先判身份与登录账户快照，任一缺失一律 403 fail-closed（web 请求直接放行）。 */
+    public void requireApiKeySnapshot() {
+        if (!ApiKeyIdentity.isApiKeyRequest()) {
+            return;
+        }
+        if (ApiKeyIdentity.current() == null || currentAccountOrNull() == null) {
+            throw ApiKeyAuthException.forbidden("API Key 身份或登录账户快照缺失");
+        }
+    }
+
     /** API Key 请求：同时校验登录快照与 key 权限码上限，任一缺失一律 403 fail-closed。 */
     private void requireApiKeySnapshotAndPermission(String code) {
-        if (currentAccountOrNull() == null) {
-            throw ApiKeyAuthException.forbidden("缺少登录账户快照");
-        }
+        requireApiKeySnapshot();
         requireApiKeyPermission(code);
     }
 

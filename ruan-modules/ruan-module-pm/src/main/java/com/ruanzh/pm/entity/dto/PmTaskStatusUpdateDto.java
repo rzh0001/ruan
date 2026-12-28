@@ -6,7 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * 改状态请求体（{@code PUT /api/pm/task/{id}/status}，项目域 {@code pm:task:edit}，PM 技术设计 §4.6）。
+ * 改状态请求体（{@code PUT /api/pm/task/{id}/status}，项目域 {@code pm:task:edit} 或任务执行人 +
+ * {@code pm:task:verify}，PM 技术设计 §4.6）。
  *
  * <p>状态自由编辑、无流程控制/无 DoD 门禁；{@code status} 须属于该项目生效状态集合
  * （全局模板 + 项目覆盖，数据推导）；带 {@code version} 乐观锁（命中 0 行 → 409）。</p>

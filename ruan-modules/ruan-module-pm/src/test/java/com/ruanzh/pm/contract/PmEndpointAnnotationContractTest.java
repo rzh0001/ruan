@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PM 端点注解契约（对照 PM技术设计.md §6.6 逐端点断言；2a 13 + 2b 12 + 2c 12 = 37 个）：
+ * PM 端点注解契约（对照 PM技术设计.md §6.6 逐端点断言；2a 13 + 2b 12 + 2c 12 + API Key 冷启动 my-projects 1 = 38 个）：
  * 每个端点必须同时满足：
  * <ul>
  *     <li>路径 + HTTP 方法与 §6.6 一致；</li>
@@ -49,9 +49,10 @@ class PmEndpointAnnotationContractTest {
     private static final Map<String, String[]> EXPECTED = new LinkedHashMap<>();
 
     static {
-        // §6.1 项目（5）
+        // §6.1 项目（6，含 API Key 冷启动 my-projects）
         EXPECTED.put("POST /api/pm/project", new String[]{PmPermissionCodes.PROJECT_CREATE, "write"});
         EXPECTED.put("GET /api/pm/project", new String[]{PmPermissionCodes.MODULE_ACCESS, "read"});
+        EXPECTED.put("GET /api/pm/project/my-projects", new String[]{PmPermissionCodes.MODULE_ACCESS, "read"});
         EXPECTED.put("GET /api/pm/project/{id}", new String[]{PmPermissionCodes.MODULE_ACCESS, "read"});
         EXPECTED.put("PUT /api/pm/project/{id}", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
         EXPECTED.put("DELETE /api/pm/project/{id}", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
@@ -142,10 +143,10 @@ class PmEndpointAnnotationContractTest {
     @Test
     void allEndpoints_existExactlyAsDesignSection66() {
         Map<String, Method> actual = collectEndpoints();
-        assertEquals(37, actual.size(),
-                "PM 已实现端点必须恰为 37 个（2a 13 + 2b 12 + 2c 12），实际: " + actual.keySet());
+        assertEquals(38, actual.size(),
+                "PM 已实现端点必须恰为 38 个（2a 13 + 2b 12 + 2c 12 + my-projects 1），实际: " + actual.keySet());
         assertEquals(EXPECTED.keySet(), actual.keySet(), "端点路径/方法必须与 §6.6 映射表一致");
-        assertEquals(37, EXPECTED.size(), "期望端点 37 个");
+        assertEquals(38, EXPECTED.size(), "期望端点 38 个");
     }
 
     @Test

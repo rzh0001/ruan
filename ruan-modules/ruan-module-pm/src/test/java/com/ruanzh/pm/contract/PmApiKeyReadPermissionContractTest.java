@@ -130,7 +130,10 @@ class PmApiKeyReadPermissionContractTest {
         when(pmProjectMemberMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(member);
         PmProject project = new PmProject();
         project.setId(projectId);
+        project.setKey("PROJ");
+        project.setName("项目");
         when(pmProjectMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(project);
+        when(pmProjectMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(project));
         SysRole role = new SysRole();
         role.setId(roleId);
         role.setScope("project");
@@ -446,5 +449,36 @@ class PmApiKeyReadPermissionContractTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
         mvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+    }
+
+    // ==================== V32：API Key 冷启动 my-projects（最小只读） ====================
+
+    @Test
+    void myProjects_apiKeyWithModuleAccessOnly_returnsVisibleProjects200() throws Exception {
+        // 与 Web 登录态同口径：入口仅要求 pm:module:access，数据范围由 PmProjectScopeProvider 过滤（仅成员项目）
+        mockMvc.perform(get("/api/pm/project/my-projects"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data[0].id").value(projectId.toString()))
+                .andExpect(jsonPath("$.data[0].key").value("PROJ"))
+                .andExpect(jsonPath("$.data[0].name").value("项目"))
+                .andExpect(jsonPath("$.data[0].description").doesNotExist());
+    }
+
+    @Test
+    void myProjects_apiKeyWithoutModuleAccess_403() throws Exception {
+        MockMvc mvc = withKeyCodes(Set.of(PmPermissionCodes.PROJECT_READ));
+        mvc.perform(get("/api/pm/project/my-projects"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    void myProjects_webSession_returnsVisibleProjects200() throws Exception {
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controllers)
+                .addInterceptors(webAuth())
+                .setControllerAdvice(new GlobalExceptionHandler(), new GlobalResponseWrapper(new ObjectMapper()))
+                .build();
+        mvc.perform(get("/api/pm/project/my-projects"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data[0].id").value(projectId.toString()));
     }
 }

@@ -12,10 +12,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * 防重复提交异常经 {@link GlobalExceptionHandler} 的 HTTP 语义：
  * <ul>
- *     <li>重复请求：{@code ErrorCode.REPEAT_REQUEST(4009)} → 既有约定「HTTP 200 + body code 4009」，
- *         前端按 {@code Result.code} 提示「重复请求，请勿重复提交」；</li>
+ *     <li>重复请求：{@code ErrorCode.REPEAT_REQUEST(4009)} → HTTP 409 + body code 4009，
+ *         前端按 {@code Result.code} 识别冲突并提示「重复请求，请勿重复提交」；</li>
  *     <li>Redis 故障/序列化失败 fail-closed：{@code BusinessException(503)} → HTTP 503（与认证拦截器
- *         的 503 依赖不可用语义统一，见 GlobalExceptionHandler 对 code==503 的特判）。</li>
+ *         的 503 依赖不可用语义统一）。</li>
  * </ul>
  */
 class IdempotentErrorContractTest {
@@ -23,11 +23,11 @@ class IdempotentErrorContractTest {
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
     @Test
-    void repeatRequest_mapsToHttp200WithBodyCode4009() {
+    void repeatRequest_mapsToHttp409WithBodyCode4009() {
         ResponseEntity<Result<Object>> response = handler.handleBusinessException(
                 new BusinessException(ErrorCode.REPEAT_REQUEST), null);
-        assertEquals(200, response.getStatusCode().value(),
-                "非 503 业务码保持 HTTP 200 + body code 约定，不改变前端既有错误处理");
+        assertEquals(409, response.getStatusCode().value(),
+                "重复请求按冲突返回 HTTP 409，响应体保留业务码 4009");
         assertEquals(4009, response.getBody().getCode());
         assertEquals("重复请求，请勿重复提交", response.getBody().getMessage());
     }
@@ -36,7 +36,7 @@ class IdempotentErrorContractTest {
     void repeatRequest_customMessage_isPreserved() {
         ResponseEntity<Result<Object>> response = handler.handleBusinessException(
                 new BusinessException(ErrorCode.REPEAT_REQUEST, "请勿重复提交订单"), null);
-        assertEquals(200, response.getStatusCode().value());
+        assertEquals(409, response.getStatusCode().value());
         assertEquals(4009, response.getBody().getCode());
         assertEquals("请勿重复提交订单", response.getBody().getMessage());
     }

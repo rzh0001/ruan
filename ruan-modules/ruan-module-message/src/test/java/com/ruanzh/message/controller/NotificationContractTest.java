@@ -189,12 +189,12 @@ class NotificationContractTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(400));
 
         mvc.perform(put("/api/notification/{id}/read", id))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(400));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(400));
         mvc.perform(put("/api/notification/{id}/read", id).param("version", "5"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(404));
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(404));
         mvc.perform(delete("/api/notification/{id}", id).param("version", "9"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(409));
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(409));
         mvc.perform(delete("/api/notification/{id}", id))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(400));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(400));
     }
 }

@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Path;
 import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,9 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.converter.HttpMessageNotWritableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.List;
@@ -222,9 +226,34 @@ class GlobalExceptionHandlerTest {
         mockUri();
         org.springframework.http.ResponseEntity<Result<Object>> response = handler.handleBusinessException(
                 new BusinessException(ErrorCode.DATA_NOT_FOUND, "记录不存在"), request);
-        assertEquals(200, response.getStatusCode().value(), "非 503 业务码保持 HTTP 200 + body code 约定");
+        assertEquals(404, response.getStatusCode().value(), "DATA_NOT_FOUND(2001) 按语义返回 HTTP 404");
         assertEquals(2001, response.getBody().getCode());
         assertEquals("记录不存在", response.getBody().getMessage());
+    }
+
+    @Test
+    void businessException_httpStatusMatchesStandardCodes_andLegacyCodesKeepBusinessCode() {
+        mockUri();
+        assertEquals(400, businessResponse(new BusinessException(ErrorCode.BAD_REQUEST, "参数错误")).getStatusCode().value());
+        assertEquals(401, businessResponse(new BusinessException(ErrorCode.UNAUTHORIZED, "未登录")).getStatusCode().value());
+        assertEquals(403, businessResponse(new BusinessException(ErrorCode.FORBIDDEN, "无权限")).getStatusCode().value());
+        assertEquals(404, businessResponse(new BusinessException(ErrorCode.NOT_FOUND, "不存在")).getStatusCode().value());
+        assertEquals(409, businessResponse(new BusinessException(ErrorCode.CONFLICT, "冲突")).getStatusCode().value());
+        assertEquals(422, businessResponse(new BusinessException(422, "语义错误")).getStatusCode().value());
+
+        org.springframework.http.ResponseEntity<Result<Object>> repeat =
+                businessResponse(new BusinessException(ErrorCode.REPEAT_REQUEST, "请勿重复提交"));
+        assertEquals(409, repeat.getStatusCode().value(), "4009 重复提交按冲突返回 HTTP 409");
+        assertEquals(4009, repeat.getBody().getCode(), "响应体保留原业务码 4009");
+
+        org.springframework.http.ResponseEntity<Result<Object>> legacyNotFound =
+                businessResponse(new BusinessException(ErrorCode.DATA_NOT_FOUND, "数据不存在"));
+        assertEquals(404, legacyNotFound.getStatusCode().value());
+        assertEquals(2001, legacyNotFound.getBody().getCode());
+    }
+
+    private org.springframework.http.ResponseEntity<Result<Object>> businessResponse(BusinessException e) {
+        return handler.handleBusinessException(e, request);
     }
 
     @Test
@@ -236,6 +265,49 @@ class GlobalExceptionHandlerTest {
         assertEquals(503, response.getStatusCode().value(), "503 业务异常必须返回 HTTP 503");
         assertEquals(503, response.getBody().getCode());
         assertEquals("吊销黑名单写入失败，操作未生效", response.getBody().getMessage());
+    }
+
+    @Test
+    void missingServletRequestPart_returns400WithWarnOnly() {
+        Logger logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            mockUri();
+            Result<Object> result = handler.handleMissingServletRequestPart(
+                    new MissingServletRequestPartException("file"), request);
+            assertEquals(400, result.getCode());
+            assertEquals("缺少必填参数: file", result.getMessage());
+            assertTrue(appender.list.stream().noneMatch(ev -> ev.getLevel() == Level.ERROR),
+                    "参数异常不应打印 ERROR 日志");
+            assertTrue(appender.list.stream().noneMatch(ev -> ev.getThrowableProxy() != null),
+                    "参数异常不应打印全栈");
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+    }
+
+    @Test
+    void multipartException_returns400WithoutRawMessage() {
+        mockUri();
+        Result<Object> result = handler.handleMultipartException(
+                new MultipartException("Current request is not a multipart request"), request);
+        assertEquals(400, result.getCode());
+        assertEquals("文件上传请求格式错误，请使用 multipart/form-data 并携带文件", result.getMessage());
+        assertFalse(result.getMessage().contains("Current request"));
+    }
+
+    @Test
+    void methodArgumentTypeMismatch_returns400OnlyParameterName() {
+        mockUri();
+        MethodArgumentTypeMismatchException e = new MethodArgumentTypeMismatchException(
+                "not-a-uuid", java.util.UUID.class, "id", null, new IllegalArgumentException("bad uuid"));
+        Result<Object> result = handler.handleMethodArgumentTypeMismatch(e, request);
+        assertEquals(400, result.getCode());
+        assertEquals("参数格式不正确: id", result.getMessage());
+        assertFalse(result.getMessage().contains("not-a-uuid"), "不得回显非法原值");
     }
 
     @Test

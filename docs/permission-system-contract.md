@@ -103,8 +103,8 @@
   `sys_role_permission`（先）与 `sys_permission`（后）中 `permission_code='sys:apikey:manage'` 的行（V25 文件不改），
   有效契约全集 97 个（基线 96 + V16 `job:jobLog:logView`）。
 - **依赖不可用统一 HTTP 503**：吊销/轮换写黑名单失败抛 `BusinessException(503, ...)`，`GlobalExceptionHandler` 对
-  `code == 503` 的业务异常返回 HTTP 503（body 仍 `Result{code:503}`），与认证拦截器对 Redis 故障返回的 HTTP 503 语义统一；
-  其余业务码保持「HTTP 200 + body code」既有约定不变。
+  `code == 503` 的业务异常返回 HTTP 503（body 仍 `Result{code:503}`），与认证拦截器对 Redis 故障返回的 HTTP 503 语义统一。
+- **业务异常 HTTP 状态码统一**：`GlobalExceptionHandler` 将 `BusinessException` 的业务码映射为真实 HTTP 状态码——标准 4xx/5xx 直接映射（400/401/403/404/409/422/500/503 等）；历史非 HTTP 业务码按语义映射（1001/2001→404、1002/2002/4009→409、1003/2003→400、1004→401、1005/1006→403、其余→400），响应体保留原业务码 `Result{code,message}`（如 `REPEAT_REQUEST(4009)` → HTTP 409 + `body.code=4009`）；`BusinessException(503)` → HTTP 503 + `body.code=503`，与认证拦截器对 Redis 故障的 HTTP 503 语义统一。前端 `apiClient` 同时兼容「真实 HTTP 4xx/5xx + JSON」与历史「HTTP 200 + `body.code≠200`」两种响应。
 - **并发安全（重要-6）**：`revoke`/`rotate`/`updateAllowedPermissionCodes` 都是**条件更新**（`UPDATE sys_api_key SET ... WHERE id=? AND revoked=0 AND version=?`，并写 `version=version+1` 乐观锁），不再「先读 revoked 再无条件 UPDATE」：
   - 两个并发 `rotate` 只有 `affected==1` 的一方继续写黑名单并签发新 key；另一方条件更新命中 0 行 → 抛 `BusinessException(ErrorCode.CONFLICT=409, "API Key 已被并发轮换或吊销，请刷新后重试")` 并回滚，不产生第二把有效 key；
   - `revoke` 条件未命中（0 行）后必须先用**当前读**（`SELECT ... WHERE id=? FOR UPDATE`，避免 REPEATABLE READ 旧快照）取最新行再判定：行已不存在 → 404；**最新行 `revoked=1` 才按幂等返回**（不重复写黑名单/清缓存）；最新行 `revoked=0`（被并发 `updateAllowedPermissionCodes` 等改了 version/其他字段）→ 抛 `CONFLICT(409, "API Key 已被并发修改，请刷新后重试")`，绝不把未吊销的 key 谎报成功；
@@ -173,6 +173,16 @@
     `pm:project:read`（V30）/`pm:project:update`、`pm:plan:read`（V30）/`pm:plan:create`/`pm:plan:update`/`pm:plan:delete`；
   - 任务状态：`pm:task-state:read`（V30，仅查看生效状态列表；状态写操作仍走 `pm:project:update` 或 `pm:project:manage`）。
   - 状态可自由编辑（无状态机、无 `pm:task:transition` 流转码）；`pm:project:update` 属项目域码（非系统域）。
+  - 状态推进权限：持有项目域 `pm:task:edit` 时沿用既有口径（默认 `project_member` 仅 `assignee`/`reporter` 可改）；
+    未持有 `pm:task:edit` 时，任务执行人（`assignee_id=当前账户`）可凭 `pm:task:verify` 推进自己被分派任务的状态
+    （`PUT /api/pm/task/{id}/status` 与 `POST /api/pm/task/{id}/comments-with-status` 的状态动作），不放开其他字段编辑
+    （`PUT /api/pm/task/{id}` 仍要求 `pm:task:edit`）；API Key 请求所选路径的权限码均须同时在
+    `allowedPermissionCodes` 内。
+- **API Key 冷启动项目列表**：`GET /api/pm/project/my-projects`（入口 `pm:module:access` + `@OperationLog`）返回当前
+  账户可见项目的最小只读列表（`id/key/name/repoUrl/baseBranch`），不分页、不要求 `projectId`；数据范围与 Web 登录态
+  同口径由 `PmProjectScopeProvider` 过滤（普通账户仅成员项目；API Key 超管/管理码放行须同时允许 `pm:project:manage`，
+  否则回落成员项目维度）；仅读，不泄露其他项目。原有 `GET /api/pm/project` 对 API Key「必须传 `projectId` 且具备
+  `pm:project:read`」的约束不变。
 - **默认授权（V28 + V30）**：`admin`（系统角色，`scope=system`）只授予 PM 系统域 3 码
   `pm:module:access`、`pm:project:create`、`pm:project:manage`——项目域码只能由 `scope=project` 的项目角色持有
   （`PermissionDomain` / `SysRolePermissionServiceImpl` 域约束：系统角色只能绑系统域码、项目角色只能绑项目域码）；

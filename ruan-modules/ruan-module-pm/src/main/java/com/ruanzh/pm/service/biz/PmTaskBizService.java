@@ -4,6 +4,8 @@ import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.apikey.ApiKeyAuthException;
+import com.ruanzh.apikey.ApiKeyIdentity;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.constant.PmStatus;
 import com.ruanzh.pm.dao.PmPlanMapper;
@@ -78,16 +80,20 @@ import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
  *         title/description/type/priority/status/assigneeId/parentId/planId/estimate；写 {@code operation=edit}
  *         活动 metadata 记 {@code [{field,from,to}]}）；</li>
  *     <li>{@code DELETE /api/pm/task/{id}}：逻辑删（{@code pm:task:delete}；带 {@code version}；写活动；子任务不级联）；</li>
- *     <li>{@code PUT /api/pm/task/{id}/status}：改状态（{@code pm:task:edit}；状态自由编辑、无流程控制/无 DoD；
- *         校验生效状态集合 + {@code version}；写 {@code operation=edit} 活动 status from→to）；</li>
+ *     <li>{@code PUT /api/pm/task/{id}/status}：改状态（{@code pm:task:edit}；未持有该码时任务执行人可凭
+ *         {@code pm:task:verify} 推进自己被分派任务状态；状态自由编辑、无流程控制/无 DoD；校验生效状态集合 +
+ *         {@code version}；写 {@code operation=edit} 活动 status from→to）；</li>
  *     <li>{@code POST /api/pm/task/{id}/comments-with-status}：评论+状态/标准（按动作判权
- *         {@code pm:task:comment}/{@code pm:task:edit}/{@code pm:task:verify}；同一事务校验/递增任务与标准，
- *         任一命中 0 行 → 409；evidence 挂 {@code owner_type=standard}、attachmentIds 挂 {@code owner_type=activity}）。</li>
+ *         {@code pm:task:comment}；状态流转 {@code pm:task:edit} 或任务执行人 + {@code pm:task:verify}；标准/证据
+ *         {@code pm:task:verify}；同一事务校验/递增任务与标准，任一命中 0 行 → 409；evidence 挂
+ *         {@code owner_type=standard}、attachmentIds 挂 {@code owner_type=activity}）。</li>
  * </ul>
  *
  * <p><b>默认 {@code project_member} 角色限制</b>（PRD §5.8.2 矩阵 / §8.3.3(2)）：assignee/创建者限制仅对默认
- * {@code project_member} 角色生效——编辑基础字段/改状态要求 {@code assignee=自己 或 reporter=自己}；
- * 转派 {@code assigneeId}/调整 {@code parentId} 仅非默认成员（admin/owner/自定义角色）可做；admin/owner 任意任务。</p>
+ * {@code project_member} 角色生效——编辑基础字段/以 {@code pm:task:edit} 改状态要求
+ * {@code assignee=自己 或 reporter=自己}；仅持 {@code pm:task:verify} 的 {@code assignee} 可改自己被分派任务状态
+ * （不看 reporter）；转派 {@code assigneeId}/调整 {@code parentId} 仅非默认成员（admin/owner/自定义角色）可做；
+ * admin/owner 任意任务。</p>
  *
  * <p><b>按 id 操作顺序</b>：先按 id 查实体（受 {@code PmProjectScopeProvider} 过滤；不可见/已删 → 404）→
  * 再按实体 {@code projectId} 动态查项目域权限码 → 再条件更新（{@code UpdateChain} WHERE id + version + deleted=0，
@@ -385,7 +391,8 @@ public class PmTaskBizService {
     }
 
     /**
-     * 改状态（{@code PUT /api/pm/task/{id}/status}，项目域 {@code pm:task:edit}；带 {@code version}）。
+     * 改状态（{@code PUT /api/pm/task/{id}/status}，项目域 {@code pm:task:edit} 或任务执行人 + {@code pm:task:verify}；
+     * 带 {@code version}）。
      *
      * <p>状态自由编辑、无流程控制/无 DoD 门禁；校验 {@code status} 属于该项目生效状态集合；
      * 写 {@code operation=edit} 活动（metadata 记 status from→to）。</p>
@@ -398,9 +405,8 @@ public class PmTaskBizService {
     public PmTaskVO changeStatus(UUID id, PmTaskStatusUpdateDto dto) {
         PmTask existing = requireTask(id);
         UUID projectId = existing.getProjectId();
-        projectPermissionService.require(projectId, PmPermissionCodes.TASK_EDIT);
         UUID accountId = projectPermissionService.requireCurrentAccountId();
-        assertCanEditTask(existing, accountId, projectId);
+        requireStatusChangePermission(existing, accountId, projectId);
         String status = dto.status().trim();
         assertStatusEffective(projectId, status);
         String note = dto.note() == null || dto.note().isBlank() ? null : dto.note();
@@ -493,13 +499,13 @@ public class PmTaskBizService {
         if (!hasComment && !hasStatus && !hasStandards && !hasEvidence) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "至少提供评论、附件、状态、验收标准或证据之一");
         }
-        // 按动作判权（项目域码动态查）：评论 → pm:task:comment；改状态 → pm:task:edit；标准/证据 → pm:task:verify
+        // 按动作判权（项目域码动态查）：评论 → pm:task:comment；改状态 → pm:task:edit 或执行人 + pm:task:verify；
+        // 标准/证据 → pm:task:verify
         if (hasComment) {
             projectPermissionService.require(projectId, PmPermissionCodes.TASK_COMMENT);
         }
         if (hasStatus) {
-            projectPermissionService.require(projectId, PmPermissionCodes.TASK_EDIT);
-            assertCanEditTask(task, accountId, projectId);
+            requireStatusChangePermission(task, accountId, projectId);
             if (dto.version() == null) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "修改状态时必须提供版本号 version");
             }
@@ -567,6 +573,56 @@ public class PmTaskBizService {
     }
 
     // ======================= 权限/校验辅助 =======================
+
+    /**
+     * 状态推进权限：完整编辑权限（{@code pm:task:edit}）保持既有口径；未持有该码时，
+     * 允许任务执行人（{@code assigneeId=当前账户}）凭 {@code pm:task:verify} 推进自己分派任务的状态。
+     *
+     * <p>API Key 请求两条路径均先受 key 侧 {@code allowedPermissionCodes} 上限约束（超管 {@code *} 不穿透）；
+     * 仅放开状态字段，不放开 {@code PUT /api/pm/task/{id}} 等其他字段编辑。执行人校验在回退路径强制生效，
+     * 避免自定义角色借 {@code pm:task:verify} 修改他人任务状态。</p>
+     *
+     * @param task      任务实体
+     * @param accountId 当前账户 ID
+     * @param projectId 项目 ID
+     */
+    private void requireStatusChangePermission(PmTask task, UUID accountId, UUID projectId) {
+        boolean apiKeyRequest = ApiKeyIdentity.isApiKeyRequest();
+        ApiKeyIdentity identity = apiKeyRequest ? ApiKeyIdentity.current() : null;
+        if (apiKeyRequest) {
+            if (identity == null) {
+                throw ApiKeyAuthException.forbidden("API Key 身份缺失");
+            }
+            if (projectPermissionService.currentAccountOrNull() == null) {
+                throw ApiKeyAuthException.forbidden("缺少登录账户快照");
+            }
+        }
+        Set<String> codes = projectPermissionService.permissionsOf(accountId, projectId);
+        if (codes == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "项目不存在或你不是项目成员");
+        }
+        boolean canEdit = codes.contains(PmPermissionCodes.TASK_EDIT)
+                && (!apiKeyRequest || identity.allows(PmPermissionCodes.TASK_EDIT));
+        if (canEdit) {
+            assertCanEditTask(task, accountId, projectId);
+            return;
+        }
+        boolean canVerifyOwnStatus = codes.contains(PmPermissionCodes.TASK_VERIFY)
+                && (!apiKeyRequest || identity.allows(PmPermissionCodes.TASK_VERIFY))
+                && accountId.equals(task.getAssigneeId());
+        if (canVerifyOwnStatus) {
+            return;
+        }
+        if (apiKeyRequest
+                && !identity.allows(PmPermissionCodes.TASK_EDIT)
+                && !identity.allows(PmPermissionCodes.TASK_VERIFY)) {
+            throw ApiKeyAuthException.forbidden("API Key 无此接口权限码: "
+                    + PmPermissionCodes.TASK_EDIT + " 或 " + PmPermissionCodes.TASK_VERIFY);
+        }
+        throw new BusinessException(ErrorCode.FORBIDDEN,
+                "无项目权限: " + PmPermissionCodes.TASK_EDIT
+                        + " 或（任务执行人 + " + PmPermissionCodes.TASK_VERIFY + "）");
+    }
 
     /**
      * 默认 {@code project_member} 角色限制：编辑基础字段/改状态要求 assignee=自己 或 reporter=自己

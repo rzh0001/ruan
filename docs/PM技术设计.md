@@ -144,7 +144,7 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 
 ### 4.6 活动写接口（4/5/6）与任务状态字典
 - **4 评论** `POST /api/pm/task/{id}/comments`：`{ note?, attachmentIds?:[<fileId>], sessionId?, model? }`；`note` 或 `attachmentIds` 至少一项非空；取消 `extra`；生成 `operation=comment` 活动。
-- **5 改状态** `PUT /api/pm/task/{id}/status`：`{ status, version, note?, sessionId?, model? }`；校验状态属于该项目生效状态集合 + 项目角色权限 + `version` 乐观锁。
+- **5 改状态** `PUT /api/pm/task/{id}/status`：`{ status, version, note?, sessionId?, model? }`；校验状态属于该项目生效状态集合 + 状态推进权限（`pm:task:edit`，或任务执行人 + `pm:task:verify`）+ `version` 乐观锁。
 - **6 评论+状态/标准** `POST /api/pm/task/{id}/comments-with-status`：`{ note?, attachmentIds?, evidence?:[{standardId,fileId}], status?, standards?:[{id,status,version}], version?, sessionId?, model? }`；顶层 `version` 为 `pm_task.version`（改 `status` 时必填），`standards[]` 每项 `version` 为 `pm_task_standard.version`（改标准状态时必填）；同一事务校验/递增两张实体，任一命中 0 行抛 409；`standards` 状态 `pending/passed/failed`，`evidence` 挂 `owner_type=standard`、`attachmentIds` 挂 `owner_type=activity`；无 DoD 门禁；纯追加评论/附件不填 `version`。
 - **附件字段**：入参统一 `fileId`（`sys_file.id`），响应 VO 同时给 `attachmentId`、`fileId`、`downloadUrl`。
 - **状态字典** `GET /api/pm/project/{projectId}/statuses`：返回该项目生效状态列表 `{code,name,color,category,sortOrder}`（全局模板 + 项目覆盖）；写接口见 §6.4。
@@ -177,6 +177,7 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 |---|---|---|
 | `POST /api/pm/project` | 创建项目（同事务写 owner 成员 + 复制全局状态模板） | 系统域 `pm:project:create` |
 | `GET /api/pm/project` | 我的项目列表（分页，项目维度数据权限自动过滤） | `pm:module:access` |
+| `GET /api/pm/project/my-projects` | 我的可见项目最小只读列表（`id/key/name/repoUrl/baseBranch`；不分页、不要求 `projectId`，供 API Key 冷启动） | `pm:module:access`（数据权限自动过滤，不泄露其他项目） |
 | `GET /api/pm/project/{id}` | 项目详情 | 项目成员 / superAdmin / `pm:project:manage` |
 | `PUT /api/pm/project/{id}` | 改项目设置（`key/name/description/repo_url/base_branch` + `version`） | 项目域 `pm:project:update` 或系统域 `pm:project:manage` |
 | `DELETE /api/pm/project/{id}` | 逻辑删项目（`version`；子表保留不级联；项目逻辑删后不可见） | **仅 owner**（`role_code=project_owner`，不含 admin / `pm:project:manage`） |
@@ -223,12 +224,13 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 ### 6.6 接口 → `@RequirePermission` / `@OperationLog` 映射（工程硬约束）
 API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同时构成端点白名单）+ `@OperationLog`，启动 fail-fast；未标注 `@RequirePermission` 的端点 API Key 请求 403。`@RequirePermission` 判系统域码（如 `pm:module:access`），API Key 请求先判 `code ∈ key.allowedPermissionCodes`（超管 `*` 不穿透），再判账号权限；项目域权限码统一在 Service 按 projectId 动态查并同样先判 key 侧上限。下表覆盖 §4.6、§6.1–6.5 的**全部接口**；owner 专属动作（转让 owner、删本项目）除 `role_code=project_owner` 外，API Key 请求还要求 `pm:project:update` 在 `key.allowedPermissionCodes` 内；系统域 `pm:project:manage` 绕过分支同样要求该码在 key 允许集合内。
 
-**读接口细粒度码（API Key）**：项目角色持有对应细粒度读码（V28：`pm:badcase:read`/`pm:task:read`/`pm:member:read`/`pm:attachment:read` 等；V30 新增：`pm:plan:read`/`pm:task-state:read`/`pm:project:read`），因此这些读码的 GET 端点在 Service 层经 `ProjectPermissionService.requireApiKeyProjectRead(projectId, code)` 统一校验（API Key 须传 `projectId` 且 key 允许对应读码，先判 key 侧上限再判项目角色码；不传 `projectId` → 403）；web 会话维持原有「projectId 可空、按数据权限方言过滤」行为（含 `GET /api/pm/project` 空 `projectId` 正常分页）。内部任务写接口的状态合法性校验复用 `effectiveStates`，不额外要求 `pm:task-state:read`。`PmProjectScopeProvider` 的 `1=1` 放行分支对 API Key 请求叠加 `pm:project:manage ∈ key.allowedPermissionCodes`，否则回落成员项目维度。
+**读接口细粒度码（API Key）**：项目角色持有对应细粒度读码（V28：`pm:badcase:read`/`pm:task:read`/`pm:member:read`/`pm:attachment:read` 等；V30 新增：`pm:plan:read`/`pm:task-state:read`/`pm:project:read`），因此这些读码的 GET 端点在 Service 层经 `ProjectPermissionService.requireApiKeyProjectRead(projectId, code)` 统一校验（API Key 须传 `projectId` 且 key 允许对应读码，先判 key 侧上限再判项目角色码；不传 `projectId` → 403）；web 会话维持原有「projectId 可空、按数据权限方言过滤」行为（含 `GET /api/pm/project` 空 `projectId` 正常分页）。`GET /api/pm/project/my-projects` 是 API Key 冷启动专用最小只读列表例外：**不要求 `projectId` 与 `pm:project:read`**，入口 `pm:module:access`，返回范围与 Web 项目列表同口径由数据权限方言自动过滤（仅成员项目；API Key 超管/管理码放行须 key 显式允许 `pm:project:manage`，否则回落成员项目维度）。内部任务写接口的状态合法性校验复用 `effectiveStates`，不额外要求 `pm:task-state:read`。`PmProjectScopeProvider` 的 `1=1` 放行分支对 API Key 请求叠加 `pm:project:manage ∈ key.allowedPermissionCodes`，否则回落成员项目维度。
 
 | 接口 | `@RequirePermission`（系统域码） | 项目域权限码 / 判权 |
 |---|---|---|
 | `POST /api/pm/project` | `pm:project:create` | 创建者自动 owner |
 | `GET /api/pm/project` | `pm:module:access` | 数据权限自动过滤；API Key 另须传 `projectId` 且具备 `pm:project:read` |
+| `GET /api/pm/project/my-projects` | `pm:module:access` | 数据权限自动过滤（仅可见项目）；最小只读、不分页、不要求 `projectId`；API Key 与 Web 同口径，不额外要求 `pm:project:read` |
 | `GET /api/pm/project/{id}` | `pm:module:access` | 项目成员 / superAdmin / `pm:project:manage`；API Key 另须 `pm:project:read` |
 | `PUT /api/pm/project/{id}` | `pm:module:access` | `pm:project:update` 或 `pm:project:manage` |
 | `DELETE /api/pm/project/{id}` | `pm:module:access` | 仅 owner（`role_code=project_owner`） |
@@ -260,9 +262,9 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 | `GET /api/pm/task/{id}/context` | `pm:module:access` | 项目成员；API Key 另须 `pm:task:read` |
 | `GET /api/pm/task/{id}/activities` | `pm:module:access` | 项目成员；API Key 另须 `pm:task:read` |
 | `POST /api/pm/task/{id}/comments` | `pm:module:access` | `pm:task:comment` |
-| `PUT /api/pm/task/{id}/status` | `pm:module:access` | `pm:task:edit` |
-| `POST /api/pm/task/{id}/comments-with-status` | `pm:module:access` | `pm:task:edit` / `pm:task:comment` / `pm:task:verify` |
-| `POST /api/pm/upload` | `pm:module:access` | 必带 `projectId`，项目域 `pm:attachment:upload`（Service 入口 `ProjectPermissionService.require(projectId, ATTACHMENT_UPLOAD)`：API Key 先判 `key.allowedPermissionCodes` 含 `pm:attachment:upload` 再判项目角色码，只读 key HTTP 403 且 `sys_file` 0 新增；web 由项目角色码决定；Controller 缺 `@RequestParam projectId` → HTTP 400，Service 内 `projectId=null`/非成员/项目不存在 → `BusinessException(NOT_FOUND)`（HTTP 200 + `Result.code=404`）；web 项目角色无写码同样为 HTTP 200 + `Result.code=403`） |
+| `PUT /api/pm/task/{id}/status` | `pm:module:access` | `pm:task:edit`，或任务执行人（`assigneeId=当前账户`）+ `pm:task:verify`；API Key 所选路径所需权限码须同时在 `allowedPermissionCodes` 内；不放开其他字段编辑 |
+| `POST /api/pm/task/{id}/comments-with-status` | `pm:module:access` | 评论 → `pm:task:comment`；改状态 → `pm:task:edit` 或任务执行人 + `pm:task:verify`；标准/证据 → `pm:task:verify` |
+| `POST /api/pm/upload` | `pm:module:access` | 必带 `projectId`，项目域 `pm:attachment:upload`（Service 入口 `ProjectPermissionService.require(projectId, ATTACHMENT_UPLOAD)`：API Key 先判 `key.allowedPermissionCodes` 含 `pm:attachment:upload` 再判项目角色码，只读 key HTTP 403 且 `sys_file` 0 新增；web 由项目角色码决定；Controller 缺 `projectId` → HTTP 400，缺 `file` multipart part / 非 multipart 请求 → HTTP 400 + `body.code=400`；Service 内 `projectId=null`/非成员/项目不存在 → HTTP 404 + `body.code=404`；web 项目角色无写码 → HTTP 403 + `body.code=403`） |
 | `GET /api/pm/attachment/{attachmentId}/download` | `pm:module:access` | `pm:attachment:read`（仅此端点豁免 sys_file owner-scope） |
 
 > 所有上表接口均标注 `@OperationLog`（写操作必标；读接口按审计约定标注）；`@Idempotent` 标注所有写接口（见 §5.1）；`@RequirePermission` 不替代 `role_code=project_owner` 与项目域动态判权。
@@ -298,7 +300,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 
 - **创建**：必填 `projectId`/`type`/`title`；`status` 可指定但须属于该项目生效状态集合（从 `pm_task_state` 推导），默认 `backlog`；`priority` 默认 3；`num` 由 `pm_project.num_seq` 同事务事务计数器分配，唯一键兜底、无应用层重试；`reporterId` 为当前账户、`projectId` 冗余到子表；初始 `standards` + `cases` 同事务写入；写一条 `operation=system` 活动（创建事实）。
 - **更新**：允许改 `title/description/type/priority/status/assigneeId/parentId/planId/estimate`；禁止改 `id/projectId/num/reporterId/created/deleted/version`；状态须属该项目生效集合；带 `version` 条件更新，0 行 → 409；每次实际字段变更写一条 `operation=edit` 活动（metadata 记 `field/from/to`，只追加）。
-- **写权限边界**：按项目域码（`pm:task:create/edit/delete/comment/verify`）经 `ProjectPermissionService` 动态判权；默认 `project_member` 编辑/改状态仅限 `assignee=自己 或 reporter=自己`（否则 403），不可转派 `assigneeId` 或调整 `parentId`（403）；admin/owner 及自定义角色按权限码判、无额外限制；`pm:project:manage` 不旁路项目内任务写。
+- **写权限边界**：按项目域码（`pm:task:create/edit/delete/comment/verify`）经 `ProjectPermissionService` 动态判权；默认 `project_member` 编辑/以 `pm:task:edit` 改状态仅限 `assignee=自己 或 reporter=自己`（否则 403），不可转派 `assigneeId` 或调整 `parentId`（403）；admin/owner 及自定义角色按权限码判、无额外限制；`pm:project:manage` 不旁路项目内任务写。状态推进另开放「任务执行人 + `pm:task:verify`」路径（不依赖 `pm:task:edit`，仅限 `assigneeId=当前账户`，不放开字段编辑）。
 - **上传写权限边界**：`POST /api/pm/upload`（Controller `@RequirePermission(pm:module:access)` 系统域准入 + `@OperationLog`）在对象存储上传与 `sys_file` 落库之前由 `PmTaskAttachmentBizService.upload` 调用 `ProjectPermissionService.require(projectId, PmPermissionCodes.ATTACHMENT_UPLOAD)`：API Key 要求 `pm:attachment:upload ∈ key.allowedPermissionCodes` 且当前项目角色持有 `pm:attachment:upload`，只读 key 返回 HTTP 403（`ApiKeyAuthException`），`sys_file`/`pm_task_attachment`/`pm_task_activity` 均 0 写入；web 会话由项目角色码决定（无项目写码 403、非成员 404）。内部挂载 `linkFiles` 不重复索要 `pm:attachment:upload`，由调用方入口权限（评论 `pm:task:comment`、验收证据 `pm:task:verify`、上传 `pm:attachment:upload`）约束，避免仅勾评论写码的 API Key 评论附件被误拒。
 - **删除**：带 `version` 条件逻辑删（`deleted=1`、`delete_time` 毫秒），0 行 → 409；写 `operation=edit` 活动（`deleted 0→1`）；子任务不级联删、活动流保留。
 - **验收标准与证据**：标准状态仅 `pending/passed/failed`；勾选标准与状态修改按动作判权（`pm:task:verify`）并在同一事务校验任务与标准的 `version`，任一 0 行 → 409 且整体回滚（无半写入）；验收证据挂 `owner_type=standard`（案例证据归其所属标准）、评论附件挂 `owner_type=activity`、任务正文图片挂 `owner_type=task`；无 DoD 门禁、允许跳步与回退；纯追加评论/附件不带 `version`，同请求改实体时须带被改实体 `version`。
@@ -317,11 +319,11 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 - **状态自由编辑**：任务状态只校验 `code` 属于该项目生效集合，无状态机、无迁移校验、无 DoD 门禁，允许跳步与回退；改状态写 `operation=edit` 活动（status from→to）；结论通过/未通过记在评论与活动流，不设结论态。
 - **成员门控**：项目成员是数据权限与项目内读写的基础；非成员/项目已删 → 0 行或 404，是成员但无权限码或触碰角色限制 → 403；`@RequirePermission` 是系统域准入码与 API Key 端点白名单，不替代项目角色与权限码判定。
 
-### 7.6 P0 REST API 读写接口（§6.6 全量 37 端点）
+### 7.6 P0 REST API 读写接口（§6.6 全量 38 端点）
 
-- **端点与注解**：§6.6 映射表全量 37 端点（2a 13 + 2b 12 + 2c 12）；API Key 可达端点必须标注 `@RequirePermission` + `@OperationLog`，启动 fail-fast；未授予 `pm:module:access` 的 API Key 访问 PM 端点 403；不使用 `@SaCheckPermission`。
+- **端点与注解**：§6.6 映射表全量 38 端点（2a 13 + 2b 12 + 2c 12 + API Key 冷启动 `my-projects` 1）；API Key 可达端点必须标注 `@RequirePermission` + `@OperationLog`，启动 fail-fast；未授予 `pm:module:access` 的 API Key 访问 PM 端点 403；不使用 `@SaCheckPermission`。
 - **准入与判权分层**：`@RequirePermission` 判系统域准入码，web 与 API Key 共用同一身份上下文；API Key 请求先判 `code ∈ key.allowedPermissionCodes`；项目域权限码由 `ProjectPermissionService` 按实体所属 `projectId` 动态查（`PermissionDomain` 区分系统域/项目域码），不按人或 agent 身份分权，只按项目角色与权限码判权。
-- **防重复提交**：`@Idempotent` 覆盖全部写接口（服务端按登录账户 + 方法签名 + 参数摘要生成 key，Redis SETNX TTL 10s，成功保留不删、异常删 key、客户端零改动）；10s 内同请求重复提交 → 4009「重复请求，请勿重复提交」；业务异常后同请求可重试；Redis 故障 fail-closed → 503。
+- **防重复提交**：`@Idempotent` 覆盖全部写接口（服务端按登录账户 + 方法签名 + 参数摘要生成 key，Redis SETNX TTL 10s，成功保留不删、异常删 key、客户端零改动）；10s 内同请求重复提交 → HTTP 409 + `body.code=4009`「重复请求，请勿重复提交」；业务异常后同请求可重试；Redis 故障 fail-closed → HTTP 503。
 - **并发防覆盖**：除查询/新增/纯追加外，所有更新/删除/状态变更/标准勾选/成员角色变更/owner 转让请求体必带 `version`（放请求体字段）；条件更新命中 0 行必须显式视为冲突 → 409「数据已被其他用户修改，请刷新后重试」，不另造错误码。
 
 | 错误码 | 何时返回 |
@@ -330,7 +332,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 | 403 | 已登录且可见但无项目域权限码或触发角色限制（含默认 member 非 assignee/创建者编辑、不可转派/改父、改自己角色/给自己升权、admin 不可动 owner、非 owner 转让或删项目、非被邀请人处理邀请、自审、API Key 缺少 `pm:module:access` 系统域准入） |
 | 404 | 无成员身份、项目不存在或已逻辑删、按 id 操作实体受项目维度数据权限过滤后不可见（含内部存在性探测判定不存在） |
 | 409 | `version` 不符或条件更新 0 行（含并发验收仅一方成功、并发 owner 转让失败方）、项目 KEY/状态 code 重复、已有 pending、已是成员、申请已处理不可重复审批 |
-| 4009 | 10s 防重窗口内同账户同方法同参数摘要重复提交（`@Idempotent`） |
+| 4009（HTTP 409） | 10s 防重窗口内同账户同方法同参数摘要重复提交（`@Idempotent`）；响应体保留业务码 4009 |
 | 503 | Redis 缓存或防重基础设施故障，fail-closed 拒绝写请求与项目权限查询 |
 
 > 未登录/无有效登录上下文 → 401（沿用全局认证口径）；异常文案统一中文，409 固定文案「数据已被其他用户修改，请刷新后重试」。

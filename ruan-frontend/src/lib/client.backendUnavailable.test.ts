@@ -296,6 +296,93 @@ describe('apiClient 响应拦截器：后端不可用错误改写为中文文案
     expect(err?.code).toBe(400)
   })
 
+  it('业务异常返回真实 HTTP 4xx + JSON 时保留服务端 message/code/status', async () => {
+    const cases = [
+      { status: 400, code: 400, message: '参数校验失败' },
+      { status: 403, code: 403, message: '无项目权限: pm:task:edit' },
+      { status: 404, code: 404, message: '任务不存在' },
+      { status: 409, code: 409, message: '数据已被其他用户修改，请刷新后重试' },
+    ]
+    for (const item of cases) {
+      adapterMock.mockRejectedValueOnce({
+        message: `Request failed with status code ${item.status}`,
+        config: { url: '/api/pm/task/1/status', method: 'put', headers: {} },
+        response: {
+          status: item.status,
+          statusText: '',
+          data: { code: item.code, message: item.message },
+          headers: {},
+          config: { url: '/api/pm/task/1/status', method: 'put', headers: {} },
+        },
+      })
+
+      const err = await apiClient
+        .put('/api/pm/task/1/status', {})
+        .then(() => null)
+        .catch((e: unknown) => e as Error & { code?: number; status?: number })
+
+      expect(err?.message).toBe(item.message)
+      expect(err?.code).toBe(item.code)
+      expect(err?.status).toBe(item.status)
+    }
+  })
+
+  it('重复提交 HTTP 409 + body.code=4009 与历史 200 + body.code=4009 均保留业务码', async () => {
+    adapterMock.mockRejectedValueOnce({
+      message: 'Request failed with status code 409',
+      config: { url: '/api/pm/task', method: 'post', headers: {} },
+      response: {
+        status: 409,
+        statusText: 'Conflict',
+        data: { code: 4009, message: '重复请求，请勿重复提交' },
+        headers: {},
+        config: { url: '/api/pm/task', method: 'post', headers: {} },
+      },
+    })
+    const realHttp = await apiClient
+      .post('/api/pm/task', {})
+      .then(() => null)
+      .catch((e: unknown) => e as Error & { code?: number; status?: number })
+    expect(realHttp?.message).toBe('重复请求，请勿重复提交')
+    expect(realHttp?.code).toBe(4009)
+    expect(realHttp?.status).toBe(409)
+
+    adapterMock.mockResolvedValueOnce({
+      data: { code: 4009, message: '重复请求，请勿重复提交' },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: { url: '/api/pm/task', method: 'post', headers: {} },
+    })
+    const legacy200 = await apiClient
+      .post('/api/pm/task', {})
+      .then(() => null)
+      .catch((e: unknown) => e as Error & { code?: number })
+    expect(legacy200?.message).toBe('重复请求，请勿重复提交')
+    expect(legacy200?.code).toBe(4009)
+  })
+
+  it('后端 503 JSON 依赖不可用错误展示服务端 message，不被改写成后端不可用文案', async () => {
+    adapterMock.mockRejectedValueOnce({
+      message: 'Request failed with status code 503',
+      config: { url: '/api/user/apikey/1/rotate', method: 'post', headers: {} },
+      response: {
+        status: 503,
+        statusText: 'Service Unavailable',
+        data: { code: 503, message: '吊销黑名单写入失败，操作未生效' },
+        headers: {},
+        config: { url: '/api/user/apikey/1/rotate', method: 'post', headers: {} },
+      },
+    })
+    const err = await apiClient
+      .post('/api/user/apikey/1/rotate', {})
+      .then(() => null)
+      .catch((e: unknown) => e as Error & { status?: number; code?: number })
+    expect(err?.message).toBe('吊销黑名单写入失败，操作未生效')
+    expect(err?.status).toBe(503)
+    expect(err?.code).toBe(503)
+  })
+
   it('后端自身 500 JSON 错误展示服务端 message，不被改写成后端不可用文案', async () => {
     adapterMock.mockRejectedValueOnce(backend500JsonError())
 

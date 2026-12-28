@@ -17,7 +17,11 @@ public record SysMenuUpdateDto(
     @NotNull(message = "ID不能为空")
     @Schema(description = "主键ID")
     UUID id,
-    
+
+    @NotNull(message = "归属应用不能为空")
+    @Schema(description = "归属应用ID")
+    UUID appId,
+
     @NotBlank(message = "菜单名称不能为空")
     @Size(max = 50, message = "菜单名称长度不能超过50个字符")
     @Schema(description = "菜单名称")
@@ -78,6 +82,7 @@ public record SysMenuUpdateDto(
      */
     public SysMenu toEntity(SysMenu existingEntity) {
         existingEntity.setId(this.id());
+        existingEntity.setAppId(this.appId());
         existingEntity.setMenuName(this.menuName());
         existingEntity.setMenuCode(this.menuCode());
         existingEntity.setParentId(this.parentId());

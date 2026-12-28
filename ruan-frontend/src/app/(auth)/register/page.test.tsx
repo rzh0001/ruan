@@ -10,15 +10,23 @@ jest.mock('@/lib/auth', () => ({
   },
 }))
 
+jest.mock('@/lib/client', () => ({
+  apiClient: {
+    get: jest.fn(),
+  },
+}))
+
 const navigationModule = jest.requireMock<typeof import('next/navigation')>('next/navigation')
 
 import RegisterPage from '@/app/(auth)/register/page'
 import { authApi } from '@/lib/auth'
+import { apiClient } from '@/lib/client'
 import { useAuthStore } from '@/stores/auth'
 import type { PasswordPolicy } from '@/types/auth'
 
 const mockedRegister = authApi.register as unknown as ReturnType<typeof jest.fn>
 const mockedPolicy = authApi.getPasswordPolicy as unknown as ReturnType<typeof jest.fn>
+const mockedGet = apiClient.get as unknown as ReturnType<typeof jest.fn>
 
 const policy: PasswordPolicy = {
   minLength: 8,
@@ -69,6 +77,7 @@ describe('RegisterPage', () => {
       prefetch: jest.fn(),
     })
     mockedPolicy.mockResolvedValue({ data: policy })
+    mockedGet.mockResolvedValue({ data: [] })
   })
 
   afterEach(() => {

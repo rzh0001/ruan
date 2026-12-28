@@ -128,6 +128,7 @@ public class SysMenuBizService {
     private SysMenuTreeVO convertToTreeVO(SysMenu menu, Map<UUID, SysMenu> menuById) {
         SysMenuTreeVO treeVO = new SysMenuTreeVO();
         treeVO.setId(menu.getId());
+        treeVO.setAppId(menu.getAppId());
         treeVO.setMenuName(menu.getMenuName());
         treeVO.setMenuCode(menu.getMenuCode());
         treeVO.setParentId(menu.getParentId());

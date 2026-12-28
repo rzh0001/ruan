@@ -14,14 +14,41 @@ import type { SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.data'
 interface SidebarProps {
   currentPath: string
   collapsed?: boolean
+  /** 当前应用编码，用于按应用拉取菜单树 */
+  appCode?: string
+  /** 当前应用默认落地页：该路径对应标签不可关闭 */
+  defaultPath?: string
 }
 
-export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
+export function Sidebar({ currentPath, collapsed = false, appCode, defaultPath }: SidebarProps) {
   const router = useRouter()
   const { addTab } = useTabsStore()
   
-  // 从后端获取导航菜单
-  const { data: menuTree, isLoading, error } = useNavigationMenu()
+  // 从后端获取当前应用的导航菜单
+  const { data: menuTree, isLoading, error } = useNavigationMenu(appCode)
+
+  // 当前路径命中的最深菜单路径（支持动态子路由前缀匹配，避免父级与子级同时高亮）
+  const activeMenuPath = React.useMemo(() => {
+    let best = ''
+    const walk = (menus: SysMenuTreeVO[]) => {
+      menus.forEach((menu) => {
+        const path = menu.path?.trim()
+        if (
+          path &&
+          (currentPath === path ||
+            (path !== '/' && currentPath.startsWith(`${path}/`))) &&
+          path.length > best.length
+        ) {
+          best = path
+        }
+        if (menu.children && menu.children.length > 0) {
+          walk(menu.children)
+        }
+      })
+    }
+    if (menuTree && Array.isArray(menuTree)) walk(menuTree)
+    return best
+  }, [menuTree, currentPath])
   
   // 根据当前路径自动确定应该展开的菜单项
   const getInitialExpandedItems = React.useCallback((menus: SysMenuTreeVO[] = []) => {
@@ -94,15 +121,14 @@ export function Sidebar({ currentPath, collapsed = false }: SidebarProps) {
       addTab({
         title: menu.menuName,
         href: menu.path,
-        closable: menu.path !== '/dashboard', // 只有仪表盘不可关闭
+        closable: menu.path !== defaultPath,
       })
       router.push(menu.path)
     }
   }
 
   const isActive = (path: string) => {
-    // 只做精确匹配，避免 /file 匹配到 /file/config 的问题
-    return currentPath === path
+    return activeMenuPath === path
   }
 
   const isParentActive = (children: SysMenuTreeVO[]) => {

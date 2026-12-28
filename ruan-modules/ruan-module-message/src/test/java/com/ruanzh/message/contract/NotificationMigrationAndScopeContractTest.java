@@ -12,37 +12,35 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * V31 迁移与 owner-scope 注册契约。
+ * 全量迁移中的通知表结构与 owner-scope 注册契约。
  */
 class NotificationMigrationAndScopeContractTest {
 
     private static Path findRepoRoot() {
         Path current = Path.of(System.getProperty("user.dir")).toAbsolutePath();
         while (current != null) {
-            if (Files.exists(current.resolve("ruan-starter/src/main/resources/db/migration/V31__notification_center.sql"))) {
+            if (Files.exists(current.resolve("ruan-starter/src/main/resources/db/migration/V1__init_full.sql"))) {
                 return current;
             }
             current = current.getParent();
         }
-        throw new IllegalStateException("找不到仓库根目录的 V31__notification_center.sql");
+        throw new IllegalStateException("找不到仓库根目录的 V1__init_full.sql");
     }
 
     @Test
-    void v31CreatesTableAndRequiredIndexesIdempotentlyWithoutPermissionSeeds() throws Exception {
+    void v1CreatesNotificationTableAndRequiredIndexesWithoutPermissionSeeds() throws Exception {
         String sql = Files.readString(findRepoRoot()
-                .resolve("ruan-starter/src/main/resources/db/migration/V31__notification_center.sql"));
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS sys_notification"));
-        assertTrue(sql.contains("id           BINARY(16)"));
-        assertTrue(sql.contains("recipient_id BINARY(16)"));
+                .resolve("ruan-starter/src/main/resources/db/migration/V1__init_full.sql"));
+        assertTrue(sql.contains("CREATE TABLE `sys_notification`"));
+        assertTrue(sql.contains("`id` binary(16) NOT NULL"));
+        assertTrue(sql.contains("`recipient_id` binary(16) NOT NULL"));
         assertTrue(sql.contains("uk_noti_idempotency"));
-        assertTrue(sql.contains("(recipient_id, event_key, delete_time)"));
+        assertTrue(sql.contains("(`recipient_id`,`event_key`,`delete_time`)"));
         assertTrue(sql.contains("idx_noti_recipient_created"));
-        assertTrue(sql.contains("(recipient_id, read_status, created DESC, delete_time)"));
-        assertTrue(sql.contains("information_schema.STATISTICS"));
+        assertTrue(sql.contains("(`recipient_id`,`read_status`,`created` DESC,`delete_time`)"));
         assertTrue(sql.contains("deleted") && sql.contains("delete_time") && sql.contains("version"));
-        assertTrue(sql.contains("payload_json JSON"));
-        assertFalse(sql.contains("INSERT INTO sys_permission"));
-        assertFalse(sql.contains("INSERT INTO sys_role_permission"));
+        assertTrue(sql.contains("`payload_json` json"));
+        assertFalse(sql.contains("sys:notification"), "通知表不引入额外权限码种子");
     }
 
     @Test

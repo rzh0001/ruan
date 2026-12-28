@@ -6,13 +6,13 @@ import type { SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.data'
 
 /**
  * 导航菜单Hook
- * 用于获取前端导航菜单数据
+ * 按应用编码获取当前用户可见的前端导航菜单数据；不传 appCode 时后端默认 ruan-admin
  */
-export function useNavigationMenu() {
+export function useNavigationMenu(appCode?: string) {
   return useQuery({
-    queryKey: ['navigation-menu'],
+    queryKey: ['navigation-menu', appCode ?? 'ruan-admin'],
     queryFn: async () => {
-      const response = await sysMenuApi.getNavigationTree()
+      const response = await sysMenuApi.getNavigationTree(appCode)
       return response.data // 返回响应数据而不是整个响应对象
     },
     staleTime: 5 * 60 * 1000, // 5分钟内不重新请求（菜单数据相对稳定）
@@ -96,28 +96,29 @@ export function getMenuBreadcrumb(menuTree: SysMenuTreeVO[], targetPath: string)
     return []
   }
 
-  function findPath(menus: SysMenuTreeVO[], path: string, currentPath: SysMenuTreeVO[] = []): SysMenuTreeVO[] | null {
-    // 确保 menus 是一个数组
-    if (!menus || !Array.isArray(menus)) {
-      return null
-    }
+  let bestPath: SysMenuTreeVO[] = []
+  let bestLength = -1
 
+  function findPath(menus: SysMenuTreeVO[], currentPath: SysMenuTreeVO[] = []) {
+    if (!menus || !Array.isArray(menus)) return
     for (const menu of menus) {
       const newPath = [...currentPath, menu]
-      
-      if (menu.path === path) {
-        return newPath
-      }
-      
-      if (menu.children && Array.isArray(menu.children) && menu.children.length > 0) {
-        const result = findPath(menu.children, path, newPath)
-        if (result) {
-          return result
+      const menuPath = menu.path?.trim()
+      if (menuPath) {
+        const matched =
+          targetPath === menuPath ||
+          (menuPath === '/' ? targetPath.startsWith('/') : targetPath.startsWith(`${menuPath}/`))
+        if (matched && menuPath.length > bestLength) {
+          bestPath = newPath
+          bestLength = menuPath.length
         }
       }
+      if (menu.children && Array.isArray(menu.children) && menu.children.length > 0) {
+        findPath(menu.children, newPath)
+      }
     }
-    return null
   }
-  
-  return findPath(menuTree, targetPath) || []
+
+  findPath(menuTree)
+  return bestPath
 }

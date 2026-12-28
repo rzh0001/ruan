@@ -1,4 +1,4 @@
-import { DashboardLayout } from '@/components/DashboardLayout'
+import { AppLayout } from '@/components/layout/AppLayout'
 import { RoutePermissionGuard } from '@/components/RoutePermissionGuard'
 
 export default function Layout({
@@ -7,8 +7,8 @@ export default function Layout({
   children: React.ReactNode
 }) {
   return (
-    <DashboardLayout>
+    <AppLayout>
       <RoutePermissionGuard>{children}</RoutePermissionGuard>
-    </DashboardLayout>
+    </AppLayout>
   )
 }

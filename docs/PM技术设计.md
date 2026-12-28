@@ -1,6 +1,6 @@
 # ruan-module-pm 技术设计
 
-> 基于 `docs/PRD-AI编程任务管理平台.md` v0.8；与已合并的 PR #9（API Key HMAC 基础设施）、PR #10（用户个人域 `/api/user/apikey` 自管、按表模式范围条件规则、V26/V27）、PR #11（`@Idempotent` 通用防重复提交）对齐。
+> 基于 `docs/PRD-AI编程任务管理平台.md` v0.8；与已合并的 PR #9（API Key HMAC 基础设施）、PR #10（用户个人域 `/api/user/apikey` 自管、按表模式范围条件规则）、PR #11（`@Idempotent` 通用防重复提交）对齐。
 > 状态：逐项讨论中（已定：①代码组织 ②方言与项目权限落地 ③状态可配置+自由编辑 ④接口字段级 schema ⑤并发 version 规范 ⑥项目级 CRUD 接口；已按阮老师接口 review 清单对齐 PR #9/#10/#11）。
 > 命名：模块 `ruan-module-pm`、表前缀 `pm_`、类名前缀 `Pm*`（owner 确认维持）。
 
@@ -223,7 +223,7 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 ### 6.6 接口 → `@RequirePermission` / `@OperationLog` 映射（工程硬约束）
 API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同时构成端点白名单）+ `@OperationLog`，启动 fail-fast；未标注 `@RequirePermission` 的端点 API Key 请求 403。`@RequirePermission` 判系统域码（如 `pm:module:access`），API Key 请求先判 `code ∈ key.allowedPermissionCodes`（超管 `*` 不穿透），再判账号权限；项目域权限码统一在 Service 按 projectId 动态查并同样先判 key 侧上限。下表覆盖 §4.6、§6.1–6.5 的**全部接口**；owner 专属动作（转让 owner、删本项目）除 `role_code=project_owner` 外，API Key 请求还要求 `pm:project:update` 在 `key.allowedPermissionCodes` 内；系统域 `pm:project:manage` 绕过分支同样要求该码在 key 允许集合内。
 
-**读接口细粒度码（API Key）**：项目角色持有对应细粒度读码（V28：`pm:badcase:read`/`pm:task:read`/`pm:member:read`/`pm:attachment:read` 等；V30 新增：`pm:plan:read`/`pm:task-state:read`/`pm:project:read`），因此这些读码的 GET 端点在 Service 层经 `ProjectPermissionService.requireApiKeyProjectRead(projectId, code)` 统一校验（API Key 须传 `projectId` 且 key 允许对应读码，先判 key 侧上限再判项目角色码；不传 `projectId` → 403）；web 会话维持原有「projectId 可空、按数据权限方言过滤」行为（含 `GET /api/pm/project` 空 `projectId` 正常分页）。内部任务写接口的状态合法性校验复用 `effectiveStates`，不额外要求 `pm:task-state:read`。`PmProjectScopeProvider` 的 `1=1` 放行分支对 API Key 请求叠加 `pm:project:manage ∈ key.allowedPermissionCodes`，否则回落成员项目维度。
+**读接口细粒度码（API Key）**：项目角色持有对应细粒度读码（`pm:badcase:read`/`pm:task:read`/`pm:member:read`/`pm:attachment:read`/`pm:plan:read`/`pm:task-state:read`/`pm:project:read` 等），因此这些读码的 GET 端点在 Service 层经 `ProjectPermissionService.requireApiKeyProjectRead(projectId, code)` 统一校验（API Key 须传 `projectId` 且 key 允许对应读码，先判 key 侧上限再判项目角色码；不传 `projectId` → 403）；web 会话维持原有「projectId 可空、按数据权限方言过滤」行为（含 `GET /api/pm/project` 空 `projectId` 正常分页）。内部任务写接口的状态合法性校验复用 `effectiveStates`，不额外要求 `pm:task-state:read`。`PmProjectScopeProvider` 的 `1=1` 放行分支对 API Key 请求叠加 `pm:project:manage ∈ key.allowedPermissionCodes`，否则回落成员项目维度。
 
 | 接口 | `@RequirePermission`（系统域码） | 项目域权限码 / 判权 |
 |---|---|---|
@@ -283,7 +283,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 
 ### 7.2 项目与成员管理（含申请/邀请、owner 唯一与转让）
 
-- **创建项目**：同事务写项目、创建者 owner 成员行、复制全局默认状态模板；创建者自动成为 owner；项目 KEY 全局唯一（重复 → 409）；owner 角色缺失时 fail-closed 不产生残缺项目，全局状态模板为空时告警并继续（V28 已 seed 11 条模板）。
+- **创建项目**：同事务写项目、创建者 owner 成员行、复制全局默认状态模板；创建者自动成为 owner；项目 KEY 全局唯一（重复 → 409）；owner 角色缺失时 fail-closed 不产生残缺项目，全局状态模板为空时告警并继续（V1 已 seed 11 条模板）。
 - **改项目设置**：项目域 `pm:project:update` 或系统域 `pm:project:manage`；整体更新 key/name/description/repo_url/base_branch，带 `version`，条件更新 0 行 → 409；改 KEY 跨项目查重 → 409。
 - **删除项目**：**仅 owner**（`role_code=project_owner`），`project_admin`、`pm:project:manage`、superAdmin 均不可删（403）；带 `version` 条件逻辑删，0 行 → 409；子表保留不级联，项目删后其任务/活动/附件对成员不可见；项目成员权限缓存提交后失效。
 - **成员进入（无直接加成员接口）**：成员只经「申请 → 审批通过」或「邀请 → 被邀请人同意」写入成员表；同一 `account + project` 仅允许一条 pending（含申请与邀请），重复 → 409。
@@ -352,8 +352,8 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 ### 7.9 已知边界与口径登记（非阻断）
 
 - **上传防重摘要边界**：`@Idempotent` 参数摘要按类型跳过 `MultipartFile`，因此上传接口在 10s 防重窗口内同账户同 `projectId`/owner 参数连续上传不同文件会被判重复请求（4009）；如需精细防重，后续为上传补文件摘要参数。
-- **`delete_time` 时钟口径**：PM 表逻辑删取应用时钟毫秒，V1–V27 既有表逻辑删取 DB 时钟毫秒；两者均为 13 位毫秒整数且业务唯一键以 `delete_time` 区分 active（0）与历史行，跨来源比较需留意口径差异。
-- **API Key 菜单与生命周期**：V27 菜单「API 密钥」仅授权 admin/user 两角色，与现有 RBAC 一致；API Key 生命周期在用户个人域自管，PM 不重复建接口或权限码。
+- **`delete_time` 时钟口径**：PM 表逻辑删取应用时钟毫秒，既有系统表逻辑删取 DB 时钟毫秒；两者均为 13 位毫秒整数且业务唯一键以 `delete_time` 区分 active（0）与历史行，跨来源比较需留意口径差异。
+- **API Key 菜单与生命周期**：V1 菜单「API 密钥」仅授权 admin/user 两角色，与现有 RBAC 一致；API Key 生命周期在用户个人域自管，PM 不重复建接口或权限码。
 - **管理码不自加成员**：以 §6.3 无直接加成员接口为准，持 `pm:project:manage` 的非成员不自加成员，成员仅经申请审批或邀请同意进入。
 - **回读一致性口径**：全局 MyBatis-Flex 一级缓存设为 `STATEMENT`（每次语句后清缓存），保证条件更新后同事务回读返回最新实体与 `version`，不返回旧值。
 - **其余边界**：同一 `account + project` 仅一条 pending 由业务层判定保证（无数据库部分唯一索引）；Bad Case 列表暂不分页；申请/邀请到期状态由处理时懒判定置 `expired`，不依赖定时任务；项目逻辑删后只读归档能力属二期。

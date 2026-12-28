@@ -16,7 +16,7 @@ ruan（父 pom）
 │   ├── ruan-module-file      文件管理 / 分享 / 公开访问                        39 main java（另有 10 测试）
 │   ├── ruan-module-job       定时任务（Quartz 集群 JDBC 存储）                 32 main java（另有 12 测试）
 │   └── ruan-module-message   消息模块（当前仅邮件，Enjoy 模板）                 5 main java（另有 1 测试）
-├── ruan-starter           启动入口 + Flyway 迁移脚本（V1–V22）                 1 main java（另有 1 测试）
+├── ruan-starter           启动入口 + Flyway 迁移脚本（V1__init_full + V2__bot_init）
 └── ruan-frontend          Next.js 管理后台（独立前端工程）
 ```
 
@@ -30,7 +30,7 @@ ruan（父 pom）
 - **Spring Boot 4.1.0** / **Java 25**（Spring 7 / Tomcat 11 / Jackson 3，jakarta 体系）
 - **MyBatis-Flex 1.11.6**（ORM）+ HikariCP
 - **Sa-Token 1.45.0**（认证，会话存 Redis）
-- **MySQL 8** + **Flyway**（V1 建表与种子数据（UUID v7/BINARY(16)）、V2 清理已删除的 dev 代码生成器模块、V3 查询性能索引、V4–V7 权限体系与数据权限迁移、V8 操作审计日志、V9 菜单路径、V10–V12 数据字典与状态、V13–V14 乱码修复、V15–V16 定时任务菜单/权限、V17 任务日志 trace_id、V18 运维工具菜单调整、V19 job_exec_status 字典、V20 首登强制改密标记、V21 分页默认排序 updated 索引、V22 日志类大表查询索引；当前 V22）
+- **MySQL 8** + **Flyway**（`V1__init_full.sql` 唯一全量终态：表结构、逻辑删除双列与 `(业务键, delete_time)` 唯一键、应用 `sys_app`/菜单 `sys_menu.app_id`、权限/角色/菜单/字典/参数种子、11 张 `pm_*` 表与 `sys_notification`；`V2__bot_init.sql` 初始化 5 个 bot、BOTSMOKE 项目、5 条任务与 3 条 admin 通知；目录只保留这两个脚本）
 - **Quartz 2.5.2**（集群 JDBC 存储，11 张 QRTZ_ 表）
 - **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
 - 工具：Lombok、Hutool
@@ -41,10 +41,11 @@ ruan（父 pom）
 - Tailwind CSS v4、Radix UI、TanStack Query v5、React Hook Form + Zod、Zustand、Lucide 图标
 
 ### 已实现特性亮点
-- **操作审计日志**：`@OperationLog` 注解 + AOP 自动记录关键变更（账号 / 角色 / 字典），参数自动脱敏（密码、令牌、验证码等），异常请求同样落库；管理员可通过 `GET /api/system/sys-operation-log/page` 分页查询；迁移脚本 `V8__operation_log.sql`。
+- **操作审计日志**：`@OperationLog` 注解 + AOP 自动记录关键变更（账号 / 角色 / 字典），参数自动脱敏（密码、令牌、验证码等），异常请求同样落库；管理员可通过 `GET /api/system/sys-operation-log/page` 分页查询。
 - **服务运行监控**：`GET /api/system/monitor`（仅 admin）实时返回 CPU、JVM / 系统内存、磁盘、Java/OS 信息与运行时长；前端页面 `/system/monitor` 每 10 秒自动刷新。
 - **邮箱验证码登录**：`POST /api/auth/send-email-code` 发送 6 位验证码（Redis TTL 300 秒、60 秒限频、一次性使用、常量时间比较），`POST /api/auth/login-by-email` 使用验证码登录；Redis 不可用时快速失败，绝不回退密码校验。
 - **权限缓存精确失效**：账户角色 / 角色权限 / 角色菜单 / 部门变更后自动清理对应用户的权限与菜单缓存，避免授权延迟生效。
+- **应用与菜单基础抽象**：`sys_app` 元数据 + `sys_menu.app_id`，`GET /api/system/apps` 按统一权限模型返回可见应用；前端 App Layout（后台 `(dashboard)` 与 PM `(pm)` 独立路由组 `layout.tsx`）、应用切换器、按应用隔离的菜单管理/导航树与 TabBar 清空重建；路由权限守卫未命中默认拒绝，登录按首个可访问应用的 `defaultPath` 落地。
 - **质量门禁**：后端 JaCoCo 按模块独立指令覆盖率门禁（阈值在各模块 pom 的 `jacoco.minimum.coverage`，低于阈值 `mvn test` 直接失败；实际覆盖率见各模块 `target/site/jacoco/index.html`）；后端模块无测试时 surefire 直接失败（`failIfNoTests`），不再静默跳过；CI frontend job 执行 `npm run lint`。
 
 ---
@@ -121,4 +122,4 @@ npm run dev      # 开发服务器，默认端口 3000
 ## 相关文档
 - Agent 与项目规范（唯一规定源）：[`AGENTS.md`](./AGENTS.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
-- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（当前 V1–V22；V4–V7 权限与数据权限，V8 操作审计，V9–V14 菜单/字典/乱码修复，V15–V18 定时任务菜单/权限/trace_id/运维工具菜单，V19 任务执行状态字典，V20 首登强制改密标记，V21 分页默认排序 updated 索引，V22 日志类大表查询索引）
+- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（仅 `V1__init_full.sql` 全量终态 + `V2__bot_init.sql` 测试 bot 种子）

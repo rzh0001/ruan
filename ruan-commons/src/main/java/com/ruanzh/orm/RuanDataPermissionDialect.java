@@ -81,7 +81,7 @@ public class RuanDataPermissionDialect extends CommonsDialectImpl {
 
     static {
         EXEMPT_TABLES.addAll(Set.of(
-                "sys_menu", "sys_permission", "sys_role", "sys_role_menu", "sys_role_permission",
+                "sys_app", "sys_menu", "sys_permission", "sys_role", "sys_role_menu", "sys_role_permission",
                 "sys_account_role", "sys_dept", "sys_dict", "sys_dict_data", "sys_config", "sys_file_config"));
         // 注意：sys_api_key **不**在 EXEMPT_TABLES 中。它是用户个人域表，由 STRICT 规则（exact:sys_api_key）强制
         // 注入 account_id = 当前登录账户；若规则缺失，legacy 下非超管会 fail-closed 1=0（不会全员放行）。

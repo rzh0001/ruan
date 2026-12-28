@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { useCrudPage } from '@/hooks/useCrudPage'
+import { usePmProjectStore } from '@/stores/pmProject'
 import { BadCaseListPanel } from './BadCaseListPanel'
 import { BadCaseForm } from './BadCaseForm'
 import {
@@ -18,6 +19,7 @@ import {
 } from './badCase.data'
 
 export function BadCasePage() {
+  const currentProjectId = usePmProjectStore((state) => state.currentProjectId)
   const createMutation = useCreateBadCase()
   const updateMutation = useUpdateBadCase()
   const deleteMutation = useDeleteBadCase()
@@ -107,6 +109,7 @@ export function BadCasePage() {
           </DialogHeader>
           <BadCaseForm
             initialData={editingItem}
+            defaultProjectId={currentProjectId ?? undefined}
             onSubmit={handleFormSubmit}
             onCancel={() => setIsFormOpen(false)}
             loading={isSubmitting}

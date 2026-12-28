@@ -8,13 +8,23 @@ import {ActionButtons} from '@/components/ActionButtons'
 import {SysMenuTreeTable, type SysMenuTreeTableRef} from './SysMenuTreeTable'
 import {Input} from '@/components/ui/input'
 import {Button} from '@/components/ui/button'
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Search, RotateCcw, UnfoldVertical, FoldVertical} from 'lucide-react'
 import {useCreateSysMenu, useUpdateSysMenu, useDeleteSysMenu, useSysMenuTree, sysMenuApi} from './sysMenu.data'
 import {useCrudPage} from '@/hooks/useCrudPage'
+import {useApps} from '@/app-registry/useApps'
 import type {SysMenu, SysMenuCreateDto, SysMenuUpdateDto} from './sysMenu.data'
 const SysMenuForm = dynamic(() => import('@/modules/system/sysMenu/SysMenuTreeTable').then(m => m.SysMenuForm), { ssr: false })
 
 export function SysMenuPage() {
+  // 应用维度：顶部选应用后，列表/树/表单均按 appId 隔离
+  const { data: apps = [] } = useApps()
+  const [selectedAppId, setSelectedAppId] = useState('')
+  const defaultAppId =
+    apps.find((app) => app.appCode === 'ruan-admin')?.id || apps[0]?.id || ''
+  const effectiveAppId = selectedAppId || defaultAppId
+  const currentApp = apps.find((app) => app.id === effectiveAppId)
+
   // 树形结构的父节点ID
   const [parentId, setParentId] = useState<string | undefined>(undefined)
   // 树形视图搜索关键词（客户端过滤）
@@ -27,7 +37,7 @@ export function SysMenuPage() {
   const deleteMutation = useDeleteSysMenu()
 
   // 获取树形数据（用于传递给表单组件，避免重复请求）
-  const { data: treeData } = useSysMenuTree()
+  const { data: treeData } = useSysMenuTree(effectiveAppId || undefined)
 
   // 统一 CRUD 页面逻辑
   const crud = useCrudPage<SysMenu, SysMenuCreateDto, SysMenuUpdateDto>(
@@ -36,10 +46,11 @@ export function SysMenuPage() {
       entityName: '菜单',
       beforeCreate: (data) => ({
         ...data,
+        appId: data.appId || effectiveAppId,
         parentId: data.parentId ?? null,
       } as SysMenuCreateDto),
-      queryKey: [['sysMenu'], ['sysMenu', 'tree']],
-      exportApi: () => sysMenuApi.export({}),
+      queryKey: [['sysMenu'], ['sysMenu', 'tree'], ['navigation-menu']],
+      exportApi: () => sysMenuApi.export({ appId: effectiveAppId || undefined }),
     }
   )
 
@@ -77,6 +88,20 @@ export function SysMenuPage() {
 
       {/* 工具栏：搜索 + 展开/折叠 + 刷新 */}
       <div className="flex items-center gap-2 px-4 py-2 border-b border-border shrink-0">
+        {/* 应用选择器 */}
+        <Select value={effectiveAppId} onValueChange={setSelectedAppId}>
+          <SelectTrigger className="h-8 w-52" aria-label="选择应用">
+            <SelectValue placeholder="选择应用" />
+          </SelectTrigger>
+          <SelectContent>
+            {apps.map((app) => (
+              <SelectItem key={app.id} value={app.id}>
+                {app.appName}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
         {/* 搜索框 */}
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
@@ -108,13 +133,22 @@ export function SysMenuPage() {
 
       {/* 主要内容区域 */}
       <div className="flex-1 min-h-0 py-2 px-4">
-        <SysMenuTreeTable
-          ref={treeTableRef}
-          keyword={keyword}
-          onEdit={openEditDialog}
-          onDelete={crud.handleDelete}
-          onAddChild={(parent) => openCreateDialog(parent.id)}
-        />
+        {effectiveAppId ? (
+          <SysMenuTreeTable
+            key={effectiveAppId}
+            ref={treeTableRef}
+            keyword={keyword}
+            appId={effectiveAppId}
+            appName={currentApp?.appName}
+            onEdit={openEditDialog}
+            onDelete={crud.handleDelete}
+            onAddChild={(parent) => openCreateDialog(parent.id)}
+          />
+        ) : (
+          <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
+            暂无可管理的应用
+          </div>
+        )}
       </div>
 
       {/* 表单对话框 */}
@@ -129,6 +163,8 @@ export function SysMenuPage() {
           <SysMenuForm
             initialData={crud.editingItem || undefined}
             parentId={parentId}
+            appId={effectiveAppId || undefined}
+            appName={currentApp?.appName}
             treeData={treeData}
             onSubmit={crud.handleFormSubmit}
             onCancel={() => crud.setIsFormOpen(false)}

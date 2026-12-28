@@ -19,11 +19,7 @@ function readMigration(name: string): string {
 }
 
 describe('字典契约：前端 DICT 常量 ↔ 后端种子迁移', () => {
-  const seeds =
-    readMigration('V10__seed_common_dicts.sql') +
-    readMigration('V11__seed_status_dicts.sql') +
-    readMigration('V12__add_account_inactive_status.sql') +
-    readMigration('V19__seed_job_exec_status_dict.sql')
+  const seeds = readMigration('V1__init_full.sql')
 
   it('DICT 中的每个 dictCode 都在后端种子中登记为 dict_type', () => {
     for (const [name, code] of Object.entries(DICT)) {
@@ -38,11 +34,11 @@ describe('字典契约：前端 DICT 常量 ↔ 后端种子迁移', () => {
   })
 
   it('任务执行状态字典 0=成功(绿)、1=失败(红)，不使用 YES_NO', () => {
-    const v19 = readMigration('V19__seed_job_exec_status_dict.sql')
+    const initSql = readMigration('V1__init_full.sql')
     expect(DICT.JOB_EXEC_STATUS).toBe('job_exec_status')
-    expect(v19).toContain("'job_exec_status'")
-    expect(v19).toContain("'成功', '0', 1, '#52c41a'")
-    expect(v19).toContain("'失败', '1', 2, '#ff4d4f'")
+    expect(initSql).toContain("'job_exec_status'")
+    expect(initSql).toContain("'job_exec_status','成功','0',NULL,1,'#52c41a'")
+    expect(initSql).toContain("'job_exec_status','失败','1',NULL,2,'#ff4d4f'")
     const jobLogPanel = fs.readFileSync(
       path.join(repoRoot, 'ruan-frontend/src/modules/job/jobLog/JobLogListPanel.tsx'),
       'utf-8',
@@ -51,12 +47,12 @@ describe('字典契约：前端 DICT 常量 ↔ 后端种子迁移', () => {
   })
 
   it('账户类型字典 1..5 与常量语义对齐', () => {
-    const v10 = readMigration('V10__seed_common_dicts.sql')
-    expect(v10).toContain("'管理员',   '1'")
-    expect(v10).toContain("'普通用户', '2'")
-    expect(v10).toContain("'部门管理员', '3'")
-    expect(v10).toContain("'审计员',   '4'")
-    expect(v10).toContain("'访客',     '5'")
+    const initSql = readMigration('V1__init_full.sql')
+    expect(initSql).toContain("'sys_account_account_type','管理员','1'")
+    expect(initSql).toContain("'sys_account_account_type','普通用户','2'")
+    expect(initSql).toContain("'sys_account_account_type','部门管理员','3'")
+    expect(initSql).toContain("'sys_account_account_type','审计员','4'")
+    expect(initSql).toContain("'sys_account_account_type','访客','5'")
   })
 
   it('数据权限范围码值与后端 DataScopeConstants 对齐', () => {

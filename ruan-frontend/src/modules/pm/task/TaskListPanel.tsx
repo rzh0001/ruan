@@ -12,6 +12,7 @@ import { EmptyValue } from '@/components/RecordDetailDialog'
 import { useSelection } from '@/hooks/useSelection'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
 import { pmCodeLabel, pmCodeOptions, pmDateTimeShort } from '@/modules/pm/pm.shared'
+import { usePmProjectFilterSync } from '@/modules/pm/usePmProjectFilterSync'
 import { projectApi, type PmTaskStateVO } from '@/modules/pm/project/project.data'
 import { PmStateChip } from '@/modules/pm/StateChip'
 import { useTaskTableData, type PmTaskVO } from './task.data'
@@ -67,6 +68,7 @@ export function TaskListPanel({
     { key: 'type', label: '类型', type: 'select' },
     { key: 'keyword', label: '关键字', type: 'text' },
   ])
+  usePmProjectFilterSync(updateParams, queryParams.projectId as string | undefined)
   const selectedProjectId = queryParams.projectId as string | undefined
 
   const planQuery = useQuery({

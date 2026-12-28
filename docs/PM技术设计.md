@@ -152,6 +152,46 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 ### 4.7 活动记录原则（owner 确认）
 每一次修改任务及其子数据（创建/普通更新/改状态/勾选标准/转派/附件挂载/删除）都写一条 `pm_task_activity`，`operation=edit|comment|attachment|system`，`metadata` 记 `{field,from,to}`；活动只追加，禁止修改/删除。
 
+### 4.8 任务业务通知接入（item 129）
+
+PM 任务写操作在业务事务内组装 `NotificationPublishCommand`，统一调用 `NotificationService.publish`，由平台 AFTER_COMMIT 异步幂等落库到 `sys_notification`；PM 模块不直接写通知表。通知发布失败只记 warn，不回滚主业务。
+
+**事件目录**
+
+| eventType | 触发入口 | 接收人 | 通知标题/摘要（服务端中文渲染） | 幂等键 `eventKey` |
+|---|---|---|---|---|
+| `pm.task.assigned` | `POST /api/pm/task`（带 assigneeId）；`PUT /api/pm/task/{id}` 指派/转派（assigneeId 非空且变化） | 新执行人 + 报告人，去重，排除操作人 | 标题「任务指派通知」；摘要含任务 key、任务标题与“执行人已更新” | `pm.task.assigned:<activityId>` |
+| `pm.task.commented` | `POST /api/pm/task/{id}/comments`；`POST /api/pm/task/{id}/comments-with-status` 的评论部分 | 执行人 + 报告人，去重，排除评论人 | 标题「任务有新评论」；摘要含任务 key、任务标题，不含评论正文 | `pm.task.commented:<activityId>` |
+| `pm.task.status_changed` | `PUT /api/pm/task/{id}/status`；`POST /api/pm/task/{id}/comments-with-status` 实际变更 status | 执行人 + 报告人，去重，排除操作人 | 标题「任务状态已变更」；摘要含任务 key、任务标题、旧/新状态显示名 | `pm.task.status_changed:<activityId>` |
+| `pm.task.edited` | `PUT /api/pm/task/{id}` 普通字段变更 | 执行人 + 报告人，去重，排除操作人 | 标题「任务内容已更新」；摘要含任务 key、任务标题与变更字段中文名（标题/描述/类型/优先级/父任务/所属计划/估点） | `pm.task.edited:<activityId>` |
+
+**归类与去重规则**
+
+- 接收人统一取「任务执行人（assigneeId）+ 报告人（reporterId）」，Set 去重后移除 actorId；结果为空则不调用发布。
+- 创建任务带执行人发 `pm.task.assigned`（报告人=创建人=操作人，因此只可能通知执行人；执行人=创建人时无人可通知）；未带执行人不发通知。
+- `PUT /api/pm/task/{id}` 同一请求多字段同时变化时只发一条，优先级为 **指派/转派 > 状态变更 > 普通编辑**，避免同一操作双发；清空执行人（assigneeId 置空）按普通编辑 `edited` 发（changedFields 含 assigneeId），不发 assigned；未发生字段变化不发通知。
+- `comments-with-status` 含评论与状态变更时发两条独立事件（`pm.task.commented` 与 `pm.task.status_changed`），各自使用对应 activity id 作为幂等键；仅勾选验收标准/提交证据不发通知；状态值未实际变化不发 `status_changed`。
+- `PUT /api/pm/task/{id}/status` 状态未变化时不发状态通知（带 note 仍写一条 comment 活动，但不发评论通知）。
+- `DELETE /api/pm/task/{id}` 不属于本次事件目录，不发通知。
+
+**通知字段与跳转**
+
+- `category=pm`、`channel=in_app`、`targetType=task`、`targetId=taskId`、`targetUrl=/pm/task/{taskId}`（单个 `/` 开头的站内相对路径）、`actorId=当前操作人`。
+- `payload` 仅存最小上下文：`taskId`、`taskKey`（`项目key-任务num`）、`projectKey`（项目存在时），状态事件附 `fromStatus/toStatus`，编辑事件附 `changedFields`；不存评论原文、口令或任何敏感内容。
+- 事件展示文案对任务标题/摘要做了长度裁剪（标题 ≤128、摘要 ≤512、任务标题片段 ≤80，均按平台 `String.length()` UTF-16 口径并避免截断代理对），不会超平台字段上限。
+- 幂等键优先使用业务活动 ID（`<eventType>:<activityId>`）；活动 ID 缺失时回退 `<eventType>:<taskId>:<version>`。同一接收人同一 `eventKey` 由平台唯一键 `uk_noti_idempotency` 兜底去重。
+- 当前旧 PM 前端尚无 `/pm/task/[id]` 路由，通知点击跳转将在「PM 模块版本」一起实现；在详情页上线前，数据库仍按约定写入 `targetUrl=/pm/task/{taskId}`。
+- 通知平台 owner-scope 强制 `recipient_id=当前账户`，admin 不跨账户读；API Key 访问通知端点一律 403，PM 通知只投递给账户（执行人/报告人），不面向 API Key。
+
+**HTTP 状态码口径**
+
+通知接入不改变既有 PM 接口状态码：`GlobalExceptionHandler` 下业务异常（如 403/404/409）返回 HTTP 200 + `body.code`；DTO 参数校验失败返回 HTTP 400 + `body.code=400`；L1 乐观锁冲突 409 时事务回滚，平台 AFTER_COMMIT 不触发，因此不会新增通知；通知异步落库失败只记 warn，主业务响应不变。
+
+**验证入口**
+
+- 单元/契约：`PmTaskBizServiceTest`、`PmTaskActivityBizServiceTest`、`PmTaskNotificationPublisherTest`、`PmTaskNotificationAfterCommitTest`，随 `mvn -B -o clean test` 执行。
+- 隔离真库冒烟：`bash scripts/verify-pm-notification-mysql.sh` 启动临时 MySQL(13307)/Redis(16381)，执行 Flyway V1→V31 后真实执行创建/评论/改状态/普通编辑/转派/评论+状态写操作，核对 `sys_notification` 接收人、排除操作人、去重、幂等键与无重复，退出自动清理容器。
+
 ## 5. 幂等与并发（已定）
 
 ### 5.1 防重复提交（基础设施，独立于 PM）

@@ -53,6 +53,7 @@ public class PmTaskActivityBizService {
     private final PmTaskAttachmentBizService pmTaskAttachmentBizService;
     private final PmTaskActivityLog pmTaskActivityLog;
     private final ProjectPermissionService projectPermissionService;
+    private final PmTaskNotificationPublisher pmTaskNotificationPublisher;
 
     /**
      * 完整活动历史分页（按 created 倒序；项目成员 / superAdmin / {@code pm:project:manage} 可见任务）。
@@ -109,6 +110,9 @@ public class PmTaskActivityBizService {
         if (!attachmentIds.isEmpty()) {
             pmTaskAttachmentBizService.linkFiles(task.getProjectId(), PmStatus.OWNER_ACTIVITY, activity.getId(),
                     attachmentIds);
+        }
+        if (activity != null) {
+            pmTaskNotificationPublisher.publishCommented(task, activity.getActorId(), activity.getId());
         }
         return PmTaskActivityLog.toVo(activity);
     }

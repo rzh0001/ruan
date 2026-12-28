@@ -117,6 +117,8 @@ class PmTaskBizServiceTest {
     private PmTaskViewAssembler pmTaskViewAssembler;
     @Mock
     private ProjectPermissionService projectPermissionService;
+    @Mock
+    private PmTaskNotificationPublisher pmTaskNotificationPublisher;
 
     private PmTaskBizService service;
 
@@ -130,7 +132,8 @@ class PmTaskBizServiceTest {
         service = new PmTaskBizService(pmTaskService, pmTaskMapper, pmTaskStandardService, pmTaskCaseService,
                 pmTaskStandardMapper, pmProjectMapper, pmPlanMapper, pmProjectMemberMapper, pmTaskNoAllocator,
                 pmTaskStateBizService, pmTaskStandardBizService, pmTaskActivityBizService,
-                pmTaskAttachmentBizService, pmTaskActivityLog, pmTaskViewAssembler, projectPermissionService);
+                pmTaskAttachmentBizService, pmTaskActivityLog, pmTaskViewAssembler, projectPermissionService,
+                pmTaskNotificationPublisher);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(accountId);
         when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(project());
         when(projectPermissionService.roleCodeOf(any(), any())).thenReturn(PmPermissionCodes.ROLE_PROJECT_ADMIN);
@@ -898,5 +901,267 @@ class PmTaskBizServiceTest {
             assertEquals(ErrorCode.CONFLICT.getCode(), ex.getCode());
             assertEquals("数据已被其他用户修改，请刷新后重试", ex.getMessage());
         }
+    }
+
+    // ==================== PM 任务通知发布（item 129 后端） ====================
+
+    @Test
+    void create_withAssignee_publishesAssignedWithSystemActivityId() {
+        when(pmTaskNoAllocator.allocate(projectId)).thenReturn(8);
+        doAnswer(inv -> {
+            ((PmTask) inv.getArgument(0)).setId(taskId);
+            return true;
+        }).when(pmTaskService).save(any(PmTask.class));
+        when(pmProjectMemberMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(new PmProjectMember());
+        PmTaskActivity systemActivity = activity(PmStatus.OP_SYSTEM);
+        when(pmTaskActivityLog.appendSystem(taskId, projectId, "创建任务", null)).thenReturn(systemActivity);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 0L));
+
+        service.create(new PmTaskCreateDto(projectId, PmStatus.TYPE_TASK, "新任务", null, null, null,
+                otherAccountId, null, null, null, null));
+
+        ArgumentCaptor<PmTask> captor = ArgumentCaptor.forClass(PmTask.class);
+        verify(pmTaskNotificationPublisher).publishAssigned(captor.capture(), eq(accountId),
+                eq(systemActivity.getId()));
+        assertEquals(otherAccountId, captor.getValue().getAssigneeId());
+        assertEquals(accountId, captor.getValue().getReporterId());
+        verify(pmTaskNotificationPublisher, never()).publishEdited(any(), any(), any(), anyList());
+    }
+
+    @Test
+    void create_withoutAssignee_doesNotPublish() {
+        when(pmTaskNoAllocator.allocate(projectId)).thenReturn(8);
+        doAnswer(inv -> {
+            ((PmTask) inv.getArgument(0)).setId(taskId);
+            return true;
+        }).when(pmTaskService).save(any(PmTask.class));
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, null, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 0L));
+
+        service.create(new PmTaskCreateDto(projectId, PmStatus.TYPE_TASK, "新任务", null, null, null,
+                null, null, null, null, null));
+
+        verify(pmTaskNotificationPublisher, never()).publishAssigned(any(), any(), any());
+        verify(pmTaskNotificationPublisher, never()).publishEdited(any(), any(), any(), anyList());
+    }
+
+    @Test
+    void update_titleOnly_publishesEdited() {
+        PmTask existing = task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(existing);
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.update(taskId, new PmTaskUpdateDto(1L, "新标题", "原描述", PmStatus.TYPE_TASK,
+                    3, PmStatus.BACKLOG, otherAccountId, null, null, null));
+        }
+        verify(pmTaskNotificationPublisher).publishEdited(any(PmTask.class), eq(accountId), any(),
+                eq(List.of("title")));
+        verify(pmTaskNotificationPublisher, never()).publishAssigned(any(), any(), any());
+        verify(pmTaskNotificationPublisher, never()).publishStatusChanged(any(), any(), any(),
+                any(), any(), any(), any());
+    }
+
+    @Test
+    void update_assigneeChange_publishesAssignedOnly_evenWithTitleChange() {
+        PmTask existing = task(taskId, accountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(existing);
+        when(pmProjectMemberMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(new PmProjectMember());
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.update(taskId, new PmTaskUpdateDto(1L, "新标题", "原描述", PmStatus.TYPE_TASK,
+                    3, PmStatus.BACKLOG, otherAccountId, null, null, null));
+        }
+        ArgumentCaptor<PmTask> captor = ArgumentCaptor.forClass(PmTask.class);
+        verify(pmTaskNotificationPublisher).publishAssigned(captor.capture(), eq(accountId), any());
+        assertEquals(otherAccountId, captor.getValue().getAssigneeId());
+        assertEquals(accountId, captor.getValue().getReporterId());
+        verify(pmTaskNotificationPublisher, never()).publishEdited(any(), any(), any(), anyList());
+        verify(pmTaskNotificationPublisher, never()).publishStatusChanged(any(), any(), any(),
+                any(), any(), any(), any());
+    }
+
+    @Test
+    void update_statusChange_publishesStatusChangedOnly_evenWithTitleChange() {
+        PmTask existing = task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(existing);
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.update(taskId, new PmTaskUpdateDto(1L, "新标题", "原描述", PmStatus.TYPE_TASK,
+                    3, PmStatus.TODO, otherAccountId, null, null, null));
+        }
+        verify(pmTaskNotificationPublisher).publishStatusChanged(any(PmTask.class), eq(accountId), any(),
+                eq("待规划"), eq("待办"), eq(PmStatus.BACKLOG), eq(PmStatus.TODO));
+        verify(pmTaskNotificationPublisher, never()).publishEdited(any(), any(), any(), anyList());
+        verify(pmTaskNotificationPublisher, never()).publishAssigned(any(), any(), any());
+    }
+
+    @Test
+    void update_clearAssignee_publishesEditedNotAssigned() {
+        PmTask existing = task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(existing);
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.update(taskId, new PmTaskUpdateDto(1L, "原任务", "原描述", PmStatus.TYPE_TASK,
+                    3, PmStatus.BACKLOG, null, null, null, null));
+        }
+        verify(pmTaskNotificationPublisher).publishEdited(any(PmTask.class), eq(accountId), any(),
+                eq(List.of("assigneeId")));
+        verify(pmTaskNotificationPublisher, never()).publishAssigned(any(), any(), any());
+    }
+
+    @Test
+    void update_noFieldChange_doesNotPublish() {
+        PmTask existing = task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(existing);
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.update(taskId, new PmTaskUpdateDto(1L, "原任务", "原描述", PmStatus.TYPE_TASK,
+                    3, PmStatus.BACKLOG, otherAccountId, null, null, null));
+        }
+        verify(pmTaskNotificationPublisher, never()).publishAssigned(any(), any(), any());
+        verify(pmTaskNotificationPublisher, never()).publishStatusChanged(any(), any(), any(),
+                any(), any(), any(), any());
+        verify(pmTaskNotificationPublisher, never()).publishEdited(any(), any(), any(), anyList());
+    }
+
+    @Test
+    void update_conflict_doesNotPublish() {
+        PmTask existing = task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(existing);
+        UpdateChain<PmTask> chain = chainMock(false);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            assertThrows(BusinessException.class, () -> service.update(taskId,
+                    new PmTaskUpdateDto(1L, "新标题", "原描述", PmStatus.TYPE_TASK, 3, PmStatus.BACKLOG,
+                            otherAccountId, null, null, null)));
+        }
+        verify(pmTaskNotificationPublisher, never()).publishEdited(any(), any(), any(), anyList());
+    }
+
+    @Test
+    void changeStatus_publishesStatusChangedWithLabels() {
+        PmTask existing = task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(existing);
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.changeStatus(taskId, new PmTaskStatusUpdateDto(PmStatus.DONE, 1L, null, null, null));
+        }
+        ArgumentCaptor<PmTask> captor = ArgumentCaptor.forClass(PmTask.class);
+        verify(pmTaskNotificationPublisher).publishStatusChanged(captor.capture(), eq(accountId), any(),
+                eq("待规划"), eq("已完成"), eq(PmStatus.BACKLOG), eq(PmStatus.DONE));
+        assertEquals(PmStatus.DONE, captor.getValue().getStatus());
+    }
+
+    @Test
+    void changeStatus_sameStatus_doesNotPublish() {
+        PmTask existing = task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(existing);
+
+        service.changeStatus(taskId, new PmTaskStatusUpdateDto(PmStatus.BACKLOG, 1L, "备注", null, null));
+
+        verify(pmTaskNotificationPublisher, never()).publishStatusChanged(any(), any(), any(),
+                any(), any(), any(), any());
+    }
+
+    @Test
+    void changeStatus_labelLookupFailure_fallsBackToCodeAndDoesNotFailBusiness() {
+        PmTask existing = task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(existing, task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.DONE, 2L));
+        when(pmTaskStateBizService.effectiveStates(projectId))
+                .thenReturn(states())
+                .thenThrow(new RuntimeException("simulated label lookup failure"));
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            PmTaskVO vo = service.changeStatus(taskId,
+                    new PmTaskStatusUpdateDto(PmStatus.DONE, 1L, null, null, null));
+            assertEquals(PmStatus.DONE, vo.status());
+        }
+        verify(pmTaskNotificationPublisher).publishStatusChanged(any(PmTask.class), eq(accountId), any(),
+                eq(PmStatus.BACKLOG), eq(PmStatus.DONE), eq(PmStatus.BACKLOG), eq(PmStatus.DONE));
+    }
+
+    @Test
+    void commentWithStatus_commentAndStatus_publishesTwoIndependentEvents() {
+        PmTask existing = task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L);
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(existing);
+        PmTaskActivity statusActivity = activity(PmStatus.OP_EDIT);
+        PmTaskActivity commentActivity = activity(PmStatus.OP_COMMENT);
+        when(pmTaskActivityLog.append(eq(taskId), eq(projectId), eq(PmStatus.OP_EDIT), eq(null),
+                anyString(), eq(null), eq(null))).thenReturn(statusActivity);
+        when(pmTaskActivityLog.append(eq(taskId), eq(projectId), eq(PmStatus.OP_COMMENT), eq("进展"),
+                eq(null), eq(null), eq(null))).thenReturn(commentActivity);
+        when(pmTaskViewAssembler.assembleDetail(any(), any())).thenReturn(new PmTaskDetailVO(null, List.of(), null, null));
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.commentWithStatus(taskId, new PmTaskCommentWithStatusDto("进展", null, null,
+                    PmStatus.DONE, null, 1L, null, null));
+        }
+        verify(pmTaskNotificationPublisher).publishStatusChanged(any(PmTask.class), eq(accountId),
+                eq(statusActivity.getId()), eq("待规划"), eq("已完成"), eq(PmStatus.BACKLOG), eq(PmStatus.DONE));
+        verify(pmTaskNotificationPublisher).publishCommented(any(PmTask.class), eq(accountId),
+                eq(commentActivity.getId()));
+        verify(pmTaskNotificationPublisher, never()).publishEdited(any(), any(), any(), anyList());
+    }
+
+    @Test
+    void commentWithStatus_commentOnly_publishesCommented() {
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L));
+        PmTaskActivity commentActivity = activity(PmStatus.OP_COMMENT);
+        when(pmTaskActivityLog.append(eq(taskId), eq(projectId), eq(PmStatus.OP_COMMENT), eq("进展"),
+                eq(null), eq(null), eq(null))).thenReturn(commentActivity);
+        when(pmTaskViewAssembler.assembleDetail(any(), any())).thenReturn(new PmTaskDetailVO(null, List.of(), null, null));
+
+        service.commentWithStatus(taskId, new PmTaskCommentWithStatusDto("进展", null, null,
+                null, null, null, null, null));
+
+        verify(pmTaskNotificationPublisher).publishCommented(any(PmTask.class), eq(accountId),
+                eq(commentActivity.getId()));
+        verify(pmTaskNotificationPublisher, never()).publishStatusChanged(any(), any(), any(),
+                any(), any(), any(), any());
+    }
+
+    @Test
+    void commentWithStatus_statusOnly_publishesStatusChanged() {
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L));
+        PmTaskActivity statusActivity = activity(PmStatus.OP_EDIT);
+        when(pmTaskActivityLog.append(eq(taskId), eq(projectId), eq(PmStatus.OP_EDIT), eq(null),
+                anyString(), eq(null), eq(null))).thenReturn(statusActivity);
+        when(pmTaskViewAssembler.assembleDetail(any(), any())).thenReturn(new PmTaskDetailVO(null, List.of(), null, null));
+        UpdateChain<PmTask> chain = chainMock(true);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            service.commentWithStatus(taskId, new PmTaskCommentWithStatusDto(null, null, null,
+                    PmStatus.DONE, null, 1L, null, null));
+        }
+        verify(pmTaskNotificationPublisher).publishStatusChanged(any(PmTask.class), eq(accountId),
+                eq(statusActivity.getId()), eq("待规划"), eq("已完成"), eq(PmStatus.BACKLOG), eq(PmStatus.DONE));
+        verify(pmTaskNotificationPublisher, never()).publishCommented(any(), any(), any());
+    }
+
+    @Test
+    void commentWithStatus_rollback_doesNotPublish() {
+        when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class)))
+                .thenReturn(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.BACKLOG, 1L));
+        UpdateChain<PmTask> chain = chainMock(false);
+        try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
+            updateChain.when(() -> UpdateChain.of(PmTask.class)).thenReturn(chain);
+            assertThrows(BusinessException.class, () -> service.commentWithStatus(taskId,
+                    new PmTaskCommentWithStatusDto("进展", null, null, PmStatus.DONE, null, 1L, null, null)));
+        }
+        verify(pmTaskNotificationPublisher, never()).publishStatusChanged(any(), any(), any(),
+                any(), any(), any(), any());
+        verify(pmTaskNotificationPublisher, never()).publishCommented(any(), any(), any());
     }
 }

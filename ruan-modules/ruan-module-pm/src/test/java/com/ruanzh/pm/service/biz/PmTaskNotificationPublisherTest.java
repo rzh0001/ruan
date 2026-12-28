@@ -189,7 +189,7 @@ class PmTaskNotificationPublisherTest {
     void publishEdited_toleratesNullListAndNullEntries() {
         publisher.publishEdited(task(accountA, accountB), accountB, null);
         publisher.publishEdited(task(accountA, accountB), accountB,
-                java.util.Arrays.asList("title", null, "priority"));
+                java.util.Arrays.asList("title", null, " ", "priority"));
 
         ArgumentCaptor<NotificationPublishCommand> captor =
                 ArgumentCaptor.forClass(NotificationPublishCommand.class);

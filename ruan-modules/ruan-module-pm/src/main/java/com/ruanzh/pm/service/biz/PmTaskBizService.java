@@ -594,7 +594,7 @@ public class PmTaskBizService {
                     task.getStatus(), status,
                     statusLabels.get(task.getStatus()), statusLabels.get(status));
         }
-        if (commentActivity != null) {
+        if (commentActivity != null && commentActivity.getId() != null) {
             pmTaskNotificationPublisher.publishCommented(notificationTask, accountId, commentActivity.getId());
         }
         PmTask fresh = reloadTask(id);

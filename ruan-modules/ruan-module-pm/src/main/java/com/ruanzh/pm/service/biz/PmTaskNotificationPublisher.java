@@ -144,7 +144,7 @@ public class PmTaskNotificationPublisher {
             List<String> fields = new ArrayList<>();
             if (changedFields != null) {
                 for (String field : changedFields) {
-                    if (field != null) {
+                    if (field != null && !field.isBlank()) {
                         fields.add(field);
                     }
                 }
@@ -154,9 +154,7 @@ public class PmTaskNotificationPublisher {
             extra.put("changedFields", immutableFields);
             List<String> labels = new ArrayList<>();
             for (String field : immutableFields) {
-                if (!field.isBlank()) {
-                    labels.add(FIELD_LABELS.getOrDefault(field, field));
-                }
+                labels.add(FIELD_LABELS.getOrDefault(field, field));
             }
             String suffix = labels.isEmpty() ? "已更新。" : "已更新：" + String.join("、", labels) + "。";
             publish(task, actorId, EVENT_EDIT, "任务已更新",

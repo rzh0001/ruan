@@ -3,22 +3,14 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { apiClient } from '@/lib/client'
-import { isRouteAllowed } from '@/lib/route-permissions'
-import { sysMenuApi } from '@/modules/system/sysMenu/sysMenu.data'
 import { useAuthStore } from '@/stores/auth'
-import type { LoginAccount } from '@/types/auth'
-import {
-  resolveAccessibleMenuPath,
-  resolveLandingPath,
-  type MenuPathNode,
-  type SysApp,
-} from './apps'
+import { resolveLandingPath, type SysApp } from './apps'
 
 export const APPS_QUERY_KEY = ['apps'] as const
 
 export const appsApi = {
-  /** 当前用户可见的启用应用（统一权限模型过滤） */
-  listVisible: () => apiClient.get<SysApp[]>('/api/system/apps'),
+  /** 全部启用应用（后端不做权限过滤；无权限进入由路由守卫处理） */
+  listEnabled: () => apiClient.get<SysApp[]>('/api/system/apps'),
 }
 
 export function useApps() {
@@ -26,7 +18,7 @@ export function useApps() {
   return useQuery({
     queryKey: APPS_QUERY_KEY,
     queryFn: async () => {
-      const response = await appsApi.listVisible()
+      const response = await appsApi.listEnabled()
       return Array.isArray(response.data) ? response.data : []
     },
     enabled: isAuthenticated,
@@ -39,49 +31,20 @@ export function useApps() {
   })
 }
 
-function sortVisibleApps(apps: SysApp[]): SysApp[] {
-  return apps
-    .filter((app) => app.status === undefined || app.status === 1)
-    .slice()
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-}
-
 /**
- * 按已加载的可见应用与用户路由权限计算落地页：
- * 优先首个可访问的 defaultPath；若都不可访问，则拉取对应应用菜单树取首个可访问菜单路径。
+ * 按已加载的启用应用计算登录落地页：sortOrder 最小应用的 defaultPath。
+ * 不做权限筛选、不做菜单兜底；无权访问时由 RoutePermissionGuard 显示未授权页面。
  */
-export async function resolveLandingPathForApps(
-  apps: SysApp[],
-  user: LoginAccount | null,
-): Promise<string> {
-  const ordered = sortVisibleApps(Array.isArray(apps) ? apps : [])
-  for (const app of ordered) {
-    if (app.defaultPath && isRouteAllowed(app.defaultPath, user)) {
-      return app.defaultPath
-    }
-  }
-  for (const app of ordered) {
-    try {
-      const response = await sysMenuApi.getNavigationTree(app.appCode)
-      const menuPath = resolveAccessibleMenuPath(
-        response.data as unknown as readonly MenuPathNode[],
-        app.basePath,
-        user,
-      )
-      if (menuPath) return menuPath
-    } catch {
-      // 单个应用菜单拉取失败时继续尝试下一个应用
-    }
-  }
-  return resolveLandingPath(apps, user)
+export function resolveLandingPathForApps(apps: SysApp[]): string {
+  return resolveLandingPath(Array.isArray(apps) ? apps : [])
 }
 
-/** 登录后按可见应用计算默认落地页；接口不可用时回退 /dashboard */
-export async function fetchLandingPath(user: LoginAccount | null): Promise<string> {
+/** 登录后按启用应用计算默认落地页；接口不可用时回退 /dashboard */
+export async function fetchLandingPath(): Promise<string> {
   try {
-    const response = await appsApi.listVisible()
+    const response = await appsApi.listEnabled()
     const apps = Array.isArray(response.data) ? response.data : []
-    return await resolveLandingPathForApps(apps, user)
+    return resolveLandingPathForApps(apps)
   } catch {
     return '/dashboard'
   }

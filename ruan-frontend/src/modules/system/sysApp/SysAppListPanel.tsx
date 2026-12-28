@@ -429,7 +429,7 @@ export function SysAppForm({ initialData, onSubmit, onCancel, loading }: SysAppF
           </div>
 
           <p className="text-xs text-muted-foreground">
-            应用本身不配置权限列，应用可见性由菜单归属与统一权限模型推导，菜单权限请在菜单管理中维护。
+            应用本身不配置权限列，全部启用应用都会展示在应用切换器中；进入应用后的访问权限由路由守卫与菜单权限控制，菜单权限请在菜单管理中维护。
           </p>
 
           <div className="flex justify-end space-x-3 pt-6 border-t border-border">

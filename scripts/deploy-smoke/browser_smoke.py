@@ -224,8 +224,8 @@ class SmokeRunner:
         try:
             page.locator("h1").filter(has_text=marker).first.wait_for(state="visible", timeout=self.timeout_ms)
         except PlaywrightTimeoutError:
-            if page.get_by_text("无权限访问").count() > 0:
-                raise AssertionError("页面显示「无权限访问」（冒烟账号缺少权限码）")
+            if page.get_by_text("未授权访问").count() > 0:
+                raise AssertionError("页面显示「未授权访问」（冒烟账号缺少权限码）")
             raise AssertionError("未渲染预期页面标题「%s」，当前 URL=%s" % (marker, page.url))
 
     def navigate(self, page, path, marker):
@@ -236,8 +236,8 @@ class SmokeRunner:
             raise AssertionError("HTTP %s" % status)
         self.assert_heading(page, marker)
         self.settle(page)
-        if page.get_by_text("无权限访问").count() > 0:
-            raise AssertionError("页面显示「无权限访问」")
+        if page.get_by_text("未授权访问").count() > 0:
+            raise AssertionError("页面显示「未授权访问」")
 
     def task_list_is_empty(self, page):
         return bool(page.evaluate(TASK_LIST_EMPTY_STATE_JS))
@@ -275,7 +275,7 @@ class SmokeRunner:
             raise AssertionError("登录后仍停留在 /login（可能是凭据错误或账号被要求强制改密）")
         self.phase = "post-login"
         self.settle(page)
-        if page.get_by_text("无权限访问").count() > 0 or "/login" in page.url:
+        if page.get_by_text("未授权访问").count() > 0 or "/login" in page.url:
             raise AssertionError("登录后状态异常，当前 URL=%s" % page.url)
         self.check("登录成功并离开 /login", urlparse(page.url).path)
 

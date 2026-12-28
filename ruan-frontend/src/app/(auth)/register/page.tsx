@@ -53,7 +53,7 @@ export default function RegisterPage() {
   useEffect(() => {
     if (token && isAuthenticated && user && !mustChangePassword) {
       let active = true
-      void fetchLandingPath(user).then((target) => {
+      void fetchLandingPath().then((target) => {
         if (active) router.replace(target)
       })
       return () => {

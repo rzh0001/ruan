@@ -2,11 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { Check, ChevronsUpDown } from 'lucide-react'
-import { useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import { useCurrentApp } from '@/app-registry/AppProvider'
-import { resolveAccessibleMenuPath, type MenuPathNode, type SysApp } from '@/app-registry/apps'
+import type { SysApp } from '@/app-registry/apps'
 import { Icon } from '@/components/ui/Icon'
 import {
   DropdownMenu,
@@ -15,10 +13,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { isRouteAllowed } from '@/lib/route-permissions'
-import { sysMenuApi } from '@/modules/system/sysMenu/sysMenu.data'
 import { cn } from '@/lib/utils'
-import { useAuthStore } from '@/stores/auth'
 
 interface AppSwitcherProps {
   collapsed?: boolean
@@ -27,8 +22,6 @@ interface AppSwitcherProps {
 /** App Layout 品牌/应用标识区：展示当前应用并提供应用切换入口 */
 export function AppSwitcher({ collapsed = false }: AppSwitcherProps) {
   const router = useRouter()
-  const queryClient = useQueryClient()
-  const user = useAuthStore((state) => state.user)
   const { apps, currentApp } = useCurrentApp()
 
   if (!currentApp) {
@@ -69,31 +62,10 @@ export function AppSwitcher({ collapsed = false }: AppSwitcherProps) {
     )
   }
 
-  /** 切换应用：defaultPath 不可访问时回退到该应用菜单树中首个可访问页面 */
-  const handleSwitch = async (app: SysApp) => {
+  /** 切换应用：一律跳转该应用 default_path；无权限时由 RoutePermissionGuard 显示未授权页面 */
+  const handleSwitch = (app: SysApp) => {
     if (app.appCode === currentApp.appCode) return
-    let target = app.defaultPath
-    if (!target || !isRouteAllowed(target, user)) {
-      try {
-        const menuTree = await queryClient.fetchQuery({
-          queryKey: ['navigation-menu', app.appCode],
-          queryFn: async () => (await sysMenuApi.getNavigationTree(app.appCode)).data,
-          staleTime: 5 * 60 * 1000,
-        })
-        target = resolveAccessibleMenuPath(
-          menuTree as unknown as readonly MenuPathNode[],
-          app.basePath,
-          user,
-        ) ?? ''
-      } catch {
-        target = ''
-      }
-      if (!target) {
-        toast.error(`暂无「${app.appName}」的可访问页面`)
-        return
-      }
-    }
-    router.push(target)
+    router.push(app.defaultPath)
   }
 
   return (
@@ -121,9 +93,7 @@ export function AppSwitcher({ collapsed = false }: AppSwitcherProps) {
           return (
             <DropdownMenuItem
               key={app.appCode}
-              onClick={() => {
-                if (!isCurrent) void handleSwitch(app)
-              }}
+              onClick={() => handleSwitch(app)}
             >
               {app.icon?.trim() ? (
                 <Icon name={app.icon.trim()} size={16} />

@@ -30,7 +30,7 @@ ruan（父 pom）
 - **Spring Boot 4.1.0** / **Java 25**（Spring 7 / Tomcat 11 / Jackson 3，jakarta 体系）
 - **MyBatis-Flex 1.11.6**（ORM）+ HikariCP
 - **Sa-Token 1.45.0**（认证，会话存 Redis）
-- **MySQL 8** + **Flyway**（`V1__init_full.sql` 唯一全量终态：表结构、逻辑删除双列与 `(业务键, delete_time)` 唯一键、应用 `sys_app`/菜单 `sys_menu.app_id`、权限/角色/菜单/字典/参数种子、11 张 `pm_*` 表与 `sys_notification`；`V2__bot_init.sql` 初始化 5 个 bot、BOTSMOKE 项目、5 条任务与 3 条 admin 通知；目录只保留这两个脚本）
+- **MySQL 8** + **Flyway**（`V1__init_full.sql` 唯一全量终态：表结构、逻辑删除双列与 `(业务键, delete_time)` 唯一键、应用 `sys_app`/菜单 `sys_menu.app_id`、权限/角色/菜单/字典/参数种子、11 张 `pm_*` 表与 `sys_notification`；`V2__bot_init.sql` 仅初始化 5 个 bot 账户与 `user` 角色绑定，不含凭据/API Key/项目/任务/通知；目录只保留这两个脚本）
 - **Quartz 2.5.2**（集群 JDBC 存储，11 张 QRTZ_ 表）
 - **Caffeine 3.2.0**（本地缓存）、**Enjoy 5.1.3**（邮件模板）、**POI 5.4.0**（Excel）、**jBCrypt 0.4**（密码）
 - 工具：Lombok、Hutool
@@ -45,7 +45,7 @@ ruan（父 pom）
 - **服务运行监控**：`GET /api/system/monitor`（仅 admin）实时返回 CPU、JVM / 系统内存、磁盘、Java/OS 信息与运行时长；前端页面 `/system/monitor` 每 10 秒自动刷新。
 - **邮箱验证码登录**：`POST /api/auth/send-email-code` 发送 6 位验证码（Redis TTL 300 秒、60 秒限频、一次性使用、常量时间比较），`POST /api/auth/login-by-email` 使用验证码登录；Redis 不可用时快速失败，绝不回退密码校验。
 - **权限缓存精确失效**：账户角色 / 角色权限 / 角色菜单 / 部门变更后自动清理对应用户的权限与菜单缓存，避免授权延迟生效。
-- **应用与菜单基础抽象**：`sys_app` 元数据 + `sys_menu.app_id`，`GET /api/system/apps` 按统一权限模型返回可见应用；前端 App Layout（后台 `(dashboard)` 与 PM `(pm)` 独立路由组 `layout.tsx`）、应用切换器、按应用隔离的菜单管理/导航树与 TabBar 清空重建；路由权限守卫未命中默认拒绝，登录按首个可访问应用的 `defaultPath` 落地。
+- **应用与菜单基础抽象**：`sys_app` 元数据 + `sys_menu.app_id`，`GET /api/system/apps` 返回全部启用应用；前端 App Layout（后台 `(dashboard)` 与 PM `(pm)` 独立路由组 `layout.tsx`）、应用切换器、按应用隔离的菜单管理/导航树与 TabBar 清空重建；路由权限守卫未命中默认拒绝，登录与切换应用一律跳 `defaultPath`，无权限由守卫显示未授权页面。
 - **质量门禁**：后端 JaCoCo 按模块独立指令覆盖率门禁（阈值在各模块 pom 的 `jacoco.minimum.coverage`，低于阈值 `mvn test` 直接失败；实际覆盖率见各模块 `target/site/jacoco/index.html`）；后端模块无测试时 surefire 直接失败（`failIfNoTests`），不再静默跳过；CI frontend job 执行 `npm run lint`。
 
 ---
@@ -122,4 +122,4 @@ npm run dev      # 开发服务器，默认端口 3000
 ## 相关文档
 - Agent 与项目规范（唯一规定源）：[`AGENTS.md`](./AGENTS.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
-- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（仅 `V1__init_full.sql` 全量终态 + `V2__bot_init.sql` 测试 bot 种子）
+- 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（仅 `V1__init_full.sql` 全量终态 + `V2__bot_init.sql` 5 个 bot 账户种子）

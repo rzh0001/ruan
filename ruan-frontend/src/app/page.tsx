@@ -14,13 +14,7 @@ export default function Home() {
     // 检查用户是否已登录；处于「必须先修改密码」状态时停留登录页由强制改密弹窗引导
     if (token && isAuthenticated && user && !mustChangePassword) {
       if (isLoading) return
-      let cancelled = false
-      void resolveLandingPathForApps(apps, user).then((target) => {
-        if (!cancelled) router.replace(target)
-      })
-      return () => {
-        cancelled = true
-      }
+      router.replace(resolveLandingPathForApps(apps))
     } else {
       router.replace('/login')
     }

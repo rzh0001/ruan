@@ -1,10 +1,8 @@
 import { describe, expect, it } from '@jest/globals'
 
-import type { LoginAccount } from '@/types/auth'
 import {
   matchesBasePath,
   normalizePath,
-  resolveAccessibleMenuPath,
   resolveAppByPathname,
   resolveLandingPath,
   type SysApp,
@@ -30,17 +28,6 @@ const apps: SysApp[] = [
     status: 1,
   },
 ]
-
-function makeUser(permissions: string[], roles: string[] = ['user']): LoginAccount {
-  return {
-    id: 'u-1',
-    loginName: 'tester',
-    nickname: '测试',
-    email: 'tester@example.com',
-    permissions,
-    roles,
-  }
-}
 
 describe('app-registry 路径解析', () => {
   it('normalizePath 补前导斜杠并去掉末尾多余斜杠', () => {
@@ -73,17 +60,16 @@ describe('app-registry 路径解析', () => {
 })
 
 describe('resolveLandingPath 登录后默认落地', () => {
-  it('超管优先落到首个可见应用的 defaultPath', () => {
-    expect(resolveLandingPath(apps, makeUser([], ['admin']))).toBe('/dashboard')
+  it('一律落到 sortOrder 最小启用应用的 defaultPath，不按权限筛选', () => {
+    expect(resolveLandingPath(apps)).toBe('/dashboard')
   })
 
-  it('仅 PM 权限的用户跳过无权访问的 /dashboard，落到 /pm/project', () => {
-    const user = makeUser(['pm:module:access'])
-    expect(resolveLandingPath(apps, user)).toBe('/pm/project')
+  it('不做首个可达菜单兜底：defaultPath 不可达仍返回该 defaultPath', () => {
+    expect(resolveLandingPath(apps)).toBe('/dashboard')
   })
 
   it('无可用应用时回退 /dashboard', () => {
-    expect(resolveLandingPath([], makeUser([]))).toBe('/dashboard')
+    expect(resolveLandingPath([])).toBe('/dashboard')
   })
 
   it('忽略停用应用', () => {
@@ -91,51 +77,6 @@ describe('resolveLandingPath 登录后默认落地', () => {
       { ...apps[0], status: 0 },
       apps[1],
     ]
-    expect(resolveLandingPath(withDisabled, makeUser(['pm:module:access']))).toBe('/pm/project')
-  })
-
-  it('defaultPath 均不可访问时按菜单树回退到首个可访问菜单路径', () => {
-    const user = makeUser(['system:account:view'])
-    const menuPathsByApp = {
-      'ruan-admin': [
-        { path: '/dashboard', isHidden: 0 },
-        {
-          path: null,
-          isHidden: 0,
-          children: [
-            { path: '/system/account', isHidden: 0 },
-            { path: '/system/role', isHidden: 0 },
-          ],
-        },
-      ],
-    }
-    expect(resolveLandingPath(apps, user, menuPathsByApp)).toBe('/system/account')
-  })
-})
-
-describe('resolveAccessibleMenuPath', () => {
-  it('按先序返回首个应用内且路由守卫放行的可见菜单', () => {
-    const user = makeUser(['system:account:view', 'system:role:view'])
-    const tree = [
-      { path: '/dashboard', isHidden: 1 },
-      {
-        path: null,
-        children: [
-          { path: '/system/account', isHidden: 0 },
-          { path: '/system/role', isHidden: 0 },
-        ],
-      },
-    ]
-    expect(resolveAccessibleMenuPath(tree, '/', user)).toBe('/system/account')
-  })
-
-  it('跳过不在当前应用 basePath 内或未登记守卫规则的路径', () => {
-    const user = makeUser(['system:account:view'])
-    const tree = [
-      { path: '/pm/project', isHidden: 0 },
-      { path: '/unknown/page', isHidden: 0 },
-    ]
-    expect(resolveAccessibleMenuPath(tree, '/', user)).toBeNull()
-    expect(resolveAccessibleMenuPath(tree, '/pm', user)).toBeNull()
+    expect(resolveLandingPath(withDisabled)).toBe('/pm/project')
   })
 })

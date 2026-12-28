@@ -24,7 +24,7 @@ function LoginPageContent() {
         return
       }
       let active = true
-      void fetchLandingPath(user).then((target) => {
+      void fetchLandingPath().then((target) => {
         if (active) router.replace(target)
       })
       return () => {

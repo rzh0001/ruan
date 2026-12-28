@@ -4,6 +4,8 @@ import type { NextRequest } from 'next/server'
 // 需要认证的路径
 const protectedPaths = [
   '/dashboard',
+  '/api-key',
+  '/pm',
   '/system',
   '/dev',
   '/job',

@@ -26,6 +26,9 @@ import com.ruanzh.sys.entity.dto.SysMenuCreateDto;
 import com.ruanzh.sys.entity.dto.SysMenuUpdateDto;
 import com.ruanzh.sys.entity.dto.SysMenuQueryDto;
 import com.ruanzh.sys.entity.vo.SysMenuTreeVO;
+import com.ruanzh.sys.entity.SysApp;
+import com.ruanzh.sys.service.SysAppService;
+import com.ruanzh.ErrorCode;
 import jakarta.validation.Valid;
 
 /**
@@ -41,6 +44,7 @@ import jakarta.validation.Valid;
 public class SysMenuController extends BaseController {
 
     private final SysMenuService sysMenuService;
+    private final SysAppService sysAppService;
     private final SysVoConverter sysVoConverter;
 
     /**
@@ -156,6 +160,7 @@ public class SysMenuController extends BaseController {
         List<SysMenu> list = sysMenuService.exportData(queryDto);
         ExcelExportUtil.export(list, Map.ofEntries(
             Map.entry("id", "菜单ID"),
+            Map.entry("appId", "归属应用ID"),
             Map.entry("menuName", "菜单名称"),
             Map.entry("menuCode", "菜单编码"),
             Map.entry("parentId", "父菜单ID"),
@@ -191,8 +196,9 @@ public class SysMenuController extends BaseController {
     @GetMapping("/tree")
     @Operation(summary = "获取菜单表树形结构")
     @SaCheckPermission("system:menu:view")
-    public List<SysMenuTreeVO> getTree() {
-        return sysMenuService.getTree();
+    public List<SysMenuTreeVO> getTree(
+            @RequestParam(value = "appId", required = false) UUID appId) {
+        return sysMenuService.getTree(appId);
     }
 
     /**
@@ -203,8 +209,15 @@ public class SysMenuController extends BaseController {
      */
     @GetMapping("/navigation")
     @Operation(summary = "获取导航菜单树形结构")
-    public List<SysMenuTreeVO> getNavigationTree() {
-        return sysMenuService.getNavigationTree();
+    public List<SysMenuTreeVO> getNavigationTree(
+            @RequestParam(value = "appCode", required = false) String appCode) {
+        String resolvedAppCode = appCode == null || appCode.isBlank() ? "ruan-admin" : appCode.trim();
+        SysApp app = sysAppService.getEnabledByCode(resolvedAppCode);
+        if (app == null) {
+            // 未知/停用/未授权应用统一 404，不泄露应用是否存在
+            throw new BusinessException(ErrorCode.NOT_FOUND, "导航应用不存在");
+        }
+        return sysMenuService.getNavigationTreeByAppId(app.getId());
     }
 
     /**

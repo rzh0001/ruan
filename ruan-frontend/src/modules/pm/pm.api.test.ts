@@ -177,21 +177,21 @@ describe('PM API 契约（38 个 PM 后端端点，其中 37 个由前端消费�
   })
 })
 
-describe('PM 菜单/权限码与 V28 种子一致性', () => {
-  const v28 = readFileSync(
-    join(process.cwd(), '..', 'ruan-starter/src/main/resources/db/migration/V28__pm_module_foundation.sql'),
+describe('PM 菜单/权限码与 V1 种子一致性', () => {
+  const initSql = readFileSync(
+    join(process.cwd(), '..', 'ruan-starter/src/main/resources/db/migration/V1__init_full.sql'),
     'utf8',
   )
 
-  it('前端路由权限规则覆盖 V28 三个 PM 菜单路径与菜单权限码', () => {
+  it('前端路由权限规则覆盖 V1 三个 PM 菜单路径与菜单权限码', () => {
     const expected: Record<string, string> = {
       '/pm/project': 'pm:module:access',
       '/pm/task': 'pm:task:read',
       '/pm/bad-case': 'pm:badcase:read',
     }
     Object.entries(expected).forEach(([path, code]) => {
-      expect(v28).toContain(`'${path}'`)
-      expect(v28).toContain(`'${code}'`)
+      expect(initSql).toContain(`'${path}'`)
+      expect(initSql).toContain(`'${code}'`)
       const rule = ROUTE_PERMISSIONS.find((item) => item.prefix === path)
       expect(rule).toBeDefined()
       expect(rule?.codes).toContain(code)
@@ -202,8 +202,8 @@ describe('PM 菜单/权限码与 V28 种子一致性', () => {
     )).toBe(true)
   })
 
-  it('V28 权限码常量与前端 PM_PERMISSIONS 无遗漏', () => {
-    const seededCodes = Array.from(v28.matchAll(/'pm:[a-z]+:[a-z]+'/g)).map((m) => m[0].slice(1, -1))
+  it('V1 权限码常量与前端 PM_PERMISSIONS 无遗漏', () => {
+    const seededCodes = Array.from(initSql.matchAll(/'pm:[a-z]+:[a-z]+'/g)).map((m) => m[0].slice(1, -1))
     const frontendCodes = Object.values(PM_PERMISSIONS)
     expect(new Set(seededCodes).size).toBeGreaterThanOrEqual(frontendCodes.length)
     frontendCodes.forEach((code) => expect(seededCodes).toContain(code))

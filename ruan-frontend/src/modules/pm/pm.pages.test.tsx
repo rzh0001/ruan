@@ -2,10 +2,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from '@jest/gl
 
 declare const jest: typeof import('@jest/globals').jest
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { apiClient } from '@/lib/client'
 import { useAuthStore } from '@/stores/auth'
+import { usePmProjectStore } from '@/stores/pmProject'
 import { ProjectPage } from './project/ProjectPage'
 import { TaskPage } from './task/TaskPage'
 import { BadCasePage } from './badCase/BadCasePage'
@@ -77,13 +78,16 @@ function setupApi() {
     if (url === '/api/pm/bad-case') {
       return Promise.resolve({ data: [badCase] })
     }
-    if (url === `/api/pm/project/${PROJECT_ID}/statuses`) {
+    if (url.endsWith('/statuses')) {
       return Promise.resolve({
         data: [
           { id: 's1', projectId: null, code: 'backlog', name: '待规划', color: '#8B8C8F', category: 'todo', sortOrder: 1, version: 0 },
           { id: 's2', projectId: null, code: 'developing', name: '开发中', color: '#06B6D4', category: 'active', sortOrder: 4, version: 0 },
         ],
       })
+    }
+    if (url.endsWith('/plans')) {
+      return Promise.resolve({ data: [] })
     }
     if (url === `/api/pm/task/${TASK_ID}`) {
       return Promise.resolve({ data: { task, standards: [], project, plan: null } })
@@ -121,6 +125,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  localStorage.clear()
+  usePmProjectStore.setState({ currentProjectId: null })
   useAuthStore.setState({
     user: {
       id: 'u-1',
@@ -209,5 +215,46 @@ describe('PM 三个页面主流程', () => {
 
     fireEvent.doubleClick(screen.getByText('分页重复请求'))
     await waitFor(() => expect(screen.getByText('Bad Case 详情')).toBeTruthy())
+  })
+
+  it('顶栏项目上下文作为任务列表默认筛选，切换项目后重新按新项目查询', async () => {
+    const SECOND_PROJECT_ID = '018cc251-f450-7000-8000-000000000099'
+    usePmProjectStore.setState({ currentProjectId: PROJECT_ID })
+
+    renderPage(<TaskPage />)
+
+    await waitFor(
+      () =>
+        expect(get).toHaveBeenCalledWith('/api/pm/task', {
+          params: { projectId: PROJECT_ID, pageNum: 1, pageSize: 10 },
+        }),
+      { timeout: 3000 },
+    )
+
+    act(() => {
+      usePmProjectStore.setState({ currentProjectId: SECOND_PROJECT_ID })
+    })
+
+    await waitFor(
+      () =>
+        expect(get).toHaveBeenCalledWith('/api/pm/task', {
+          params: { projectId: SECOND_PROJECT_ID, pageNum: 1, pageSize: 10 },
+        }),
+      { timeout: 3000 },
+    )
+  })
+
+  it('顶栏项目上下文作为 Bad Case 列表默认筛选', async () => {
+    usePmProjectStore.setState({ currentProjectId: PROJECT_ID })
+
+    renderPage(<BadCasePage />)
+
+    await waitFor(
+      () =>
+        expect(get).toHaveBeenCalledWith('/api/pm/bad-case', {
+          params: { projectId: PROJECT_ID, source: undefined, category: undefined, status: undefined },
+        }),
+      { timeout: 3000 },
+    )
   })
 })

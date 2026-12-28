@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { LoginForm } from '@/components/LoginForm'
 import { authApi } from '@/lib/auth'
+import { apiClient } from '@/lib/client'
 import { useAuthStore } from '@/stores/auth'
 import type { LoginAccount, LoginRes } from '@/types/auth'
 
@@ -14,7 +15,14 @@ jest.mock('@/lib/auth', () => ({
   },
 }))
 
+jest.mock('@/lib/client', () => ({
+  apiClient: {
+    get: jest.fn(),
+  },
+}))
+
 const mockedLogin = authApi.login as unknown as ReturnType<typeof jest.fn>
+const mockedGet = apiClient.get as unknown as ReturnType<typeof jest.fn>
 
 const navigationModule = jest.requireMock<typeof import('next/navigation')>('next/navigation')
 
@@ -51,6 +59,7 @@ describe('LoginForm mustChangePassword 引导', () => {
     jest.spyOn(navigationModule, 'useSearchParams').mockReturnValue({
       get: () => null,
     } as unknown as ReturnType<typeof navigationModule.useSearchParams>)
+    mockedGet.mockResolvedValue({ data: [] })
   })
 
   afterEach(() => {
@@ -87,6 +96,45 @@ describe('LoginForm mustChangePassword 引导', () => {
       expect(replaceMock).toHaveBeenCalledWith('/dashboard')
     })
     expect(useAuthStore.getState().mustChangePassword).toBe(false)
+  })
+
+  it('无显式目标时按首个启用应用 defaultPath 落地，不按权限跳过 /dashboard', async () => {
+    mockedGet.mockResolvedValue({
+      data: [
+        {
+          id: 'a1',
+          appCode: 'ruan-admin',
+          appName: 'Ruan 管理后台',
+          basePath: '/',
+          defaultPath: '/dashboard',
+          sortOrder: 10,
+          status: 1,
+        },
+        {
+          id: 'a2',
+          appCode: 'pm-workspace',
+          appName: '项目管理',
+          basePath: '/pm',
+          defaultPath: '/pm/project',
+          sortOrder: 20,
+          status: 1,
+        },
+      ],
+    })
+    const userAccount: LoginAccount = {
+      ...account,
+      roles: ['user'],
+      permissions: ['pm:module:access'],
+    }
+    mockedLogin.mockResolvedValue({
+      data: { accessToken: 'token-1', account: userAccount },
+    })
+
+    await submitLogin()
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith('/dashboard')
+    })
   })
 
   it('普通登录带 redirect 参数时跳到站内目标页', async () => {

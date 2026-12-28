@@ -36,7 +36,7 @@ import java.util.UUID;
 /**
  * 应用元数据管理控制层。
  *
- * <p>{@code GET /api/system/apps} 提供当前用户可见应用（统一权限模型推导）；
+ * <p>{@code GET /api/system/apps} 提供全部启用应用（不做权限过滤）；
  * 其余 CRUD 接口使用 {@code system:app:*} 权限码。</p>
  *
  * @author ruanzh
@@ -53,12 +53,12 @@ public class SysAppController extends BaseController {
     private final SysVoConverter sysVoConverter;
 
     /**
-     * 查询当前用户可见的启用应用。
+     * 查询全部启用应用（不按权限过滤；无权限进入由前端 RoutePermissionGuard 显示未授权页面）。
      */
     @GetMapping
-    @Operation(summary = "获取当前用户可见应用")
-    public List<SysAppVO> visibleApps() {
-        return sysVoConverter.toAppVOList(sysAppBizService.listVisibleApps());
+    @Operation(summary = "获取全部启用应用")
+    public List<SysAppVO> listEnabledApps() {
+        return sysVoConverter.toAppVOList(sysAppBizService.listAllEnabledApps());
     }
 
     /**

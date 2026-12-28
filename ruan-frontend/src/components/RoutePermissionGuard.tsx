@@ -26,7 +26,7 @@ export function RoutePermissionGuard({ children }: { children: ReactNode }) {
         className="flex min-h-64 flex-col items-center justify-center gap-2 text-muted-foreground"
       >
         <ShieldAlert className="size-8" aria-hidden="true" />
-        <p className="text-sm font-medium">无权限访问</p>
+        <p className="text-sm font-medium">未授权访问</p>
         <p className="text-xs">你没有访问当前页面的权限，请联系管理员。</p>
       </div>
     )

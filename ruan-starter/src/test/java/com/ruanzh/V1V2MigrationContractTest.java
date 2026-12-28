@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * V1__init_full.sql + V2__bot_init.sql 终态契约。
  *
  * <p>纯 SQL 文本断言，不连库；锁定 sys_app 元数据列白名单、sys_menu.app_id 归属、
- * 应用与菜单种子、5 个 bot 账户/API Key/项目成员/任务/通知种子。</p>
+ * 应用与菜单种子、5 个 bot 账户与 user 角色绑定；V2 不含凭据、API Key 或业务数据种子。</p>
  */
 class V1V2MigrationContractTest {
 
@@ -33,10 +33,6 @@ class V1V2MigrationContractTest {
     private static final String ADMIN_APP_ID = "0x018CC251F50070008000000000000001";
     private static final String PM_APP_ID = "0x018CC251F50070008000000000000002";
     private static final String USER_ROLE_ID = "0x018CC251F4017C588B8D7F32383C0581";
-    private static final String PROJECT_OWNER_ROLE_ID = "0x018CC251F43070008000000000000001";
-    private static final String PROJECT_ADMIN_ROLE_ID = "0x018CC251F43070008000000000000002";
-    private static final String PROJECT_MEMBER_ROLE_ID = "0x018CC251F43070008000000000000003";
-    private static final String ADMIN_ACCOUNT_ID = "0x018CC251F402796A81574E606A2F3958";
 
     @Test
     void v1SysAppHasMetadataColumnsWithoutPermissionOrShellFields() throws IOException {
@@ -106,7 +102,7 @@ class V1V2MigrationContractTest {
     @Test
     void v2UsesOnlyInsertIgnoreAndFixedUuids() throws IOException {
         String sql = read(V2);
-        assertEquals(10, count(sql, "INSERT IGNORE INTO "), "V2 共 10 个 INSERT IGNORE 种子块");
+        assertEquals(2, count(sql, "INSERT IGNORE INTO "), "V2 共 2 个 INSERT IGNORE 种子块（账户、角色绑定）");
         assertFalse(Pattern.compile("(?m)^\\s*INSERT INTO\\s").matcher(sql).find(),
                 "V2 不得出现不带 IGNORE 的 INSERT");
         assertFalse(sql.contains("UUID_TO_BIN(UUID())"), "V2 不得使用随机 UUID");
@@ -151,116 +147,17 @@ class V1V2MigrationContractTest {
     }
 
     @Test
-    void v2SeedsApiKeysWithAllowedPermissionCodeCountsAndPlaceholderHash() throws IOException {
+    void v2SeedsOnlyBotsAndRoleBindingsWithoutCredentialsOrBusinessData() throws IOException {
         String sql = read(V2);
-        List<String> keys = new ArrayList<>();
-        List<Integer> codeCounts = new ArrayList<>();
-        List<String> codeLists = new ArrayList<>();
-        Matcher block = Pattern.compile("INSERT IGNORE INTO sys_api_key[\\s\\S]*?;").matcher(sql);
-        assertTrue(block.find(), "V2 必须种子 sys_api_key 元数据");
-        Matcher row = Pattern.compile(
-                "\\(0x018CC251F6027000800000000000000\\d,0x018CC251F6007000800000000000000\\d,"
-                        + "'[^']+','(pk_[^']+)','([0-9a-f]{64})',JSON_ARRAY\\(([^)]*)\\)\\s*,'\\[\\]'")
-                .matcher(block.group());
-        while (row.find()) {
-            keys.add(row.group(1));
-            assertEquals("0".repeat(64), row.group(2), "secret_hash 必须为 64 个 0 占位");
-            List<String> codes = new ArrayList<>();
-            Matcher code = Pattern.compile("'([^']+)'").matcher(row.group(3));
-            while (code.find()) {
-                codes.add(code.group(1));
-            }
-            codeCounts.add(codes.size());
-            codeLists.add(String.join(",", codes));
+        for (String forbidden : List.of(
+                "sys_api_key", "secret_hash", "pm_project", "pm_task", "pm_task_state",
+                "pm_task_activity", "pm_project_member", "pm_project_member_manage",
+                "sys_notification", "BOTSMOKE")) {
+            assertFalse(sql.contains(forbidden), "V2 不得包含凭据或业务数据种子: " + forbidden);
         }
-        assertEquals(List.of("pk_zongzhi0001", "pk_laoba000001", "pk_reviewer001",
-                "pk_tester000001", "pk_deploy000001"), keys, "5 把 API Key 公开标识");
-        assertEquals(List.of(35, 11, 8, 9, 4), codeCounts, "5 把 API Key 的权限码数量");
-        assertEquals("pm:module:access,pm:project:read,pm:plan:read,pm:task-state:read,pm:task:read,"
-                        + "pm:badcase:read,pm:member:read,pm:task:create,pm:task:edit,pm:task:comment,pm:task:verify",
-                codeLists.get(1), "bot_laoba 11 码");
-        assertEquals("pm:module:access,pm:project:read,pm:plan:read,pm:task-state:read,pm:task:read,"
-                        + "pm:badcase:read,pm:member:read,pm:attachment:read",
-                codeLists.get(2), "bot_reviewer 8 只读码");
-        assertEquals("pm:module:access,pm:project:read,pm:plan:read,pm:task-state:read,pm:task:read,"
-                        + "pm:badcase:read,pm:member:read,pm:task:comment,pm:task:verify",
-                codeLists.get(3), "bot_tester 9 码");
-        assertEquals("pm:module:access,pm:project:read,pm:task:read,pm:member:read",
-                codeLists.get(4), "bot_deploy 4 只读码");
-    }
-
-    @Test
-    void v2SeedsBotsmokeProjectSixMembersFiveTasksAndThreeNotifications() throws IOException {
-        String sql = read(V2);
-        assertTrue(sql.contains("'BOTSMOKE','Orca Bot 测试联调项目'"), "BOTSMOKE 项目种子");
-        assertTrue(sql.contains("'master',5,CURRENT_TIMESTAMP"), "BOTSMOKE num_seq 必须为 5");
-
-        Matcher members = Pattern.compile("INSERT IGNORE INTO pm_project_member[\\s\\S]*?;").matcher(sql);
-        assertTrue(members.find());
-        String memberBlock = members.group();
-        assertEquals(6, count(memberBlock, "0x018CC251F60370008000000000000001,"),
-                "BOTSMOKE 项目成员恰好 6 行（admin + 5 bot）");
-        assertEquals(1, count(memberBlock, PROJECT_OWNER_ROLE_ID),
-                "BOTSMOKE 项目必须恰有一个 project_owner");
-        Matcher adminMember = Pattern.compile(
-                "\\(0x018CC251F60470008000000000000001,0x018CC251F60370008000000000000001,"
-                        + Pattern.quote(ADMIN_ACCOUNT_ID) + "," + Pattern.quote(PROJECT_ADMIN_ROLE_ID) + ",")
-                .matcher(memberBlock);
-        assertTrue(adminMember.find(), "admin 在 BOTSMOKE 必须为 project_admin（不得与 bot_zongzhi 争 owner）");
-        Matcher zongzhi = Pattern.compile(
-                "\\(0x018CC251F60470008000000000000002,0x018CC251F60370008000000000000001,"
-                        + "0x018CC251F60070008000000000000001," + Pattern.quote(PROJECT_OWNER_ROLE_ID) + ",")
-                .matcher(memberBlock);
-        assertTrue(zongzhi.find(), "bot_zongzhi 在 BOTSMOKE 必须为 project_owner");
-        for (int i = 1; i <= 4; i++) {
-            String botId = "0x018CC251F6007000800000000000000" + (i + 1);
-            String rowId = "0x018CC251F6047000800000000000000" + (i + 2);
-            Pattern member = Pattern.compile(
-                    "\\(" + Pattern.quote(rowId) + ",0x018CC251F60370008000000000000001,"
-                            + Pattern.quote(botId) + "," + Pattern.quote(PROJECT_MEMBER_ROLE_ID) + ",");
-            assertTrue(member.matcher(memberBlock).find(),
-                    "其余 4 个 bot 在 BOTSMOKE 必须为 project_member: " + botId);
-        }
-
-        Matcher tasks = Pattern.compile("INSERT IGNORE INTO pm_task[\\s\\S]*?;").matcher(sql);
-        assertTrue(tasks.find());
-        String taskBlock = tasks.group();
-        assertEquals(5, count(taskBlock, "0x018CC251F60370008000000000000001,"),
-                "BOTSMOKE 必须种子 5 条测试任务");
-        for (int i = 1; i <= 5; i++) {
-            assertTrue(taskBlock.contains("0x018CC251F6067000800000000000000" + i), "任务 UUID #" + i);
-        }
-
-        Matcher states = Pattern.compile("INSERT IGNORE INTO pm_task_state[\\s\\S]*?;").matcher(sql);
-        assertTrue(states.find(), "V2 必须为 BOTSMOKE 复制 11 条项目级任务状态覆盖行");
-        String stateBlock = states.group();
-        assertEquals(11, count(stateBlock, "0x018CC251F60370008000000000000001,"),
-                "BOTSMOKE 项目级任务状态覆盖必须 11 条");
-        for (int i = 1; i <= 11; i++) {
-            String suffix = i < 10 ? "0" + i : String.valueOf(i);
-            assertTrue(stateBlock.contains("0x018CC251F608700080000000000000" + suffix),
-                    "状态覆盖 UUID #" + i);
-        }
-
-        Matcher activities = Pattern.compile("INSERT IGNORE INTO pm_task_activity[\\s\\S]*?;").matcher(sql);
-        assertTrue(activities.find(), "V2 必须为 5 条种子任务写入创建活动");
-        String activityBlock = activities.group();
-        assertEquals(5, count(activityBlock, "0x018CC251F60370008000000000000001,"),
-                "BOTSMOKE 必须种子 5 条 pm_task_activity（创建任务）");
-        for (int i = 1; i <= 5; i++) {
-            assertTrue(activityBlock.contains("0x018CC251F6067000800000000000000" + i),
-                    "活动对应的任务 UUID #" + i);
-            assertTrue(activityBlock.contains("'system','创建任务'"), "活动必须为 system 创建任务");
-        }
-
-        Matcher notifications = Pattern.compile("INSERT IGNORE INTO sys_notification[\\s\\S]*?;").matcher(sql);
-        assertTrue(notifications.find());
-        String notificationBlock = notifications.group();
-        assertEquals(3, count(notificationBlock, "0x018CC251F402796A81574E606A2F3958,'in_app'"),
-                "必须种子 3 条 admin 通知");
-        assertTrue(notificationBlock.contains("'pm.task.assigned'"), "pm 通知种子");
-        assertTrue(notificationBlock.contains("'system.notification.seed'"), "system 通知种子");
-        assertTrue(notificationBlock.contains("'security.notification.seed'"), "security 通知种子");
+        assertFalse(Pattern.compile("(?i)\\$2[aby]\\$").matcher(sql).find(),
+                "V2 不得包含可登录 BCrypt 口令哈希");
+        assertEquals(2, count(sql, "INSERT IGNORE INTO "), "V2 仅保留账户与角色绑定两个种子块");
     }
 
     // ==================== helpers ====================

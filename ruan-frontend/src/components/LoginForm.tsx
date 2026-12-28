@@ -61,8 +61,8 @@ export function LoginForm() {
         explicit && explicit !== '/login' && !explicit.startsWith('/login?') && !explicit.startsWith('/activate/')
           ? explicit
           : ''
-      // 无显式目标时按当前用户可见应用的首个可访问 defaultPath 落地
-      const redirectTo = safeExplicit || (await fetchLandingPath(response.data.account))
+      // 无显式目标时按启用应用列表首个 defaultPath 落地（无权限由路由守卫显示未授权页面）
+      const redirectTo = safeExplicit || (await fetchLandingPath())
 
       // 使用replace而不是push，避免用户按返回键回到登录页
       router.replace(redirectTo)

@@ -98,7 +98,7 @@ describe('LoginForm mustChangePassword 引导', () => {
     expect(useAuthStore.getState().mustChangePassword).toBe(false)
   })
 
-  it('无显式目标时按可见应用首个可访问 defaultPath 落地（仅 PM 权限用户进 PM）', async () => {
+  it('无显式目标时按首个启用应用 defaultPath 落地，不按权限跳过 /dashboard', async () => {
     mockedGet.mockResolvedValue({
       data: [
         {
@@ -133,7 +133,7 @@ describe('LoginForm mustChangePassword 引导', () => {
     await submitLogin()
 
     await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith('/pm/project')
+      expect(replaceMock).toHaveBeenCalledWith('/dashboard')
     })
   })
 

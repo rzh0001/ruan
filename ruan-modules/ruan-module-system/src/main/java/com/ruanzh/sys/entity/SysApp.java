@@ -20,7 +20,7 @@ import java.util.UUID;
  * 应用元数据实体。
  *
  * <p>应用只描述菜单归属与路由前缀，不承载任何权限字段；
- * 应用与菜单的可见性统一由 sys_role_menu 与 sys_permission 推导。</p>
+ * 应用列表展示全部启用应用，菜单可见性由 sys_role_menu 与 sys_permission 推导。</p>
  *
  * @author ruanzh
  * @since 1.0

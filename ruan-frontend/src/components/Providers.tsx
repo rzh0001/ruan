@@ -68,8 +68,8 @@ export function Providers({ children }: ProvidersProps) {
         router.replace(safeExplicit)
         return
       }
-      // 未带显式目标时按当前用户可见应用的首个可访问 defaultPath 落地
-      void fetchLandingPath(useAuthStore.getState().user).then((target) => {
+      // 未带显式目标时按启用应用列表首个 defaultPath 落地（无权限由路由守卫显示未授权页面）
+      void fetchLandingPath().then((target) => {
         router.replace(target)
       })
     }

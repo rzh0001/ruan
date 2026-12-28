@@ -55,16 +55,17 @@ PM 模块**真库/真事务并发 409 行为级冒烟**脚本，可重复执行�
 
 本地/测试库 5 个 bot 凭据初始化（配合 `V2__bot_init.sql` 使用，禁止指向生产库）。
 
-- V2 只种子 `bot_zongzhi` / `bot_laoba` / `bot_reviewer` / `bot_tester` / `bot_deploy` 的账户与 API Key 元数据，
-  账户 `password` 为不可登录占位 `!BOT_PASSWORD_UNSET!`，API Key `secret_hash` 为 64 个 0 占位。
-- 脚本为 5 个 bot 生成随机登录口令（BCrypt，优先 Python `bcrypt`，否则 `htpasswd`）与随机 API Key secret，
-  通过 stdin 执行 `UPDATE sys_account` / `UPDATE sys_api_key`（库里只存 `hex(SHA-256(secret))`），并将
+- V2 只种子 `bot_zongzhi` / `bot_laoba` / `bot_reviewer` / `bot_tester` / `bot_deploy` 的 5 个账户及 `user` 角色绑定，
+  账户 `password` 为不可登录占位 `!BOT_PASSWORD_UNSET!`；不含 API Key、项目、任务或通知种子。
+- 脚本为 5 个 bot 生成随机 16 位登录口令（BCrypt，优先 Python `bcrypt`，否则 `htpasswd`）与随机 API Key secret，
+  不假设 `sys_api_key` 已有行：按固定公开 key 按需 `INSERT IGNORE` 创建并轮换 `secret_hash` / 权限码（库里只存 `hex(SHA-256(secret))`），并将
   `{loginName,password,apiKey,apiSecret}` 写入权限 0600 的凭据文件（默认 `${TMPDIR:-/tmp}/ruan-bot-credentials.json`）。
 - 口令与 secret 不打印到终端/日志，不接受命令行明文口令；数据库口令只从环境变量 `MYSQL_PWD` 读取。
 - 用法：`MYSQL_PWD=... bash scripts/init-test-bot-credentials.sh --host 127.0.0.1 --port 13307 --database ruan_bot_verify --user root --output /tmp/ruan-bot-credentials.json`
   （需本机 `mysql` 客户端，或用 `MYSQL_DOCKER_CONTAINER=<临时容器名>` 在容器内执行；`--force` 覆盖已有凭据文件；拒绝写入仓库目录）。
 - 若数据库已启动过后端，轮换后需重启后端或清理 Redis `apikey:meta` / `apikey:account` 缓存再联调；脚本结尾会查询确认
   5 个账户与 5 把 Key 都已更新生效。
+- 验收提示：5 个 bot 无 `dashboard:view`，登录后首落 `/dashboard` 会显示「未授权访问」，需通过应用切换器进入 PM；部署浏览器冒烟若用普通账号也会看到该预期页，需使用有对应路由权限的验收账号或按该口径确认流程。
 
 ## deploy-smoke/browser_smoke.py
 

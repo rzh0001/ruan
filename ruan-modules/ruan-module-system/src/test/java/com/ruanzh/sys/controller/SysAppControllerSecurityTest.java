@@ -1,24 +1,33 @@
 package com.ruanzh.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.ruanzh.apikey.ApiKeyAuth;
+import com.ruanzh.apikey.ApiKeyAuthException;
+import com.ruanzh.apikey.RequirePermissionInterceptor;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.method.HandlerMethod;
 
 import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 /**
  * 应用管理接口权限契约：
- * 可见应用列表由统一权限模型过滤（登录后即可调用，不额外要求管理员权限码），
- * 其余管理端点必须声明 system:app:* 权限码。
+ * 应用列表返回全部启用应用（登录后即可调用，不额外要求管理员权限码），
+ * 其余管理端点必须声明 system:app:* 权限码；API Key 默认不可访问应用列表与导航接口。
  */
 class SysAppControllerSecurityTest {
 
     @Test
-    void visibleAppsUsesUnifiedPermissionModelWithoutAdminPermission() throws Exception {
-        Method method = SysAppController.class.getMethod("visibleApps");
+    void listEnabledAppsRequiresOnlyLoginWithoutAdminPermission() throws Exception {
+        Method method = SysAppController.class.getMethod("listEnabledApps");
         assertNull(method.getAnnotation(SaCheckPermission.class));
     }
 
@@ -33,6 +42,25 @@ class SysAppControllerSecurityTest {
         assertPermission("list", "system:app:view");
         assertPermission("export", "system:app:export");
         assertPermission("count", "system:app:count");
+    }
+
+    @Test
+    void apiKeyRequestsAreDeniedForAppListAndNavigationEndpoints() throws Exception {
+        RequirePermissionInterceptor interceptor = new RequirePermissionInterceptor();
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute(ApiKeyAuth.ATTR_AUTH_TYPE, ApiKeyAuth.AUTH_TYPE_APIKEY);
+
+        HandlerMethod appsHandler = new HandlerMethod(mock(SysAppController.class),
+                SysAppController.class.getMethod("listEnabledApps"));
+        ApiKeyAuthException appsEx = assertThrows(ApiKeyAuthException.class,
+                () -> interceptor.preHandle(request, new MockHttpServletResponse(), appsHandler));
+        assertEquals(403, appsEx.getStatus());
+
+        HandlerMethod navigationHandler = new HandlerMethod(mock(SysMenuController.class),
+                SysMenuController.class.getMethod("getNavigationTree", String.class));
+        ApiKeyAuthException navEx = assertThrows(ApiKeyAuthException.class,
+                () -> interceptor.preHandle(request, new MockHttpServletResponse(), navigationHandler));
+        assertEquals(403, navEx.getStatus());
     }
 
     private void assertPermission(String methodName, String expected) throws Exception {

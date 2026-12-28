@@ -17,7 +17,7 @@
 #     且 UPDATE/DELETE 只命中本账户行（越权条件命中 0 行）、
 #     「API 密钥」一级菜单（sys_menu 归属 ruan-admin + admin/user 两条 sys_role_menu 授权）、
 #     sys_app 2 条元数据种子与 sys_menu.app_id 归属（20 条 ruan-admin + 4 条 pm-workspace）、
-#     V2 5 个 bot / BOTSMOKE 项目 / 5 条任务 / 3 条 admin 通知种子。
+#     V2 仅 5 个 bot 账户与 user 角色绑定（不含凭据、API Key、项目/任务/通知种子）。
 #
 # 用法：  bash scripts/verify-logic-delete-mysql.sh
 # 依赖：  docker（本地已有 mysql:8.0 镜像即可；无外网要求）
@@ -108,6 +108,9 @@ for f in $(ls "$MIGRATION_DIR"/V*.sql | sort -V); do
     fi
 done
 if [ -z "$MIG_FAIL" ]; then pass "V2 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account WHERE login_name IN ('bot_zongzhi','bot_laoba','bot_reviewer','bot_tester','bot_deploy') AND deleted=0 AND password='!BOT_PASSWORD_UNSET!';" 2>/dev/null | head -1)" "5" "V1+V2 后种子 5 个不可登录占位 bot 账户"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account_role sar JOIN sys_account a ON a.id=sar.account_id WHERE a.login_name IN ('bot_zongzhi','bot_laoba','bot_reviewer','bot_tester','bot_deploy') AND sar.role_id=0x018CC251F4017C588B8D7F32383C0581 AND sar.deleted=0;" 2>/dev/null | head -1)" "5" "V1+V2 后 5 个 bot 均绑定 user 角色"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT (SELECT COUNT(*) FROM sys_api_key)+(SELECT COUNT(*) FROM pm_project)+(SELECT COUNT(*) FROM pm_task)+(SELECT COUNT(*) FROM sys_notification);" 2>/dev/null | head -1)" "0" "V2 不种子 API Key/项目/任务/通知"
 
 # 2.2 P2：sys_user_file 插入 → 逻辑删（deleted=1 + delete_time）→ 按 user_id / file_id / 主键均查不到
 SEED_USER=$(echo "$("${MYSQL[@]}" "$DB" -e "SELECT HEX(UNHEX(REPLACE(UUID(),'-','')))" 2>/dev/null | head -1)")
@@ -223,6 +226,9 @@ done
 assert_eq "$("${MYSQL[@]}" -e "${Q}'deleted';" 2>/dev/null)" "38" "重跑后 deleted 列数不变"
 assert_eq "$("${MYSQL[@]}" -e "${Q}'delete_time';" 2>/dev/null)" "38" "重跑后 delete_time 列数不变"
 assert_eq "$("${MYSQL[@]}" "$DB" -e "$COUNT_SQL" 2>/dev/null | head -1)" "$COUNTS_BEFORE" "重跑 V2 后账户/API Key/项目/任务/通知/应用/菜单数量不变"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account WHERE login_name IN ('bot_zongzhi','bot_laoba','bot_reviewer','bot_tester','bot_deploy') AND deleted=0 AND password='!BOT_PASSWORD_UNSET!';" 2>/dev/null | head -1)" "5" "V2 种子 5 个不可登录占位 bot 账户"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account_role WHERE id IN (0x018CC251F60170008000000000000001,0x018CC251F60170008000000000000002,0x018CC251F60170008000000000000003,0x018CC251F60170008000000000000004,0x018CC251F60170008000000000000005);" 2>/dev/null | head -1)" "5" "重跑 V2 后 5 条 bot 角色绑定固定主键行未新增"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT (SELECT COUNT(*) FROM sys_api_key)+(SELECT COUNT(*) FROM pm_project)+(SELECT COUNT(*) FROM pm_task)+(SELECT COUNT(*) FROM sys_notification);" 2>/dev/null | head -1)" "0" "V2 不种子 API Key/项目/任务/通知"
 
 echo "== 9. API Key 乐观锁条件更新（revoke / updateScopes 语义） =="
 # 9.0 生成 SQL 形态（与服务里 UpdateChain 实际生成的 SQL 一致，乐观锁 version 由框架自动 version = version + 1）：

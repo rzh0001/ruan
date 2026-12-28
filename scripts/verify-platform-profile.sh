@@ -28,8 +28,12 @@ MYSQL_PORT="${MYSQL_PORT:-13317}"
 REDIS_PORT="${REDIS_PORT:-16389}"
 APP_PORT="${APP_PORT:-18014}"
 DB="${DB:-ruan_test_applayout}"
-ROOT_PWD="${ROOT_PWD:-verify_root_pwd}"
-REDIS_PWD="${REDIS_PWD:-verify_redis_pwd}"
+# 测试口令默认随机生成，仅经环境变量传递；如需固定可显式设置 ROOT_PWD/REDIS_PWD
+RANDOM_PWD() { "${PYTHON_BIN:-python3}" -c 'import secrets,string,sys; n=int(sys.argv[1]); print("".join(secrets.choice(string.ascii_letters+string.digits) for _ in range(n)))' "${1:-24}"; }
+ROOT_PWD="${ROOT_PWD:-$(RANDOM_PWD)}"
+REDIS_PWD="${REDIS_PWD:-$(RANDOM_PWD)}"
+# 登录接口限制口令 6~20 位：超管初始口令固定 16 位随机字符
+ADMIN_PWD="${ADMIN_PWD:-$(RANDOM_PWD 16)}"
 MYSQL_CONTAINER="ruan-platform-verify-mysql-$$"
 REDIS_CONTAINER="ruan-platform-verify-redis-$$"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ruan-platform-verify.XXXXXX")"
@@ -61,7 +65,7 @@ docker run -d --name "$REDIS_CONTAINER" -p "127.0.0.1:${REDIS_PORT}:6379" \
 
 DB_READY=0
 for _ in $(seq 1 120); do
-    if docker exec -i "$MYSQL_CONTAINER" mysql -uroot "-p${ROOT_PWD}" \
+    if docker exec -i -e MYSQL_PWD="$ROOT_PWD" "$MYSQL_CONTAINER" mysql -uroot \
             --skip-column-names -e "SELECT 1" >/dev/null 2>&1; then DB_READY=1; break; fi
     sleep 1
 done
@@ -77,27 +81,37 @@ done
 [ "$REDIS_READY" = "1" ] || { echo "Redis 未就绪" >&2; exit 1; }
 pass "临时 MySQL(${MYSQL_PORT}) / Redis(${REDIS_PORT}) 就绪，空 schema=${DB}"
 
+# 负向用例：启动后端并断言日志出现预期 fail-fast 文案，超时即失败
+expect_startup_failure() {
+    local label="$1" pattern="$2" log_file="$3"; shift 3
+    local pid matched=0
+    env "$@" java -jar "$JAR" --server.port=$((APP_PORT + 1)) --spring.quartz.auto-startup=false >"$log_file" 2>&1 &
+    pid=$!
+    for _ in $(seq 1 60); do
+        if grep -Eq "$pattern" "$log_file" 2>/dev/null; then matched=1; break; fi
+        if ! kill -0 "$pid" 2>/dev/null; then break; fi
+        sleep 1
+    done
+    kill "$pid" >/dev/null 2>&1 || true
+    wait "$pid" >/dev/null 2>&1 || true
+    if [ "$matched" = "1" ]; then pass "$label"; else
+        echo "$label 未 fail-fast，日志尾部：" >&2; tail -40 "$log_file" >&2; exit 1
+    fi
+}
+
 echo "== 1.5 负向用例：缺省必填环境变量必须 fail-fast =="
-NEG_LOG="$WORK_DIR/negative.log"
-SPRING_PROFILES_ACTIVE=platform \
-DB_URL="jdbc:mysql://127.0.0.1:${MYSQL_PORT}/${DB}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true" \
-DB_USERNAME=root \
-DB_PASSWORD="$ROOT_PWD" \
-REDIS_HOST=127.0.0.1 \
-REDIS_PORT="$REDIS_PORT" \
-REDIS_PASSWORD="$REDIS_PWD" \
-java -jar "$JAR" --server.port=$((APP_PORT + 1)) --spring.quartz.auto-startup=false >"$NEG_LOG" 2>&1 &
-NEG_PID=$!
-NEG_FAIL=0
-for _ in $(seq 1 60); do
-    if grep -q "platform profile 缺少必填配置" "$NEG_LOG" 2>/dev/null; then NEG_FAIL=1; break; fi
-    if ! kill -0 "$NEG_PID" 2>/dev/null; then break; fi
-    sleep 1
-done
-kill "$NEG_PID" >/dev/null 2>&1 || true
-wait "$NEG_PID" >/dev/null 2>&1 || true
-[ "$NEG_FAIL" = "1" ] || { echo "缺少 BOOTSTRAP_ADMIN_PASSWORD 未 fail-fast，日志尾部：" >&2; tail -40 "$NEG_LOG" >&2; exit 1; }
-pass "缺少 BOOTSTRAP_ADMIN_PASSWORD 时 PlatformConfigurationGuard fail-fast"
+expect_startup_failure "缺少 BOOTSTRAP_ADMIN_PASSWORD 时 PlatformConfigurationGuard fail-fast" \
+    "platform profile 缺少必填配置" "$WORK_DIR/neg-admin.log" \
+    SPRING_PROFILES_ACTIVE=platform \
+    DB_URL="jdbc:mysql://127.0.0.1:${MYSQL_PORT}/${DB}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true" \
+    DB_USERNAME=root DB_PASSWORD="$ROOT_PWD" \
+    REDIS_HOST=127.0.0.1 REDIS_PORT="$REDIS_PORT" REDIS_PASSWORD="$REDIS_PWD"
+expect_startup_failure "缺少 DB_URL 时启动期 fail-fast" \
+    "platform profile 缺少必填配置|Failed to configure a DataSource" "$WORK_DIR/neg-db.log" \
+    SPRING_PROFILES_ACTIVE=platform \
+    DB_USERNAME=root DB_PASSWORD="$ROOT_PWD" \
+    REDIS_HOST=127.0.0.1 REDIS_PORT="$REDIS_PORT" REDIS_PASSWORD="$REDIS_PWD" \
+    BOOTSTRAP_ADMIN_PASSWORD="$ADMIN_PWD"
 
 echo "== 2. 以 platform profile 启动后端（环境变量注入，非 prod） =="
 DB_URL="jdbc:mysql://127.0.0.1:${MYSQL_PORT}/${DB}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true"
@@ -111,7 +125,7 @@ REDIS_PORT="$REDIS_PORT" \
 REDIS_PASSWORD="$REDIS_PWD" \
 APP_HOST="http://127.0.0.1:${APP_PORT}" \
 APP_FRONTEND_URL="http://127.0.0.1:8815" \
-BOOTSTRAP_ADMIN_PASSWORD="VerifyAdmin123!" \
+BOOTSTRAP_ADMIN_PASSWORD="$ADMIN_PWD" \
 java -jar "$JAR" --server.port="${APP_PORT}" --spring.quartz.auto-startup=false >"$LOG_FILE" 2>&1 &
 APP_PID=$!
 
@@ -128,7 +142,7 @@ if [ "$BOOT_OK" != "1" ]; then
 fi
 pass "platform profile 启动成功（未触发 ProdBotSeedGuard）"
 
-q() { docker exec -i "$MYSQL_CONTAINER" mysql --default-character-set=utf8mb4 -uroot "-p${ROOT_PWD}" --skip-column-names "$DB" -e "$1" 2>/dev/null; }
+q() { docker exec -i -e MYSQL_PWD="$ROOT_PWD" "$MYSQL_CONTAINER" mysql --default-character-set=utf8mb4 -uroot --skip-column-names "$DB" -e "$1" 2>/dev/null; }
 
 MIGRATIONS="$(q "SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank;")"
 assert_eq "$(printf '%s' "$MIGRATIONS" | tr '\n' ',')" "1,2" "Flyway 空库执行 V1+V2"
@@ -141,7 +155,6 @@ echo "== 3. 验证 GET /api/system/apps 全量返回（不做权限过滤） =="
 HTTP_CODE="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${APP_PORT}/api/system/apps" || true)"
 assert_eq "$HTTP_CODE" "401" "未登录 GET /api/system/apps 返回 401"
 
-ADMIN_PWD="VerifyAdmin123!"
 LOGIN_JSON="$(curl -s -X POST "http://127.0.0.1:${APP_PORT}/api/auth/login" \
     -H 'Content-Type: application/json' \
     -d "{\"loginName\":\"admin\",\"password\":\"${ADMIN_PWD}\"}")"
@@ -152,10 +165,11 @@ assert d.get("code") == 200, d
 assert d["data"]["accessToken"], d
 ' 2>/dev/null; then
     # 首登强制改密会拦截业务接口，先改密再取 token
+    NEW_ADMIN_PWD="$(RANDOM_PWD 16)"
     curl -s -X POST "http://127.0.0.1:${APP_PORT}/api/auth/change-password" \
         -H 'Content-Type: application/json' -H "token: $(printf '%s' "$LOGIN_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["accessToken"])')" \
-        -d "{\"oldPassword\":\"${ADMIN_PWD}\",\"newPassword\":\"VerifyAdmin456!\"}" >/dev/null
-    ADMIN_PWD="VerifyAdmin456!"
+        -d "{\"oldPassword\":\"${ADMIN_PWD}\",\"newPassword\":\"${NEW_ADMIN_PWD}\"}" >/dev/null
+    ADMIN_PWD="$NEW_ADMIN_PWD"
     LOGIN_JSON="$(curl -s -X POST "http://127.0.0.1:${APP_PORT}/api/auth/login" \
         -H 'Content-Type: application/json' \
         -d "{\"loginName\":\"admin\",\"password\":\"${ADMIN_PWD}\"}")"
@@ -182,6 +196,20 @@ assert_eq "$(q "SELECT COUNT(*) FROM sys_account WHERE login_name LIKE 'bot_%' A
 assert_eq "$(q "SELECT COUNT(*) FROM sys_api_key k JOIN sys_account a ON a.id=k.account_id WHERE a.login_name LIKE 'bot_%' AND k.deleted=0 AND k.revoked=0 AND LENGTH(k.secret_hash)=64;")" "5" "5 API Key secret_hash 生效"
 assert_eq "$(q "SELECT COUNT(*) FROM pm_task;")" "0" "无测试任务种子"
 assert_eq "$(q "SELECT COUNT(*) FROM sys_notification;")" "0" "无通知种子"
+
+echo "== 5. 负向用例：prod profile + V2 bot 种子必须被 ProdBotSeedGuard fail-fast =="
+kill "$APP_PID" >/dev/null 2>&1 || true
+wait "$APP_PID" >/dev/null 2>&1 || true
+APP_PID=''
+expect_startup_failure "prod profile 检测到 bot 种子时 ProdBotSeedGuard fail-fast" \
+    "生产库检测到测试 bot 种子账号" "$WORK_DIR/neg-prod.log" \
+    SPRING_PROFILES_ACTIVE=prod \
+    DB_URL="$DB_URL" DB_USERNAME=root DB_PASSWORD="$ROOT_PWD" \
+    REDIS_HOST=127.0.0.1 REDIS_PORT="$REDIS_PORT" REDIS_PASSWORD="$REDIS_PWD" \
+    MAIL_HOST=localhost MAIL_USERNAME=test MAIL_PASSWORD=test \
+    APP_HOST="http://127.0.0.1:${APP_PORT}" \
+    APP_FRONTEND_URL="http://127.0.0.1:8815" \
+    BOOTSTRAP_ADMIN_PASSWORD="$ADMIN_PWD"
 
 echo ""
 echo "platform profile 端到端验证完成：${PASS} PASS / ${FAIL} FAIL"

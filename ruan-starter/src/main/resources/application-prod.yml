@@ -3,9 +3,9 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     # 生产地址由环境注入，不保留 localhost/示例库名等默认值
-    url: ${DB_URL:?DB_URL is required for prod}
+    url: ${DB_URL:}
     username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:?DB_PASSWORD is required for prod}
+    password: ${DB_PASSWORD:}
     hikari:
       # 与 Tomcat max threads=200 匹配（200/50 = 4:1）：池容量足够承受并发查询，
       # 5s 获取连接超时避免 DB 慢时请求线程长时间挂起（原 30s）。
@@ -19,9 +19,9 @@ spring:
   # Redis配置
   data:
     redis:
-      host: ${REDIS_HOST:?REDIS_HOST is required for prod}
+      host: ${REDIS_HOST:}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:?REDIS_PASSWORD is required for prod}
+      password: ${REDIS_PASSWORD:}
       database: 0
       timeout: 2000ms
       lettuce:
@@ -37,10 +37,10 @@ spring:
 
   # 生产必须配置真实邮件服务；邮箱凭据只走环境变量，禁止硬编码
   mail:
-    host: ${MAIL_HOST:?MAIL_HOST is required for prod}
+    host: ${MAIL_HOST:}
     port: ${MAIL_PORT:465}
-    username: ${MAIL_USERNAME:?MAIL_USERNAME is required for prod}
-    password: ${MAIL_PASSWORD:?MAIL_PASSWORD is required for prod}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     protocol: smtp
     properties:
       mail:
@@ -93,9 +93,9 @@ sa-token:
 app:
   company: RUANZH
   support: support@ruanzh.com
-  host: ${APP_HOST:?APP_HOST is required for prod}
+  host: ${APP_HOST:}
   # 前端访问 origin：邮件里的激活链接/登录入口/解封入口都指向前端（生产必须注入 APP_FRONTEND_URL）
-  frontend-url: ${APP_FRONTEND_URL:?APP_FRONTEND_URL is required for prod}
+  frontend-url: ${APP_FRONTEND_URL:}
   # Sa-Token 额外排除路径配置（生产环境通常为空或只包含必要的路径）
   excludes: []
   email:
@@ -105,7 +105,7 @@ app:
     mock-enabled: ${EMAIL_MOCK:false}
   bootstrap-admin:
     # 生产无默认口令：必须注入环境变量 BOOTSTRAP_ADMIN_PASSWORD，且首登强制改密
-    password: ${BOOTSTRAP_ADMIN_PASSWORD:?BOOTSTRAP_ADMIN_PASSWORD is required for prod}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
   cors:
     # 生产允许的前端 Origin 由环境变量 CORS_ALLOWED_ORIGINS 注入（逗号分隔，如 https://admin.example.com）；
     # 默认空 = 不放行任何跨域请求（同源前端经反向代理访问不受影响）。禁止配置 "*"。

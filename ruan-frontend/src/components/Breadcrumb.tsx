@@ -10,13 +10,15 @@ interface BreadcrumbItem {
 
 interface BreadcrumbProps {
   items: BreadcrumbItem[]
+  /** 首页链接：取当前应用的 defaultPath，缺省回退 /dashboard */
+  homeHref?: string
 }
 
-export function Breadcrumb({ items }: BreadcrumbProps) {
+export function Breadcrumb({ items, homeHref = '/dashboard' }: BreadcrumbProps) {
   return (
     <nav className="flex items-center space-x-1 text-sm text-muted-foreground">
       <Link 
-        href="/dashboard" 
+        href={homeHref}
         className="flex items-center hover:text-foreground transition-colors"
       >
         <Home className="h-4 w-4" />

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { useAuthStore } from '@/stores/auth'
 import { resolveRedirectTarget } from '@/utils/auth-utils'
+import { fetchLandingPath } from '@/app-registry/useApps'
 
 const LoginForm = dynamic(() => import('@/components/LoginForm').then(mod => mod.LoginForm), { ssr: false })
 
@@ -17,9 +18,18 @@ function LoginPageContent() {
   // 由全局 ForceChangePasswordDialog 引导改密，改密成功后再放行跳转。
   useEffect(() => {
     if (token && isAuthenticated && user && !mustChangePassword) {
-      const redirectTo = resolveRedirectTarget(searchParams.toString())
-      console.log('✅ 用户已登录，跳转到:', redirectTo)
-      router.replace(redirectTo)
+      const explicit = resolveRedirectTarget(searchParams.toString(), '')
+      if (explicit && explicit !== '/login' && !explicit.startsWith('/login?') && !explicit.startsWith('/activate/')) {
+        router.replace(explicit)
+        return
+      }
+      let active = true
+      void fetchLandingPath(user).then((target) => {
+        if (active) router.replace(target)
+      })
+      return () => {
+        active = false
+      }
     }
   }, [token, isAuthenticated, user, mustChangePassword, router, searchParams])
 

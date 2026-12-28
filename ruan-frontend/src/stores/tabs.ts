@@ -8,11 +8,19 @@ export interface TabItem {
   closable: boolean
 }
 
+interface AppHomeTab {
+  href: string
+  title: string
+}
+
 interface TabsState {
+  /** 当前标签集合所属应用编码；切换应用时清空重建 */
+  appCode: string | null
   tabs: TabItem[]
   activeTabId: string | null
   
   // 操作方法
+  resetForApp: (appCode: string, home: AppHomeTab) => void
   addTab: (tab: Omit<TabItem, 'id'>) => void
   removeTab: (tabId: string) => void
   setActiveTab: (tabId: string) => void
@@ -23,54 +31,46 @@ interface TabsState {
 
 // 生成唯一ID
 const generateTabId = (href: string): string => {
-  // 移除时间戳，使用路径作为唯一标识
   return `tab-${href.replace(/\//g, '-').replace(/[?&=]/g, '-')}`
 }
 
-// 根据href获取默认标题
-const getDefaultTitle = (href: string): string => {
-  const pathMap: Record<string, string> = {
-    '/dashboard': '仪表板',
-    '/system/account': '账户管理',
-    '/system/role': '角色管理',
-    '/system/departments': '部门管理',
-    '/system/menu': '菜单管理',
-    '/system/dict': '字典管理',
-    '/system/config': '系统配置',
-    '/job/tasks': '任务管理',
-    '/job/logs': '执行日志',
-    '/api-key': 'API 密钥',
+// 菜单树未提供标题时的兜底：取路径末段（忽略查询串与末尾斜杠）
+export const getFallbackTabTitle = (href: string): string => {
+  const path = href.split(/[?#]/)[0] || ''
+  const segment = path.split('/').filter(Boolean).pop()
+  if (!segment) return '未知页面'
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
   }
-  
-  return pathMap[href] || href.split('/').pop() || '未知页面'
 }
 
 export const useTabsStore = create<TabsState>()(
   persist(
     (set, get) => ({
-      tabs: [
-        {
-          id: 'dashboard',
-          title: '仪表板',
-          href: '/dashboard',
-          closable: false, // 首页不可关闭
+      appCode: null,
+      tabs: [],
+      activeTabId: null,
+
+      resetForApp: (appCode, home) => {
+        const homeTab: TabItem = {
+          id: generateTabId(home.href),
+          title: home.title || getFallbackTabTitle(home.href),
+          href: home.href,
+          closable: false,
         }
-      ],
-      activeTabId: 'dashboard',
+        set({
+          appCode,
+          tabs: [homeTab],
+          activeTabId: homeTab.id,
+        })
+      },
 
       addTab: (tabData) => {
         const { tabs } = get()
         
-        // 为动态路径生成特殊ID
-        let tabId: string
-        if (tabData.href.startsWith('/system/sysDict/data')) {
-          const urlParams = new URLSearchParams(tabData.href.split('?')[1] || '')
-          const dictCode = urlParams.get('dictCode')
-          tabId = `sysDict-data-${dictCode || 'unknown'}`
-        } else {
-          // 对于普通路径，直接使用路径作为ID（不包含时间戳）
-          tabId = generateTabId(tabData.href)
-        }
+        const tabId = generateTabId(tabData.href)
 
         // 检查是否已存在相同href的tab（更严格的检查）
         const existingTab = tabs.find(tab => tab.href === tabData.href)
@@ -83,7 +83,7 @@ export const useTabsStore = create<TabsState>()(
         // 创建新tab
         const newTab: TabItem = {
           id: tabId,
-          title: tabData.title || getDefaultTitle(tabData.href),
+          title: tabData.title?.trim() || getFallbackTabTitle(tabData.href),
           href: tabData.href,
           closable: tabData.closable !== false, // 默认可关闭
         }
@@ -99,6 +99,8 @@ export const useTabsStore = create<TabsState>()(
         const tabIndex = tabs.findIndex(tab => tab.id === tabId)
         
         if (tabIndex === -1) return
+        // 首页标签不可关闭
+        if (!tabs[tabIndex].closable) return
 
         const newTabs = tabs.filter(tab => tab.id !== tabId)
         
@@ -131,15 +133,12 @@ export const useTabsStore = create<TabsState>()(
       closeOtherTabs: (keepTabId) => {
         const { tabs } = get()
         const keepTab = tabs.find(tab => tab.id === keepTabId)
-        const dashboardTab = tabs.find(tab => tab.href === '/dashboard')
-        
         if (!keepTab) return
 
-        // 保留指定tab和首页tab（如果不是同一个）
-        const newTabs = [
-          ...(dashboardTab && dashboardTab.id !== keepTabId ? [dashboardTab] : []),
-          keepTab
-        ]
+        // 保留指定 tab 与不可关闭的首页 tab
+        const newTabs = tabs.filter(
+          (tab) => !tab.closable || tab.id === keepTabId,
+        )
 
         set({
           tabs: newTabs,
@@ -149,11 +148,11 @@ export const useTabsStore = create<TabsState>()(
 
       closeAllTabs: () => {
         const { tabs } = get()
-        const dashboardTab = tabs.find(tab => tab.href === '/dashboard')
-        
+        const homeTabs = tabs.filter((tab) => !tab.closable)
+
         set({
-          tabs: dashboardTab ? [dashboardTab] : [],
-          activeTabId: dashboardTab?.id || null,
+          tabs: homeTabs,
+          activeTabId: homeTabs[0]?.id || null,
         })
       },
 
@@ -169,6 +168,7 @@ export const useTabsStore = create<TabsState>()(
       name: 'tabs-storage',
       // 只持久化基本信息，不持久化复杂对象
       partialize: (state) => ({
+        appCode: state.appCode,
         tabs: state.tabs,
         activeTabId: state.activeTabId,
       }),

@@ -57,14 +57,21 @@ describe('RoutePermissionGuard 路由权限映射', () => {
 
   // 表驱动：对 ROUTE_PERMISSIONS 每条规则构造其 prefix 作为 pathname
   describe.each(ROUTE_PERMISSIONS)('路由 $prefix', (rule: RoutePermissionRule) => {
-    it('无权限时不渲染 children 并显示提示', () => {
-      setUser([])
-      renderGuard(rule.prefix)
-      expect(screen.queryByTestId('route-children')).toBeNull()
-      expect(screen.getByText('无权限访问')).not.toBeNull()
-    })
+    if (rule.authenticatedOnly) {
+      it('已登录用户即使无权限码也放行', () => {
+        setUser([])
+        renderGuard(rule.prefix)
+        expect(screen.getByTestId('route-children')).not.toBeNull()
+        expect(screen.queryByRole('alert')).toBeNull()
+      })
 
-    if (rule.superAdminOnly) {
+      it('未登录时不放行', () => {
+        useAuthStore.setState({ user: null })
+        renderGuard(rule.prefix)
+        expect(screen.queryByTestId('route-children')).toBeNull()
+        expect(screen.getByText('无权限访问')).not.toBeNull()
+      })
+    } else if (rule.superAdminOnly) {
       it('普通用户即使持有其它权限码也不放行', () => {
         setUser(['system:config:view', 'file:my:view'])
         renderGuard(rule.prefix)
@@ -72,6 +79,13 @@ describe('RoutePermissionGuard 路由权限映射', () => {
         expect(screen.getByText('无权限访问')).not.toBeNull()
       })
     } else {
+      it('无权限时不渲染 children 并显示提示', () => {
+        setUser([])
+        renderGuard(rule.prefix)
+        expect(screen.queryByTestId('route-children')).toBeNull()
+        expect(screen.getByText('无权限访问')).not.toBeNull()
+      })
+
       it('持有所需权限码时渲染 children', () => {
         setUser(rule.codes)
         renderGuard(rule.prefix)
@@ -129,11 +143,32 @@ describe('RoutePermissionGuard 路由权限映射', () => {
       expect(screen.getByText('无权限访问')).not.toBeNull()
     })
 
-    it('未匹配路径（如 /dashboard）直接放行', () => {
+    it('/dashboard 需要 dashboard:view，未分配仪表盘菜单的用户不能进入', () => {
       setUser([])
+      renderGuard('/dashboard')
+      expect(screen.queryByTestId('route-children')).toBeNull()
+      expect(screen.getByText('无权限访问')).not.toBeNull()
+    })
+
+    it('/dashboard 持有 dashboard:view 时放行', () => {
+      setUser(['dashboard:view'])
       renderGuard('/dashboard')
       expect(screen.getByTestId('route-children')).not.toBeNull()
       expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('/system/app 需要 system:app:view', () => {
+      setUser(['system:menu:view'])
+      renderGuard('/system/app')
+      expect(screen.queryByTestId('route-children')).toBeNull()
+      expect(screen.getByText('无权限访问')).not.toBeNull()
+    })
+
+    it('未匹配任何规则的路径默认拒绝（超管也不例外）', () => {
+      setUser([], ['admin'])
+      renderGuard('/unknown/path')
+      expect(screen.queryByTestId('route-children')).toBeNull()
+      expect(screen.getByText('无权限访问')).not.toBeNull()
     })
   })
 })

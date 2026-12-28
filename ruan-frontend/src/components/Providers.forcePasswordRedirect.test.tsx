@@ -23,6 +23,12 @@ jest.mock('@/lib/auth', () => ({
   },
 }))
 
+jest.mock('@/lib/client', () => ({
+  apiClient: {
+    get: () => Promise.resolve({ data: [] }),
+  },
+}))
+
 // jest.setup 把 sonner 模拟成没有 Toaster 的版本，Providers 会渲染 <Toaster />
 jest.mock('sonner', () => ({
   toast: { success: jest.fn(), error: jest.fn(), warning: jest.fn(), info: jest.fn() },

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================================
 # PM 任务通知真库冒烟（不动 dev 3306/6379、不动生产库）
-# 起临时 Docker MySQL(13307) + Redis(16381)，由 Spring Boot Flyway 执行 V1..V31，
+# 起临时 Docker MySQL(13307) + Redis(16381)，由 Spring Boot Flyway 执行 V1..V2，
 # 运行 PmNotificationMysqlSmokeTest 后自动删除临时容器与数据；口令随机生成且不打印。
 # ============================================================================
 set -euo pipefail
@@ -62,9 +62,9 @@ mvn -B -o -pl ruan-starter -am -Dpm.noti.smoke.mysql=true \
 
 MIGRATED=$(docker exec -i -e "MYSQL_PWD=${db_cred_hex}" "$MYSQL_CONTAINER" mysql --default-character-set=utf8mb4 \
     -uroot --skip-column-names "$DB" \
-    -e "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1 AND version = '31';" 2>/dev/null | head -1)
-if [ "$MIGRATED" != "1" ]; then
-    echo "Flyway V31 未成功执行（期望 1，实际 ${MIGRATED:-0}）" >&2
+    -e "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1 AND version IN ('1','2');" 2>/dev/null | head -1)
+if [ "$MIGRATED" != "2" ]; then
+    echo "Flyway V1+V2 未全部成功执行（期望 2，实际 ${MIGRATED:-0}）" >&2
     exit 1
 fi
-echo "PM 通知真库冒烟通过（Flyway V31 已执行，sys_notification 落库/接收人/排除/幂等/无重复 已验证）"
+echo "PM 通知真库冒烟通过（Flyway V1+V2 已执行，sys_notification 落库/接收人/排除/幂等/无重复 已验证）"

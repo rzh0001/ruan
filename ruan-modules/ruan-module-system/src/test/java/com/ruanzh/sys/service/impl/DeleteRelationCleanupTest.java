@@ -6,6 +6,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.ruanzh.sys.dao.SysAccountDeptMapper;
 import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.dao.SysAccountRoleMapper;
+import com.ruanzh.sys.dao.SysAppMapper;
 import com.ruanzh.sys.dao.SysDataPermissionMapper;
 import com.ruanzh.sys.dao.SysMenuMapper;
 import com.ruanzh.sys.dao.SysPermissionMapper;
@@ -74,6 +75,8 @@ class DeleteRelationCleanupTest {
     @Mock
     private SysMenuMapper sysMenuMapper;
     @Mock
+    private SysAppMapper sysAppMapper;
+    @Mock
     private SysPermissionMapper sysPermissionMapper;
     @Mock
     private PasswordPolicyService passwordPolicyService;
@@ -99,7 +102,7 @@ class DeleteRelationCleanupTest {
                 sysRolePermissionMapper, sysAccountRoleMapper);
         ReflectionTestUtils.setField(roleService, "mapper", sysRoleMapper);
 
-        menuService = new SysMenuServiceImpl(sysRoleMenuMapper);
+        menuService = new SysMenuServiceImpl(sysRoleMenuMapper, sysRoleMapper, sysAppMapper);
         ReflectionTestUtils.setField(menuService, "mapper", sysMenuMapper);
 
         permissionService = new SysPermissionServiceImpl(sysRolePermissionMapper, permissionCacheComponent,

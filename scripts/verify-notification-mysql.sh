@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================================
 # 通知中心真库冒烟（不动 dev 3306/6379、不动生产库）
-# 起临时 Docker MySQL(13306) + Redis(16379)，由 Spring Boot Flyway 执行 V1..V31，
+# 起临时 Docker MySQL(13306) + Redis(16379)，由 Spring Boot Flyway 执行 V1..V2，
 # 运行 NotificationMysqlSmokeTest 后自动删除临时容器。
 # ============================================================================
 set -euo pipefail

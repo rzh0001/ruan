@@ -13,7 +13,11 @@ import com.ruanzh.sys.entity.SysMenu;
  */
 @Schema(description = "菜单表创建DTO")
 public record SysMenuCreateDto(
-    
+
+    @NotNull(message = "归属应用不能为空")
+    @Schema(description = "归属应用ID")
+    UUID appId,
+
     @NotBlank(message = "菜单名称不能为空")
     @Size(max = 50, message = "菜单名称长度不能超过50个字符")
     @Schema(description = "菜单名称")
@@ -73,6 +77,7 @@ public record SysMenuCreateDto(
      */
     public SysMenu toEntity() {
         SysMenu entity = new SysMenu();
+        entity.setAppId(this.appId());
         entity.setMenuName(this.menuName());
         entity.setMenuCode(this.menuCode());
         entity.setParentId(this.parentId());

@@ -3,35 +3,61 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTabsStore } from '../stores/tabs'
+import { findMenuByPath } from './useNavigationMenu'
+import type { SysMenuTreeVO } from '@/modules/system/sysMenu/sysMenu.data'
+
+interface UseTabSyncOptions {
+  /** 当前应用菜单树：用于补建标签与同步首页标题 */
+  menuTree?: SysMenuTreeVO[]
+  /** 当前应用默认落地页（首页标签路径） */
+  defaultPath?: string
+}
 
 /**
- * 用于同步当前路径和tab状态的hook
+ * 同步当前路径（含查询参数）与标签状态。
+ * 切换应用由 AppProvider 清空重建标签，这里只维护当前应用内的激活与标题。
  */
-export function useTabSync() {
-  const pathname = usePathname()
-  const { tabs, activeTabId, setActiveTab } = useTabsStore()
+export function useTabSync(options: UseTabSyncOptions = {}) {
+  const { menuTree, defaultPath } = options
+  const pathname = usePathname() ?? ''
+  const { tabs, activeTabId, setActiveTab, addTab, updateTabTitle } = useTabsStore()
 
   useEffect(() => {
     if (!pathname || pathname === '/') return
 
-    // 查找是否已存在对应的tab
-    let existingTab = tabs.find(tab => tab.href === pathname)
-    
-    // 对于动态路径，尝试通过ID匹配
-    if (!existingTab && pathname === '/system/sysDict/data') {
-      if (typeof window !== 'undefined') {
-        const searchParams = new URLSearchParams(window.location.search)
-        const dictCode = searchParams.get('dictCode')
-        if (dictCode) {
-          const expectedTabId = `sysDict-data-${dictCode}`
-          existingTab = tabs.find(tab => tab.id === expectedTabId)
-        }
+    const search = typeof window !== 'undefined' ? window.location.search : ''
+    const fullPath = `${pathname}${search}`
+
+    // 优先按含查询串的完整路径匹配（如 /system/sysDict/data?dictCode=...），再退回纯路径
+    let existingTab = tabs.find((tab) => tab.href === fullPath)
+    if (!existingTab) {
+      existingTab = tabs.find((tab) => tab.href === pathname)
+    }
+
+    // 直接访问合法菜单页（刷新 / 外链）时补建标签，标题取当前应用菜单树
+    if (!existingTab && menuTree) {
+      const menu = findMenuByPath(menuTree, pathname)
+      if (menu?.path) {
+        addTab({
+          title: menu.menuName,
+          href: fullPath,
+          closable: menu.path !== defaultPath,
+        })
+        return
       }
     }
-    
-    // 只有当找到对应的标签页，且当前没有活跃标签页或活跃标签页不匹配时，才激活
+
     if (existingTab && (!activeTabId || activeTabId !== existingTab.id)) {
       setActiveTab(existingTab.id)
     }
-  }, [pathname, tabs, activeTabId, setActiveTab])
+
+    // 首页标签标题以当前应用菜单树为准（初始为应用名，菜单加载后修正）
+    if (menuTree && defaultPath) {
+      const homeMenu = findMenuByPath(menuTree, defaultPath)
+      const homeTab = tabs.find((tab) => tab.href === defaultPath)
+      if (homeMenu && homeTab && homeTab.title !== homeMenu.menuName) {
+        updateTabTitle(homeTab.id, homeMenu.menuName)
+      }
+    }
+  }, [pathname, tabs, activeTabId, setActiveTab, addTab, updateTabTitle, menuTree, defaultPath])
 }

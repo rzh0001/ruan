@@ -41,6 +41,13 @@ public class SysMenu extends BaseEntity {
     private UUID id;
 
     /**
+     * 归属应用ID
+     */
+    @Schema(description = "归属应用ID")
+    @Column(typeHandler = UuidBinaryTypeHandler.class)
+    private UUID appId;
+
+    /**
      * 菜单名称
      */
     @Schema(description = "菜单名称")

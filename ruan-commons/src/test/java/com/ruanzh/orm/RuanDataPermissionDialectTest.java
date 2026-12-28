@@ -184,7 +184,7 @@ class RuanDataPermissionDialectTest {
         // 元数据/配置表不是行级业务数据，非超管查询也不过滤
         // 注意：sys_api_key 已从 EXEMPT_TABLES 移除（U2a 个人域：STRICT provider 强制 account_id；
         // 规则缺失时非超管 fail-closed 1=0，不再全员放行）
-        String[] exemptTables = {"sys_menu", "sys_permission", "sys_role", "sys_role_menu",
+        String[] exemptTables = {"sys_app", "sys_menu", "sys_permission", "sys_role", "sys_role_menu",
                 "sys_role_permission", "sys_account_role", "sys_dept", "sys_dict",
                 "sys_dict_data", "sys_config", "sys_file_config"};
         for (String table : exemptTables) {

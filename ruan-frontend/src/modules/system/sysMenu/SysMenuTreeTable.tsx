@@ -37,6 +37,10 @@ interface SysMenuTreeTableProps {
   onEdit?: (item: SysMenu) => void
   onDelete?: (item: SysMenu) => void
   onAddChild?: (parent: SysMenu) => void
+  /** 当前选中的应用ID：列表/树/表单按应用隔离 */
+  appId?: string
+  /** 当前选中的应用名称（详情展示用） */
+  appName?: string
 }
 
 interface TreeRow {
@@ -98,10 +102,10 @@ function flattenTreeNodes(nodes: SysMenuTreeVO[]): SysMenuTreeVO[] {
  * 以表格形式展示菜单层级结构，支持缩进、展开/折叠、搜索过滤
  */
 export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTableProps>(function SysMenuTreeTable(
-  { keyword, onEdit, onDelete, onAddChild },
+  { keyword, onEdit, onDelete, onAddChild, appId, appName },
   ref
 ) {
-  const { data: treeData = [], isLoading } = useSysMenuTree()
+  const { data: treeData = [], isLoading } = useSysMenuTree(appId)
   const { hasPermission } = usePermission()
 
   // 详情弹窗
@@ -119,6 +123,9 @@ export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTable
   const detailBasicFields: DetailField<SysMenuTreeVO>[] = [
     { label: '菜单名称', key: 'menuName' },
     { label: '菜单编码', key: 'menuCode' },
+    ...(appName
+      ? [{ label: '归属应用', key: 'appId', render: () => appName } as DetailField<SysMenuTreeVO>]
+      : []),
     { label: '上级菜单', key: 'parentName' },
     {
       label: '菜单类型',
@@ -149,7 +156,7 @@ export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTable
       key: 'children',
       label: '下级菜单',
       load: async (record) => {
-        const response = await sysMenuApi.getTree()
+        const response = await sysMenuApi.getTree(appId)
         const nodes = (response.data ?? []) as SysMenuTreeVO[]
         const children = flattenTreeNodes(nodes).filter((node) => node.parentId === record.id)
         if (children.length === 0) {
@@ -416,6 +423,7 @@ export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTable
 
 // 表单验证模式
 const sysMenuSchema = z.object({
+  appId: z.string().min(1, '所属应用不能为空'),
   menuName: z.string().max(50, '长度不能超过50个字符').min(1, '菜单名称不能为空'),
   menuCode: z.string().max(100, '长度不能超过100个字符').optional(),
   parentId: z.string().nullable().optional(),
@@ -435,24 +443,60 @@ type SysMenuFormData = z.infer<typeof sysMenuSchema>
 interface SysMenuFormProps {
   initialData?: SysMenu
   parentId?: string // 预设的父节点ID，用于添加子项时自动带入上级菜单
+  /** 当前选中的应用ID（创建时必填；编辑时不可跨应用迁移） */
+  appId?: string
+  /** 当前选中的应用名称（展示用） */
+  appName?: string
   treeData?: SysMenuTreeVO[] // 新增：从父组件传递树形数据，避免重复请求
   onSubmit: (data: SysMenuCreateDto | SysMenuUpdateDto) => void
   onCancel?: () => void
   loading?: boolean
 }
 
-export function SysMenuForm({ initialData, parentId, treeData, onSubmit, onCancel, loading }: SysMenuFormProps) {
+export function SysMenuForm({
+  initialData,
+  parentId,
+  appId,
+  appName,
+  treeData,
+  onSubmit,
+  onCancel,
+  loading,
+}: SysMenuFormProps) {
+  const formAppId = initialData?.appId ?? appId ?? ''
   // 如果没有传递 treeData，则从 hook 获取（向后兼容）
-  const { data: hookTreeData = [], isLoading: treeLoading } = useSysMenuTree()
+  const { data: hookTreeData = [], isLoading: treeLoading } = useSysMenuTree(formAppId || undefined)
   const finalTreeData = treeData || hookTreeData
   const isTreeLoading = treeData ? false : treeLoading
+  const editingId = initialData?.id
 
   // 转换树形数据为选择选项
   const parentOptions = useMemo(() => {
     const options = [{ label: '顶级节点', value: '' }]
+    const excludedIds = new Set<string>()
+    if (editingId) {
+      const collect = (nodes: SysMenuTreeVO[]) => {
+        nodes.forEach((node) => {
+          if (node.id === editingId) {
+            const collectSubtree = (children?: SysMenuTreeVO[]) => {
+              children?.forEach((child) => {
+                excludedIds.add(child.id)
+                collectSubtree(child.children)
+              })
+            }
+            excludedIds.add(node.id)
+            collectSubtree(node.children)
+          } else if (node.children) {
+            collect(node.children)
+          }
+        })
+      }
+      collect(finalTreeData)
+    }
     
     const flattenTree = (nodes: SysMenuTreeVO[], level = 0): void => {
       nodes.forEach(node => {
+        if (excludedIds.has(node.id)) return
         const prefix = '　'.repeat(level) // 使用全角空格缩进
         options.push({
           label: `${prefix}${node.menuName}`,
@@ -467,11 +511,17 @@ export function SysMenuForm({ initialData, parentId, treeData, onSubmit, onCance
     
     flattenTree(finalTreeData)
     return options
-  }, [finalTreeData])
+  }, [finalTreeData, editingId])
+
+  const appOptions = useMemo(() => {
+    if (!formAppId) return []
+    return [{ label: appName || formAppId, value: formAppId }]
+  }, [appName, formAppId])
 
   const form = useForm<SysMenuFormData>({
     resolver: zodResolver(sysMenuSchema),
     defaultValues: {
+      appId: formAppId,
       menuName: initialData?.menuName ?? '',
       menuCode: initialData?.menuCode ?? '',
       parentId: initialData?.parentId ?? parentId ?? null, // 优先使用传入的parentId
@@ -508,6 +558,14 @@ export function SysMenuForm({ initialData, parentId, treeData, onSubmit, onCance
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <SelectClearField
+              control={form.control}
+              name="appId"
+              label="所属应用"
+              options={appOptions}
+              placeholder="请选择所属应用"
+              disabled
+            />
             <TextField
               control={form.control}
               name="menuName"

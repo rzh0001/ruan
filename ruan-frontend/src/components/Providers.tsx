@@ -10,6 +10,8 @@ import { ThemeProvider } from './ThemeProvider'
 import { ForceChangePasswordDialog } from './ForceChangePasswordDialog'
 import { useAuthStore } from '@/stores/auth'
 import { resolveRedirectTarget } from '@/utils/auth-utils'
+import { AppProvider } from '@/app-registry/AppProvider'
+import { fetchLandingPath } from '@/app-registry/useApps'
 
 const ReactQueryDevtools = dynamic(
   () => import('@tanstack/react-query-devtools').then(mod => mod.ReactQueryDevtools),
@@ -55,14 +57,21 @@ export function Providers({ children }: ProvidersProps) {
   /** 强制改密成功后：菜单等此前被拦截的查询需重新拉取，并放行进入原目标页（带上登录时被重定向的 redirect 参数） */
   const handleForcePasswordSuccess = () => {
     void queryClient.invalidateQueries({ queryKey: ['navigation-menu'] })
+    void queryClient.invalidateQueries({ queryKey: ['apps'] })
     if (typeof window !== 'undefined' && window.location.pathname.startsWith('/login')) {
-      const target = resolveRedirectTarget(window.location.search)
-      // 防止把登录页自身/激活页当作跳转目标，避免原地打转
-      if (target === '/login' || target.startsWith('/login?') || target.startsWith('/activate/')) {
-        router.replace('/dashboard')
+      const explicit = resolveRedirectTarget(window.location.search, '')
+      const safeExplicit =
+        explicit && explicit !== '/login' && !explicit.startsWith('/login?') && !explicit.startsWith('/activate/')
+          ? explicit
+          : ''
+      if (safeExplicit) {
+        router.replace(safeExplicit)
         return
       }
-      router.replace(target)
+      // 未带显式目标时按当前用户可见应用的首个可访问 defaultPath 落地
+      void fetchLandingPath(useAuthStore.getState().user).then((target) => {
+        router.replace(target)
+      })
     }
   }
 
@@ -76,7 +85,7 @@ export function Providers({ children }: ProvidersProps) {
     <ErrorBoundary>
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
-          {children}
+          <AppProvider>{children}</AppProvider>
           <ForceChangePasswordDialog
             open={mustChangePassword && isAuthenticated}
             onSuccess={handleForcePasswordSuccess}

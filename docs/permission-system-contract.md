@@ -7,9 +7,9 @@
 
 三段式：`{模块}:{资源}:{动作}`
 
-- 模块：`system` / `job` / `file` / `dev` / `dashboard`
+- 模块：`system` / `job` / `file` / `pm` / `dashboard`（资源段允许连字符，如 `pm:task-state:read`）
 - 资源：与 `sys_menu.permission_code` 的资源段对齐，采用驼峰，如 `account` / `role` / `dictData` / `jobInfo` / `fileConfig`
-- 动作：`view` / `create` / `update` / `delete` / `export` / `count`，以及扩展动作 `logView`（仅 `job:jobLog:logView`，仅授予 admin 角色）、`manage`（V25 种子 `sys:apikey:manage`、**V26 已退役**——API Key 生命周期改为用户自管，不再需要该权限码）
+- 动作：`view` / `create` / `update` / `delete` / `export` / `count`，以及扩展动作 `logView`（`job:jobLog:logView`，仅授予 admin 角色）、`manage`（PM 系统域 `pm:project:manage`）、`access`（PM 准入码 `pm:module:access`）等 PM 业务动作；`sys:apikey:manage` 已退役，不出现在终态权限表中
 - 举例：`file:config:view`（文件配置-查看，资源为 `config` 而非 `fileConfig`，故第二段是 `config`）、`system:dictData:export`、`job:jobInfo:count`。种子与注解中的码一律用这种三段式，第二段严格取资源前缀表（见第 2 节）。
 
 **禁止**：任何两段式码（如 `user:export`、`job:count`、`dict_data:export`、`loginLog:export`）一律消除。
@@ -43,6 +43,7 @@
 | SysConfigController | `system:config` | `config:export`→`system:config:export`, `config:count`→`system:config:count` |
 | SysPositionController | `system:position` | `position:export`→`system:position:export`, `position:count`→`system:position:count` |
 | SysPermissionController | `system:permission` | `permission:export`→`system:permission:export`, `permission:count`→`system:permission:count` |
+| SysAppController | `system:app` | 新增：`system:app:view/create/update/delete/export/count`（6 码） |
 | SysLoginLogController | `system:loginLog` | `loginLog:export`→`system:loginLog:export`, `loginLog:count`→`system:loginLog:count` |
 
 **额外接口**：
@@ -71,8 +72,8 @@
 | JobInfoController | `job:jobInfo` | `job:export`→`job:jobInfo:export`, `job:count`→`job:jobInfo:count` |
 | JobLogController | `job:jobLog` | `jobLog:export`→`job:jobLog:export`, `jobLog:count`→`job:jobLog:count` |
 
-**扩展动作（V16 新增，不修改 V1–V15 已发布迁移）**：
-- `RuntimeLogController` `GET /api/job/runtime-log`、`GET /api/job/runtime-log/files` → `job:jobLog:logView` + `admin` 角色双门禁（运行日志正文仅超管可看；权限码种子见 `V16__seed_runtime_log_permission.sql`，`V18__adjust_job_menus.sql` 清理历史非 admin 授权，不纳入 V5 的 96 码基线）。
+**扩展动作（`logView`）**：
+- `RuntimeLogController` `GET /api/job/runtime-log`、`GET /api/job/runtime-log/files` → `job:jobLog:logView` + `admin` 角色双门禁（运行日志正文仅超管可看；仅授予 admin，不纳入基础 96 码清单）。
 
 ### 2.5 file 模块
 
@@ -98,10 +99,7 @@
    旧路径 `/api/sys/apikey` 与旧 `SysApiKeyController` 已移除。
 - **API Key 认证的请求不可访问本控制器**：这些端点没有 `@RequirePermission`，`ApiKeyEndpointRegistry` 白名单与 order 95 `RequirePermissionInterceptor` 默认拒绝（403）——API Key 不能管理 API Key 自身。
 - 创建 DTO（`UserApiKeyCreateDto`）不含 `accountId`（服务端取当前登录账户）、查询 DTO（`UserApiKeyQueryDto`）不含 `accountId` 过滤（只查自己）。
-- 权限码种子仍见 `V25__api_key_auth.sql`（仅 admin 授予），不纳入 V5 的 96 码基线，不计入第 3 节基线清单；
-  **`sys:apikey:manage` 权限码已由 V26 退役**：`V26__retire_apikey_manage_permission.sql` 幂等物理删除
-  `sys_role_permission`（先）与 `sys_permission`（后）中 `permission_code='sys:apikey:manage'` 的行（V25 文件不改），
-  有效契约全集 97 个（基线 96 + V16 `job:jobLog:logView`）。
+- 终态 `sys_permission` 不包含已退役的 `sys:apikey:manage`，`sys_role_permission` 无对应授权；API Key 管理为登录用户自管，无额外权限码。
 - **依赖不可用统一 HTTP 503**：吊销/轮换写黑名单失败抛 `BusinessException(503, ...)`，`GlobalExceptionHandler` 对
   `code == 503` 的业务异常返回 HTTP 503（body 仍 `Result{code:503}`），与认证拦截器对 Redis 故障返回的 HTTP 503 语义统一；
   其余业务码保持「HTTP 200 + body code」既有约定不变。
@@ -148,14 +146,14 @@
   快照（web 与 API Key 共用，缺快照 fail-closed）；与 `@SaCheckPermission` 同一 handler 只用一种。
   - **superAdmin 通配语义（重要-7）**：账号侧由 `RequirePermissionInterceptor` 判定 =「`LoginAccount.isSuperAdmin()`（roles 含 `admin`，`PermissionLoadServiceImpl` 口径）或权限集合含全串 `"*"`（Sa-Token 通配语义，与 `SaTokenStpInterface` 对超管返回 `["*"]` 一致）→ 放行任意 `@RequirePermission`；否则按权限码字面量比对」。通配只认全串 `*`，不做前缀/子串匹配，**且只作用于账号侧、不穿透 key 侧上限**。
   - **API Key 侧先判上限**：`RequirePermissionInterceptor`(95) 与 Service 层先判 `code ∈ ApiKeyIdentity.allowedPermissionCodes`（严格字面量，超管 `*` 不穿透、空集 fail-closed），再判账号权限；缺 `LoginAccountContext.Snapshot` 或 `ApiKeyIdentity` 一律 403。
-  - **API Key 管理改为用户自管（`/api/user/apikey`），不标注 `@RequirePermission`**：任意登录用户管理自己的 Key（行级隔离由 `UserScopeProvider` 强制 `account_id = 当前登录账户`）；`sys:apikey:manage` 权限码已由 V26 退役（V25 种子仍保留、不改 V25；V26 物理删除该码及授权）。
+  - **API Key 管理改为用户自管（`/api/user/apikey`），不标注 `@RequirePermission`**：任意登录用户管理自己的 Key（行级隔离由 `UserScopeProvider` 强制 `account_id = 当前登录账户`）；`sys:apikey:manage` 已从终态权限表中移除，不再授予任何角色。
 - **API Key 可达端点（带 `@RequirePermission` 的 handler）只接受 `@RequirePermission`**：`ApiKeyEndpointRegistry` 启动扫描时
   强制 `@OperationLog`、遇 `@SaCheckPermission`（含与 `@RequirePermission` 同时标注，类级/方法级）直接 fail-fast，
   提示只使用 `@RequirePermission`（否则白名单通过但权限判定走 Sa-Token 会话，形成绕过路径）。
 
-### 2.8 PM 模块权限码与角色作用域（V28 种子 + V30 细粒度读码）
+### 2.8 PM 模块权限码与角色作用域
 
-- **角色作用域** `sys_role.scope`（V28 加列，`VARCHAR(16) NOT NULL DEFAULT 'system'`，存量角色统一回落 `system`，索引 `idx_role_scope`）：
+- **角色作用域** `sys_role.scope`（`VARCHAR(16) NOT NULL DEFAULT 'system'`，索引 `idx_role_scope`）：
   `system`=系统角色（现有 admin/user 等全局权限）/ `project`=项目角色（PM 模块项目内权限）。两域正交，复用
   `sys_role` + `sys_role_permission` + `sys_permission` 一套基础设施；写 `sys_role_permission` 时校验域约束：
   系统角色只能绑系统域码、项目角色只能绑项目域码（`PermissionDomain`）；账号角色分配拒绝 `scope=project` 角色；
@@ -170,17 +168,17 @@
   - 附件：`pm:attachment:upload`/`pm:attachment:read`/`pm:attachment:delete`；
   - Bad Case：`pm:badcase:read`/`pm:badcase:create`/`pm:badcase:update`/`pm:badcase:delete`；
   - 成员/项目/计划：`pm:member:read`/`pm:member:invite`/`pm:member:approve`/`pm:member:update`/`pm:member:remove`、
-    `pm:project:read`（V30）/`pm:project:update`、`pm:plan:read`（V30）/`pm:plan:create`/`pm:plan:update`/`pm:plan:delete`；
-  - 任务状态：`pm:task-state:read`（V30，仅查看生效状态列表；状态写操作仍走 `pm:project:update` 或 `pm:project:manage`）。
+    `pm:project:read`/`pm:project:update`、`pm:plan:read`/`pm:plan:create`/`pm:plan:update`/`pm:plan:delete`；
+  - 任务状态：`pm:task-state:read`（仅查看生效状态列表；状态写操作仍走 `pm:project:update` 或 `pm:project:manage`）。
   - 状态可自由编辑（无状态机、无 `pm:task:transition` 流转码）；`pm:project:update` 属项目域码（非系统域）。
-- **默认授权（V28 + V30）**：`admin`（系统角色，`scope=system`）只授予 PM 系统域 3 码
+- **默认授权**：`admin`（系统角色，`scope=system`）只授予 PM 系统域 3 码
   `pm:module:access`、`pm:project:create`、`pm:project:manage`——项目域码只能由 `scope=project` 的项目角色持有
   （`PermissionDomain` / `SysRolePermissionServiceImpl` 域约束：系统角色只能绑系统域码、项目角色只能绑项目域码）；
   `user` 授予 `pm:module:access` + `pm:project:create`；
   项目角色 `project_owner`（全部项目域码）/`project_admin`（owner 全部除 owner 专属，另含 `pm:project:update`、
   `pm:member:*`、`pm:plan:*`、`pm:task:delete`、`pm:badcase:update/delete`）/`project_member`（全部 read +
   `pm:task:create/comment/edit/verify`、标准/案例增删改、附件上传/读/删、`pm:badcase:create`、`pm:member:read`）；
-  V30 新增的 `pm:plan:read`/`pm:task-state:read`/`pm:project:read` 均授予上述三个默认项目角色，不授予系统角色。
+  `pm:plan:read`/`pm:task-state:read`/`pm:project:read` 均授予上述三个默认项目角色，不授予系统角色。
 - **判权（PRD §5.8.2）**：系统域码进 `LoginAccount.permissions`（`@RequirePermission`/`@SaCheckPermission`）；项目域码由
   `ProjectPermissionService.require(projectId, code)` 按 `pm_project_member → role_id → sys_role_permission`
   动态查（Redis 60s 缓存，成员/角色/账号变更 afterCommit 失效，Redis 故障 fail-closed；无成员/项目已删→404，
@@ -192,17 +190,22 @@
 
 ## 3. SQL 种子（sys_permission + sys_role_permission）
 
-- 表：`sys_permission` 的 DDL 在 V1（V1:178-199），`permission_code` 有 UNIQUE 约束，`permission_type` 默认 3；**V1 中没有任何 `sys_permission` INSERT**，不要就地修改 V1（会触发 checksum mismatch）。**96 个权限码种子统一定义在 `V5__permission_code_seed.sql`**。
-- V5 以 `INSERT IGNORE INTO sys_permission (id, permission_name, permission_code, permission_type, description, sort_order, status)` 一次性写入 96 条，id 用 `UUID_TO_BIN(UUID())`，`permission_name` 用中文描述；`permission_code` 的 UNIQUE 约束 + `INSERT IGNORE` 保证种子段可重复执行。
-- 授权：超管角色 `018cc251-f400-71d7-834f-5e1cc912b79f` 授予**全部 96 个**权限码；普通用户角色 `018cc251-f401-7c58-8b8d-7f32383c0581` 授予**18 个** `:view` 码（只读）。
-- 授权 SQL 的实际幂等写法为 `INSERT IGNORE INTO sys_role_permission (id, role_id, permission_id) SELECT UUID_TO_BIN(UUID()), <role_uuid>, p.id FROM sys_permission p WHERE p.permission_code IN (...)`：依赖 `sys_role_permission` 上 `(role_id, permission_id)` 的唯一键 + `INSERT IGNORE` 避免重复运行冲突，**不是** `WHERE NOT EXISTS` 也不是 `ON DUPLICATE KEY UPDATE`。数量由 V5 的 `permission_code IN (...)` 列表精确锁定（admin 96 / user 18）。
-- **不要**引入任何 `dev:` 前缀权限码（V2__remove_dev_module.sql 会清理 dev 菜单/权限）。
+- 表：`sys_permission` 与全部种子均在 `V1__init_full.sql` 终态中一次建立（唯一全量初始化脚本；目录中另有 `V2__bot_init.sql` 初始化 5 个 bot）。`permission_code` 有 `(permission_code, delete_time)` 唯一键，`permission_type` 默认 3；V1 的 `sys_permission` 种子包含全部有效权限码，迁移目录只保留 V1/V2，不做 V32 增量迁移与数据回填。
+- 终态权限码总数 **139**：基础 96 + `system:app` 6 + `job:jobLog:logView` 1 + PM 36。
+  - `system:*`/`job:*`/`file:*` 基础码 96 个（见下方清单）；
+  - `system:app` 6 个：`create/update/delete/view/export/count`；
+  - `job:jobLog:logView` 1 个（仅 admin）；
+  - PM 36 个：系统域 3 个 + 项目域 33 个（见 2.8 节）。
+- 授权（`sys_role_permission`）：`admin` 106 个（96 基础 + 6 `system:app` + 1 `logView` + 3 PM 系统域）；`user` 20 个（18 个基础 `:view` + 2 个 PM 系统域码）；项目角色 `project_owner`/`project_admin` 各 33 个、`project_member` 22 个（均为项目域码）。
+- 菜单授权（`sys_role_menu`）：共 29 条——`admin` 24 条（20 条 ruan-admin 菜单 + 4 条 pm-workspace 菜单），`user` 5 条（1 条 ruan-admin「API 密钥」+ 4 条 pm-workspace 菜单）。菜单种子共 24 条，`sys_menu.app_id` 归属 `ruan-admin` 20 条、`pm-workspace` 4 条。
+- **不要**引入任何 `dev:` 前缀权限码。
 
-完整权限码清单（共 96 个）：
+完整基础权限码清单（102 个 = 96 基线 + 6 个 `system:app`；PM 36 码见 2.8 节，另加 `job:jobLog:logView` 1 个扩展码，共 139）：
 - system:account: {create,update,delete,view,export,count} (6)
 - system:role: {create,update,delete,view,export,count} (6)
 - system:dept: {create,update,delete,view,export,count} (6)
 - system:menu: {create,update,delete,view,export,count} (6)
+- system:app: {create,update,delete,view,export,count} (6)
 - system:dict: {create,update,delete,view,export,count} (6)
 - system:dictData: {create,update,delete,view,export,count} (6)
 - system:config: {create,update,delete,view,export,count} (6)
@@ -218,16 +221,9 @@
 - file:my: {create,update,delete,view} (4)
 - file:config: {create,update,delete,view} (4)
 
-**扩展码（当前有效 1 个 + 历史退役 1 个）**：
-- `job:jobLog:logView`（任务日志-查看运行日志，三段式扩展动作 `logView`，由 V16 种子并仅授予 admin）；
-- V25 的 "API Key 管理" 权限码（三段式扩展动作 `manage`，V25 种子并仅授予 admin）——**V26 已退役**：`V26__retire_apikey_manage_permission.sql` 按 permission_code 精确匹配物理删除 `sys_role_permission` 与 `sys_permission` 中该码及授权（不改 V25 文件）；API Key 管理改为用户自管 `/api/user/apikey`，登录即可管自己的 Key，不再需要权限码。
+**扩展码**：`job:jobLog:logView`（任务日志-查看运行日志，仅授予 admin）。
 
-均不改写 V5 的 96 码基线。当前契约有效全集 = 基线 96 + 扩展 1（`job:jobLog:logView`）= **97** 个（V25 的 API Key 管理权限码已由 V26 退役，不在有效全集；历史种子过 98 个）。
-
-- **V18 菜单授权**：`sys_role_menu` 对 `job:jobInfo`、`job:jobLog`、`job:runtimeLog` 分别使用独立固定 UUID v7 授权给超管，避免 `INSERT ... SELECT ... WHERE menu_code IN (...)` 共用主键只生效一条。
-- **V19 数据字典**：新增 `job_exec_status`，`0=成功`（绿）/`1=失败`（红）；`job_log.status` 使用该字典，禁止复用语义相反的 `YES_NO`。
-
-注：`:view` 类码在 sys_menu.permission_code 中也存在同名字段的场景——sys_permission 表与 sys_menu 是两个独立表，允许同 code 分别存在；`loadUserPermissions` 取并集去重。但为审计清晰，sys_permission 种子仍完整写入全部 96 个码（含 view）。
+注：`:view` 类码在 `sys_menu.permission_code` 中也存在同名字段的场景——`sys_permission` 表与 `sys_menu` 是两个独立表，允许同 code 分别存在；`loadUserPermissions` 取并集去重。但为审计清晰，`sys_permission` 种子仍完整写入全部 139 个码（含 view）。
 
 ## 4. 后端逻辑修复
 
@@ -252,8 +248,8 @@
 - **数据权限（会话级、切部门重算）**：`sys_account_dept` 支持一个账户多部门；登录时解析默认部门（优先主部门 `is_primary=1`），会话只选中一个部门。`dataScope` / `effectiveDataScope` / `managedDeptIds` / `currentDeptId` 由 `DataScopeMergeService.applyDeptScope` 以选中部门为锚点重算，方言层逐请求从 Sa-Token 会话读取，不缓存。
 - **合并规则**（`mergeEffectiveScope`）：超管或任一方为 `ALL(1)` → `ALL`；双方均空 → `SELF_ONLY(4)`（失败关闭，绝不把「未配置」当成全量放行）；其余取 `Math.max(roleScope, deptScope)`——角色能级是「最宽上限」，部门只能在角色允许范围内继续收紧，不能放宽到角色能级之外；`SELF_ONLY(4)` 优先于 `CUSTOM(5)`，避免数字比较把本人范围放大成自定义授权集合。例：角色 `DEPT_AND_CHILD(2)` + 部门 `DEPT_ONLY(3)` → `DEPT_ONLY(3)`。
 - **CUSTOM(5)**：最终档位为 CUSTOM 时加载 `sys_data_permission` 的部门级授权，并与当前会话部门（含后代）**取交集**；无授权或无交集时注入失败关闭哨兵，查询为空。
-- **存量兼容**：`sys_account.dept_id / position_id / data_scope` 三列保留作为回退来源。迁移脚本 V4 只回填显式配置过的 2~5 档，`1(ALL)/NULL` 落成 NULL 走继承，避免默认值放大权限。
-- **Flyway 契约**：已发布迁移 V1 不得就地修改（会触发 checksum 校验失败）；权限码种子统一放在新增迁移 `V5__permission_code_seed.sql`（新增 96 条权限码种子 + admin 全量授权 + user 的 18 个 view 授权；V1 中并无 sys_permission INSERT），V4 只负责方案 B 结构变更与数据回填。V4 现作为**新库基线**保持内容不变。迁移顺序为 V1 → V2 → V3 → V4 → V5 → V6 → V7。对已应用过**草稿 V4** 的环境：须先 `flyway repair` 刷新 V4 的 checksum，否则 Flyway 会在 V4 处 checksum mismatch 而根本跑不下去；但 `flyway repair` **只刷新校验和，不会让已经 success 的草稿 V5 / V6 重跑**（草稿 V5 若少码会永久缺权限码，草稿 V6 的加固逻辑也不会再执行）。因此"repair 后再执行 V6"对已 success 的迁移无效：要么删除 `flyway_schema_history` 中 V5/V6 的成功记录让 Flyway 重新执行，要么（**推荐**）直接靠 `V7__permission_reconcile.sql` 幂等收敛——V7 在 SQL 中写死 96 码，补齐 sys_permission 种子 + admin/user 授权，并重复 V6 的幂等加固，在已应用最终 V5/V6 的库上为 no-op。V6 为幂等加固：用 information_schema + 动态 SQL 把 `sys_account_dept.data_scope` 中非 2~5（含旧 DEFAULT 1 复制来的 ALL）与 NULL 收紧为 NULL，补齐 idx_ad_account / idx_ad_dept / idx_position_dept 与 V3 三索引，缺列时补 `sys_position.dept_id/data_scope`。
+- **存量兼容**：`sys_account.dept_id / position_id / data_scope` 三列保留作为回退来源；`V1__init_full.sql` 终态中 `sys_account_dept.data_scope` 只保留显式配置的 2~5 档，`1(ALL)/NULL` 为 NULL 走继承，避免默认值放大权限。
+- **Flyway 契约**：迁移目录只保留 `V1__init_full.sql`（全量终态）与 `V2__bot_init.sql`（bot 种子），不再保留 V1–V31 历史增量脚本；新建干净测试库从空库执行 V1→V2（`baseline-version=0`，无需 repair），不做 V32 增量迁移与数据回填。V1 已包含全部结构、权限码、角色授权、菜单（含 `app_id`）与字典/参数种子。
 - **范围条件规则（强制扩展点，个人域 / 项目域）**：`RuanDataPermissionDialect` 按**表模式**注册规则（`registerScopeCondition(ScopeRule)` / 对称 `unregisterScopeCondition(rule)`），不再有 `supports()`——「哪些表归它管」由规则声明。接口 `ScopeConditionProvider{ QueryCondition buildCondition(QueryTable table, LoginAccount account) }` 只剩条件构造。每条 `ScopeRule` = `pattern` + `provider` + `ScopeMode` + `ScopeNullPolicy`：
   - **表模式**：只支持 `exact`（`exact:表名`）与 `prefix`（`prefix:前缀*`，如 `user_*`），不做 glob、不开放正则；**解析与匹配两侧统一归一**：去 schema/反引号（`db.sys_api_key` / `` `db`.`sys_api_key` `` → `sys_api_key`）+ trim + 小写，再校验只允许 `[a-z0-9_*]`（非法字符/空白/分号/连字符 → **明确报错**，不再出现「注册不报错但永远不命中」的静默死规则）；**拒绝全表通配 `*`、拒绝 `**`（直接报错，不静默归一）**。exclude 同样归一/校验（只精确表名、不支持通配）。
   - **优先级**：`exact` 优先于 `prefix`；**prefix 之间不允许相互重叠**（互为前缀的两个 prefix 在 `freezeScopeConditionRules()` 启动 fail-fast，不是「最长 prefix 胜出」）。同表只取一条规则，不隐式叠加多条（需要多层叠加用一个 `COMBINE` provider 内部组合）。注册时重复 pattern 报错。

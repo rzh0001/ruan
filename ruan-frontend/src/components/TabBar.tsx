@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useCurrentApp } from '@/app-registry/AppProvider'
 import { useTabsStore, type TabItem } from '@/stores/tabs'
 
 interface TabBarProps {
@@ -19,6 +20,8 @@ interface TabBarProps {
 
 export function TabBar({ className }: TabBarProps) {
   const router = useRouter()
+  const { currentApp } = useCurrentApp()
+  const homePath = currentApp?.defaultPath || '/dashboard'
   const { tabs, activeTabId, setActiveTab, removeTab, closeOtherTabs, closeAllTabs } = useTabsStore()
 
   const handleTabClick = (tab: TabItem) => {
@@ -34,7 +37,7 @@ export function TabBar({ className }: TabBarProps) {
     // 如果关闭后没有tab了，跳转到首页
     if (remainingTabs.length === 0) {
       removeTab(tabId)
-      router.push('/dashboard')
+      router.push(homePath)
       return
     }
     
@@ -82,7 +85,7 @@ export function TabBar({ className }: TabBarProps) {
 
   const handleCloseAll = () => {
     closeAllTabs()
-    router.push('/dashboard')
+    router.push(homePath)
   }
 
   if (tabs.length === 0) {

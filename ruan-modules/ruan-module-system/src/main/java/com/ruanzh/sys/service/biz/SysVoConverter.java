@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 
 import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.sys.entity.SysAccount;
+import com.ruanzh.sys.entity.SysApp;
 import com.ruanzh.sys.entity.SysConfig;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.entity.SysDict;
@@ -22,6 +23,7 @@ import com.ruanzh.sys.entity.SysMenu;
 import com.ruanzh.sys.entity.SysPosition;
 import com.ruanzh.sys.entity.SysRole;
 import com.ruanzh.sys.entity.vo.SysAccountVO;
+import com.ruanzh.sys.entity.vo.SysAppVO;
 import com.ruanzh.sys.entity.vo.SysConfigVO;
 import com.ruanzh.sys.entity.vo.SysDeptVO;
 import com.ruanzh.sys.entity.vo.SysDictDataVO;
@@ -412,6 +414,7 @@ public class SysVoConverter {
         SysMenu parent = entity.getParentId() == null ? null : parentMap.get(entity.getParentId());
         return new SysMenuVO(
                 entity.getId(),
+                entity.getAppId(),
                 entity.getMenuName(),
                 entity.getMenuCode(),
                 entity.getParentId(),
@@ -431,6 +434,44 @@ public class SysVoConverter {
                 entity.getUpdated(),
                 entity.getVersion()
         );
+    }
+
+    // ------------------------------------------------------------------
+    // 应用元数据
+    // ------------------------------------------------------------------
+
+    public SysAppVO toAppVO(SysApp entity) {
+        if (entity == null) {
+            return null;
+        }
+        return new SysAppVO(
+                entity.getId(),
+                entity.getAppCode(),
+                entity.getAppName(),
+                entity.getIcon(),
+                entity.getBasePath(),
+                entity.getDefaultPath(),
+                entity.getSortOrder(),
+                entity.getStatus(),
+                entity.getCreated(),
+                entity.getUpdated(),
+                entity.getVersion()
+        );
+    }
+
+    public List<SysAppVO> toAppVOList(List<SysApp> entities) {
+        if (entities == null) {
+            return null;
+        }
+        List<SysAppVO> result = new ArrayList<>(entities.size());
+        for (SysApp entity : entities) {
+            result.add(toAppVO(entity));
+        }
+        return result;
+    }
+
+    public Page<SysAppVO> toAppVOPage(Page<SysApp> page) {
+        return batchPage(page, this::toAppVOList);
     }
 
     // ------------------------------------------------------------------

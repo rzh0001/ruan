@@ -107,11 +107,11 @@ npm run dev      # 开发服务器，默认端口 3000
 |---|---|---|
 | `dev` | 本地开发 | 连接本地 infra，Swagger 通常开启 |
 | `test` | 测试/联调（历史） | 连接 `www.zirui.vip` 远程库；Redis 故意指向错误主机以验证降级；Sa-Token 回退本地 |
-| `platform` | 独立测试/平台部署 | 非 prod，不触发 `ProdBotSeedGuard` 对 V2 bot 种子的 fail-fast；数据源与 Redis 全部环境变量注入（支持 `DB_URL` / `SPRING_DATASOURCE_URL`、`REDIS_HOST` / `SPRING_DATA_REDIS_HOST`），Flyway 在新独立 schema（如 `ruan_test_applayout`）执行 V1+V2；邮件 Mock 开启、关闭免激活注册，无硬编码数据库/Redis 主机 |
-| `prod` | 生产 | 全部配置走环境变量，无明文；必须注入 `BOOTSTRAP_ADMIN_PASSWORD`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`APP_FRONTEND_URL`（前端 origin，如 `https://admin.example.com`，邮件里的激活/登录/解封链接都指向它）、`APP_HOST`（后端 API 地址），邮件 Mock 默认关闭（`EMAIL_MOCK=false` 可显式开启排障）；CORS 白名单 `CORS_ALLOWED_ORIGINS`（逗号分隔前端 Origin，空=不放行跨域）、可信反向代理 `TRUSTED_PROXIES`（IP/CIDR，逗号分隔，仅这些代理的请求解析 X-Forwarded-For） |
+| `platform` | 独立测试 / 平台部署（当前正式环境使用） | 非 prod；数据源与 Redis 全部环境变量注入（支持 `DB_URL` / `SPRING_DATASOURCE_URL`、`REDIS_HOST` / `SPRING_DATA_REDIS_HOST`），Flyway 在新建干净 schema（如 `ruan_test_applayout`、生产库重建后的空库）执行 V1+V2；无硬编码数据库/Redis 主机。安全默认值：Swagger/springdoc 开启、`app.email.mock-enabled` 默认 `true`、关闭免激活注册、CORS 默认仅本机 8815、`TRUSTED_PROXIES` 为空；现有正式 compose 的 `EMAIL_MOCK` 不覆盖 `app.email.mock-enabled`，当前实际仍开启 Swagger 与邮件 Mock。关闭分别用 `SPRINGDOC_API_DOCS_ENABLED=false`、`SPRINGDOC_SWAGGER_UI_ENABLED=false`、`APP_EMAIL_MOCK_ENABLED=false`；跨域/反向代理需显式配置 CORS 与可信代理。当前正式环境仅内网直连，非内网开放前必须先完成上述治理。因 V2 含 5 个 bot 种子，`prod` profile 的 `ProdBotSeedGuard` 会 fail-fast，故正式环境使用本 profile |
+| `prod` | 生产（保留 profile） | 全部配置走环境变量，无明文；必须注入 `BOOTSTRAP_ADMIN_PASSWORD`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`APP_FRONTEND_URL`（前端 origin，如 `https://admin.example.com`，邮件里的激活/登录/解封链接都指向它）、`APP_HOST`（后端 API 地址），邮件 Mock 默认关闭（`EMAIL_MOCK=false` 可显式开启排障）；CORS 白名单 `CORS_ALLOWED_ORIGINS`（逗号分隔前端 Origin，空=不放行跨域）、可信反向代理 `TRUSTED_PROXIES`（IP/CIDR，逗号分隔，仅这些代理的请求解析 X-Forwarded-For）。启用 `prod` 时 `ProdBotSeedGuard` 检测到 5 个 `bot_*` 种子账号会 fail-fast，当前正式环境不启用该 profile |
 
-### 独立测试库（V1+V2）部署口径
-- 仅指向新建干净 schema（如 `ruan_test_applayout`），禁止复用旧 V1..V31 库或执行 repair；生产不动。
+### 新建库（V1+V2）部署口径
+- 仅指向新建干净 schema（如 `ruan_test_applayout`），禁止复用旧 V1..V31 库或执行 repair。生产库默认不得触碰；仅在 owner 明确批准后由光头强执行「重建生产库 + V1/V2 + 5 bot 账号与凭据初始化」。当前正式环境已按该口径从空库重建 V1+V2（均 success），并以 `platform` profile 运行，详见 [`docs/正式环境PM与bot使用指南.md`](./docs/正式环境PM与bot使用指南.md)。
 - 以 `SPRING_PROFILES_ACTIVE=platform` 启动，必须注入 `DB_URL`（或 `SPRING_DATASOURCE_URL`）、`DB_USERNAME`、`DB_PASSWORD`、`REDIS_HOST`、`REDIS_PASSWORD`、`BOOTSTRAP_ADMIN_PASSWORD`（缺失由 `PlatformConfigurationGuard` 启动期 fail-fast）；可选 `APP_HOST`、`APP_FRONTEND_URL`、`CORS_ALLOWED_ORIGINS`、`TRUSTED_PROXIES`。
 - 迁移完成后执行 `scripts/init-test-bot-credentials.sh`（0600 凭据文件、不打印明文），再重启后端或清 Redis API Key 缓存；5 个 bot 无 `dashboard:view`，登录首落 `/dashboard` 显示「未授权访问」属预期，通过应用切换器进入 PM。
 
@@ -125,7 +125,16 @@ npm run dev      # 开发服务器，默认端口 3000
 
 ---
 
+## 开发与交付流程
+
+- Git 路线与标准自动化流程以 [`AGENTS.md`](./AGENTS.md) 第 3 节和 [`docs/项目经验与规范.md`](./docs/项目经验与规范.md) 为准：`master` 是唯一生产基线，`test` 只是测试投放点；老八开发（含自测、自 review）→ 阮老师两轮只读 review（提交前 + PR 级）→ 合入 `test` → 光头强部署 `test` → 测试小妹真机测试 → owner 验收 → 只合该需求分支到 `master` → 光头强部署生产。
+- 合入 `master` 与生产部署必须 owner 验收确认，生产环境在 owner 验收前严禁触碰；测试汇报使用改动点 × 测试种类矩阵。
+
+---
+
 ## 相关文档
 - Agent 与项目规范（唯一规定源）：[`AGENTS.md`](./AGENTS.md)
 - 前端说明：[`ruan-frontend/README.md`](./ruan-frontend/README.md)
+- 项目经验、标准自动化流程与测试汇报矩阵：[`docs/项目经验与规范.md`](./docs/项目经验与规范.md)
+- 正式环境 PM 与 bot 使用指南（含 API Key HMAC 调用）：[`docs/正式环境PM与bot使用指南.md`](./docs/正式环境PM与bot使用指南.md)
 - 数据库迁移：`ruan-starter/src/main/resources/db/migration/`（仅 `V1__init_full.sql` 全量终态 + `V2__bot_init.sql` 5 个 bot 账户种子）

@@ -16,7 +16,10 @@
 - 圆角只用 `rounded-(--radius-ui-*)`；间距、滚动模式、导航配色按 `../docs/前端开发规范.md` 的「列表页 UI 约定」执行，不写魔法值。
 - 表头统一用 `src/components/TableSortHead.tsx` 的 `SortableTableHead`，全部居中、列间有分隔线；可排序列走升 → 降 → 取消三态客户端排序，只排当前已加载数据，禁止为此扩展后端接口或改 `queryParams`。
 - 列表页各区块垂直间距统一为 8px（等于查询条件与搜索按钮的间距）；主容器 `py-2 px-3`、内容区 `py-2 px-4`、搜索区 `mb-2 shrink-0`，水平 padding 不动。
+- 日期时间控件**必须**使用 shadcn 自绘 UI（`src/components/ui/date-time-picker.tsx` 导出的 `DateTimePicker` 等），不能优先调用浏览器原生 `showPicker()`；始终弹出 shadcn/Radix 面板，避免 Chromium 原生蓝底日历样式不统一。
+- 重要输入数据（如 cron 表达式、关键业务编码）**必须**在前端校验合法性并给出明确错误提示，不能只靠后端；表单/弹窗尺寸要够用，不压缩关键字段与错误提示。
 - 提交前必须跑 `npm run lint`、`npx tsc --noEmit`、`npm test -- --runInBand`、`npm run build`；ESLint 警告按错误处理。
+- 提交前必须完成自 review（对照规范检查正确性、安全、契约、测试充分性）并交阮老师只读 review（提交前 + PR 级）；GitGuardian/CI 必须通过。
 
 ## 按需索引
 

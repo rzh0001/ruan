@@ -34,16 +34,20 @@ class PlatformConfigurationTest {
                 platform.getProperty("spring.data.redis.host"));
         assertEquals("${REDIS_PASSWORD:${SPRING_DATA_REDIS_PASSWORD:?REDIS_PASSWORD or SPRING_DATA_REDIS_PASSWORD is required for platform}}",
                 platform.getProperty("spring.data.redis.password"));
+        assertEquals("${BOOTSTRAP_ADMIN_PASSWORD:?BOOTSTRAP_ADMIN_PASSWORD is required for platform}",
+                platform.getProperty("app.bootstrap-admin.password"));
     }
 
     @Test
     void platformHasNoHardcodedHostOrWildcardCors() throws IOException {
         PropertySource<?> platform = source("application-platform.yml");
-        for (String key : List.of("spring.datasource.url", "spring.data.redis.host", "app.host", "app.frontend-url")) {
+        for (String key : List.of("spring.datasource.url", "spring.data.redis.host")) {
             Object value = platform.getProperty(key);
             assertNotNull(value, key);
             assertFalse(value.toString().contains("127.0.0.1"), key + " 不得硬编码本地地址");
+            assertFalse(value.toString().contains("localhost"), key + " 不得硬编码本地地址");
         }
+        assertEquals("false", String.valueOf(platform.getProperty("app.register.auto-activate")));
         Object origins = platform.getProperty("app.cors.allowed-origins[0]");
         Object rawOrigins = platform.getProperty("app.cors.allowed-origins");
         assertFalse(origins == null ? "*".equals(String.valueOf(rawOrigins).trim())

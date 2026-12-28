@@ -54,9 +54,9 @@ if [ ! -f "$JAR" ]; then
 fi
 
 echo "== 1. 启动临时 MySQL / Redis =="
-docker run -d --name "$MYSQL_CONTAINER" -p "${MYSQL_PORT}:3306" \
+docker run -d --name "$MYSQL_CONTAINER" -p "127.0.0.1:${MYSQL_PORT}:3306" \
     -e "MYSQL_ROOT_PASSWORD=${ROOT_PWD}" -e "MYSQL_DATABASE=${DB}" "$MYSQL_IMAGE" >/dev/null
-docker run -d --name "$REDIS_CONTAINER" -p "${REDIS_PORT}:6379" \
+docker run -d --name "$REDIS_CONTAINER" -p "127.0.0.1:${REDIS_PORT}:6379" \
     "$REDIS_IMAGE" redis-server --requirepass "$REDIS_PWD" >/dev/null
 
 DB_READY=0
@@ -115,10 +115,33 @@ assert_eq "$(q "SELECT COUNT(*) FROM sys_account WHERE login_name LIKE 'bot_%' A
 assert_eq "$(q "SELECT COUNT(*) FROM sys_api_key;")" "0" "V2 零 API Key 行"
 assert_eq "$(q "SELECT COUNT(*) FROM pm_project;")" "0" "V2 零项目种子"
 
-echo "== 3. 验证 GET /api/system/apps 全量返回 =="
-# 未登录访问返回 401（说明接口存在且受登录态保护，无 @RequirePermission 权限码过滤）
+echo "== 3. 验证 GET /api/system/apps 全量返回（不做权限过滤） =="
 HTTP_CODE="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${APP_PORT}/api/system/apps" || true)"
 assert_eq "$HTTP_CODE" "401" "未登录 GET /api/system/apps 返回 401"
+
+ADMIN_PWD="VerifyAdmin123!"
+LOGIN_JSON="$(curl -s -X POST "http://127.0.0.1:${APP_PORT}/api/auth/login" \
+    -H 'Content-Type: application/json' \
+    -d "{\"loginName\":\"admin\",\"password\":\"${ADMIN_PWD}\"}")"
+if printf '%s' "$LOGIN_JSON" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d.get("code") == 200, d
+assert d["data"]["accessToken"], d
+' 2>/dev/null; then
+    # 首登强制改密会拦截业务接口，先改密再取 token
+    curl -s -X POST "http://127.0.0.1:${APP_PORT}/api/auth/change-password" \
+        -H 'Content-Type: application/json' -H "token: $(printf '%s' "$LOGIN_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["accessToken"])')" \
+        -d "{\"oldPassword\":\"${ADMIN_PWD}\",\"newPassword\":\"VerifyAdmin456!\"}" >/dev/null
+    ADMIN_PWD="VerifyAdmin456!"
+    LOGIN_JSON="$(curl -s -X POST "http://127.0.0.1:${APP_PORT}/api/auth/login" \
+        -H 'Content-Type: application/json' \
+        -d "{\"loginName\":\"admin\",\"password\":\"${ADMIN_PWD}\"}")"
+fi
+TOKEN="$(printf '%s' "$LOGIN_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["accessToken"])')"
+APPS_JSON="$(curl -s "http://127.0.0.1:${APP_PORT}/api/system/apps" -H "token: ${TOKEN}")"
+APP_CODES="$(printf '%s' "$APPS_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("code")==200,d; print(",".join(a["appCode"] for a in d["data"]))')"
+assert_eq "$APP_CODES" "ruan-admin,pm-workspace" "登录态 GET /api/system/apps 返回全部 2 个启用应用"
 
 echo "== 4. 运行凭据初始化脚本（0600、不打印明文） =="
 CRED_FILE="$WORK_DIR/credentials.json"
@@ -126,7 +149,7 @@ MYSQL_PWD="$ROOT_PWD" MYSQL_DOCKER_CONTAINER="$MYSQL_CONTAINER" bash "$CRED_SCRI
     --database "$DB" --output "$CRED_FILE" >"$WORK_DIR/cred.out" 2>&1 || {
         echo "凭据脚本执行失败：" >&2; cat "$WORK_DIR/cred.out" >&2; exit 1;
     }
-CRED_MODE="$(stat -f '%Lp' "$CRED_FILE")"
+CRED_MODE="$(python3 -c 'import os,sys; print(oct(os.stat(sys.argv[1]).st_mode & 0o777)[2:])' "$CRED_FILE")"
 assert_eq "$CRED_MODE" "600" "凭据文件权限 0600"
 if grep -qE 'sk_[0-9a-f]{64}|"password":' "$WORK_DIR/cred.out"; then
     fail "凭据脚本日志中疑似打印明文"

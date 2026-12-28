@@ -10,6 +10,7 @@
 #   DB_USERNAME=root DB_PASSWORD=... \
 #   REDIS_HOST=ruan-test-redis REDIS_PASSWORD=... \
 #   APP_HOST=http://127.0.0.1:8814 APP_FRONTEND_URL=http://127.0.0.1:8815 \
+#   BOOTSTRAP_ADMIN_PASSWORD=... \
 #   java -jar ruan-starter/target/ruan-starter-1.0-exec.jar
 #
 # 凭据初始化：部署后运行 scripts/init-test-bot-credentials.sh（0600 文件、不打印明文）。
@@ -115,10 +116,11 @@ app:
     from: ${EMAIL_FROM:noreply@ruanzh.com}
     personal: RuanZH 测试团队
   register:
-    auto-activate: true
+    # 测试部署不开放免激活注册
+    auto-activate: false
   bootstrap-admin:
-    # 非 prod 测试环境初始超管口令，可通过 BOOTSTRAP_ADMIN_PASSWORD 覆盖；仅待改密状态注入
-    password: ${BOOTSTRAP_ADMIN_PASSWORD:admin123}
+    # 非 prod 测试环境也必须显式注入初始超管口令，禁止弱默认口令；仅待改密状态注入
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:?BOOTSTRAP_ADMIN_PASSWORD is required for platform}
 
 logging:
   level:

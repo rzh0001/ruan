@@ -27,7 +27,7 @@
 - 就绪检测：轮询**真实认证查询**（`mysql -uroot -p... -e "SELECT 1"` 成功才继续），不用 `mysqladmin ping`——
   `mysql:8.0` 官方镜像初始化阶段会先起 skip-grant-tables 临时实例，ping 会误报就绪（随后查询 1045/2002）。
 - 用法：`bash scripts/verify-logic-delete-mysql.sh`（需要本地有 `mysql:8.0` 镜像，无外网要求）
-- 退出码：0 全部通过（输出 `PASS=71 FAIL=0`）；非 0 失败并列出失败项。
+- 退出码：0 全部通过（输出 `PASS=77 FAIL=0`）；非 0 失败并列出失败项。
 
 ### 为什么不是 JUnit 自动化
 

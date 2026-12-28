@@ -19,10 +19,11 @@
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    # 支持 DB_URL 或部署 compose 常用的 SPRING_DATASOURCE_URL（后者由 Spring relaxed binding 直接覆盖）
-    url: ${DB_URL:${SPRING_DATASOURCE_URL:?DB_URL or SPRING_DATASOURCE_URL is required for platform}}
+    # 支持 DB_URL 或部署 compose 常用的 SPRING_DATASOURCE_URL（后者由 Spring relaxed binding 直接覆盖）；
+    # 必填项由 PlatformConfigurationGuard 在启动期校验（Spring 仅支持 ${VAR:} 默认值语法）
+    url: ${DB_URL:${SPRING_DATASOURCE_URL:}}
     username: ${DB_USERNAME:${SPRING_DATASOURCE_USERNAME:root}}
-    password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:?DB_PASSWORD or SPRING_DATASOURCE_PASSWORD is required for platform}}
+    password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:}}
     hikari:
       maximum-pool-size: 20
       minimum-idle: 5
@@ -33,9 +34,9 @@ spring:
 
   data:
     redis:
-      host: ${REDIS_HOST:${SPRING_DATA_REDIS_HOST:?REDIS_HOST or SPRING_DATA_REDIS_HOST is required for platform}}
+      host: ${REDIS_HOST:${SPRING_DATA_REDIS_HOST:}}
       port: ${REDIS_PORT:${SPRING_DATA_REDIS_PORT:6379}}
-      password: ${REDIS_PASSWORD:${SPRING_DATA_REDIS_PASSWORD:?REDIS_PASSWORD or SPRING_DATA_REDIS_PASSWORD is required for platform}}
+      password: ${REDIS_PASSWORD:${SPRING_DATA_REDIS_PASSWORD:}}
       database: ${REDIS_DATABASE:0}
       timeout: 2000ms
       lettuce:
@@ -119,8 +120,8 @@ app:
     # 测试部署不开放免激活注册
     auto-activate: false
   bootstrap-admin:
-    # 非 prod 测试环境也必须显式注入初始超管口令，禁止弱默认口令；仅待改密状态注入
-    password: ${BOOTSTRAP_ADMIN_PASSWORD:?BOOTSTRAP_ADMIN_PASSWORD is required for platform}
+    # 非 prod 测试环境也必须显式注入初始超管口令，禁止弱默认口令（由 PlatformConfigurationGuard 校验）
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
 
 logging:
   level:

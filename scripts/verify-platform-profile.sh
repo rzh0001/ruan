@@ -77,6 +77,28 @@ done
 [ "$REDIS_READY" = "1" ] || { echo "Redis 未就绪" >&2; exit 1; }
 pass "临时 MySQL(${MYSQL_PORT}) / Redis(${REDIS_PORT}) 就绪，空 schema=${DB}"
 
+echo "== 1.5 负向用例：缺省必填环境变量必须 fail-fast =="
+NEG_LOG="$WORK_DIR/negative.log"
+SPRING_PROFILES_ACTIVE=platform \
+DB_URL="jdbc:mysql://127.0.0.1:${MYSQL_PORT}/${DB}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true" \
+DB_USERNAME=root \
+DB_PASSWORD="$ROOT_PWD" \
+REDIS_HOST=127.0.0.1 \
+REDIS_PORT="$REDIS_PORT" \
+REDIS_PASSWORD="$REDIS_PWD" \
+java -jar "$JAR" --server.port=$((APP_PORT + 1)) --spring.quartz.auto-startup=false >"$NEG_LOG" 2>&1 &
+NEG_PID=$!
+NEG_FAIL=0
+for _ in $(seq 1 60); do
+    if grep -q "platform profile 缺少必填配置" "$NEG_LOG" 2>/dev/null; then NEG_FAIL=1; break; fi
+    if ! kill -0 "$NEG_PID" 2>/dev/null; then break; fi
+    sleep 1
+done
+kill "$NEG_PID" >/dev/null 2>&1 || true
+wait "$NEG_PID" >/dev/null 2>&1 || true
+[ "$NEG_FAIL" = "1" ] || { echo "缺少 BOOTSTRAP_ADMIN_PASSWORD 未 fail-fast，日志尾部：" >&2; tail -40 "$NEG_LOG" >&2; exit 1; }
+pass "缺少 BOOTSTRAP_ADMIN_PASSWORD 时 PlatformConfigurationGuard fail-fast"
+
 echo "== 2. 以 platform profile 启动后端（环境变量注入，非 prod） =="
 DB_URL="jdbc:mysql://127.0.0.1:${MYSQL_PORT}/${DB}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true"
 LOG_FILE="$WORK_DIR/app.log"

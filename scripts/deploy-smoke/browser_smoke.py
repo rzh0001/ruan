@@ -318,10 +318,11 @@ class SmokeRunner:
             self.check("登录成功并离开 /login", urlparse(page.url).path)
 
         # 1) 覆盖仪表盘、系统管理、文件、运维、API 密钥、PM 三页
-        if self.bot_mode:
+        use_bot_pages = self.bot_mode or self.allow_unauthorized_landing
+        if use_bot_pages:
             for path, marker in ADMIN_ONLY_PAGES:
-                self.skip("%s 渲染正常（%s）" % (path, marker), "v4 bot 口径：后台菜单未授权，由 RoutePermissionGuard 显示未授权页")
-        for path, marker in (BOT_PAGES if self.bot_mode else PAGES):
+                self.skip("%s 渲染正常（%s）" % (path, marker), "v4 bot/低权限口径：后台菜单未授权，由 RoutePermissionGuard 显示未授权页")
+        for path, marker in (BOT_PAGES if use_bot_pages else PAGES):
             try:
                 self.navigate(page, path, marker)
                 self.check("%s 渲染正常（%s）" % (path, marker), "HTTP<400")

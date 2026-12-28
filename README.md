@@ -112,7 +112,7 @@ npm run dev      # 开发服务器，默认端口 3000
 
 ### 独立测试库（V1+V2）部署口径
 - 仅指向新建干净 schema（如 `ruan_test_applayout`），禁止复用旧 V1..V31 库或执行 repair；生产不动。
-- 以 `SPRING_PROFILES_ACTIVE=platform` 启动，必须注入 `DB_URL`（或 `SPRING_DATASOURCE_URL`）、`DB_USERNAME`、`DB_PASSWORD`、`REDIS_HOST`、`REDIS_PASSWORD`、`BOOTSTRAP_ADMIN_PASSWORD`；可选 `APP_HOST`、`APP_FRONTEND_URL`、`CORS_ALLOWED_ORIGINS`、`TRUSTED_PROXIES`。
+- 以 `SPRING_PROFILES_ACTIVE=platform` 启动，必须注入 `DB_URL`（或 `SPRING_DATASOURCE_URL`）、`DB_USERNAME`、`DB_PASSWORD`、`REDIS_HOST`、`REDIS_PASSWORD`、`BOOTSTRAP_ADMIN_PASSWORD`（缺失由 `PlatformConfigurationGuard` 启动期 fail-fast）；可选 `APP_HOST`、`APP_FRONTEND_URL`、`CORS_ALLOWED_ORIGINS`、`TRUSTED_PROXIES`。
 - 迁移完成后执行 `scripts/init-test-bot-credentials.sh`（0600 凭据文件、不打印明文），再重启后端或清 Redis API Key 缓存；5 个 bot 无 `dashboard:view`，登录首落 `/dashboard` 显示「未授权访问」属预期，通过应用切换器进入 PM。
 
 ---

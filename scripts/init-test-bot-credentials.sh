@@ -191,8 +191,14 @@ def sql_json_array(codes: list[str]) -> str:
 
 
 credentials = {"generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(), "bots": []}
-statements = ["SET NAMES utf8mb4;", "START TRANSACTION;"]
+statements = [
+    "SET NAMES utf8mb4;",
+    "SET SESSION sql_mode = CONCAT(@@sql_mode, ',STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO');",
+    "START TRANSACTION;",
+]
 plaintext_secrets = []
+expected_account_clauses = []
+expected_key_clauses = []
 for login_name, key_id, key_name, allowed_codes in BOTS:
     password = random_password()
     secret = "sk_" + secrets.token_hex(32)
@@ -201,6 +207,8 @@ for login_name, key_id, key_name, allowed_codes in BOTS:
     plaintext_secrets.extend([password, secret])
     codes_sql = sql_json_array(allowed_codes)
     key_id_hex = uuid7_hex()
+    expected_account_clauses.append("(login_name = '%s' AND password = '%s')" % (login_name, password_hash))
+    expected_key_clauses.append("(k.`key` = '%s' AND k.secret_hash = '%s')" % (key_id, secret_hash))
 
     statements.append(
         "UPDATE sys_account SET password = '%s', must_change_password = 0, "
@@ -233,16 +241,16 @@ for login_name, key_id, key_name, allowed_codes in BOTS:
         }
     )
 
-bot_names = ",".join("'%s'" % bot[0] for bot in BOTS)
-key_names = ",".join("'%s'" % bot[1] for bot in BOTS)
-# 在事务提交前完成 5 账户/5 Key 校验：任一不满足则 1/0 触发除零错误，
-# MySQL 自动回滚未提交事务，避免「库内凭据已轮换但 0600 凭据文件未落盘」的失配。
-statements.append("SET @ok_accounts = (SELECT COUNT(*) FROM sys_account "
-                  "WHERE login_name IN (%s) AND deleted = 0 AND password LIKE '\\$2%%');" % bot_names)
+# 事务提交前按本次生成的 bcrypt / secret_hash 精确核对 5 账户与 5 Key：
+# 任一不满足则向 NOT NULL 临时表插入 NULL，在严格模式下触发 ERROR 1048 中止事务，
+# 连接断开时 MySQL 自动回滚，避免「库内凭据已轮换但 0600 凭据文件未落盘」的失配。
+statements.append("SET @ok_accounts = (SELECT COUNT(*) FROM sys_account WHERE deleted = 0 AND (%s));"
+                  % " OR ".join(expected_account_clauses))
 statements.append("SET @ok_keys = (SELECT COUNT(*) FROM sys_api_key k JOIN sys_account a ON a.id = k.account_id "
-                  "WHERE a.login_name IN (%s) AND a.deleted = 0 AND k.deleted = 0 AND k.revoked = 0 "
-                  "AND k.`key` IN (%s) AND LENGTH(k.secret_hash) = 64);" % (bot_names, key_names))
-statements.append("SELECT 1 / (@ok_accounts = 5 AND @ok_keys = 5) AS verify_ok;")
+                  "WHERE a.deleted = 0 AND k.deleted = 0 AND k.revoked = 0 AND (%s));"
+                  % " OR ".join(expected_key_clauses))
+statements.append("CREATE TEMPORARY TABLE _ruan_bot_cred_check (ok INT NOT NULL);")
+statements.append("INSERT INTO _ruan_bot_cred_check VALUES (IF(@ok_accounts = 5 AND @ok_keys = 5, 1, NULL));")
 statements.append("COMMIT;")
 
 with open(sql_path, "w", encoding="utf-8") as fp:
@@ -253,12 +261,17 @@ for value in plaintext_secrets:
     if value in sql_text:
         raise SystemExit("安全检查失败：临时 SQL 中出现明文口令或 secret")
 
-fd = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+fd = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
 with os.fdopen(fd, "w", encoding="utf-8") as fp:
     json.dump(credentials, fp, ensure_ascii=False, indent=2)
     fp.write("\n")
 os.chmod(output_path, 0o600)
 PY
+
+if [ -L "$TMP_CREDENTIALS" ]; then
+    echo "拒绝符号链接凭据文件" >&2
+    exit 1
+fi
 
 run_mysql < "$SQL_FILE" >/dev/null
 
@@ -269,14 +282,9 @@ if [ "$ACCOUNT_READY" != "5" ] || [ "$KEY_READY" != "5" ]; then
     exit 1
 fi
 
-chmod 600 "$TMP_CREDENTIALS"
-if [ -L "$TMP_CREDENTIALS" ]; then
-    echo "拒绝符号链接凭据文件" >&2
-    exit 1
-fi
 mv "$TMP_CREDENTIALS" "$OUTPUT_ABS"
 
-CRED_MODE="$(python3 -c 'import os,sys; print(oct(os.stat(sys.argv[1]).st_mode & 0o777)[2:])' "$OUTPUT_ABS")"
+CRED_MODE="$( "$PYTHON_BIN" -c 'import os,sys; print(oct(os.stat(sys.argv[1]).st_mode & 0o777)[2:])' "$OUTPUT_ABS" )"
 if [ "$CRED_MODE" != "600" ]; then
     echo "凭据文件权限异常: $CRED_MODE（需要 600）" >&2
     exit 1

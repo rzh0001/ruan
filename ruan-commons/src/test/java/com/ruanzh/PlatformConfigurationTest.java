@@ -26,16 +26,18 @@ class PlatformConfigurationTest {
     void platformDatasourceAndRedisRequireEnvInjection() throws IOException {
         PropertySource<?> platform = source("application-platform.yml");
 
-        assertEquals("${DB_URL:${SPRING_DATASOURCE_URL:?DB_URL or SPRING_DATASOURCE_URL is required for platform}}",
+        assertEquals("${DB_URL:${SPRING_DATASOURCE_URL:}}",
                 platform.getProperty("spring.datasource.url"));
-        assertEquals("${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:?DB_PASSWORD or SPRING_DATASOURCE_PASSWORD is required for platform}}",
+        assertEquals("${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:}}",
                 platform.getProperty("spring.datasource.password"));
-        assertEquals("${REDIS_HOST:${SPRING_DATA_REDIS_HOST:?REDIS_HOST or SPRING_DATA_REDIS_HOST is required for platform}}",
+        assertEquals("${REDIS_HOST:${SPRING_DATA_REDIS_HOST:}}",
                 platform.getProperty("spring.data.redis.host"));
-        assertEquals("${REDIS_PASSWORD:${SPRING_DATA_REDIS_PASSWORD:?REDIS_PASSWORD or SPRING_DATA_REDIS_PASSWORD is required for platform}}",
+        assertEquals("${REDIS_PASSWORD:${SPRING_DATA_REDIS_PASSWORD:}}",
                 platform.getProperty("spring.data.redis.password"));
-        assertEquals("${BOOTSTRAP_ADMIN_PASSWORD:?BOOTSTRAP_ADMIN_PASSWORD is required for platform}",
+        assertEquals("${BOOTSTRAP_ADMIN_PASSWORD:}",
                 platform.getProperty("app.bootstrap-admin.password"));
+        assertFalse(Files.readString(locate("application-platform.yml")).contains(":?"),
+                "Spring 占位符不支持 Bash ${VAR:?} 语法，必填校验由 PlatformConfigurationGuard 执行");
     }
 
     @Test

@@ -46,6 +46,7 @@ import com.ruanzh.pm.service.biz.PmProjectMemberBizService;
 import com.ruanzh.pm.service.biz.PmProjectMemberManageBizService;
 import com.ruanzh.pm.service.biz.PmTaskActivityBizService;
 import com.ruanzh.pm.service.biz.PmTaskBizService;
+import com.ruanzh.pm.service.biz.PmTaskNotificationPublisher;
 import com.ruanzh.pm.service.biz.PmTaskStateBizService;
 import com.ruanzh.pm.service.biz.PmTaskViewAssembler;
 import com.ruanzh.pm.util.PmTaskNoAllocator;
@@ -170,7 +171,8 @@ class PmApiKeyReadPermissionContractTest {
         when(pmTaskActivityMapper.paginate(any(), any())).thenReturn(new Page<>());
         PmTaskActivityBizService activityBizService = new PmTaskActivityBizService(
                 pmTaskActivityMapper, pmTaskMapper, mock(com.ruanzh.pm.service.biz.PmTaskAttachmentBizService.class),
-                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), permissionService);
+                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), permissionService,
+                mock(PmTaskNotificationPublisher.class));
         PmTaskViewAssembler assembler = mock(PmTaskViewAssembler.class);
         when(assembler.assembleDetail(any(), any()))
                 .thenReturn(new PmTaskDetailVO(null, List.of(), null, null));
@@ -183,7 +185,8 @@ class PmApiKeyReadPermissionContractTest {
                 mock(PmTaskNoAllocator.class), mock(com.ruanzh.pm.service.biz.PmTaskStateBizService.class),
                 mock(com.ruanzh.pm.service.biz.PmTaskStandardBizService.class), activityBizService,
                 mock(com.ruanzh.pm.service.biz.PmTaskAttachmentBizService.class),
-                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), assembler, permissionService);
+                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), assembler, permissionService,
+                mock(PmTaskNotificationPublisher.class));
 
         PmProjectMemberMapper pmProjectMemberMapperForBiz = pmProjectMemberMapper;
         PmProjectMemberBizService memberBizService = new PmProjectMemberBizService(

@@ -61,6 +61,8 @@ class PmTaskActivityBizServiceTest {
     private PmTaskActivityLog pmTaskActivityLog;
     @Mock
     private ProjectPermissionService projectPermissionService;
+    @Mock
+    private PmTaskNotificationPublisher pmTaskNotificationPublisher;
 
     private PmTaskActivityBizService service;
 
@@ -73,7 +75,7 @@ class PmTaskActivityBizServiceTest {
     @BeforeEach
     void setUp() {
         service = new PmTaskActivityBizService(pmTaskActivityMapper, pmTaskMapper, pmTaskAttachmentBizService,
-                pmTaskActivityLog, projectPermissionService);
+                pmTaskActivityLog, projectPermissionService, pmTaskNotificationPublisher);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(accountId);
         when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(task());
         when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(new com.ruanzh.pm.entity.PmProject());
@@ -158,6 +160,7 @@ class PmTaskActivityBizServiceTest {
         verify(projectPermissionService).require(projectId, PmPermissionCodes.TASK_COMMENT);
         verify(pmTaskAttachmentBizService).linkFiles(projectId, PmStatus.OWNER_ACTIVITY, activityId,
                 List.of(fileId));
+        verify(pmTaskNotificationPublisher).publishCommented(any(PmTask.class), eq(accountId), eq(activityId));
     }
 
     @Test
@@ -181,6 +184,7 @@ class PmTaskActivityBizServiceTest {
         assertEquals(ErrorCode.BAD_REQUEST.getCode(), ex.getCode());
         assertTrue(ex.getMessage().contains("至少填写一项"), ex.getMessage());
         verify(pmTaskActivityLog, never()).append(any(), any(), anyString(), any(), any(), any(), any());
+        verify(pmTaskNotificationPublisher, never()).publishCommented(any(), any(), any());
     }
 
     @Test

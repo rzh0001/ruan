@@ -29,6 +29,11 @@
             <groupId>com.ruanzh</groupId>
             <artifactId>ruan-module-file</artifactId>
         </dependency>
+        <!-- 复用通知中心平台统一发布入口；message 只依赖 commons，无循环依赖 -->
+        <dependency>
+            <groupId>com.ruanzh</groupId>
+            <artifactId>ruan-module-message</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

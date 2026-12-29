@@ -183,7 +183,6 @@ class PmTaskBizServiceTest {
         p.setKey("PROJ");
         p.setName("项目");
         p.setRepoUrl("https://git.example.com/repo");
-        p.setBaseBranch("master");
         return p;
     }
 

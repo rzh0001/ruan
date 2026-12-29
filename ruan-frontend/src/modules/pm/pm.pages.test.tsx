@@ -35,7 +35,6 @@ const project = {
   name: '项目管理模块',
   description: '演示项目',
   repoUrl: 'https://example.com/repo',
-  baseBranch: 'master',
   created: '2026-12-24 10:00:00',
   version: 1,
 }
@@ -167,7 +166,6 @@ describe('PM 三个页面主流程', () => {
         name: '新项目',
         description: undefined,
         repoUrl: undefined,
-        baseBranch: undefined,
       }),
     )
   })

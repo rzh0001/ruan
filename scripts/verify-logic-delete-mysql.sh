@@ -3,11 +3,11 @@
 # 逻辑删除（双字段 deleted + delete_time）真实 MySQL 迁移验证脚本（可重复执行）
 # ----------------------------------------------------------------------------
 # 说明（为什么不进 JUnit）：
-#   - 这是对真实 MySQL 8 的迁移全链路验证（V1 全量初始化 + V2 bot 种子 + 唯一键场景 + V2 幂等重跑）。
+#   - 这是对真实 MySQL 8 的迁移全链路验证（V1 全量初始化 + V2 bot 种子 + V3 删除 pm_project.base_branch + 唯一键场景 + V2 幂等重跑）。
 #   - 仓库按 owner 决定「先不加 Testcontainers」，因此本验证以可重复脚本形式固化：
 #     每次运行由 Docker 起一个临时 mysql:8.0 容器（独立端口/库），跑完即删，
 #     不动任何现有容器或 dev 库（默认 3307，避开 dev 的 3306）。
-#   - 覆盖：V1+V2 两个迁移执行、deleted/delete_time 列 38 张、20 个 *_dt 唯一索引 +
+#   - 覆盖：V1+V2+V3 三个迁移执行、deleted/delete_time 列 38 张、20 个 *_dt 唯一索引 +
 #     sys_notification.uk_noti_idempotency（共 21 个以 delete_time 结尾的唯一键；sys_api_key 仅 key 单列唯一）、
 #     FK CASCADE 保留、删后重建同名（单列 + 复合）、重复 active 报 1062、V2 幂等重跑、
 #     毫秒时间戳表达式为 13 位整数、
@@ -88,8 +88,8 @@ case "$MYSQL_VER" in
     *) fail "需要 MySQL 8.x，实际 $MYSQL_VER" ;;
 esac
 
-echo "== 2. 顺序执行 V1→V2 全部迁移 =="
-# 2.1 先只执行 V1（全量初始化），随后执行 V2（bot 种子，幂等）。
+echo "== 2. 顺序执行 V1→V2→V3 全部迁移 =="
+# 2.1 先只执行 V1（全量初始化），随后顺序执行 V2（bot 种子，幂等）与 V3（DROP COLUMN base_branch）。
 V1_FILE="$MIGRATION_DIR/V1__init_full.sql"
 V1_OUT=$("${MYSQL[@]}" "$DB" < "$V1_FILE" 2>&1 | grep -v 'Using a password' | grep -i 'ERROR' || true)
 if [ -z "$V1_OUT" ]; then pass "V1 建表无 ERROR"; else fail "V1 执行失败: $V1_OUT"; fi
@@ -107,9 +107,10 @@ for f in $(ls "$MIGRATION_DIR"/V*.sql | sort -V); do
         break
     fi
 done
-if [ -z "$MIG_FAIL" ]; then pass "V2 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
-assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account WHERE login_name IN ('bot_zongzhi','bot_laoba','bot_reviewer','bot_tester','bot_deploy') AND deleted=0 AND password='!BOT_PASSWORD_UNSET!';" 2>/dev/null | head -1)" "5" "V1+V2 后种子 5 个不可登录占位 bot 账户"
-assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account_role sar JOIN sys_account a ON a.id=sar.account_id WHERE a.login_name IN ('bot_zongzhi','bot_laoba','bot_reviewer','bot_tester','bot_deploy') AND sar.role_id=0x018CC251F4017C588B8D7F32383C0581 AND sar.deleted=0;" 2>/dev/null | head -1)" "5" "V1+V2 后 5 个 bot 均绑定 user 角色"
+if [ -z "$MIG_FAIL" ]; then pass "V2+V3 全部迁移无 ERROR"; else fail "迁移执行失败"; fi
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pm_project' AND COLUMN_NAME='base_branch';" 2>/dev/null | head -1)" "0" "V3 后 pm_project.base_branch 列已删除"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account WHERE login_name IN ('bot_zongzhi','bot_laoba','bot_reviewer','bot_tester','bot_deploy') AND deleted=0 AND password='!BOT_PASSWORD_UNSET!';" 2>/dev/null | head -1)" "5" "V1+V2+V3 后种子 5 个不可登录占位 bot 账户"
+assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT COUNT(*) FROM sys_account_role sar JOIN sys_account a ON a.id=sar.account_id WHERE a.login_name IN ('bot_zongzhi','bot_laoba','bot_reviewer','bot_tester','bot_deploy') AND sar.role_id=0x018CC251F4017C588B8D7F32383C0581 AND sar.deleted=0;" 2>/dev/null | head -1)" "5" "V1+V2+V3 后 5 个 bot 均绑定 user 角色"
 assert_eq "$("${MYSQL[@]}" "$DB" -e "SELECT (SELECT COUNT(*) FROM sys_api_key)+(SELECT COUNT(*) FROM pm_project)+(SELECT COUNT(*) FROM pm_task)+(SELECT COUNT(*) FROM sys_notification);" 2>/dev/null | head -1)" "0" "V2 不种子 API Key/项目/任务/通知"
 
 # 2.2 P2：sys_user_file 插入 → 逻辑删（deleted=1 + delete_time）→ 按 user_id / file_id / 主键均查不到

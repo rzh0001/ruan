@@ -58,8 +58,8 @@ class PmIdempotentPayloadTest {
     @Test
     void allWritePayloadDtos_areStablySerializable_byIdempotentKeys() {
         UUID id = UUID.randomUUID();
-        assertStable(new PmProjectCreateDto("PROJ", "n", "d", "r", "master"));
-        assertStable(new PmProjectUpdateDto(0L, "PROJ", "n", "d", "r", "master"));
+        assertStable(new PmProjectCreateDto("PROJ", "n", "d", "r"));
+        assertStable(new PmProjectUpdateDto(0L, "PROJ", "n", "d", "r"));
         assertStable(new DeletePmProjectReq(0L));
         assertStable(new PmPlanCreateDto("p", "g", LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 2), "planned"));
         assertStable(new PmPlanUpdateDto(1L, "p", null, null, null, null));
@@ -91,9 +91,9 @@ class PmIdempotentPayloadTest {
 
         // 路径参数 + 请求体组合（Controller 方法参数）：不同 id 摘要不同
         String withIdA = IdempotentKeys.stableJson(new Class<?>[]{UUID.class, PmProjectUpdateDto.class},
-                new Object[]{id, new PmProjectUpdateDto(0L, "PROJ", "n", null, null, null)});
+                new Object[]{id, new PmProjectUpdateDto(0L, "PROJ", "n", null, null)});
         String withIdB = IdempotentKeys.stableJson(new Class<?>[]{UUID.class, PmProjectUpdateDto.class},
-                new Object[]{UUID.randomUUID(), new PmProjectUpdateDto(0L, "PROJ", "n", null, null, null)});
+                new Object[]{UUID.randomUUID(), new PmProjectUpdateDto(0L, "PROJ", "n", null, null)});
         assertNotEquals(withIdA, withIdB, "不同路径参数（项目ID/计划ID）得到不同防重 key 摘要");
     }
 

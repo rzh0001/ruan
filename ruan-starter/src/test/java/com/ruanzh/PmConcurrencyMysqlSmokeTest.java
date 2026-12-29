@@ -81,7 +81,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * （由 {@code scripts/verify-pm-concurrency-mysql.sh} 起容器、建库并调用；默认 {@code mvn clean test}
  * 因 {@link EnabledIfSystemProperty} 被跳过，不影响常规门禁）。</p>
  *
- * <p>真 Spring Boot 上下文（Flyway V1→V28 在空库上真实执行、真实 MyBatis-Flex + 真实事务管理器 +
+ * <p>真 Spring Boot 上下文（Flyway V1→V3 在空库上真实执行、真实 MyBatis-Flex + 真实事务管理器 +
  * 真实 Redis 缓存/@Idempotent 基础设施），覆盖四项：</p>
  * <ol>
  *   <li>两线程同 version 并发改同一任务 → 仅一方成功、另一方 409「数据已被其他用户修改，请刷新后重试」；</li>
@@ -182,7 +182,7 @@ class PmConcurrencyMysqlSmokeTest {
     /** 建项目（owner=ownerAccount；11 个生效状态模板复制）+ 返回项目 ID。 */
     private UUID createProject() {
         PmProjectVO p = pmProjectBizService.create(new PmProjectCreateDto(uniqueKey("SMK"), "冒烟项目",
-                null, null, null));
+                null, null));
         return p.id();
     }
 
@@ -483,7 +483,7 @@ class PmConcurrencyMysqlSmokeTest {
 
         // 1) 改项目设置（UPDATE pm_project + UpdateChain；原 provider 自引用子查询会 1093）
         PmProjectVO updated = pmProjectBizService.update(projectId, new PmProjectUpdateDto(project.getVersion(),
-                project.getKey(), "改名后的项目", "desc", "https://git.example.com/r", "main"));
+                project.getKey(), "改名后的项目", "desc", "https://git.example.com/r"));
         PmProject dbAfterUpdate = pmProjectMapper.selectOneByQuery(QueryWrapper.create().where(PM_PROJECT.ID.eq(projectId)));
         System.out.println("[SMOKE] projectUpdate vo.name=" + updated.name() + " vo.version=" + updated.version()
                 + " db.name=" + dbAfterUpdate.getName() + " db.version=" + dbAfterUpdate.getVersion());

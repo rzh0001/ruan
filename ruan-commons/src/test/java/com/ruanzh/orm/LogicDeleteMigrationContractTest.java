@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 全量初始化迁移契约（V1__init_full.sql + V2__bot_init.sql）。
+ * 迁移契约（V1__init_full.sql + V2__bot_init.sql + V3__drop_pm_project_base_branch.sql）。
  *
  * <p>纯 SQL 文本断言，不连库；锁定逻辑删除双列（deleted + delete_time）、
  * 唯一键末列 delete_time、支撑索引、无生成列/无 is_del 的最终态，
@@ -34,6 +34,7 @@ class LogicDeleteMigrationContractTest {
     private static final String MIGRATION_DIR = "ruan-starter/src/main/resources/db/migration";
     private static final String V1 = "V1__init_full.sql";
     private static final String V2 = "V2__bot_init.sql";
+    private static final String V3 = "V3__drop_pm_project_base_branch.sql";
 
     /** V1 中带 deleted + delete_time 的 38 张业务/系统表（QRTZ_* 与 sys_file_upload_log 除外）。 */
     private static final List<String> DELETED_TABLES = List.of(
@@ -87,7 +88,7 @@ class LogicDeleteMigrationContractTest {
             "idx_sar_account_id", "idx_srm_role_id", "idx_srp_role_id", "idx_ad_account");
 
     @Test
-    void migrationDir_containsOnlyV1AndV2() throws IOException {
+    void migrationDir_containsV1V2AndV3() throws IOException {
         List<String> files = new ArrayList<>();
         try (Stream<Path> stream = Files.list(locateRoot().resolve(MIGRATION_DIR))) {
             stream.map(p -> p.getFileName().toString())
@@ -95,7 +96,7 @@ class LogicDeleteMigrationContractTest {
                     .sorted()
                     .forEach(files::add);
         }
-        assertEquals(List.of(V1, V2), files, "Flyway 目录只允许保留全量 V1 与 bot 初始化 V2");
+        assertEquals(List.of(V1, V2, V3), files, "Flyway 目录只包含 V1、V2 与 V3 增量迁移");
     }
 
     @Test
@@ -166,7 +167,7 @@ class LogicDeleteMigrationContractTest {
 
     @Test
     void migrations_quoteCountAndParenthesesAreBalanced() throws IOException {
-        for (String file : List.of(V1, V2)) {
+        for (String file : List.of(V1, V2, V3)) {
             String stripped = stripComments(readMigration(file));
             assertTrue(stripped.chars().filter(c -> c == '\'').count() % 2 == 0,
                     file + " 单引号必须成对配平（SQL 字符串含 '' 转义）");

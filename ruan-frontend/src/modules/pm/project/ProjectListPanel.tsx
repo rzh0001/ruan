@@ -24,7 +24,6 @@ const defaultColumns: TableColumn[] = [
   { key: 'name', label: '项目名称', visible: true },
   { key: 'description', label: '项目描述', visible: true },
   { key: 'repoUrl', label: '仓库地址', visible: false, width: '180px' },
-  { key: 'baseBranch', label: '基线分支', visible: true, width: '110px' },
   { key: 'created', label: '创建时间', visible: true, width: '170px' },
   { key: 'updated', label: '更新时间', visible: false, width: '170px' },
   { key: 'version', label: '版本', visible: false, width: '70px' },
@@ -75,7 +74,6 @@ export function ProjectListPanel({
       <span className="line-clamp-1 whitespace-normal text-left">{r.description}</span>
     ) : <EmptyValue />,
     repoUrl: (r) => r.repoUrl || <EmptyValue />,
-    baseBranch: (r) => r.baseBranch || <EmptyValue />,
     created: (r) => pmDateTimeShort(r.created),
     updated: (r) => pmDateTimeShort(r.updated),
   }

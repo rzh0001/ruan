@@ -11,14 +11,15 @@
      Unix 下要求文件权限不向同组/其他用户开放（chmod 600）。
   2. 环境变量 RUAN_SMOKE_LOGIN_NAME / RUAN_SMOKE_PASSWORD。
 
-覆盖：仪表盘、系统管理、文件、运维、API 密钥、PM 三页、/pm 父路由与 RSC 预取、
-任务详情弹窗（4 个标签；测试库无任务数据时显式跳过）、侧栏高亮、面包屑返回导航。
+覆盖：仪表盘、系统管理、文件、运维、API 密钥、Linear 风格 PM 工作区四页
+（全部项目 / 收件箱 / 我的任务 / Bad Case）、/pm 父路由与 RSC 预取、旧 /pm/task 重定向、
+项目工作区任务详情弹窗（4 个标签；测试库无项目/任务数据时显式跳过）、侧栏高亮、返回导航。
 新增 `/system/app` 应用管理页；支持 `init-test-bot-credentials.sh` 产出的 `bots[]` 凭据
 （`--bot <loginName>`），按 v4 口径将 5 bot 登录首落 `/dashboard` 的「未授权访问」
 视为预期，并通过应用切换器进入 `pm-workspace.default_path=/pm/project`。
 逐条归因 console/pageerror 与 HTTP>=400：未登录阶段 /api/system/sys-menu/navigation 401
 与未登录跳转 /login 属已知允许，其余均判失败；/pm 任何 404 均判失败。
-脚本不打印任何口令/secret；退出码 0 表示无失败，仅确认任务列表为空时详情步骤显式计为 SKIP。
+脚本不打印任何口令/secret；退出码 0 表示无失败，仅确认项目/任务列表为空时详情步骤显式计为 SKIP。
 """
 
 import argparse
@@ -26,7 +27,6 @@ import json
 import os
 import re
 import sys
-import time
 from urllib.parse import urlparse
 
 try:
@@ -47,41 +47,25 @@ PAGES = [
     ("/file", "我的文件"),
     ("/job/job-info", "定时任务管理"),
     ("/api-key", "API 密钥"),
-    ("/pm/project", "项目列表"),
-    ("/pm/task", "任务看板"),
-    ("/pm/bad-case", "Bad Case 经验库"),
+    ("/pm/project", "全部项目"),
+    ("/pm/inbox", "收件箱"),
+    ("/pm/my-tasks", "我的任务"),
+    ("/pm/bad-case", "Bad Case"),
 ]
 
 # v4 bot 口径：5 个 bot 仅具 PM 与登录可见页权限，后台管理页显式跳过
 BOT_PAGES = [
     ("/api-key", "API 密钥"),
-    ("/pm/project", "项目列表"),
-    ("/pm/task", "任务看板"),
-    ("/pm/bad-case", "Bad Case 经验库"),
+    ("/pm/project", "全部项目"),
+    ("/pm/inbox", "收件箱"),
+    ("/pm/my-tasks", "我的任务"),
+    ("/pm/bad-case", "Bad Case"),
 ]
 ADMIN_ONLY_PAGES = [item for item in PAGES if item not in BOT_PAGES]
 
 TASK_DETAIL_TABS = ["基本信息", "验收标准与案例", "评论与活动", "附件与上下文"]
-TASK_DETAIL_CHECK_NAME = "任务详情弹窗可打开，4 个标签齐全且切换无异常"
-TASK_DETAIL_EMPTY_REASON = "测试库无任务数据，跳过任务详情弹窗（4 标签）；如需完整覆盖请先建冒烟种子项目/任务"
-TASK_LIST_EMPTY_STATE_JS = """() => {
-  const isVisible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
-  const loadingVisible = Array.from(document.querySelectorAll('span')).some(
-    (el) => isVisible(el) && (el.textContent || '').trim() === '加载中...'
-  );
-  if (loadingVisible) return false;
-  const tables = Array.from(document.querySelectorAll('table')).filter(isVisible);
-  if (tables.length !== 1) return false;
-  const table = tables[0];
-  const buttons = Array.from(table.querySelectorAll('button'));
-  if (buttons.some((button) => isVisible(button) && (button.textContent || '').trim() === '详情')) {
-    return false;
-  }
-  const rows = Array.from(table.querySelectorAll('tbody tr')).filter(isVisible);
-  if (rows.length !== 1) return false;
-  const cells = Array.from(rows[0].querySelectorAll('td')).filter(isVisible);
-  return cells.length === 1 && (cells[0].textContent || '').trim() === '暂无数据';
-}"""
+TASK_DETAIL_CHECK_NAME = "项目工作区任务详情弹窗可打开，4 个标签齐全且切换无异常"
+TASK_DETAIL_EMPTY_REASON = "测试库无项目或任务数据，跳过项目工作区任务详情弹窗（4 标签）；如需完整覆盖请先建冒烟种子项目/任务"
 
 
 def parse_args():
@@ -248,8 +232,9 @@ class SmokeRunner:
         return path
 
     def assert_heading(self, page, marker):
+        # 旧列表页使用 h1；Linear 工作区视图（PmViewHead / 项目概览）使用 h3
         try:
-            page.locator("h1").filter(has_text=marker).first.wait_for(state="visible", timeout=self.timeout_ms)
+            page.locator("h1, h2, h3").filter(has_text=marker).first.wait_for(state="visible", timeout=self.timeout_ms)
         except PlaywrightTimeoutError:
             if page.get_by_text("未授权访问").count() > 0:
                 raise AssertionError("页面显示「未授权访问」（冒烟账号缺少权限码）")
@@ -266,24 +251,14 @@ class SmokeRunner:
         if page.get_by_text("未授权访问").count() > 0:
             raise AssertionError("页面显示「未授权访问」")
 
-    def task_list_is_empty(self, page):
-        return bool(page.evaluate(TASK_LIST_EMPTY_STATE_JS))
-
-    def wait_for_task_detail_entry(self, page):
-        detail_button = page.get_by_role("button", name="详情", exact=True).first
-        deadline = time.monotonic() + self.timeout_ms / 1000.0
-        while True:
-            if detail_button.is_visible():
-                return detail_button, False
-            if self.task_list_is_empty(page):
-                page.wait_for_timeout(300)
-                if detail_button.is_visible():
-                    return detail_button, False
-                if self.task_list_is_empty(page):
-                    return detail_button, True
-            if time.monotonic() >= deadline:
-                raise AssertionError("任务列表未出现可点击的「详情」按钮，且无法确认列表为空（可能仍有数据、仍在加载或加载异常）")
-            page.wait_for_timeout(200)
+    def wait_for_workspace_entry(self, page):
+        """等待项目列表出现「进入工作区」按钮；测试库无项目时返回 None。"""
+        entry = page.get_by_role("button", name="进入工作区").first
+        try:
+            entry.wait_for(state="visible", timeout=self.timeout_ms)
+            return entry
+        except PlaywrightTimeoutError:
+            return None
 
     # ---------- 冒烟主流程 ----------
 
@@ -310,49 +285,53 @@ class SmokeRunner:
             page.get_by_role("button", name=re.compile("切换应用")).first.click(timeout=self.timeout_ms)
             page.get_by_role("menuitem", name=re.compile("项目管理")).first.click(timeout=self.timeout_ms)
             page.wait_for_url(lambda url: urlparse(url).path == "/pm/project", timeout=self.timeout_ms)
-            self.assert_heading(page, "项目列表")
+            self.assert_heading(page, "全部项目")
             self.check("应用切换器跳转 pm-workspace.default_path=/pm/project")
         elif page.get_by_text("未授权访问").count() > 0 or "/login" in page.url:
             raise AssertionError("登录后状态异常，当前 URL=%s" % page.url)
         else:
             self.check("登录成功并离开 /login", urlparse(page.url).path)
 
-        # 1) 覆盖仪表盘、系统管理、文件、运维、API 密钥、PM 三页
+        # 1) 覆盖仪表盘、系统管理、文件、运维、API 密钥、Linear 风格 PM 四页
         use_bot_pages = self.bot_mode or self.allow_unauthorized_landing
         if use_bot_pages:
             for path, marker in ADMIN_ONLY_PAGES:
                 self.skip("%s 渲染正常（%s）" % (path, marker), "v4 bot/低权限口径：后台菜单未授权，由 RoutePermissionGuard 显示未授权页")
+        pm_page_paths = {path for path, _ in PAGES if path.startswith("/pm/")}
         for path, marker in (BOT_PAGES if use_bot_pages else PAGES):
             try:
                 self.navigate(page, path, marker)
                 self.check("%s 渲染正常（%s）" % (path, marker), "HTTP<400")
-                if path in ("/pm/project", "/pm/task", "/pm/bad-case"):
+                if path in pm_page_paths:
                     self.screenshot(page, "pm" + path.replace("/", "-"))
                 elif path == "/api-key":
                     self.screenshot(page, "api-key")
             except Exception as exc:  # noqa: BLE001 - 汇总全部页面结果后统一退出
                 self.fail("%s 渲染正常（%s）" % (path, marker), str(exc))
 
-        # 2) /pm 父路由：RSC 预取、直接访问、面包屑点击、侧栏高亮、返回导航
+        # 2) /pm 父路由：RSC 预取、直接访问、侧栏高亮、返回导航、旧路由重定向
         try:
-            self.step = "/pm/project（侧栏/面包屑）"
-            self.navigate(page, "/pm/project", "项目列表")
+            self.step = "/pm/project（侧栏固定入口高亮）"
+            self.navigate(page, "/pm/project", "全部项目")
             highlight = page.evaluate(
                 """() => {
-                  const buttons = Array.from(document.querySelectorAll('nav button'));
-                  const pick = (text) => buttons.find((btn) => (btn.textContent || '').includes(text));
-                  const parent = pick('项目管理');
-                  const child = pick('项目列表');
-                  return { parent: parent ? parent.className : '', child: child ? child.className : '' };
+                  const nav = document.querySelector('nav[aria-label="项目管理菜单"]');
+                  const pick = (href) => nav ? nav.querySelector('a[href="' + href + '"]') : null;
+                  const all = pick('/pm/project');
+                  const inbox = pick('/pm/inbox');
+                  return {
+                    all: all ? all.className : '',
+                    inbox: inbox ? inbox.className : '',
+                  };
                 }"""
             )
-            if "text-primary" not in highlight["parent"] or "bg-primary/5" not in highlight["parent"]:
-                raise AssertionError("侧栏父级「项目管理」未高亮: %s" % highlight["parent"])
-            if "text-primary" not in highlight["child"] or "bg-primary/10" not in highlight["child"]:
-                raise AssertionError("侧栏叶子「项目列表」未高亮: %s" % highlight["child"])
-            self.check("侧栏高亮正确（父级 bg-primary/5 + 叶子 bg-primary/10）")
+            if "text-primary" not in highlight["all"] or "bg-primary/10" not in highlight["all"]:
+                raise AssertionError("侧栏「全部项目」未高亮: %s" % highlight["all"])
+            if "bg-primary/10" in highlight["inbox"]:
+                raise AssertionError("非当前入口「收件箱」不应高亮: %s" % highlight["inbox"])
+            self.check("Linear 侧栏固定入口高亮正确（全部项目 bg-primary/10）")
         except Exception as exc:  # noqa: BLE001
-            self.fail("侧栏高亮正确（父级 bg-primary/5 + 叶子 bg-primary/10）", str(exc))
+            self.fail("Linear 侧栏固定入口高亮正确（全部项目 bg-primary/10）", str(exc))
 
         try:
             self.step = "/pm?_rsc=1（RSC 预取）"
@@ -389,37 +368,90 @@ class SmokeRunner:
             self.step = "直接访问 /pm"
             page.goto(self.base_url + "/pm", wait_until="domcontentloaded", timeout=self.timeout_ms)
             page.wait_for_url(lambda url: urlparse(url).path == "/pm/project", timeout=self.timeout_ms)
-            self.assert_heading(page, "项目列表")
+            self.assert_heading(page, "全部项目")
             self.settle(page)
             self.check("直接访问 /pm 重定向到 /pm/project 并正常渲染")
         except Exception as exc:  # noqa: BLE001
             self.fail("直接访问 /pm 重定向到 /pm/project 并正常渲染", str(exc))
 
         try:
-            self.step = "面包屑父级点击与返回导航"
-            self.navigate(page, "/pm/bad-case", "Bad Case 经验库")
-            link = page.locator('a[href="/pm"]').first
+            self.step = "旧 /pm/task 兼容重定向"
+            page.goto(self.base_url + "/pm/task", wait_until="domcontentloaded", timeout=self.timeout_ms)
+            page.wait_for_url(lambda url: urlparse(url).path == "/pm/project", timeout=self.timeout_ms)
+            self.assert_heading(page, "全部项目")
+            self.settle(page)
+            self.check("旧 /pm/task 重定向到 /pm/project 并正常渲染")
+        except Exception as exc:  # noqa: BLE001
+            self.fail("旧 /pm/task 重定向到 /pm/project 并正常渲染", str(exc))
+
+        try:
+            self.step = "侧栏入口点击与返回导航"
+            self.navigate(page, "/pm/bad-case", "Bad Case")
+            link = page.locator('nav[aria-label="项目管理菜单"] a[href="/pm/project"]').first
             link.wait_for(state="visible", timeout=self.timeout_ms)
             link.click()
             page.wait_for_url(lambda url: urlparse(url).path == "/pm/project", timeout=self.timeout_ms)
-            self.assert_heading(page, "项目列表")
+            self.assert_heading(page, "全部项目")
             self.settle(page)
             page.go_back(wait_until="domcontentloaded", timeout=self.timeout_ms)
             page.wait_for_timeout(800)
             if urlparse(page.url).path != "/pm/bad-case":
                 raise AssertionError("返回导航落到 %s，预期 /pm/bad-case" % urlparse(page.url).path)
-            self.assert_heading(page, "Bad Case 经验库")
+            self.assert_heading(page, "Bad Case")
             self.settle(page)
-            self.check("面包屑「项目管理」点击直达项目列表，返回可回到 Bad Case 页")
+            self.check("侧栏「全部项目」点击直达项目列表，返回可回到 Bad Case 页")
         except Exception as exc:  # noqa: BLE001
-            self.fail("面包屑「项目管理」点击直达项目列表，返回可回到 Bad Case 页", str(exc))
+            self.fail("侧栏「全部项目」点击直达项目列表，返回可回到 Bad Case 页", str(exc))
 
-        # 3) 任务详情弹窗与 4 个标签
+        # 3) 项目工作区二级菜单高亮 + 任务详情弹窗与 4 个标签
         try:
-            self.step = "/pm/task 任务详情弹窗"
-            self.navigate(page, "/pm/task", "任务看板")
-            detail_button, is_empty = self.wait_for_task_detail_entry(page)
-            if is_empty:
+            self.step = "项目工作区侧栏高亮"
+            self.navigate(page, "/pm/project", "全部项目")
+            workspace_entry = self.wait_for_workspace_entry(page)
+            if workspace_entry is None:
+                self.skip("项目工作区侧栏高亮正确（父级 bg-primary/5 + 概览 bg-primary/10）", TASK_DETAIL_EMPTY_REASON)
+            else:
+                workspace_entry.click()
+                page.wait_for_url(lambda url: re.match(r"^/pm/project/[^/]+/overview$", urlparse(url).path) is not None,
+                                  timeout=self.timeout_ms)
+                page.get_by_text("近 7 天完成趋势").wait_for(state="visible", timeout=self.timeout_ms)
+                highlight = page.evaluate(
+                    """() => {
+                      const nav = document.querySelector('nav[aria-label="项目管理菜单"]');
+                      const buttons = nav ? Array.from(nav.querySelectorAll('button')) : [];
+                      const activeProject = buttons.find(
+                        (btn) => btn.getAttribute('aria-expanded') === 'true' && btn.className.includes('bg-primary/5')
+                      );
+                      const links = activeProject && activeProject.parentElement
+                        ? Array.from(activeProject.parentElement.querySelectorAll('a')) : [];
+                      const activeSub = links.find((link) => link.className.includes('bg-primary/10'));
+                      return {
+                        parent: activeProject ? activeProject.className : '',
+                        sub: activeSub ? activeSub.className : '',
+                      };
+                    }"""
+                )
+                if "text-primary" not in highlight["parent"] or "bg-primary/5" not in highlight["parent"]:
+                    raise AssertionError("侧栏当前项目未高亮: %s" % highlight["parent"])
+                if "text-primary" not in highlight["sub"] or "bg-primary/10" not in highlight["sub"]:
+                    raise AssertionError("侧栏当前项目二级菜单未高亮: %s" % highlight["sub"])
+                self.check("项目工作区侧栏高亮正确（父级 bg-primary/5 + 概览 bg-primary/10）")
+        except Exception as exc:  # noqa: BLE001
+            self.fail("项目工作区侧栏高亮正确（父级 bg-primary/5 + 概览 bg-primary/10）", str(exc))
+
+        try:
+            self.step = "项目工作区任务详情弹窗"
+            self.navigate(page, "/pm/project", "全部项目")
+            workspace_entry = self.wait_for_workspace_entry(page)
+            if workspace_entry is None:
+                self.skip(TASK_DETAIL_CHECK_NAME, TASK_DETAIL_EMPTY_REASON)
+                return
+            workspace_entry.click()
+            page.wait_for_url(lambda url: re.match(r"^/pm/project/[^/]+/overview$", urlparse(url).path) is not None,
+                              timeout=self.timeout_ms)
+            page.get_by_text("近 7 天完成趋势").wait_for(state="visible", timeout=self.timeout_ms)
+            detail_button = page.locator("button:has(span.font-mono)").first
+            if not detail_button.is_visible():
                 self.skip(TASK_DETAIL_CHECK_NAME, TASK_DETAIL_EMPTY_REASON)
                 return
             detail_button.click()

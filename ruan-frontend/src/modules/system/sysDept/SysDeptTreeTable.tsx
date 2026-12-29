@@ -267,23 +267,25 @@ export const SysDeptTreeTable = forwardRef<SysDeptTreeTableRef, SysDeptTreeTable
         </div>
       )}
       <div className="overflow-x-auto">
-        <Table className="w-full table-fixed">
+        {/* table-fixed + width:100% + minWidth：仅名称列留 auto 吸收宽屏剩余空间，
+            其余列显式定宽；窄屏由 minWidth 触发横向滚动（与共享 DataTable 同口径） */}
+        <Table className="w-full table-fixed" style={{ minWidth: 764 }}>
           <colgroup>
             <col />
-            <col />
-            <col />
-            <col />
-            <col />
+            <col style={{ width: 160 }} />
+            <col style={{ width: 100 }} />
+            <col style={{ width: 100 }} />
+            <col style={{ width: 100 }} />
             <col style={{ width: 64 }} />
           </colgroup>
           <TableHeader>
             <TableRow>
-              <SortableTableHead sortKey="deptName" sort={sort} onSort={handleSort} className="min-w-[240px]">部门名称</SortableTableHead>
+              <SortableTableHead sortKey="deptName" sort={sort} onSort={handleSort}>部门名称</SortableTableHead>
               <SortableTableHead sortKey="deptCode" sort={sort} onSort={handleSort}>部门编码</SortableTableHead>
               <SortableTableHead sortKey="deptLevel" sort={sort} onSort={handleSort}>部门层级</SortableTableHead>
               <SortableTableHead sortKey="status" sort={sort} onSort={handleSort}>状态</SortableTableHead>
               <SortableTableHead sortKey="sortOrder" sort={sort} onSort={handleSort}>显示顺序</SortableTableHead>
-              <SortableTableHead className="w-16 text-center">操作</SortableTableHead>
+              <SortableTableHead className="text-center">操作</SortableTableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -307,10 +309,10 @@ export const SysDeptTreeTable = forwardRef<SysDeptTreeTableRef, SysDeptTreeTable
                 >
                   {/* 部门名称：缩进 + 展开箭头 + 图标 */}
                   <TableCell
-                    className="py-1.5 px-3 whitespace-nowrap"
+                    className="py-1.5 px-3 whitespace-nowrap overflow-hidden"
                     style={{ paddingLeft: `${16 + row.depth * 24}px` }}
                   >
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       {row.hasChildren ? (
                         <Button
                           variant="ghost"
@@ -327,11 +329,14 @@ export const SysDeptTreeTable = forwardRef<SysDeptTreeTableRef, SysDeptTreeTable
                         <span className="w-5 shrink-0" />
                       )}
                       <Building2 size={16} className="shrink-0 text-muted-foreground" />
-                      <span className="font-medium">{row.item.deptName || '-'}</span>
+                      <span className="font-medium truncate" title={row.item.deptName}>{row.item.deptName || '-'}</span>
                     </div>
                   </TableCell>
                   {/* 部门编码 */}
-                  <TableCell className="py-1.5 px-3 whitespace-nowrap text-muted-foreground">
+                  <TableCell
+                    className="py-1.5 px-3 whitespace-nowrap overflow-hidden text-ellipsis text-muted-foreground"
+                    title={row.item.deptCode || undefined}
+                  >
                     {row.item.deptCode || '-'}
                   </TableCell>
                   {/* 部门层级 */}
@@ -352,7 +357,7 @@ export const SysDeptTreeTable = forwardRef<SysDeptTreeTableRef, SysDeptTreeTable
                     {row.item.sortOrder ?? '-'}
                   </TableCell>
                   {/* 操作：固定 64px 并居中（与共享 DataTable 一致） */}
-                  <TableCell className="py-1.5 px-0 text-center whitespace-nowrap w-16">
+                  <TableCell className="py-1.5 px-0 text-center whitespace-nowrap">
                     {renderActions(row)}
                   </TableCell>
                 </TableRow>

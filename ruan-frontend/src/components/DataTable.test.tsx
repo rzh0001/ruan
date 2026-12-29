@@ -62,21 +62,35 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
   const colWidths = (table: HTMLElement) =>
     Array.from(table.querySelectorAll('colgroup > col')).map((col) => (col as HTMLElement).style.width)
 
-  it('每列用 <colgroup><col> 声明宽度：全定宽时补 auto 占位列，无单位宽度补 px', () => {
+  it('每列用 <colgroup><col> 声明宽度：全定宽时最宽列放开为 auto 吸收剩余空间，不插占位列', () => {
     renderTable()
 
     const table = screen.getByRole('table')
     const cols = table.querySelectorAll('colgroup > col')
-    expect(cols).toHaveLength(4)
-    expect(colWidths(table)).toEqual(['150px', '240px', '100px', ''])
-    expect(table.querySelector('col[data-layout-spacer="true"]')).not.toBeNull()
-    expect(table.querySelector('th[data-layout-spacer="true"]')).not.toBeNull()
-    expect(table.querySelector('td[data-layout-spacer="true"]')).not.toBeNull()
+    expect(cols).toHaveLength(3)
+    // traceId 240px 为最宽可见列，其 col 不写宽度（auto）吸收剩余空间
+    expect(colWidths(table)).toEqual(['150px', '', '100px'])
+    expect(table.querySelector('[data-layout-spacer="true"]')).toBeNull()
 
     // 宽度声明在 <col> 上，而不是分散到每个 th/td 的 inline style
     expect(findHead('名称').style.width).toBe('')
     expect(findCell('系统管理员').style.width).toBe('')
     expect(findCell('trace-0001').style.width).toBe('')
+  })
+
+  it('存在未配置 width 的数据列时不补占位列，由 auto 列吸收剩余空间', () => {
+    const mixedColumns: TableColumn[] = [
+      { key: 'name', label: '名称', visible: true, width: '150px' },
+      { key: 'traceId', label: 'traceId', visible: true },
+      { key: 'status', label: '状态', visible: true, width: '100px' },
+    ]
+    renderTable({ columns: mixedColumns, showSelection: true, showActions: true })
+
+    const table = screen.getByRole('table')
+    // 选择列 48 + 150 + auto + 100 + 操作列 64，无占位列
+    expect(colWidths(table)).toEqual(['48px', '150px', '', '100px', '64px'])
+    expect(table.querySelector('[data-layout-spacer="true"]')).toBeNull()
+    expect(table.style.minWidth).toBe('362px')
   })
 
   it('选择列 48px、操作列 64px 由 <col> 声明，表格 width:100% 撑满容器且 minWidth 为列宽之和', () => {
@@ -99,8 +113,8 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
     // minWidth = 48 + 150 + 240 + 100 + 64，保证窄屏下固定列不被压缩、可横向滚动
     expect(table.style.minWidth).toBe('602px')
 
-    // col 顺序：选择列 48px → 数据列 150/240/100 → auto 占位列 → 操作列 64px
-    expect(colWidths(table)).toEqual(['48px', '150px', '240px', '100px', '', '64px'])
+    // col 顺序：选择列 48px → 数据列 150 / auto(traceId 最宽列吸收剩余) / 100 → 操作列 64px（无占位列）
+    expect(colWidths(table)).toEqual(['48px', '150px', '', '100px', '64px'])
 
     // 单元格本身不再写死宽度，列宽完全由 col 决定
     const checkboxes = screen.getAllByRole('checkbox')
@@ -174,7 +188,8 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
     )
 
     const table = screen.getByRole('table')
-    expect(colWidths(table)).toEqual(['150px', '100px', ''])
+    // 可见列 name 150 / status 100，最宽的 name 放开为 auto 吸收剩余空间
+    expect(colWidths(table)).toEqual(['', '100px'])
     expect(screen.queryByText('ID')).toBeNull()
   })
 
@@ -185,7 +200,7 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
     expect(table.style.tableLayout).toBe('fixed')
     expect(table.style.width).toBe('100%')
     expect(table.style.minWidth).toBe('490px')
-    expect(colWidths(table)).toEqual(['150px', '240px', '100px', ''])
+    expect(colWidths(table)).toEqual(['150px', '', '100px'])
   })
 
   it('数据列默认居中，显式 align 按配置生效；表头居中', () => {
@@ -236,7 +251,7 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
       expect(actionCell.style.width).toBe('')
     }
     expect(colWidths(screen.getByRole('table'))).toEqual([
-      '48px', '150px', '240px', '100px', '', '64px',
+      '48px', '150px', '', '100px', '64px',
     ])
 
     // 选择列（表头与单元格）保持居中

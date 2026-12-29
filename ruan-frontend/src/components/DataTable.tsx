@@ -7,7 +7,6 @@ import {
   TableBody,
   TableCell,
   TableHeader,
-  TableHead,
   TableRow,
 } from '@/components/ui/table'
 import { DictLabel } from '@/components/DictLabel'
@@ -71,8 +70,8 @@ export function normalizeColumnWidth(width?: string): string | undefined {
  * 单元格上的 max-width 会被浏览器忽略，且 w-full 时剩余空间按列比例放大，
  * 导致 48 / 64px 的选择列、操作列在宽屏下被拉宽。这里每列用 `<col>` 显式声明宽度，
  * 表格用 width:100% + minWidth（各列宽之和，见 DataTable 内 tableStyle）撑满父容器。
- * 存在未配置 width 的数据列时，剩余空间只分配给这些 auto 列；全部列都定宽时补充一个
- * 不可见 auto 列吸收剩余空间，避免浏览器按比例放大选择列、操作列及其它显式列。
+ * 存在未配置 width 的数据列时，剩余空间只分配给这些 auto 列；全部列都定宽时把最宽的
+ * 可见数据列放开为 auto 吸收剩余空间（不插入空白占位列），选择列 48 / 操作列 64 始终精确。
  * 总和大于容器宽度时由外层 overflow-x-auto 横向滚动；固定列（48 / 64）始终精确。
  */
 function colWidthStyle(width?: string): React.CSSProperties | undefined {
@@ -86,7 +85,7 @@ function colWidthStyle(width?: string): React.CSSProperties | undefined {
  *   外层 overflow-x-auto 横向滚动，滚动范围由 minWidth 保证）。
  * - minWidth：各 <col> 宽度之和，避免窄屏下表格被压得比列宽总和还窄。
  *   固定列（选择列 48px、操作列 64px、显式配置 width 的数据列）保持精确宽度，
- *   剩余空间只由未配置 width 的列吸收；没有 auto 列时由不可见占位列吸收。
+ *   剩余空间只由未配置 width 的列吸收；全部列都定宽时由最宽的可见数据列吸收。
  */
 const TABLE_BASE_STYLE: React.CSSProperties = {
   tableLayout: 'fixed',
@@ -128,28 +127,53 @@ function computeTableMinWidth(
 }
 
 /**
+ * 选出吸收剩余空间的弹性数据列：
+ * - 已有未配置 width 的可见列 → 返回 null（由这些 auto 列自然吸收）；
+ * - 全部可见列都定宽 → 返回配置宽度最大的列 key（并列取第一个），该列不写 <col> 宽度，
+ *   由 table-fixed 把剩余空间分配给它；不插入不可见占位列，避免出现"操作列左侧空白带"，
+ *   操作列 64px 仍由 <col> 精确声明，不会被拉宽。
+ */
+function pickFlexColumnKey(columns: TableColumn[]): string | null {
+  const visibleColumns = columns.filter(col => col.visible)
+  if (visibleColumns.length === 0) return null
+  if (visibleColumns.some(col => normalizeColumnWidth(col.width) === undefined)) return null
+  let flexKey = visibleColumns[0].key
+  let maxPx = -1
+  for (const column of visibleColumns) {
+    const px = parseColumnWidthPx(column.width) ?? 0
+    if (px > maxPx) {
+      maxPx = px
+      flexKey = column.key
+    }
+  }
+  return flexKey
+}
+
+/**
  * 列宽声明：<colgroup><col> 与表格列一一对应（选择列 48px → 可见数据列 → 操作列 64px）。
- * 未配置 width 的列不写 style，表格 width:100% 时吸收剩余空间（table-fixed 下均分）。
+ * 未配置 width 的列与弹性列（flexColumnKey）不写 style，表格 width:100% 时吸收剩余空间。
  */
 function DataTableColGroup({
   columns,
   showSelection,
   showActions,
-  showFlexSpacer,
+  flexColumnKey,
 }: {
   columns: TableColumn[]
   showSelection: boolean
   showActions: boolean
-  showFlexSpacer: boolean
+  flexColumnKey: string | null
 }) {
   const visibleColumns = columns.filter(col => col.visible)
   return (
     <colgroup>
       {showSelection && <col style={{ width: SELECTION_COLUMN_WIDTH }} />}
       {visibleColumns.map(column => (
-        <col key={column.key} style={colWidthStyle(normalizeColumnWidth(column.width))} />
+        <col
+          key={column.key}
+          style={column.key === flexColumnKey ? undefined : colWidthStyle(normalizeColumnWidth(column.width))}
+        />
       ))}
-      {showFlexSpacer && <col data-layout-spacer="true" />}
       {showActions && <col style={{ width: ACTION_COLUMN_WIDTH }} />}
     </colgroup>
   )
@@ -160,7 +184,6 @@ const DataTableHeader = memo(function DataTableHeader({
   columns,
   showSelection,
   showActions,
-  showFlexSpacer,
   isAllSelected,
   onSelectAll,
   loading,
@@ -172,7 +195,6 @@ const DataTableHeader = memo(function DataTableHeader({
   columns: TableColumn[]
   showSelection: boolean
   showActions: boolean
-  showFlexSpacer: boolean
   isAllSelected: boolean
   onSelectAll?: (checked: boolean) => void
   loading: boolean
@@ -211,14 +233,6 @@ const DataTableHeader = memo(function DataTableHeader({
           </SortableTableHead>
         ))}
 
-        {showFlexSpacer && (
-          <TableHead
-            aria-hidden="true"
-            data-layout-spacer="true"
-            className="border-0 p-0"
-          />
-        )}
-        
         {/* 操作列 - 固定在右侧 */}
         {showActions && (
           <SortableTableHead className="sticky right-0 bg-card shadow-sm z-30 text-center">
@@ -283,9 +297,8 @@ export function DataTable<T>({
   footer,
 }: DataTableProps<T>) {
   const visibleColumns = columns.filter(col => col.visible)
-  const showFlexSpacer = !visibleColumns.some(
-    column => normalizeColumnWidth(column.width) === undefined,
-  )
+  // 全定宽表格由最宽的可见数据列吸收剩余空间，操作列 64px 仍由 <col> 精确固定
+  const flexColumnKey = pickFlexColumnKey(columns)
   const [sort, setSort] = React.useState<TableSortState | null>(null)
   const handleSort = useCallback((key: string) => {
     setSort(current => nextSortState(current, key))
@@ -300,7 +313,6 @@ export function DataTable<T>({
   // 计算总列数（选择列 + 数据列 + 操作列）
   const totalColumns = (showSelection ? 1 : 0)
     + visibleColumns.length
-    + (showFlexSpacer ? 1 : 0)
     + (showActions ? 1 : 0)
 
   // 表格宽度声明：width:100% 撑满父容器；minWidth 为各列宽之和（选择列 48 → 可见列 → 操作列 64），
@@ -339,13 +351,12 @@ export function DataTable<T>({
             columns={columns}
             showSelection={showSelection}
             showActions={showActions}
-            showFlexSpacer={showFlexSpacer}
+            flexColumnKey={flexColumnKey}
           />
           <DataTableHeader
             columns={columns}
             showSelection={showSelection}
             showActions={showActions}
-            showFlexSpacer={showFlexSpacer}
             isAllSelected={isAllSelected}
             onSelectAll={onSelectAll}
             loading={loading || false}
@@ -420,14 +431,6 @@ export function DataTable<T>({
                       )
                     })}
 
-                    {/* 没有 auto 数据列时补充不可见弹性列，只吸收宽屏剩余空间 */}
-                    {showFlexSpacer && (
-                      <TableCell
-                        aria-hidden="true"
-                        data-layout-spacer="true"
-                        className="border-0 p-0"
-                      />
-                    )}
                     
                     {/* 操作列 - 固定在右侧（宽度由 <colgroup><col> 声明为 64px） */}
                     {showActions && (

@@ -155,7 +155,7 @@ export function ActionMenu<T>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-7 w-7 p-0">
+        <Button variant="ghost" className="h-7 w-7 p-0" aria-label="更多操作">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>

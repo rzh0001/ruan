@@ -79,6 +79,21 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
     expect(findCell('trace-0001').style.width).toBe('')
   })
 
+  it('存在未配置 width 的数据列时不补占位列，由 auto 列吸收剩余空间', () => {
+    const mixedColumns: TableColumn[] = [
+      { key: 'name', label: '名称', visible: true, width: '150px' },
+      { key: 'traceId', label: 'traceId', visible: true },
+      { key: 'status', label: '状态', visible: true, width: '100px' },
+    ]
+    renderTable({ columns: mixedColumns, showSelection: true, showActions: true })
+
+    const table = screen.getByRole('table')
+    // 选择列 48 + 150 + auto + 100 + 操作列 64，无占位列
+    expect(colWidths(table)).toEqual(['48px', '150px', '', '100px', '64px'])
+    expect(table.querySelector('[data-layout-spacer="true"]')).toBeNull()
+    expect(table.style.minWidth).toBe('362px')
+  })
+
   it('选择列 48px、操作列 64px 由 <col> 声明，表格 width:100% 撑满容器且 minWidth 为列宽之和', () => {
     render(
       <DataTable<Row>

@@ -45,8 +45,8 @@ public class PmTaskNotificationPublisher {
     public static final String EVENT_EDIT = "pm.task.edit";
     /** 跳转对象类型：任务。 */
     public static final String TARGET_TYPE_TASK = "task";
-    /** 任务通知统一落点；独立详情页由 PM 模块版本实现。 */
-    public static final String TARGET_URL = "/pm/task";
+    /** 任务通知落点前缀：独立详情页 {@code /pm/task/{taskId}}（发布时按任务拼接）。 */
+    public static final String TARGET_URL_PREFIX = "/pm/task/";
     /** 通知通道：站内。 */
     public static final String CHANNEL = NotificationPublishCommand.DEFAULT_CHANNEL;
 
@@ -199,7 +199,7 @@ public class PmTaskNotificationPublisher {
                 content,
                 TARGET_TYPE_TASK,
                 task.getId(),
-                TARGET_URL,
+                TARGET_URL_PREFIX + task.getId(),
                 actorId,
                 payload,
                 eventKey,

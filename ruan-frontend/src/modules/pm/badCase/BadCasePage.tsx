@@ -79,7 +79,7 @@ export function BadCasePage() {
   return (
     <div className="h-full flex flex-col">
       <div className="flex items-center justify-between px-4 py-2 border-b border-border">
-        <h1 className="text-xl font-bold text-foreground whitespace-nowrap">Bad Case 经验库</h1>
+        <h1 className="text-xl font-bold text-foreground whitespace-nowrap">Bad Case</h1>
         <div className="flex items-center gap-2">
           <Button onClick={openCreateDialog}>
             <Plus className="h-4 w-4" />

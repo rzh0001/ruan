@@ -1,58 +1,92 @@
 'use client'
 
-import React, { useState } from 'react'
-import dynamic from 'next/dynamic'
+import React, { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, Menu, X } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Menu, X } from 'lucide-react'
 
 import { useCurrentApp } from '@/app-registry/AppProvider'
 import { Button } from '@/components/ui/button'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
-import { NotificationBell } from '@/modules/notification/NotificationBell'
-import { useNavigationMenu, getMenuBreadcrumb } from '@/hooks/useNavigationMenu'
 import { useAuthStore } from '@/stores/auth'
+import { usePmProjectStore } from '@/stores/pmProject'
+import { projectApi } from '@/modules/pm/project/project.data'
 import { AppSwitcher } from './AppSwitcher'
 import { ProfileFooter } from './ProfileFooter'
-import { ProjectSwitcher } from './ProjectSwitcher'
+import { PmSidebar } from './PmSidebar'
 
-const Sidebar = dynamic(() => import('@/components/Sidebar').then((mod) => mod.Sidebar), { ssr: false })
+const PROJECT_VIEW_LABELS: Record<string, string> = {
+  overview: '概览',
+  tasks: '任务列表',
+  plans: '计划',
+  members: '成员',
+  'join-requests': '申请与邀请',
+  statuses: '状态字典',
+}
 
 interface PmAppLayoutProps {
   children: React.ReactNode
 }
 
 /**
- * PM 独立 App Layout（Linear 风格）：更紧凑的侧栏与顶栏。
- * 复用登录态/权限/主题/apiClient/React Query/UI/通知铃铛；
- * 左上角应用切换器与顶栏项目切换器相互独立，不放部门切换器（PM 按项目维度组织）。
+ * PM 独立 App Layout（Linear 风格）：
+ * 侧栏为工作区入口 + 动态项目二级菜单；顶栏只保留面包屑，
+ * 项目切换器与通知铃铛隐藏（通知入口统一到侧栏「收件箱」）。
  */
 export function PmAppLayout({ children }: PmAppLayoutProps) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const pathname = usePathname() ?? ''
   const router = useRouter()
   const { user, logout } = useAuthStore()
   const { currentApp } = useCurrentApp()
-  const appCode = currentApp?.appCode
   const defaultPath = currentApp?.defaultPath
+  const setCurrentProject = usePmProjectStore((state) => state.setCurrentProject)
 
-  const { data: menuTree } = useNavigationMenu(appCode)
+  const projectRouteMatch = useMemo(
+    () => /^\/pm\/project\/([^/]+)(?:\/([^/]+))?/.exec(pathname),
+    [pathname],
+  )
+  const routeProjectId = projectRouteMatch && projectRouteMatch[1] !== 'page'
+    ? projectRouteMatch[1]
+    : null
+  const routeView = projectRouteMatch?.[2] ?? null
+
+  useEffect(() => {
+    if (routeProjectId) setCurrentProject(routeProjectId)
+  }, [routeProjectId, setCurrentProject])
+
+  const projectQuery = useQuery({
+    queryKey: ['pm', 'project', 'options'],
+    queryFn: () => projectApi.page({ pageNum: 1, pageSize: 100 }),
+    enabled: Boolean(routeProjectId),
+  })
+  const routeProject = useMemo(
+    () => (projectQuery.data?.data?.records ?? []).find((item) => item.id === routeProjectId),
+    [projectQuery.data, routeProjectId],
+  )
 
   const handleLogout = () => {
     logout()
     router.replace('/login')
   }
 
-  const breadcrumbItems = React.useMemo(() => {
-    if (!menuTree || !Array.isArray(menuTree) || menuTree.length === 0) return []
-    const breadcrumbPath = getMenuBreadcrumb(menuTree, pathname)
-    if (!breadcrumbPath || breadcrumbPath.length === 0) return []
-    return breadcrumbPath.map((menu, index) => ({
-      label: menu.menuName,
-      href: index === breadcrumbPath.length - 1 ? undefined : menu.path,
-    }))
-  }, [menuTree, pathname])
+  const breadcrumbItems = useMemo(() => {
+    if (pathname === '/pm/inbox') return [{ label: '收件箱' }]
+    if (pathname === '/pm/my-tasks') return [{ label: '我的任务' }]
+    if (pathname === '/pm/bad-case') return [{ label: 'Bad Case' }]
+    if (pathname === '/pm/project') return [{ label: '全部项目' }]
+    if (routeProjectId) {
+      const projectLabel = routeProject?.key || routeProject?.name || '项目'
+      const items: { label: string; href?: string }[] = [
+        { label: projectLabel, href: `/pm/project/${routeProjectId}/overview` },
+      ]
+      const viewLabel = routeView ? PROJECT_VIEW_LABELS[routeView] : undefined
+      if (viewLabel) items.push({ label: viewLabel })
+      return items
+    }
+    return []
+  }, [pathname, routeProjectId, routeProject, routeView])
 
   return (
     <div className="h-screen flex bg-background">
@@ -66,17 +100,14 @@ export function PmAppLayout({ children }: PmAppLayoutProps) {
       {/* 紧凑侧栏 */}
       <div
         className={`
-          fixed inset-y-0 left-0 z-50 bg-muted/20 border-r border-border/80 transform transition-all duration-200 ease-out
+          fixed inset-y-0 left-0 z-50 w-[232px] bg-muted/20 border-r border-border/80 transform transition-transform duration-200 ease-out
           lg:translate-x-0 lg:static lg:inset-0
           ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-          ${sidebarCollapsed ? 'lg:w-14' : 'lg:w-56'}
-          w-56
         `}
       >
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between h-12 px-2.5 border-b border-border/70">
-            <AppSwitcher collapsed={sidebarCollapsed} />
-
+            <AppSwitcher />
             <Button
               variant="ghost"
               size="sm"
@@ -86,37 +117,13 @@ export function PmAppLayout({ children }: PmAppLayoutProps) {
             >
               <X className="h-4 w-4" />
             </Button>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hidden lg:inline-flex shrink-0 h-7 w-7 p-0"
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              aria-label={sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'}
-            >
-              {sidebarCollapsed ? (
-                <ChevronRight className="h-4 w-4" />
-              ) : (
-                <ChevronLeft className="h-4 w-4" />
-              )}
-            </Button>
           </div>
 
-          <div className="h-9 shrink-0 border-b border-border/70" />
-
-          <div className="flex-1 min-h-0">
-            <Sidebar
-              key={appCode ?? 'pm-workspace'}
-              currentPath={pathname}
-              collapsed={sidebarCollapsed}
-              appCode={appCode}
-              defaultPath={defaultPath}
-            />
-          </div>
+          <PmSidebar onNavigate={() => setMobileSidebarOpen(false)} />
 
           <ProfileFooter
             user={user}
-            collapsed={sidebarCollapsed}
+            collapsed={false}
             onOpenSettings={() => {
               setMobileSidebarOpen(false)
               router.push('/system/profile')
@@ -140,11 +147,6 @@ export function PmAppLayout({ children }: PmAppLayoutProps) {
                 <Menu className="h-4 w-4" />
               </Button>
               <Breadcrumb items={breadcrumbItems} homeHref={defaultPath ?? '/pm/project'} />
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <ProjectSwitcher />
-              <NotificationBell />
             </div>
           </div>
         </header>

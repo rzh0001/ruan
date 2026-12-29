@@ -173,3 +173,44 @@ export function pmDateTime(value?: string | null): string {
 export function pmDateTimeShort(value?: string | null): string {
   return value ? value.replace('T', ' ').slice(0, 16) : '—'
 }
+
+/** 侧栏/列表用的更紧凑时间 MM-DD HH:mm */
+export function pmTimeCompact(value?: string | null): string {
+  return value ? value.replace('T', ' ').slice(5, 16) : '—'
+}
+
+/** 取名称首字符作为头像占位（中文取首字，英文转大写） */
+export function pmInitial(name?: string | null): string {
+  const trimmed = (name ?? '').trim()
+  return trimmed ? trimmed.slice(0, 1).toUpperCase() : '?'
+}
+
+const PM_ACCENT_COLORS = ['#5e6ad2', '#2da872', '#d99a2b', '#3b82f6', '#8b5cf6', '#d94848'] as const
+
+/** 按项目/账户标识派生稳定展示色（仅用于无后端颜色字段的项目圆点与头像） */
+export function pmHashColor(seed?: string | null): string {
+  if (!seed) return PM_ACCENT_COLORS[0]
+  let hash = 0
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+  }
+  return PM_ACCENT_COLORS[hash % PM_ACCENT_COLORS.length]
+}
+
+/** 优先级图形符号（配合 title 提供中文标签） */
+export function pmPriorityGlyph(priority?: number | null): string {
+  switch (priority) {
+    case 1:
+      return '▲▲▲'
+    case 2:
+      return '▲▲'
+    case 3:
+      return '▲'
+    case 4:
+      return '▽'
+    case 5:
+      return '▽▽'
+    default:
+      return '—'
+  }
+}

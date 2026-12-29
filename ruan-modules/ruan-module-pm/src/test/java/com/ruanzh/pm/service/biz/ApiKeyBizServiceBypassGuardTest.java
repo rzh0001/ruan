@@ -76,7 +76,8 @@ class ApiKeyBizServiceBypassGuardTest {
                 new ConcurrentMapCacheManager(ProjectPermissionService.PERMISSION_CACHE_NAME));
         projectBizService = new PmProjectBizService(mock(PmProjectService.class), pmProjectMapper,
                 mock(PmProjectMemberService.class), mock(PmTaskStateService.class), pmTaskStateMapper,
-                sysRoleMapper, permissionService);
+                sysRoleMapper, permissionService, mock(com.ruanzh.pm.dao.PmProjectMemberMapper.class),
+                mock(com.ruanzh.pm.dao.PmTaskMapper.class));
         taskStateBizService = new PmTaskStateBizService(mock(PmTaskStateService.class),
                 pmTaskStateMapper, permissionService);
     }

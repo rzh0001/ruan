@@ -53,9 +53,9 @@ const planSchema = z.object({
   endDate: z.string().optional(),
   status: z.string().optional(),
 })
-type PlanFormData = z.infer<typeof planSchema>
+export type PlanFormData = z.infer<typeof planSchema>
 
-function PlanForm({
+export function PlanForm({
   initialData,
   onSubmit,
   onCancel,
@@ -352,9 +352,9 @@ const inviteSchema = z.object({
   expiresAt: z.string().min(1, '过期时间不能为空'),
   message: z.string().max(500, '邀请附言不能超过 500').optional(),
 })
-type InviteFormData = z.infer<typeof inviteSchema>
+export type InviteFormData = z.infer<typeof inviteSchema>
 
-function InviteForm({
+export function InviteForm({
   roleOptions,
   onSubmit,
   onCancel,
@@ -544,9 +544,9 @@ const statusSchema = z.object({
   category: z.string().min(1, '语义分类不能为空'),
   sortOrder: z.number().int().optional(),
 })
-type StatusFormData = z.infer<typeof statusSchema>
+export type StatusFormData = z.infer<typeof statusSchema>
 
-function StatusForm({
+export function StatusForm({
   initialData,
   onSubmit,
   onCancel,

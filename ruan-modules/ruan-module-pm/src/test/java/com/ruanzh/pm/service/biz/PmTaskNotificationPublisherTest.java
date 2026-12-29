@@ -59,7 +59,7 @@ class PmTaskNotificationPublisherTest {
         assertEquals(PmTaskNotificationPublisher.EVENT_ASSIGN, command.eventType());
         assertEquals(PmTaskNotificationPublisher.TARGET_TYPE_TASK, command.targetType());
         assertEquals(taskId, command.targetId());
-        assertEquals("/pm/task", command.targetUrl());
+        assertEquals("/pm/task/" + taskId, command.targetUrl());
         assertEquals(accountA, command.actorId());
         assertEquals(Set.of("taskId", "projectId", "event"), command.payload().keySet());
         assertEquals(taskId.toString(), command.payload().get("taskId"));

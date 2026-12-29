@@ -167,11 +167,33 @@ public class PmTaskViewAssembler {
     /**
      * 任务实体 → VO（带 {@code key = project.key + "-" + num}，响应不暴露 deleted/delete_time）。
      *
+     * <p>基础映射，聚合字段（标准进度、执行人显示名、状态展示字段）留空；列表与写接口由
+     * {@code PmTaskBizService} 批量聚合后走 8 参重载填充。</p>
+     *
      * @param entity     任务实体
      * @param projectKey 项目 KEY（可空）
      * @return 任务 VO
      */
     public static PmTaskVO toTaskVo(PmTask entity, String projectKey) {
+        return toTaskVo(entity, projectKey, null, null, null, null, null, null);
+    }
+
+    /**
+     * 任务实体 → VO（带聚合展示字段：标准进度、执行人显示名、状态名称/颜色/分类）。
+     *
+     * @param entity          任务实体
+     * @param projectKey      项目 KEY（可空）
+     * @param standardsTotal  验收标准总数
+     * @param standardsPassed 验收标准已通过数
+     * @param assigneeName    执行人显示名
+     * @param statusName      状态显示名
+     * @param statusColor     状态显示色
+     * @param statusCategory  状态语义分类
+     * @return 任务 VO
+     */
+    public static PmTaskVO toTaskVo(PmTask entity, String projectKey, Integer standardsTotal,
+                                    Integer standardsPassed, String assigneeName,
+                                    String statusName, String statusColor, String statusCategory) {
         if (entity == null) {
             return null;
         }
@@ -181,6 +203,7 @@ public class PmTaskViewAssembler {
                 entity.getTitle(), entity.getDescription(), entity.getStatus(), entity.getPriority(),
                 entity.getAssigneeId(), entity.getReporterId(), entity.getParentId(), entity.getPlanId(),
                 entity.getEstimate(), entity.getCreated(), entity.getCreatedBy(), entity.getUpdated(),
-                entity.getUpdatedBy(), entity.getVersion());
+                entity.getUpdatedBy(), entity.getVersion(), standardsTotal, standardsPassed, assigneeName,
+                statusName, statusColor, statusCategory);
     }
 }

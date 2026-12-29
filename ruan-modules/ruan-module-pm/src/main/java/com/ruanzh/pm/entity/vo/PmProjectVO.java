@@ -18,6 +18,8 @@ import java.util.UUID;
  * @param updated    更新时间
  * @param updatedBy  更新人
  * @param version    乐观锁版本
+ * @param memberCount 项目成员数（列表/详情聚合填充）
+ * @param taskCount  项目任务数（列表/详情聚合填充）
  * @author ruanzh
  * @since 1.0
  */
@@ -32,5 +34,7 @@ public record PmProjectVO(
         @Schema(description = "创建人") UUID createdBy,
         @Schema(description = "更新时间") LocalDateTime updated,
         @Schema(description = "更新人") UUID updatedBy,
-        @Schema(description = "乐观锁版本") Long version) {
+        @Schema(description = "乐观锁版本") Long version,
+        @Schema(description = "项目成员数") Integer memberCount,
+        @Schema(description = "项目任务数") Integer taskCount) {
 }

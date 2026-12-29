@@ -20,11 +20,13 @@ const DataTable = dynamic(
 
 const defaultColumns: TableColumn[] = [
   { key: 'id', label: 'ID', visible: false, width: '120px' },
-  { key: 'key', label: '项目 KEY', visible: true, width: '110px' },
-  { key: 'name', label: '项目名称', visible: true },
-  { key: 'description', label: '项目描述', visible: true },
+  { key: 'name', label: '项目', visible: true, width: '180px' },
+  { key: 'key', label: 'KEY', visible: true, width: '110px' },
+  { key: 'memberCount', label: '成员', visible: true, width: '80px' },
+  { key: 'taskCount', label: '任务', visible: true, width: '80px' },
+  { key: 'description', label: '描述', visible: true },
   { key: 'repoUrl', label: '仓库地址', visible: false, width: '180px' },
-  { key: 'created', label: '创建时间', visible: true, width: '170px' },
+  { key: 'created', label: '创建时间', visible: false, width: '170px' },
   { key: 'updated', label: '更新时间', visible: false, width: '170px' },
   { key: 'version', label: '版本', visible: false, width: '70px' },
 ]
@@ -68,8 +70,10 @@ export function ProjectListPanel({
   const selection = useSelection(items)
 
   const cellRenderers: Record<string, (record: PmProjectVO) => ReactNode> = {
-    key: (r) => r.key,
-    name: (r) => r.name,
+    key: (r) => <span className="font-mono text-[11px] text-muted-foreground">{r.key}</span>,
+    name: (r) => <span className="font-semibold text-foreground">{r.name}</span>,
+    memberCount: (r) => r.memberCount ?? 0,
+    taskCount: (r) => r.taskCount ?? 0,
     description: (r) => r.description ? (
       <span className="line-clamp-1 whitespace-normal text-left">{r.description}</span>
     ) : <EmptyValue />,
@@ -121,13 +125,13 @@ export function ProjectListPanel({
         getRowId={(item) => item.id}
         renderCell={renderCell}
         renderActions={(item) => (
-          <div className="flex justify-end gap-1">
+          <div className="flex justify-end gap-1 whitespace-nowrap">
             <button
               type="button"
               className="text-xs text-primary hover:underline"
               onClick={() => onView(item)}
             >
-              详情
+              进入工作区
             </button>
             <button
               type="button"

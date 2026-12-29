@@ -44,6 +44,18 @@ export interface PmTaskVO {
   created?: string
   updated?: string | null
   version: number
+  /** 验收标准总数（列表/写接口聚合，查询失败时可能为 null） */
+  standardsTotal?: number | null
+  /** 验收标准已通过数 */
+  standardsPassed?: number | null
+  /** 执行人显示名（昵称优先） */
+  assigneeName?: string | null
+  /** 状态显示名（项目生效状态字典） */
+  statusName?: string | null
+  /** 状态显示色（项目生效状态字典） */
+  statusColor?: string | null
+  /** 状态语义分类：todo|active|done */
+  statusCategory?: string | null
 }
 
 export interface PmTaskCaseVO {
@@ -270,6 +282,8 @@ export const taskApi = {
 const TASK_KEYS = [
   ['pm', 'task'],
   ['pmTask'],
+  ['pm', 'project', 'overview'],
+  ['pm', 'project', 'options'],
 ]
 
 export function useTaskTableData(queryParams: PmTaskQueryDto, forceRefreshTrigger?: number) {
@@ -348,7 +362,13 @@ export function useChangeTaskStatus() {
     {
       action: '更新',
       entity: '任务状态',
-      invalidate: [['pmTask'], ['pm', 'task'], ['pm', 'project', 'statuses']],
+      invalidate: [
+        ['pmTask'],
+        ['pm', 'task'],
+        ['pm', 'project', 'statuses'],
+        ['pm', 'project', 'overview'],
+        ['pm', 'project', 'options'],
+      ],
     },
   )
 }

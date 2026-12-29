@@ -1,16 +1,16 @@
 package com.ruanzh.user.service.impl;
 
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.apikey.ApiKeyAuth;
-import com.ruanzh.apikey.ApiKeyAuthException;
-import com.ruanzh.apikey.ApiKeyAuthenticator;
-import com.ruanzh.apikey.ApiKeyIdentity;
-import com.ruanzh.apikey.ApiKeyInterceptor;
-import com.ruanzh.annotation.RequirePermission;
-import com.ruanzh.apikey.ApiKeyProperties;
-import com.ruanzh.apikey.ApiKeySigner;
+import com.ruanzh.auth.apikey.ApiKeyAuth;
+import com.ruanzh.auth.apikey.ApiKeyAuthException;
+import com.ruanzh.auth.apikey.ApiKeyAuthenticator;
+import com.ruanzh.auth.apikey.ApiKeyIdentity;
+import com.ruanzh.auth.apikey.ApiKeyInterceptor;
+import com.ruanzh.auth.annotation.RequirePermission;
+import com.ruanzh.auth.apikey.ApiKeyProperties;
+import com.ruanzh.auth.apikey.ApiKeySigner;
 
-import com.ruanzh.apikey.ApiKeyEndpointRegistry;
+import com.ruanzh.auth.apikey.ApiKeyEndpointRegistry;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.context.SystemContext;
@@ -161,8 +161,8 @@ class ApiKeyAuthenticationFlowTest {
         assertTrue(identity.loginAccount().getPermissions().contains("pm:module:access"));
 
         // LoginAccountContextInterceptor 按快照 bind（apiKey=true），不调 Sa-Token
-        com.ruanzh.web.satoken.LoginAccountContextInterceptor contextInterceptor =
-                new com.ruanzh.web.satoken.LoginAccountContextInterceptor();
+        com.ruanzh.auth.web.LoginAccountContextInterceptor contextInterceptor =
+                new com.ruanzh.auth.web.LoginAccountContextInterceptor();
         try (org.mockito.MockedStatic<cn.dev33.satoken.stp.StpUtil> stp =
                      org.mockito.Mockito.mockStatic(cn.dev33.satoken.stp.StpUtil.class)) {
             assertTrue(contextInterceptor.preHandle(request, response, handler));

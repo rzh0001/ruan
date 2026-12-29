@@ -1,8 +1,8 @@
 package com.ruanzh.pm.permission;
 
 import com.mybatisflex.core.query.QueryWrapper;
-import com.ruanzh.apikey.ApiKeyAuthException;
-import com.ruanzh.apikey.ApiKeyIdentity;
+import com.ruanzh.auth.apikey.ApiKeyAuthException;
+import com.ruanzh.auth.apikey.ApiKeyIdentity;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.pm.constant.PmPermissionCodes;

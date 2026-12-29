@@ -5,7 +5,7 @@ import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import cn.dev33.satoken.exception.DisableServiceException;
 import com.ruanzh.ErrorCode;
-import com.ruanzh.apikey.ApiKeyAuthException;
+import com.ruanzh.auth.apikey.ApiKeyAuthException;
 import com.ruanzh.web.domain.Result;
 import com.ruanzh.web.exception.BusinessException;
 import jakarta.servlet.http.HttpServletRequest;

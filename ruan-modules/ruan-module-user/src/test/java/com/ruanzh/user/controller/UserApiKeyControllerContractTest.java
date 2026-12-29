@@ -1,7 +1,7 @@
 package com.ruanzh.user.controller;
 
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.annotation.RequirePermission;
+import com.ruanzh.auth.annotation.RequirePermission;
 import com.ruanzh.user.entity.dto.UserApiKeyCreateDto;
 import com.ruanzh.user.entity.dto.UserApiKeyQueryDto;
 import com.ruanzh.user.entity.dto.UserApiKeyScopesDto;

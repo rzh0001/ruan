@@ -1,7 +1,7 @@
 package com.ruanzh.user.service.impl;
 
-import com.ruanzh.apikey.ApiKeyAuthenticator;
-import com.ruanzh.apikey.ApiKeySigner;
+import com.ruanzh.auth.apikey.ApiKeyAuthenticator;
+import com.ruanzh.auth.apikey.ApiKeySigner;
 import com.ruanzh.common.DeptScopeOption;
 import com.ruanzh.common.LoginAccount;
 import org.junit.jupiter.api.Test;

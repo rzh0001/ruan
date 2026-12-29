@@ -6,7 +6,7 @@ import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryTable;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.query.RawQueryCondition;
-import com.ruanzh.apikey.ApiKeyIdentity;
+import com.ruanzh.auth.apikey.ApiKeyIdentity;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.orm.ScopeConditionProvider;
 import com.ruanzh.orm.ScopeSqlLiterals;

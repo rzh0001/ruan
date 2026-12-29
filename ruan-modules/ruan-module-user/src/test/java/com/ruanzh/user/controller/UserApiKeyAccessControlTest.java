@@ -1,7 +1,7 @@
 package com.ruanzh.user.controller;
 
 import com.ruanzh.AppProperties;
-import com.ruanzh.web.satoken.SaTokenConfiguration;
+import com.ruanzh.auth.web.SaTokenConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;

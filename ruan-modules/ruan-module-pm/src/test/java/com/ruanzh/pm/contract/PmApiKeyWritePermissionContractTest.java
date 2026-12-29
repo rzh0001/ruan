@@ -1,9 +1,9 @@
 package com.ruanzh.pm.contract;
 
 import com.mybatisflex.core.query.QueryWrapper;
-import com.ruanzh.apikey.ApiKeyAuth;
-import com.ruanzh.apikey.ApiKeyIdentity;
-import com.ruanzh.apikey.RequirePermissionInterceptor;
+import com.ruanzh.auth.apikey.ApiKeyAuth;
+import com.ruanzh.auth.apikey.ApiKeyIdentity;
+import com.ruanzh.auth.web.RequirePermissionInterceptor;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.file.entity.SysFile;

@@ -1,8 +1,8 @@
 package com.ruanzh.web.config;
 
 import com.ruanzh.AppProperties;
-import com.ruanzh.apikey.ApiKeyProperties;
-import com.ruanzh.apikey.ApiKeyRequestWrapperFilter;
+import com.ruanzh.auth.apikey.ApiKeyProperties;
+import com.ruanzh.auth.apikey.ApiKeyRequestWrapperFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

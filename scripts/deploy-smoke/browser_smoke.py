@@ -27,6 +27,7 @@ import json
 import os
 import re
 import sys
+import time
 from urllib.parse import urlparse
 
 try:
@@ -251,14 +252,37 @@ class SmokeRunner:
         if page.get_by_text("未授权访问").count() > 0:
             raise AssertionError("页面显示「未授权访问」")
 
-    def wait_for_workspace_entry(self, page):
-        """等待项目列表出现「进入工作区」按钮；测试库无项目时返回 None。"""
-        entry = page.get_by_role("button", name="进入工作区").first
-        try:
-            entry.wait_for(state="visible", timeout=self.timeout_ms)
-            return entry
-        except PlaywrightTimeoutError:
-            return None
+    def wait_for_entry_or_empty(self, page, visible_locator, empty_marker):
+        """等待列表行或空态文案出现，返回 (locator_or_None, is_empty)。
+
+        两者都未出现时返回 (None, False)，由调用方判为加载失败而非静默跳过。
+        """
+        deadline = time.monotonic() + self.timeout_ms / 1000.0
+        while True:
+            if visible_locator.is_visible():
+                return visible_locator, False
+            if page.get_by_text(empty_marker, exact=True).count() > 0:
+                return None, True
+            if time.monotonic() >= deadline:
+                return None, False
+            page.wait_for_timeout(200)
+
+    def open_first_project_overview(self, page):
+        """进入第一个可见项目的工作区概览；返回 False 表示确认测试库无项目。"""
+        entry, is_empty = self.wait_for_entry_or_empty(
+            page, page.get_by_role("button", name="进入工作区").first, "暂无数据"
+        )
+        if is_empty:
+            return False
+        if entry is None:
+            raise AssertionError("项目列表未出现「进入工作区」按钮，且未显示「暂无数据」（可能加载异常或超时）")
+        entry.click()
+        page.wait_for_url(
+            lambda url: re.match(r"^/pm/project/[^/]+/overview$", urlparse(url).path) is not None,
+            timeout=self.timeout_ms,
+        )
+        page.get_by_text("近 7 天完成趋势").wait_for(state="visible", timeout=self.timeout_ms)
+        return True
 
     # ---------- 冒烟主流程 ----------
 
@@ -407,14 +431,9 @@ class SmokeRunner:
         try:
             self.step = "项目工作区侧栏高亮"
             self.navigate(page, "/pm/project", "全部项目")
-            workspace_entry = self.wait_for_workspace_entry(page)
-            if workspace_entry is None:
+            if not self.open_first_project_overview(page):
                 self.skip("项目工作区侧栏高亮正确（父级 bg-primary/5 + 概览 bg-primary/10）", TASK_DETAIL_EMPTY_REASON)
             else:
-                workspace_entry.click()
-                page.wait_for_url(lambda url: re.match(r"^/pm/project/[^/]+/overview$", urlparse(url).path) is not None,
-                                  timeout=self.timeout_ms)
-                page.get_by_text("近 7 天完成趋势").wait_for(state="visible", timeout=self.timeout_ms)
                 highlight = page.evaluate(
                     """() => {
                       const nav = document.querySelector('nav[aria-label="项目管理菜单"]');
@@ -442,18 +461,17 @@ class SmokeRunner:
         try:
             self.step = "项目工作区任务详情弹窗"
             self.navigate(page, "/pm/project", "全部项目")
-            workspace_entry = self.wait_for_workspace_entry(page)
-            if workspace_entry is None:
+            if not self.open_first_project_overview(page):
                 self.skip(TASK_DETAIL_CHECK_NAME, TASK_DETAIL_EMPTY_REASON)
                 return
-            workspace_entry.click()
-            page.wait_for_url(lambda url: re.match(r"^/pm/project/[^/]+/overview$", urlparse(url).path) is not None,
-                              timeout=self.timeout_ms)
-            page.get_by_text("近 7 天完成趋势").wait_for(state="visible", timeout=self.timeout_ms)
-            detail_button = page.locator("button:has(span.font-mono)").first
-            if not detail_button.is_visible():
+            detail_button, is_empty = self.wait_for_entry_or_empty(
+                page, page.locator("button:has(span.font-mono)").first, "暂无任务"
+            )
+            if is_empty:
                 self.skip(TASK_DETAIL_CHECK_NAME, TASK_DETAIL_EMPTY_REASON)
                 return
+            if detail_button is None:
+                raise AssertionError("项目概览「近期任务」未出现任务行，且未显示「暂无任务」（可能加载异常或超时）")
             detail_button.click()
             dialog = page.get_by_role("dialog")
             dialog.wait_for(state="visible", timeout=10000)

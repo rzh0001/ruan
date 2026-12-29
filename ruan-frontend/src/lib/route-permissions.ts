@@ -39,10 +39,14 @@ export const ROUTE_PERMISSIONS: ReadonlyArray<RoutePermissionRule> = [
   { prefix: '/job/job-info', codes: ['job:jobInfo:view'] },
   // PM 三个菜单：目录准入码 pm:module:access 为系统域码；pm:task:read / pm:badcase:read
   // 与 V1 菜单种子一致，项目域动作权限由后端按 projectId 动态校验。
+  // PM 工作区入口：收件箱 / 我的任务 复用模块准入码 pm:module:access；
+  // 项目工作区二级路由挂在 /pm/project/{projectId}/... 下，由 /pm/project 前缀规则覆盖。
   { prefix: '/pm/project', codes: ['pm:module:access'] },
   { prefix: '/pm/task', codes: ['pm:module:access', 'pm:task:read'] },
   { prefix: '/pm/bad-case', codes: ['pm:module:access', 'pm:badcase:read'] },
-  // 目录入口 /pm 由 page.tsx 重定向到 /pm/project；保留准入码兜底，须排在上面三个规则之后
+  { prefix: '/pm/inbox', codes: ['pm:module:access'] },
+  { prefix: '/pm/my-tasks', codes: ['pm:module:access'] },
+  // 目录入口 /pm 由 page.tsx 重定向到 /pm/project；保留准入码兜底，须排在上面规则之后
   { prefix: '/pm', codes: ['pm:module:access'] },
   // 仪表盘菜单自带 dashboard:view；未分配该菜单的用户不应进入
   { prefix: '/dashboard', codes: ['dashboard:view'] },

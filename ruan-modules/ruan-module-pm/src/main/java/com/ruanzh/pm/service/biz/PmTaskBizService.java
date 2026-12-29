@@ -39,6 +39,8 @@ import com.ruanzh.pm.service.PmTaskCaseService;
 import com.ruanzh.pm.service.PmTaskService;
 import com.ruanzh.pm.service.PmTaskStandardService;
 import com.ruanzh.pm.util.PmTaskNoAllocator;
+import com.ruanzh.sys.dao.SysAccountMapper;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.util.PageUtils;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -61,6 +63,7 @@ import static com.ruanzh.pm.entity.table.PmProjectMemberTableDef.PM_PROJECT_MEMB
 import static com.ruanzh.pm.entity.table.PmProjectTableDef.PM_PROJECT;
 import static com.ruanzh.pm.entity.table.PmTaskStandardTableDef.PM_TASK_STANDARD;
 import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
+import static com.ruanzh.sys.entity.table.SysAccountTableDef.SYS_ACCOUNT;
 
 /**
  * 任务业务服务（{@code pm_task}，PM 技术设计 §4.2–§4.6 / §6.6 / §8.3.3）。
@@ -137,6 +140,7 @@ public class PmTaskBizService {
     private final PmTaskViewAssembler pmTaskViewAssembler;
     private final ProjectPermissionService projectPermissionService;
     private final PmTaskNotificationPublisher pmTaskNotificationPublisher;
+    private final SysAccountMapper sysAccountMapper;
 
     // ======================= 查询 =======================
 
@@ -213,12 +217,7 @@ public class PmTaskBizService {
         Page<PmTask> result = pmTaskService.page(page, queryWrapper);
         List<PmTask> rows = result != null && result.getRecords() != null ? result.getRecords() : List.of();
         Map<UUID, String> projectKeys = projectKeysOf(rows);
-        List<PmTaskVO> records = new ArrayList<>();
-        for (PmTask task : rows) {
-            if (task != null) {
-                records.add(PmTaskViewAssembler.toTaskVo(task, projectKeys.get(task.getProjectId())));
-            }
-        }
+        List<PmTaskVO> records = toEnrichedVos(rows, projectKeys);
         Page<PmTaskVO> voPage = new Page<>(result == null ? PageUtils.DEFAULT_PAGE_NUM : result.getPageNumber(),
                 result == null ? PageUtils.DEFAULT_PAGE_SIZE : result.getPageSize(),
                 result == null ? 0L : result.getTotalRow());
@@ -304,7 +303,7 @@ public class PmTaskBizService {
         }
 
         PmTask saved = reloadTask(task.getId());
-        return PmTaskViewAssembler.toTaskVo(saved != null ? saved : task, project.getKey());
+        return toEnrichedVo(saved != null ? saved : task, project.getKey());
     }
 
     /**
@@ -392,7 +391,7 @@ public class PmTaskBizService {
             publishUpdateNotification(existing, title, status, assigneeId, accountId, changes);
         }
         PmTask fresh = reloadTask(id);
-        return PmTaskViewAssembler.toTaskVo(fresh != null ? fresh : existing, projectKeyOf(projectId));
+        return toEnrichedVo(fresh != null ? fresh : existing, projectKeyOf(projectId));
     }
 
     /**
@@ -425,7 +424,7 @@ public class PmTaskBizService {
                     pmTaskNotificationPublisher.publishCommented(existing, accountId, commentActivity.getId());
                 }
             }
-            return PmTaskViewAssembler.toTaskVo(existing, projectKeyOf(projectId));
+            return toEnrichedVo(existing, projectKeyOf(projectId));
         }
         boolean updated = UpdateChain.of(PmTask.class)
                 .set(PM_TASK.STATUS, status)
@@ -447,7 +446,7 @@ public class PmTaskBizService {
                 existing.getStatus(), status,
                 statusLabels.get(existing.getStatus()), statusLabels.get(status));
         PmTask fresh = reloadTask(id);
-        return PmTaskViewAssembler.toTaskVo(fresh != null ? fresh : existing, projectKeyOf(projectId));
+        return toEnrichedVo(fresh != null ? fresh : existing, projectKeyOf(projectId));
     }
 
     /**
@@ -888,6 +887,162 @@ public class PmTaskBizService {
         if (standard == null || !taskId.equals(standard.getTaskId())) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "验收标准不存在: " + standardId);
         }
+    }
+
+    /**
+     * 单条任务 VO 聚合填充（复用列表批量逻辑，避免两套口径）。
+     *
+     * @param task       任务实体
+     * @param projectKey 项目 KEY（可空）
+     * @return 带聚合展示字段的任务 VO
+     */
+    private PmTaskVO toEnrichedVo(PmTask task, String projectKey) {
+        if (task == null) {
+            return null;
+        }
+        Map<UUID, String> keys = new HashMap<>();
+        if (task.getProjectId() != null && projectKey != null) {
+            keys.put(task.getProjectId(), projectKey);
+        }
+        List<PmTaskVO> vos = toEnrichedVos(List.of(task), keys);
+        return vos.isEmpty() ? null : vos.get(0);
+    }
+
+    /**
+     * 任务列表 VO 批量聚合（避免 N+1）：验收标准进度（总数/通过数）、执行人显示名（昵称优先）、
+     * 项目生效状态字典的展示名/颜色/语义分类（状态字典项目级动态配置，不硬编码）。
+     *
+     * @param rows        任务实体列表
+     * @param projectKeys 项目 ID → 项目 KEY
+     * @return 带聚合展示字段的任务 VO 列表
+     */
+    private List<PmTaskVO> toEnrichedVos(List<PmTask> rows, Map<UUID, String> projectKeys) {
+        List<PmTaskVO> result = new ArrayList<>();
+        if (rows == null || rows.isEmpty()) {
+            return result;
+        }
+        Map<UUID, String> keys = projectKeys == null ? Map.of() : projectKeys;
+        Set<UUID> taskIds = new LinkedHashSet<>();
+        Set<UUID> assigneeIds = new LinkedHashSet<>();
+        Set<UUID> projectIds = new LinkedHashSet<>();
+        for (PmTask task : rows) {
+            if (task == null) {
+                continue;
+            }
+            if (task.getId() != null) {
+                taskIds.add(task.getId());
+            }
+            if (task.getAssigneeId() != null) {
+                assigneeIds.add(task.getAssigneeId());
+            }
+            if (task.getProjectId() != null) {
+                projectIds.add(task.getProjectId());
+            }
+        }
+        Map<UUID, int[]> standardCounts = new HashMap<>();
+        try {
+            standardCounts = standardCountsOf(taskIds);
+        } catch (RuntimeException e) {
+            log.warn("[PM任务] 标准进度聚合失败，降级为空（不影响主流程）", e);
+        }
+        Map<UUID, String> assigneeNames = new HashMap<>();
+        try {
+            assigneeNames = assigneeNamesOf(assigneeIds);
+        } catch (RuntimeException e) {
+            log.warn("[PM任务] 执行人显示名聚合失败，降级为空（不影响主流程）", e);
+        }
+        // 状态字典按项目分别取生效列表（项目级覆盖），跨项目列表也保持各项目自己的展示名/颜色
+        Map<UUID, Map<String, PmTaskStateVO>> stateMaps = new HashMap<>();
+        for (UUID projectId : projectIds) {
+            Map<String, PmTaskStateVO> byCode = new HashMap<>();
+            try {
+                List<PmTaskStateVO> states = pmTaskStateBizService.effectiveStates(projectId);
+                if (states != null) {
+                    for (PmTaskStateVO state : states) {
+                        if (state != null && state.code() != null) {
+                            byCode.put(state.code(), state);
+                        }
+                    }
+                }
+            } catch (RuntimeException e) {
+                log.warn("[PM任务] 状态字典读取失败，展示字段降级为空（不影响主流程）: projectId={}", projectId, e);
+            }
+            stateMaps.put(projectId, byCode);
+        }
+        for (PmTask task : rows) {
+            if (task == null) {
+                continue;
+            }
+            int[] counts = task.getId() == null ? null : standardCounts.get(task.getId());
+            PmTaskStateVO state = stateMaps.getOrDefault(task.getProjectId(), Map.of()).get(task.getStatus());
+            result.add(PmTaskViewAssembler.toTaskVo(task, keys.get(task.getProjectId()),
+                    counts == null ? 0 : counts[0], counts == null ? 0 : counts[1],
+                    task.getAssigneeId() == null ? null : assigneeNames.get(task.getAssigneeId()),
+                    state == null ? null : state.name(),
+                    state == null ? null : state.color(),
+                    state == null ? null : state.category()));
+        }
+        return result;
+    }
+
+    /** 批量统计验收标准进度：taskId → [总数, 通过数]。 */
+    private Map<UUID, int[]> standardCountsOf(Set<UUID> taskIds) {
+        Map<UUID, int[]> counts = new HashMap<>();
+        if (taskIds.isEmpty()) {
+            return counts;
+        }
+        List<PmTaskStandard> standards = pmTaskStandardMapper.selectListByQuery(QueryWrapper.create()
+                .select(PM_TASK_STANDARD.TASK_ID, PM_TASK_STANDARD.STATUS)
+                .where(PM_TASK_STANDARD.TASK_ID.in(taskIds)));
+        if (standards != null) {
+            for (PmTaskStandard standard : standards) {
+                if (standard == null || standard.getTaskId() == null) {
+                    continue;
+                }
+                int[] pair = counts.computeIfAbsent(standard.getTaskId(), key -> new int[2]);
+                pair[0]++;
+                if (PmStatus.PASSED.equals(standard.getStatus())) {
+                    pair[1]++;
+                }
+            }
+        }
+        return counts;
+    }
+
+    /** 批量取账户显示名（昵称优先，空则真实姓名、登录名）。 */
+    private Map<UUID, String> assigneeNamesOf(Set<UUID> accountIds) {
+        Map<UUID, String> names = new HashMap<>();
+        if (accountIds.isEmpty()) {
+            return names;
+        }
+        List<SysAccount> accounts = sysAccountMapper.selectListByQuery(QueryWrapper.create()
+                .select(SYS_ACCOUNT.ID, SYS_ACCOUNT.NICKNAME, SYS_ACCOUNT.REAL_NAME, SYS_ACCOUNT.LOGIN_NAME)
+                .where(SYS_ACCOUNT.ID.in(accountIds)));
+        if (accounts != null) {
+            for (SysAccount account : accounts) {
+                if (account == null || account.getId() == null) {
+                    continue;
+                }
+                String displayName = firstNonBlank(account.getNickname(), account.getRealName(),
+                        account.getLoginName());
+                if (displayName != null) {
+                    names.put(account.getId(), displayName);
+                }
+            }
+        }
+        return names;
+    }
+
+    private static String firstNonBlank(String... values) {
+        if (values == null) {
+            return null;
+        }
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                return value.trim();
+            }
+        }
+        return null;
     }
 
     /** 批量取任务所属项目 KEY（一次 IN 查询，避免 N+1）。 */

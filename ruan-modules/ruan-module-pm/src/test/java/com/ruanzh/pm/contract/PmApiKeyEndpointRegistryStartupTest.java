@@ -50,7 +50,8 @@ class PmApiKeyEndpointRegistryStartupTest {
     private static Map<RequestMappingInfo, HandlerMethod> allHandlers() {
         Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
         Object[][] beans = {
-                {new PmProjectController(mock(PmProjectBizService.class)), PmProjectController.class},
+                {new PmProjectController(mock(PmProjectBizService.class),
+                        mock(com.ruanzh.pm.service.biz.PmProjectOverviewBizService.class)), PmProjectController.class},
                 {new PmPlanController(mock(PmPlanBizService.class)), PmPlanController.class},
                 {new PmTaskStateController(mock(PmTaskStateBizService.class)), PmTaskStateController.class},
                 {new PmMemberController(mock(PmProjectMemberBizService.class),
@@ -83,7 +84,7 @@ class PmApiKeyEndpointRegistryStartupTest {
     void registryScan_acceptsAllPmEndpoints_noFailFast() {
         RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
         Map<RequestMappingInfo, HandlerMethod> handlers = allHandlers();
-        assertEquals(38, handlers.size(), "38 个端点均纳入扫描（2a 13 + 2b 12 + 2c 12 + my-projects 1）");
+        assertEquals(39, handlers.size(), "39 个端点均纳入扫描（2a 13 + 2b 12 + 2c 12 + my-projects 1 + overview 1）");
         when(mapping.getHandlerMethods()).thenReturn(handlers);
 
         ApiKeyEndpointRegistry registry = new ApiKeyEndpointRegistry(null);
@@ -92,7 +93,7 @@ class PmApiKeyEndpointRegistryStartupTest {
         assertEquals(Set.of(PmPermissionCodes.MODULE_ACCESS, PmPermissionCodes.PROJECT_CREATE),
                 registry.usedPermissionCodes(),
                 "系统域集合由 @RequirePermission 实际使用的码派生（当前仅 2 个）");
-        assertEquals(38, registry.endpointCount());
+        assertEquals(39, registry.endpointCount());
 
         for (HandlerMethod handler : handlers.values()) {
             assertTrue(registry.isAllowed(handler.getMethod()),

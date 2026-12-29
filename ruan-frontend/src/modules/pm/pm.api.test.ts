@@ -28,7 +28,7 @@ const del = apiClient.delete as ReturnType<typeof jest.fn>
 const PROJECT_ID = '018cc251-f450-7000-8000-000000000001'
 const CHILD_ID = '018cc251-f450-7000-8000-000000000002'
 
-describe('PM API 契约（38 个 PM 后端端点，其中 37 个由前端消费）', () => {
+describe('PM API 契约（39 个 PM 后端端点，其中 38 个由前端消费）', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     get.mockResolvedValue({ data: {} } as never)
@@ -52,6 +52,11 @@ describe('PM API 契约（38 个 PM 后端端点，其中 37 个由前端消费�
     })
     await projectApi.delete(PROJECT_ID, 7)
     expect(del).toHaveBeenCalledWith(`/api/pm/project/${PROJECT_ID}`, { data: { version: 7 } })
+  })
+
+  it('项目概览 1 个端点：GET /api/pm/project/{projectId}/overview', async () => {
+    await projectApi.overview(PROJECT_ID)
+    expect(get).toHaveBeenCalledWith(`/api/pm/project/${PROJECT_ID}/overview`)
   })
 
   it('计划 4 个端点与项目计划路径一致', async () => {
@@ -200,6 +205,12 @@ describe('PM 菜单/权限码与 V1 种子一致性', () => {
     expect(Object.values(expected).every((_, index) =>
       ROUTE_PERMISSIONS.filter((r) => r.prefix.startsWith('/pm/'))[index].codes.includes(PM_PERMISSIONS.MODULE_ACCESS),
     )).toBe(true)
+    // 工作区新入口复用模块准入码
+    for (const path of ['/pm/inbox', '/pm/my-tasks']) {
+      const rule = ROUTE_PERMISSIONS.find((item) => item.prefix === path)
+      expect(rule).toBeDefined()
+      expect(rule?.codes).toEqual([PM_PERMISSIONS.MODULE_ACCESS])
+    }
   })
 
   it('V1 权限码常量与前端 PM_PERMISSIONS 无遗漏', () => {

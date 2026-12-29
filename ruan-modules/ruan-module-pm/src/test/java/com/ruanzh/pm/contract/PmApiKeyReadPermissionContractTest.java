@@ -44,12 +44,14 @@ import com.ruanzh.pm.service.biz.PmPlanBizService;
 import com.ruanzh.pm.service.biz.PmProjectBizService;
 import com.ruanzh.pm.service.biz.PmProjectMemberBizService;
 import com.ruanzh.pm.service.biz.PmProjectMemberManageBizService;
+import com.ruanzh.pm.service.biz.PmProjectOverviewBizService;
 import com.ruanzh.pm.service.biz.PmTaskActivityBizService;
 import com.ruanzh.pm.service.biz.PmTaskBizService;
 import com.ruanzh.pm.service.biz.PmTaskNotificationPublisher;
 import com.ruanzh.pm.service.biz.PmTaskStateBizService;
 import com.ruanzh.pm.service.biz.PmTaskViewAssembler;
 import com.ruanzh.pm.util.PmTaskNoAllocator;
+import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.dao.SysPermissionMapper;
 import com.ruanzh.sys.dao.SysRoleMapper;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
@@ -186,7 +188,7 @@ class PmApiKeyReadPermissionContractTest {
                 mock(com.ruanzh.pm.service.biz.PmTaskStandardBizService.class), activityBizService,
                 mock(com.ruanzh.pm.service.biz.PmTaskAttachmentBizService.class),
                 mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), assembler, permissionService,
-                mock(PmTaskNotificationPublisher.class));
+                mock(PmTaskNotificationPublisher.class), mock(SysAccountMapper.class));
 
         PmProjectMemberMapper pmProjectMemberMapperForBiz = pmProjectMemberMapper;
         PmProjectMemberBizService memberBizService = new PmProjectMemberBizService(
@@ -216,7 +218,10 @@ class PmApiKeyReadPermissionContractTest {
         when(pmProjectService.page(any(Page.class), any(QueryWrapper.class))).thenReturn(projectPage);
         PmProjectBizService projectBizService = new PmProjectBizService(
                 pmProjectService, pmProjectMapper, mock(PmProjectMemberService.class),
-                mock(PmTaskStateService.class), pmTaskStateMapper, sysRoleMapper, permissionService);
+                mock(PmTaskStateService.class), pmTaskStateMapper, sysRoleMapper, permissionService,
+                pmProjectMemberMapper, pmTaskMapper);
+        PmProjectOverviewBizService overviewBizService = new PmProjectOverviewBizService(
+                permissionService, taskStateBizService, pmTaskMapper, pmBadCaseMapper, pmTaskActivityMapper);
 
         controllers = new Object[]{
                 new PmBadCaseController(badCaseBizService),
@@ -224,7 +229,7 @@ class PmApiKeyReadPermissionContractTest {
                 new PmMemberController(memberBizService, manageBizService),
                 new PmPlanController(planBizService),
                 new PmTaskStateController(taskStateBizService),
-                new PmProjectController(projectBizService)
+                new PmProjectController(projectBizService, overviewBizService)
         };
         mockMvc = MockMvcBuilders.standaloneSetup(controllers)
                 .addInterceptors(apiKeyAuth(Set.of(PmPermissionCodes.MODULE_ACCESS)))
@@ -293,6 +298,8 @@ class PmApiKeyReadPermissionContractTest {
         mockMvc.perform(get("/api/pm/project/" + projectId + "/members"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
         mockMvc.perform(get("/api/pm/project/" + projectId + "/join-requests"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mockMvc.perform(get("/api/pm/project/" + projectId + "/overview"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
     }
 
@@ -388,6 +395,8 @@ class PmApiKeyReadPermissionContractTest {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
         mvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mvc.perform(get(PROJECT_API_BASE + projectId + "/overview"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
     }
 
     @Test
@@ -401,6 +410,8 @@ class PmApiKeyReadPermissionContractTest {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
         mvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        mvc.perform(get(PROJECT_API_BASE + projectId + "/overview"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
     }
 
     @Test
@@ -409,6 +420,8 @@ class PmApiKeyReadPermissionContractTest {
         mvc.perform(get(PROJECT_PAGE_URL + "/" + projectId))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
         mvc.perform(get(PROJECT_PAGE_URL).param("projectId", projectId.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(PROJECT_API_BASE + projectId + "/overview"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
         // 即使已勾 pm:project:read，API Key 调 GET /api/pm/project 不传 projectId 仍 403
         mvc.perform(get(PROJECT_PAGE_URL))

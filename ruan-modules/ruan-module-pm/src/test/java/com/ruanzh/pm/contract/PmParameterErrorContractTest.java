@@ -49,7 +49,8 @@ class PmParameterErrorContractTest {
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
                         new PmAttachmentController(mock(PmTaskAttachmentBizService.class)),
-                        new PmProjectController(mock(PmProjectBizService.class)),
+                        new PmProjectController(mock(PmProjectBizService.class),
+                                mock(com.ruanzh.pm.service.biz.PmProjectOverviewBizService.class)),
                         new PmTaskController(mock(PmTaskBizService.class), mock(PmTaskActivityBizService.class)),
                         new OversizedUploadProbeController())
                 .setControllerAdvice(new GlobalExceptionHandler(), new GlobalResponseWrapper(new ObjectMapper()))

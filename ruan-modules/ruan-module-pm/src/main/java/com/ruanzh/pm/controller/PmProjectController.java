@@ -11,8 +11,10 @@ import com.ruanzh.pm.entity.dto.PmProjectCreateDto;
 import com.ruanzh.pm.entity.dto.PmProjectQueryDto;
 import com.ruanzh.pm.entity.dto.PmProjectUpdateDto;
 import com.ruanzh.pm.entity.vo.PmProjectBriefVO;
+import com.ruanzh.pm.entity.vo.PmProjectOverviewVO;
 import com.ruanzh.pm.entity.vo.PmProjectVO;
 import com.ruanzh.pm.service.biz.PmProjectBizService;
+import com.ruanzh.pm.service.biz.PmProjectOverviewBizService;
 import com.ruanzh.web.domain.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -42,6 +44,8 @@ import java.util.UUID;
  *         供 API Key 冷启动与 Web 同口径获取可见项目；数据权限自动过滤，不泄露其他项目）；</li>
  *     <li>{@code GET /api/pm/project/{id}}：项目详情（项目成员 / superAdmin / {@code pm:project:manage}；
  *         API Key 另须具备 {@code pm:project:read}）；</li>
+ *     <li>{@code GET /api/pm/project/{projectId}/overview}：项目概览统计（任务状态计数、待验收数、Bad Case 数、
+ *         近 7 天完成趋势；状态字典项目级动态读取；API Key 另须具备 {@code pm:project:read}）；</li>
  *     <li>{@code PUT /api/pm/project/{id}}：改项目设置（{@code pm:project:update} 或 {@code pm:project:manage}）；</li>
  *     <li>{@code DELETE /api/pm/project/{id}}：逻辑删项目（<b>仅 owner</b>：{@code role_code=project_owner}，
  *         不含 admin / {@code pm:project:manage}）。</li>
@@ -62,6 +66,7 @@ import java.util.UUID;
 public class PmProjectController extends BaseController {
 
     private final PmProjectBizService pmProjectBizService;
+    private final PmProjectOverviewBizService pmProjectOverviewBizService;
 
     /**
      * 创建项目（同事务写 owner 成员 + 复制全局状态模板）。
@@ -117,6 +122,20 @@ public class PmProjectController extends BaseController {
     @OperationLog(module = "项目管理", action = "详情", description = "查询项目详情")
     public Result<PmProjectVO> detail(@PathVariable @Parameter(description = "项目ID") UUID id) {
         return success(pmProjectBizService.detail(id));
+    }
+
+    /**
+     * 项目概览统计（任务状态计数、待验收数、Bad Case 数、近 7 天完成趋势）。
+     *
+     * @param projectId 项目 ID
+     * @return 概览统计
+     */
+    @GetMapping("/{projectId}/overview")
+    @Operation(summary = "项目概览统计")
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
+    @OperationLog(module = "项目管理", action = "概览统计", description = "查询项目概览统计（任务状态计数、Bad Case 数、近 7 天完成趋势）")
+    public Result<PmProjectOverviewVO> overview(@PathVariable @Parameter(description = "项目ID") UUID projectId) {
+        return success(pmProjectOverviewBizService.overview(projectId));
     }
 
     /**

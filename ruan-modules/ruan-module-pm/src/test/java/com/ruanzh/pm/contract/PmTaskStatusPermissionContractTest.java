@@ -203,7 +203,7 @@ class PmTaskStatusPermissionContractTest {
                 mock(PmPlanMapper.class), memberMapper, mock(PmTaskNoAllocator.class),
                 stateBizService, mock(PmTaskStandardBizService.class), mock(PmTaskActivityBizService.class),
                 mock(PmTaskAttachmentBizService.class), activityLog, assembler, permissionService,
-                mock(PmTaskNotificationPublisher.class));
+                mock(PmTaskNotificationPublisher.class), mock(com.ruanzh.sys.dao.SysAccountMapper.class));
         controllers = new Object[]{
                 new PmTaskController(taskBizService, mock(PmTaskActivityBizService.class))
         };

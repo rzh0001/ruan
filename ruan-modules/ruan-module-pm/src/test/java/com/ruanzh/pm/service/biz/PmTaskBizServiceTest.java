@@ -128,6 +128,8 @@ class PmTaskBizServiceTest {
     private ProjectPermissionService projectPermissionService;
     @Mock
     private PmTaskNotificationPublisher pmTaskNotificationPublisher;
+    @Mock
+    private com.ruanzh.sys.dao.SysAccountMapper sysAccountMapper;
 
     private PmTaskBizService service;
 
@@ -143,7 +145,7 @@ class PmTaskBizServiceTest {
                 pmTaskStandardMapper, pmProjectMapper, pmPlanMapper, pmProjectMemberMapper, pmTaskNoAllocator,
                 pmTaskStateBizService, pmTaskStandardBizService, pmTaskActivityBizService,
                 pmTaskAttachmentBizService, pmTaskActivityLog, pmTaskViewAssembler, projectPermissionService,
-                pmTaskNotificationPublisher);
+                pmTaskNotificationPublisher, sysAccountMapper);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(accountId);
         when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(project());
         when(projectPermissionService.roleCodeOf(any(), any())).thenReturn(PmPermissionCodes.ROLE_PROJECT_ADMIN);
@@ -314,6 +316,55 @@ class PmTaskBizServiceTest {
         assertTrue(sql.contains("`title` LIKE '%关键%'") && sql.contains("`description` LIKE '%关键%'"),
                 "keyword 模糊匹配 title/description: " + sql);
         assertTrue(sql.contains("`updated` DESC"), "默认 updated desc: " + sql);
+    }
+
+    @Test
+    void page_enrichesStandardsProgress_assigneeName_andStatusDictionaryFields() {
+        Page<PmTask> dbPage = new Page<>(1, 10, 1);
+        dbPage.setRecords(List.of(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.TODO, 0L)));
+        when(pmTaskService.page(any(Page.class), any(QueryWrapper.class))).thenReturn(dbPage);
+        when(pmProjectMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(project()));
+        com.ruanzh.pm.entity.PmTaskStandard passed = new com.ruanzh.pm.entity.PmTaskStandard();
+        passed.setTaskId(taskId);
+        passed.setStatus(PmStatus.PASSED);
+        com.ruanzh.pm.entity.PmTaskStandard pending = new com.ruanzh.pm.entity.PmTaskStandard();
+        pending.setTaskId(taskId);
+        pending.setStatus(PmStatus.PENDING);
+        when(pmTaskStandardMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(passed, pending));
+        com.ruanzh.sys.entity.SysAccount account = new com.ruanzh.sys.entity.SysAccount();
+        account.setId(otherAccountId);
+        account.setNickname("老八");
+        account.setLoginName("bot_laoba");
+        when(sysAccountMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(account));
+
+        Page<PmTaskVO> result = service.page(new PmTaskQueryDto(projectId, null, null, null, null,
+                null, null, null, 1, 10));
+
+        PmTaskVO vo = result.getRecords().get(0);
+        assertEquals(2, vo.standardsTotal(), "验收标准总数聚合");
+        assertEquals(1, vo.standardsPassed(), "验收标准通过数聚合");
+        assertEquals("老八", vo.assigneeName(), "执行人显示名昵称优先");
+        assertEquals("待办", vo.statusName(), "状态显示名来自项目生效状态字典");
+        assertEquals("#fff", vo.statusColor(), "状态颜色来自项目生效状态字典");
+        assertEquals(PmStatus.CATEGORY_TODO, vo.statusCategory(), "状态分类来自项目生效状态字典");
+    }
+
+    @Test
+    void page_enrichmentFailure_degradesWithoutFailingList() {
+        Page<PmTask> dbPage = new Page<>(1, 10, 1);
+        dbPage.setRecords(List.of(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.TODO, 0L)));
+        when(pmTaskService.page(any(Page.class), any(QueryWrapper.class))).thenReturn(dbPage);
+        when(pmProjectMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(project()));
+        when(pmTaskStandardMapper.selectListByQuery(any(QueryWrapper.class)))
+                .thenThrow(new RuntimeException("simulated standards query failure"));
+
+        Page<PmTaskVO> result = service.page(new PmTaskQueryDto(projectId, null, null, null, null,
+                null, null, null, 1, 10));
+
+        PmTaskVO vo = result.getRecords().get(0);
+        assertEquals("PROJ-7", vo.key(), "聚合失败不影响列表基础字段");
+        assertEquals(0, vo.standardsTotal(), "聚合失败降级为 0");
+        assertEquals("待办", vo.statusName(), "其他聚合仍正常填充");
     }
 
     @Test

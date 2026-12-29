@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { ActionButtons } from '@/components/ActionButtons'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
@@ -8,7 +9,6 @@ import { useCrudPage } from '@/hooks/useCrudPage'
 import { PM_PERMISSIONS } from '@/modules/pm/pm.shared'
 import { ProjectListPanel } from './ProjectListPanel'
 import { ProjectForm } from './ProjectForm'
-import { ProjectDetailDialog } from './ProjectDetailDialog'
 import {
   projectApi,
   useCreateProject,
@@ -20,6 +20,7 @@ import {
 } from './project.data'
 
 export function ProjectPage() {
+  const router = useRouter()
   const createMutation = useCreateProject()
   const updateMutation = useUpdateProject()
   const deleteMutation = useDeleteProject()
@@ -28,9 +29,6 @@ export function ProjectPage() {
   const rememberData = useCallback((items: PmProjectVO[]) => {
     items.forEach((item) => versionsRef.current.set(item.id, item.version))
   }, [])
-
-  const [detailOpen, setDetailOpen] = useState(false)
-  const [detailItem, setDetailItem] = useState<PmProjectVO | null>(null)
 
   const {
     isFormOpen,
@@ -84,7 +82,7 @@ export function ProjectPage() {
   return (
     <div className="h-full flex flex-col">
       <div className="flex items-center justify-between px-4 py-2 border-b border-border">
-        <h1 className="text-xl font-bold text-foreground whitespace-nowrap">项目列表</h1>
+        <h1 className="text-xl font-bold text-foreground whitespace-nowrap">全部项目</h1>
         <ActionButtons
           onAdd={openCreateDialog}
           onRefresh={handleRefresh}
@@ -95,8 +93,7 @@ export function ProjectPage() {
       <div className="flex-1 min-h-0 py-2 px-4">
         <ProjectListPanel
           onView={(item) => {
-            setDetailItem(item)
-            setDetailOpen(true)
+            router.push(`/pm/project/${item.id}/overview`)
           }}
           onEdit={openEditDialog}
           onDelete={handleDelete}
@@ -119,12 +116,6 @@ export function ProjectPage() {
           />
         </DialogContent>
       </Dialog>
-
-      <ProjectDetailDialog
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        record={detailItem}
-      />
 
       <DeleteConfirmDialog<PmProjectVO>
         open={deleteDialog.open}

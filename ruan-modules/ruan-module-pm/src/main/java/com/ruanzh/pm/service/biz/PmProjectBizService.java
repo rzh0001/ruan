@@ -8,9 +8,12 @@ import com.ruanzh.context.SystemContext;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.constant.PmStatus;
 import com.ruanzh.pm.dao.PmProjectMapper;
+import com.ruanzh.pm.dao.PmProjectMemberMapper;
+import com.ruanzh.pm.dao.PmTaskMapper;
 import com.ruanzh.pm.dao.PmTaskStateMapper;
 import com.ruanzh.pm.entity.PmProject;
 import com.ruanzh.pm.entity.PmProjectMember;
+import com.ruanzh.pm.entity.PmTask;
 import com.ruanzh.pm.entity.PmTaskState;
 import com.ruanzh.pm.entity.dto.DeletePmProjectReq;
 import com.ruanzh.pm.entity.dto.PmProjectCreateDto;
@@ -34,11 +37,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+import static com.ruanzh.pm.entity.table.PmProjectMemberTableDef.PM_PROJECT_MEMBER;
 import static com.ruanzh.pm.entity.table.PmProjectTableDef.PM_PROJECT;
 import static com.ruanzh.pm.entity.table.PmTaskStateTableDef.PM_TASK_STATE;
+import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
 import static com.ruanzh.sys.entity.table.SysRoleTableDef.SYS_ROLE;
 
 /**
@@ -82,6 +91,8 @@ public class PmProjectBizService {
     private final PmTaskStateMapper pmTaskStateMapper;
     private final SysRoleMapper sysRoleMapper;
     private final ProjectPermissionService projectPermissionService;
+    private final PmProjectMemberMapper pmProjectMemberMapper;
+    private final PmTaskMapper pmTaskMapper;
 
     /**
      * 创建项目（同事务：pm_project + owner 成员 + 复制全局状态模板为项目覆盖行）。
@@ -122,7 +133,7 @@ public class PmProjectBizService {
 
         // 4) 回读（拿 DB 生成的 created/updated 等）；成员已写 → 创建者自己可见该项目
         PmProject saved = reloadProject(project.getId());
-        return toVo(saved != null ? saved : project);
+        return toVoWithStats(saved != null ? saved : project);
     }
 
     /**
@@ -151,14 +162,8 @@ public class PmProjectBizService {
         queryWrapper.orderBy(PM_PROJECT.UPDATED.desc(), PM_PROJECT.CREATED.desc(), PM_PROJECT.ID.desc());
         Page<PmProject> page = PageUtils.of(query.pageNum(), query.pageSize());
         Page<PmProject> result = pmProjectService.page(page, queryWrapper);
-        List<PmProjectVO> records = new ArrayList<>();
-        if (result != null && result.getRecords() != null) {
-            for (PmProject project : result.getRecords()) {
-                if (project != null) {
-                    records.add(toVo(project));
-                }
-            }
-        }
+        List<PmProjectVO> records = result == null || result.getRecords() == null
+                ? new ArrayList<>() : toVos(result.getRecords());
         Page<PmProjectVO> voPage = new Page<>(result == null ? 1 : result.getPageNumber(),
                 result == null ? PageUtils.DEFAULT_PAGE_SIZE : result.getPageSize(),
                 result == null ? 0L : result.getTotalRow());
@@ -204,7 +209,7 @@ public class PmProjectBizService {
     public PmProjectVO detail(UUID projectId) {
         projectPermissionService.requireApiKeyProjectRead(projectId, PmPermissionCodes.PROJECT_READ);
         PmProject project = projectPermissionService.requireVisibleProject(projectId);
-        return toVo(project);
+        return toVoWithStats(project);
     }
 
     /**
@@ -241,7 +246,7 @@ public class PmProjectBizService {
             throw new BusinessException(ErrorCode.CONFLICT, CONFLICT_MESSAGE);
         }
         PmProject fresh = reloadProject(projectId);
-        return toVo(fresh != null ? fresh : existing);
+        return toVoWithStats(fresh != null ? fresh : existing);
     }
 
     /**
@@ -358,13 +363,76 @@ public class PmProjectBizService {
         return pmProjectMapper.selectOneByQuery(QueryWrapper.create().where(PM_PROJECT.ID.eq(projectId)));
     }
 
-    /** 实体 → VO（响应不暴露 deleted/delete_time）。 */
+    /**
+     * 实体 → 基础 VO（不含成员数/任务数聚合；跨服务复用与单测口径）。
+     *
+     * @param entity 项目实体
+     * @return 项目 VO（memberCount/taskCount 为 null）
+     */
     static PmProjectVO toVo(PmProject entity) {
         if (entity == null) {
             return null;
         }
         return new PmProjectVO(entity.getId(), entity.getKey(), entity.getName(), entity.getDescription(),
                 entity.getRepoUrl(), entity.getBaseBranch(), entity.getCreated(), entity.getCreatedBy(),
-                entity.getUpdated(), entity.getUpdatedBy(), entity.getVersion());
+                entity.getUpdated(), entity.getUpdatedBy(), entity.getVersion(), null, null);
+    }
+
+    /** 单项目 VO（带成员数/任务数聚合）。 */
+    private PmProjectVO toVoWithStats(PmProject entity) {
+        if (entity == null) {
+            return null;
+        }
+        List<PmProjectVO> vos = toVos(List.of(entity));
+        return vos.isEmpty() ? null : vos.get(0);
+    }
+
+    /** 项目实体列表 → VO 列表（批量聚合成员数与任务数，避免 N+1）。 */
+    private List<PmProjectVO> toVos(List<PmProject> rows) {
+        List<PmProjectVO> result = new ArrayList<>();
+        if (rows == null || rows.isEmpty()) {
+            return result;
+        }
+        Set<UUID> projectIds = new LinkedHashSet<>();
+        for (PmProject project : rows) {
+            if (project != null && project.getId() != null) {
+                projectIds.add(project.getId());
+            }
+        }
+        Map<UUID, Integer> memberCounts = new HashMap<>();
+        Map<UUID, Integer> taskCounts = new HashMap<>();
+        if (!projectIds.isEmpty()) {
+            List<PmProjectMember> members = pmProjectMemberMapper.selectListByQuery(QueryWrapper.create()
+                    .select(PM_PROJECT_MEMBER.PROJECT_ID)
+                    .where(PM_PROJECT_MEMBER.PROJECT_ID.in(projectIds)));
+            if (members != null) {
+                for (PmProjectMember member : members) {
+                    if (member != null && member.getProjectId() != null) {
+                        memberCounts.merge(member.getProjectId(), 1, Integer::sum);
+                    }
+                }
+            }
+            List<PmTask> tasks = pmTaskMapper.selectListByQuery(QueryWrapper.create()
+                    .select(PM_TASK.PROJECT_ID)
+                    .where(PM_TASK.PROJECT_ID.in(projectIds)));
+            if (tasks != null) {
+                for (PmTask task : tasks) {
+                    if (task != null && task.getProjectId() != null) {
+                        taskCounts.merge(task.getProjectId(), 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        for (PmProject project : rows) {
+            if (project == null) {
+                continue;
+            }
+            result.add(new PmProjectVO(project.getId(), project.getKey(), project.getName(),
+                    project.getDescription(), project.getRepoUrl(), project.getBaseBranch(),
+                    project.getCreated(), project.getCreatedBy(), project.getUpdated(), project.getUpdatedBy(),
+                    project.getVersion(), memberCounts.getOrDefault(project.getId(), 0),
+                    taskCounts.getOrDefault(project.getId(), 0)));
+        }
+        return result;
     }
 }

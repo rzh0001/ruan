@@ -132,6 +132,7 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 ### 4.4 任务查询 `GET /api/pm/task`
 - 筛选项：`projectId`（**非必填**，不传按项目数据权限自动过滤到「我参与的所有项目」）、`status`、`type`、`assigneeId`、`reporterId`、`parentId`、`planId`、`keyword`（模糊 title/description）；
 - 分页：`pageNum/pageSize`（`PageUtils.of`），排序默认 `updated desc`。
+- 列表/写接口返回的任务 VO 附带聚合字段：`standardsTotal`、`standardsPassed`、`assigneeName`（昵称优先）、`statusName`、`statusColor`、`statusCategory`（项目生效状态字典）；聚合失败时降级为空，不影响主查询。
 
 ### 4.5 详情与上下文分工
 | 接口 | 用途 | 返回 |
@@ -167,7 +168,7 @@ PM 模块不直接写通知表，通知发布/平台投递失败只记 warn，�
 
 - 普通更新同一请求多字段同时变化只发一条，优先级为 **指派/转派 > 状态变更 > 普通编辑**，避免双发；无字段变化、乐观锁冲突回滚不发通知。
 - 评论+状态/标准同一请求同时含评论与状态变更时发两条独立事件，分别使用评论活动 ID 与写后任务版本；仅勾选验收标准/证据不发通知。
-- `category=pm`、`channel=in_app`、`targetType=task`、`targetId=taskId`、`targetUrl=/pm/task`；独立详情页 `/pm/task/[id]` 与点击跳转留待 PM 模块版本。
+- `category=pm`、`channel=in_app`、`targetType=task`、`targetId=taskId`、`targetUrl=/pm/task/{taskId}`；侧栏「收件箱」按 `category=pm` 消费通知，独立详情页 `/pm/task/[id]` 单独排期，当前 `/pm/task` 与 `/pm/task/{taskId}` 路由重定向到 `/pm/project`。
 - `payload` 只存最小非敏感上下文：`taskId`、`projectId`、`event`，状态事件附 `fromStatus/toStatus`，编辑事件附 `changedFields`；不存任务描述、评论正文、会话内容或任何凭据。通知正文对任务标题与摘要按平台上限裁剪（UTF-16 安全，不拆代理对）。
 - 同一接收人同一 `eventKey` 由平台唯一键 `uk_noti_idempotency` 幂等去重；API Key 访问 `/api/notification/**` 一律 403，站内通知仅面向 Web 会话审计与铃铛展示，bot 接力由 Orca handoff 唤醒，见 `docs/PM与Orca-bot接力指南.md`。
 
@@ -195,9 +196,10 @@ PM 模块不直接写通知表，通知发布/平台投递失败只记 warn，�
 | 方法/路径 | 用途 | 权限 |
 |---|---|---|
 | `POST /api/pm/project` | 创建项目（同事务写 owner 成员 + 复制全局状态模板） | 系统域 `pm:project:create` |
-| `GET /api/pm/project` | 我的项目列表（分页，项目维度数据权限自动过滤） | `pm:module:access` |
+| `GET /api/pm/project` | 我的项目列表（分页，项目维度数据权限自动过滤；VO 聚合 `memberCount`/`taskCount`） | `pm:module:access` |
 | `GET /api/pm/project/my-projects` | 我的可见项目最小只读列表（`id/key/name/repoUrl/baseBranch`；不分页、不要求 `projectId`，供 API Key 冷启动） | `pm:module:access`（数据权限自动过滤，不泄露其他项目） |
-| `GET /api/pm/project/{id}` | 项目详情 | 项目成员 / superAdmin / `pm:project:manage` |
+| `GET /api/pm/project/{id}` | 项目详情（VO 聚合 `memberCount`/`taskCount`） | 项目成员 / superAdmin / `pm:project:manage` |
+| `GET /api/pm/project/{projectId}/overview` | 项目概览统计：任务总数/进行中/待验收（`code=verifying`）/已完成/待处理 Bad Case、按状态字典顺序的状态计数、近 7 天完成趋势（`pm_task_activity` 状态变更活动按日聚合） | `pm:module:access` + 项目读权限（数据权限自动过滤） |
 | `PUT /api/pm/project/{id}` | 改项目设置（`key/name/description/repo_url/base_branch` + `version`） | 项目域 `pm:project:update` 或系统域 `pm:project:manage` |
 | `DELETE /api/pm/project/{id}` | 逻辑删项目（`version`；子表保留不级联；项目逻辑删后不可见） | **仅 owner**（`role_code=project_owner`，不含 admin / `pm:project:manage`） |
 

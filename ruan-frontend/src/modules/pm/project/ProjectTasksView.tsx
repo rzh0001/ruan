@@ -65,7 +65,8 @@ function TaskRow({
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') onOpen()
+        // 仅行本身聚焦时的 Enter 打开详情，避免内层状态按钮/编辑按钮按 Enter 冒泡触发
+        if (event.key === 'Enter' && event.target === event.currentTarget) onOpen()
       }}
       className="group flex min-h-[33px] cursor-pointer items-center gap-2 border-b border-border px-5 py-1.5 transition-colors hover:bg-muted/40"
     >

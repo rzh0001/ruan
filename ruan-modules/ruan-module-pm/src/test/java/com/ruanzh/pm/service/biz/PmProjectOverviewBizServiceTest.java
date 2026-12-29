@@ -112,6 +112,7 @@ class PmProjectOverviewBizServiceTest {
         activities.add(statusActivity("[{\"field\":\"status\",\"from\":\"developing\",\"to\":\"closed\"}]",
                 today.minusDays(1).atTime(10, 0)));
         activities.add(statusActivity("[{\"field\":\"status\",\"from\":\"done\",\"to\":\"verifying\"}]", now));
+        activities.add(statusActivity("[{\"field\":\"title\",\"from\":\"a\",\"to\":\"b\"}]", now));
         activities.add(statusActivity("not-json", now));
         activities.add(statusActivity(null, now));
         activities.add(statusActivity("[{\"field\":\"status\",\"from\":\"developing\",\"to\":\"done\"}]",

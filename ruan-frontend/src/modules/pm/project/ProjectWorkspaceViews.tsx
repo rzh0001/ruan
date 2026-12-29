@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
+import { useAuthStore } from '@/stores/auth'
 import { PmAvatar } from '@/modules/pm/PmAvatar'
 import { PmViewHead } from '@/modules/pm/PmViewHead'
 import { pmCodeLabel, pmDateTimeShort, toApiDateTime } from '@/modules/pm/pm.shared'
@@ -258,7 +259,6 @@ export function ProjectMembersView({ projectId }: { projectId: string }) {
               <tr>
                 <th className={thClass}>成员</th>
                 <th className={thClass}>项目角色</th>
-                <th className={thClass}>角色</th>
                 <th className={thClass}>加入时间</th>
                 <th className={thClass}>操作</th>
               </tr>
@@ -309,11 +309,6 @@ export function ProjectMembersView({ projectId }: { projectId: string }) {
                           ))}
                         </select>
                       )}
-                    </td>
-                    <td className={tdClass}>
-                      <span className="text-muted-foreground">
-                        {projectRoleLabel(member.roleCode, roles)}
-                      </span>
                     </td>
                     <td className={tdClass}>{pmDateTimeShort(member.joinedAt)}</td>
                     <td className={tdClass}>
@@ -400,6 +395,7 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
   const applyJoin = useApplyJoin()
   const invite = useInviteMember()
   const decide = useDecideJoinRequest()
+  const currentUserId = useAuthStore((state) => state.user?.id)
   const [applyMessage, setApplyMessage] = useState('')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [decisionRoles, setDecisionRoles] = useState<Record<string, string>>({})
@@ -593,7 +589,7 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
                     </td>
                     <td className={tdClass}>{pmDateTimeShort(record.created)}</td>
                     <td className={tdClass}>
-                      {record.status === 'pending' && (
+                      {record.status === 'pending' && record.accountId === currentUserId && (
                         <div className="flex gap-2">
                           <button
                             type="button"
@@ -612,6 +608,9 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
                             拒绝
                           </button>
                         </div>
+                      )}
+                      {record.status === 'pending' && record.accountId !== currentUserId && (
+                        <span className="text-[10.5px] text-muted-foreground">等待被邀请人处理</span>
                       )}
                     </td>
                   </tr>

@@ -149,11 +149,12 @@ public class PmProjectOverviewBizService {
         for (LocalDate date = startDate; !date.isAfter(today); date = date.plusDays(1)) {
             countByDate.put(date, 0);
         }
+        // metadata 为 MySQL json 列：存储后会规范化（冒号/逗号后插入空格且键顺序不保证），
+        // 不能用 LIKE '"field":"status"' 精确匹配，改为取近 7 天 edit 活动后在 Java 侧解析过滤
         List<PmTaskActivity> activities = pmTaskActivityMapper.selectListByQuery(QueryWrapper.create()
                 .select(PM_TASK_ACTIVITY.ID, PM_TASK_ACTIVITY.METADATA, PM_TASK_ACTIVITY.CREATED)
                 .where(PM_TASK_ACTIVITY.PROJECT_ID.eq(projectId))
                 .and(PM_TASK_ACTIVITY.OPERATION.eq(PmStatus.OP_EDIT))
-                .and(PM_TASK_ACTIVITY.METADATA.like("\"field\":\"status\""))
                 .and(PM_TASK_ACTIVITY.CREATED.ge(startDate.atStartOfDay())));
         if (activities != null) {
             for (PmTaskActivity activity : activities) {

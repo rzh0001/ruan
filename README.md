@@ -111,7 +111,7 @@ npm run dev      # 开发服务器，默认端口 3000
 | `prod` | 生产（保留 profile） | 全部配置走环境变量，无明文；必须注入 `BOOTSTRAP_ADMIN_PASSWORD`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`APP_FRONTEND_URL`（前端 origin，如 `https://admin.example.com`，邮件里的激活/登录/解封链接都指向它）、`APP_HOST`（后端 API 地址），邮件 Mock 默认关闭（`EMAIL_MOCK=false` 可显式开启排障）；CORS 白名单 `CORS_ALLOWED_ORIGINS`（逗号分隔前端 Origin，空=不放行跨域）、可信反向代理 `TRUSTED_PROXIES`（IP/CIDR，逗号分隔，仅这些代理的请求解析 X-Forwarded-For）。启用 `prod` 时 `ProdBotSeedGuard` 检测到 5 个 `bot_*` 种子账号会 fail-fast，当前正式环境不启用该 profile |
 
 ### 新建库（V1+V2+V3）部署口径
-- 仅指向新建干净 schema（如 `ruan_test_applayout`），禁止复用旧 V1..V31 库或执行 repair。生产库默认不得触碰；仅在 owner 明确批准后由光头强执行「重建生产库 + V1/V2/V3 + 5 bot 账号与凭据初始化」。当前正式环境已按该口径从空库重建 V1+V2+V3（均 success），并以 `platform` profile 运行，详见 [`docs/正式环境PM与bot使用指南.md`](./docs/正式环境PM与bot使用指南.md)。
+- 仅指向新建干净 schema（如 `ruan_test_applayout`），禁止复用旧 V1..V31 库或执行 repair。生产库默认不得触碰；仅在 owner 明确批准后由光头强执行「重建生产库 + V1/V2/V3 + 5 bot 账号与凭据初始化」。当前正式环境已按该口径从空库重建 V1+V2（均 success），并以 `platform` profile 运行；V3 为待部署增量迁移（不可逆，执行前备份），随本需求验收合入后由光头强部署时由 Flyway 在现有库上执行，详见 [`docs/正式环境PM与bot使用指南.md`](./docs/正式环境PM与bot使用指南.md)。
 - 以 `SPRING_PROFILES_ACTIVE=platform` 启动，必须注入 `DB_URL`（或 `SPRING_DATASOURCE_URL`）、`DB_USERNAME`、`DB_PASSWORD`、`REDIS_HOST`、`REDIS_PASSWORD`、`BOOTSTRAP_ADMIN_PASSWORD`（缺失由 `PlatformConfigurationGuard` 启动期 fail-fast）；可选 `APP_HOST`、`APP_FRONTEND_URL`、`CORS_ALLOWED_ORIGINS`、`TRUSTED_PROXIES`。
 - 迁移完成后执行 `scripts/init-test-bot-credentials.sh`（0600 凭据文件、不打印明文），再重启后端或清 Redis API Key 缓存；5 个 bot 无 `dashboard:view`，登录首落 `/dashboard` 显示「未授权访问」属预期，通过应用切换器进入 PM。
 

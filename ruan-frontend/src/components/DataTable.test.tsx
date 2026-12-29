@@ -62,13 +62,16 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
   const colWidths = (table: HTMLElement) =>
     Array.from(table.querySelectorAll('colgroup > col')).map((col) => (col as HTMLElement).style.width)
 
-  it('每列用 <colgroup><col> 声明宽度：无单位补 px，宽度与 columns 一一对应', () => {
+  it('每列用 <colgroup><col> 声明宽度：全定宽时补 auto 占位列，无单位宽度补 px', () => {
     renderTable()
 
     const table = screen.getByRole('table')
     const cols = table.querySelectorAll('colgroup > col')
-    expect(cols).toHaveLength(3)
-    expect(colWidths(table)).toEqual(['150px', '240px', '100px'])
+    expect(cols).toHaveLength(4)
+    expect(colWidths(table)).toEqual(['150px', '240px', '100px', ''])
+    expect(table.querySelector('col[data-layout-spacer="true"]')).not.toBeNull()
+    expect(table.querySelector('th[data-layout-spacer="true"]')).not.toBeNull()
+    expect(table.querySelector('td[data-layout-spacer="true"]')).not.toBeNull()
 
     // 宽度声明在 <col> 上，而不是分散到每个 th/td 的 inline style
     expect(findHead('名称').style.width).toBe('')
@@ -96,8 +99,8 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
     // minWidth = 48 + 150 + 240 + 100 + 64，保证窄屏下固定列不被压缩、可横向滚动
     expect(table.style.minWidth).toBe('602px')
 
-    // col 顺序：选择列 48px → 数据列 150/240/100 → 操作列 64px
-    expect(colWidths(table)).toEqual(['48px', '150px', '240px', '100px', '64px'])
+    // col 顺序：选择列 48px → 数据列 150/240/100 → auto 占位列 → 操作列 64px
+    expect(colWidths(table)).toEqual(['48px', '150px', '240px', '100px', '', '64px'])
 
     // 单元格本身不再写死宽度，列宽完全由 col 决定
     const checkboxes = screen.getAllByRole('checkbox')
@@ -171,7 +174,7 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
     )
 
     const table = screen.getByRole('table')
-    expect(colWidths(table)).toEqual(['150px', '100px'])
+    expect(colWidths(table)).toEqual(['150px', '100px', ''])
     expect(screen.queryByText('ID')).toBeNull()
   })
 
@@ -182,7 +185,7 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
     expect(table.style.tableLayout).toBe('fixed')
     expect(table.style.width).toBe('100%')
     expect(table.style.minWidth).toBe('490px')
-    expect(colWidths(table)).toEqual(['150px', '240px', '100px'])
+    expect(colWidths(table)).toEqual(['150px', '240px', '100px', ''])
   })
 
   it('数据列默认居中，显式 align 按配置生效；表头居中', () => {
@@ -197,30 +200,44 @@ describe('DataTable 列宽（colgroup + col 声明宽度，table width:100% 撑�
     expect(findHead('traceId').className).toContain('text-center')
   })
 
-  it('操作列表头与单元格都居右（sticky right-0 保持不变），选择列保持居中', () => {
+  it('操作列表头与六行单元格都居中（sticky right-0 保持不变），选择列保持居中', () => {
+    const sixRows: Row[] = Array.from({ length: 6 }, (_, index) => ({
+      id: String(index + 1),
+      name: `项目${index + 1}`,
+      traceId: `trace-${index + 1}`,
+      status: '0',
+    }))
     render(
       <DataTable<Row>
-        data={rows}
+        data={sixRows}
         columns={columns}
         getRowId={(item) => item.id}
         renderCell={(item, key) => item[key as keyof Row]}
-        renderActions={() => <button type="button">查看</button>}
+        renderActions={() => <button type="button">更多操作</button>}
       />
     )
 
     const actionHead = findHead('操作')
-    expect(actionHead.className).toContain('text-right')
+    expect(actionHead.className).toContain('text-center')
     expect(actionHead.className).toContain('sticky')
     expect(actionHead.className).toContain('right-0')
     expect(actionHead.className).toContain('z-30')
 
-    const actionCell = screen.getByText('查看').closest('td') as HTMLElement
-    expect(actionCell.className).toContain('text-right')
-    expect(actionCell.className).toContain('sticky')
-    expect(actionCell.className).toContain('right-0')
-    expect(actionCell.className).toContain('z-10')
-    // 单元格自身不写宽度，宽度由 col 声明 64px 决定
-    expect(actionCell.style.width).toBe('')
+    const actionButtons = screen.getAllByRole('button', { name: '更多操作' })
+    expect(actionButtons).toHaveLength(6)
+    for (const button of actionButtons) {
+      const actionCell = button.closest('td') as HTMLElement
+      expect(actionCell.className).toContain('text-center')
+      expect(actionCell.className).toContain('sticky')
+      expect(actionCell.className).toContain('right-0')
+      expect(actionCell.className).toContain('z-10')
+      expect(button.parentElement?.className).toContain('justify-center')
+      // 单元格自身不写宽度，宽度由 col 声明 64px 决定
+      expect(actionCell.style.width).toBe('')
+    }
+    expect(colWidths(screen.getByRole('table'))).toEqual([
+      '48px', '150px', '240px', '100px', '', '64px',
+    ])
 
     // 选择列（表头与单元格）保持居中
     const checkboxes = screen.getAllByRole('checkbox')

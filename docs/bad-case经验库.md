@@ -196,7 +196,7 @@ Review 遗漏
 漏掉的门禁：API Key 冷启动路径设计；执行 bot 权限模型与角色矩阵对齐；最小只读端点审计。
 造成的影响：测试/执行 bot 需额外授予高权限 task:edit 才能推进状态，存在越权改他人任务字段风险；新 bot 无法自助发现可见项目。
 根因分类：影响范围评估不足；权限模型设计缺口
-正确处理方式：状态推进开放「任务执行人（assignee_id=当前账户）+ pm:task:verify」路径并强制 key.allowedPermissionCodes 上限，不放开 PUT /api/pm/task/{id} 字段编辑；新增 GET /api/pm/project/my-projects（pm:module:access + @OperationLog）返回 id/key/name/repoUrl/baseBranch 最小只读列表，数据范围由 PmProjectScopeProvider 与 Web 同口径过滤，不要求 projectId 或 pm:project:read；补 HTTP 契约与 Service 单测。
+正确处理方式：状态推进开放「任务执行人（assignee_id=当前账户）+ pm:task:verify」路径并强制 key.allowedPermissionCodes 上限，不放开 PUT /api/pm/task/{id} 字段编辑；新增 GET /api/pm/project/my-projects（pm:module:access + @OperationLog）返回 id/key/name/repoUrl 最小只读列表（RUAN-2 后已移除 baseBranch 字段），数据范围由 PmProjectScopeProvider 与 Web 同口径过滤，不要求 projectId 或 pm:project:read；补 HTTP 契约与 Service 单测。
 沉淀结论：面向 bot 的写权限须按动作拆分（状态流转与字段编辑分离），且必须校验执行人归属与 key 侧允许码；面向 API Key 的冷启动必须提供零外部配置的最小只读项目发现入口，与 Web 数据权限同口径。
 是否更新规范：是（docs/permission-system-contract.md §2.8、docs/PM技术设计.md §4.6/§6.6/§7.2/§7.6、docs/API-Key认证-系统基建.md）
 是否新增检查项：是——API Key 契约测试须覆盖「执行 bot 仅凭 verify 推进自己状态、越权改字段 403」与「无 projectId 冷启动列表仅返回可见项目」

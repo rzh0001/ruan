@@ -129,7 +129,7 @@ public class PmProjectController extends BaseController {
     @PutMapping("/{id}")
     @Operation(summary = "修改项目设置")
     @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
-    @OperationLog(module = "项目管理", action = "修改", description = "修改项目设置（key/name/description/repoUrl/baseBranch）")
+    @OperationLog(module = "项目管理", action = "修改", description = "修改项目设置（key/name/description/repoUrl）")
     @Idempotent
     public Result<PmProjectVO> update(@PathVariable @Parameter(description = "项目ID") UUID id,
                                       @Valid @RequestBody @Parameter(description = "修改项目设置参数") PmProjectUpdateDto dto) {

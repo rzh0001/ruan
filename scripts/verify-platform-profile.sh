@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # ============================================================================
-# platform profile + 空库 V1/V2 + 5 bot 凭据脚本端到端验证（可重复执行）
+# platform profile + 空库 V1/V2/V3 + 5 bot 凭据脚本端到端验证（可重复执行）
 # ----------------------------------------------------------------------------
 # 模拟光头强独立测试 schema 部署口径：
 #   1) 临时 mysql:8.0 / redis:7 容器，全新 schema ruan_test_applayout；
 #   2) 以非 prod 的 platform profile 启动后端，数据源/Redis 全由环境变量注入，
-#      Flyway 自动执行 V1__init_full.sql + V2__bot_init.sql（无 ProdBotSeedGuard 拦截）；
+#      Flyway 自动执行 V1__init_full.sql + V2__bot_init.sql + V3__drop_pm_project_base_branch.sql（无 ProdBotSeedGuard 拦截）；
 #   3) 验证 GET /api/system/apps 返回 2 个启用应用（不做权限过滤）；
 #   4) 运行 scripts/init-test-bot-credentials.sh（0600 凭据文件、不打印明文），
 #      校验 5 账户 bcrypt + 5 API Key secret_hash 生效、业务种子为 0；
@@ -145,7 +145,7 @@ pass "platform profile 启动成功（未触发 ProdBotSeedGuard）"
 q() { docker exec -i -e MYSQL_PWD="$ROOT_PWD" "$MYSQL_CONTAINER" mysql --default-character-set=utf8mb4 -uroot --skip-column-names "$DB" -e "$1" 2>/dev/null; }
 
 MIGRATIONS="$(q "SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank;")"
-assert_eq "$(printf '%s' "$MIGRATIONS" | tr '\n' ',')" "1,2" "Flyway 空库执行 V1+V2"
+assert_eq "$(printf '%s' "$MIGRATIONS" | tr '\n' ',')" "1,2,3" "Flyway 空库执行 V1+V2+V3"
 assert_eq "$(q "SELECT COUNT(*) FROM sys_app WHERE status=1 AND deleted=0;")" "2" "启用应用数"
 assert_eq "$(q "SELECT COUNT(*) FROM sys_account WHERE login_name LIKE 'bot_%' AND password='!BOT_PASSWORD_UNSET!';")" "5" "V2 5 bot 不可登录占位"
 assert_eq "$(q "SELECT COUNT(*) FROM sys_api_key;")" "0" "V2 零 API Key 行"

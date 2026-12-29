@@ -12,7 +12,6 @@ import jakarta.validation.constraints.Size;
  * @param name        项目名称
  * @param description 项目描述（可空）
  * @param repoUrl     代码仓库地址指针（可空，平台不托管代码）
- * @param baseBranch  默认基线分支（可空，如 master）
  * @author ruanzh
  * @since 1.0
  */
@@ -31,8 +30,5 @@ public record PmProjectCreateDto(
         String description,
         @Size(max = 500, message = "仓库地址长度不能超过 500")
         @Schema(description = "代码仓库地址指针")
-        String repoUrl,
-        @Size(max = 100, message = "基线分支长度不能超过 100")
-        @Schema(description = "默认基线分支")
-        String baseBranch) {
+        String repoUrl) {
 }

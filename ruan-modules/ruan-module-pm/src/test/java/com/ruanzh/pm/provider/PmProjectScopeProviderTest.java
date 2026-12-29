@@ -2,8 +2,8 @@ package com.ruanzh.pm.provider;
 
 import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryTable;
-import com.ruanzh.apikey.ApiKeyAuth;
-import com.ruanzh.apikey.ApiKeyIdentity;
+import com.ruanzh.auth.apikey.ApiKeyAuth;
+import com.ruanzh.auth.apikey.ApiKeyIdentity;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.orm.ScopeSqlLiterals;
 import com.ruanzh.pm.constant.PmPermissionCodes;

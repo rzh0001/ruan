@@ -1,8 +1,8 @@
 package com.ruanzh.user.service.impl;
 
-import com.ruanzh.apikey.ApiKeyAuthenticator;
-import com.ruanzh.apikey.ApiKeyProperties;
-import com.ruanzh.apikey.ApiKeySigner;
+import com.ruanzh.auth.apikey.ApiKeyAuthenticator;
+import com.ruanzh.auth.apikey.ApiKeyProperties;
+import com.ruanzh.auth.apikey.ApiKeySigner;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.SystemContext;
 import com.ruanzh.sys.dao.SysAccountMapper;
@@ -178,7 +178,7 @@ class ApiKeyAuthenticatorImplTest {
         // 缓存未命中：查库 + 写缓存（不查账号状态）；条目带「读库前采样的元数据代际」= 0
         ApiKeyAuthenticator.ApiKeyCredential first = authenticator.resolveCredential(KEY);
         assertNotNull(first);
-        verify(redisUtil).set(eq(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + ApiKeySigner.sha256Hex(KEY.getBytes())),
+        verify(redisUtil).set(eq(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + ApiKeySigner.sha256Hex(KEY.getBytes())),
                 org.mockito.ArgumentMatchers.argThat(v -> v instanceof ApiKeyAuthenticatorImpl.MetaCacheEntry e
                         && e.credential().equals(first) && e.metaGeneration() == 0L), eq(60L));
 
@@ -236,10 +236,10 @@ class ApiKeyAuthenticatorImplTest {
         when(sysApiKeyMapper.selectOneByQuery(any())).thenReturn(revokedKey);
         when(sysAccountService.getById(accountId)).thenReturn(account);
 
-        String sha = com.ruanzh.apikey.ApiKeySigner.sha256Hex(KEY.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String sha = com.ruanzh.auth.apikey.ApiKeySigner.sha256Hex(KEY.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         // 旧前缀条目不可达；同时注入一个带 null 集合的脏 v2 条目
         redisStore.put("apikey:meta:" + sha, "legacy-credential");
-        redisStore.put(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha,
+        redisStore.put(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha,
                 new ApiKeyAuthenticatorImpl.MetaCacheEntry(null, 0L));
 
         ApiKeyAuthenticator.ApiKeyCredential credential = authenticator.resolveCredential(KEY);
@@ -247,7 +247,7 @@ class ApiKeyAuthenticatorImplTest {
         assertTrue(credential.allowedPermissionCodes().isEmpty(), "脏数据按空集 fail-closed");
         assertEquals("legacy-credential", redisStore.get("apikey:meta:" + sha),
                 "旧前缀条目从未被读取/复用");
-        Object rewritten = redisStore.get(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha);
+        Object rewritten = redisStore.get(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha);
         org.junit.jupiter.api.Assertions.assertInstanceOf(ApiKeyAuthenticatorImpl.MetaCacheEntry.class, rewritten,
                 "脏条目被回源后的合法条目覆盖");
         assertTrue(((ApiKeyAuthenticatorImpl.MetaCacheEntry) rewritten).credential()
@@ -289,7 +289,7 @@ class ApiKeyAuthenticatorImplTest {
         // 首次：未命中 → 走 permissionLoadService 并写缓存
         LoginAccount first = authenticator.buildLoginAccount(accountId);
         assertEquals(snapshot, first);
-        assertTrue(redisStore.containsKey(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId),
+        assertTrue(redisStore.containsKey(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId),
                 "首次构建必须写入 60s 账号快照缓存");
         verify(permissionLoadService, org.mockito.Mockito.times(1)).buildLoginAccount(account);
         assertFalse(SystemContext.isAuthentication());
@@ -319,8 +319,8 @@ class ApiKeyAuthenticatorImplTest {
         assertEquals(0, authenticator.readAccountStatus(accountId));
         // DB 异常：必须抛 ApiKeyAuthException(503)，不得返回 0 被当成 401
         when(sysAccountMapper.selectOneByQuery(any())).thenThrow(new RuntimeException("db down"));
-        com.ruanzh.apikey.ApiKeyAuthException ex = org.junit.jupiter.api.Assertions.assertThrows(
-                com.ruanzh.apikey.ApiKeyAuthException.class,
+        com.ruanzh.auth.apikey.ApiKeyAuthException ex = org.junit.jupiter.api.Assertions.assertThrows(
+                com.ruanzh.auth.apikey.ApiKeyAuthException.class,
                 () -> authenticator.readAccountStatus(accountId));
         assertEquals(503, ex.getStatus(), "状态读取失败是依赖故障 503，与账号不存在/冻结 401 区分");
         assertEquals(0, authenticator.readAccountStatus(null), "null accountId 返回 0");
@@ -339,12 +339,12 @@ class ApiKeyAuthenticatorImplTest {
         when(permissionLoadService.buildLoginAccount(account)).thenReturn(snapshot);
 
         assertEquals(snapshot, authenticator.buildLoginAccount(accountId));
-        assertTrue(redisStore.containsKey(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId));
+        assertTrue(redisStore.containsKey(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId));
 
         // 重要-2 闭环：账号变更/冻结后递增账号级代际 → 旧缓存条目失配（不再命中），
         // 下一次 buildLoginAccount 回源；账号状态由拦截器验签后 readAccountStatus 判定 401
         ApiKeyAuthenticatorImpl.evictAccountCache(accountId, redisUtil);
-        assertEquals(1L, genStore.get(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_ACCOUNT_GEN_PREFIX + accountId),
+        assertEquals(1L, genStore.get(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_ACCOUNT_GEN_PREFIX + accountId),
                 "账号级代际递增");
         // 冻结账号：getById 返回 status=0 → buildLoginAccount 返回 null，且不继续命中旧缓存
         account.setStatus(0);
@@ -358,7 +358,7 @@ class ApiKeyAuthenticatorImplTest {
         when(sysAccountService.getById(accountId)).thenReturn(null);
         assertNull(authenticator.buildLoginAccount(accountId));
         verify(permissionLoadService, never()).buildLoginAccount(any());
-        assertFalse(redisStore.containsKey(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId),
+        assertFalse(redisStore.containsKey(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId),
                 "失败不写缓存");
     }
 
@@ -374,14 +374,14 @@ class ApiKeyAuthenticatorImplTest {
         when(sysAccountService.getById(accountId)).thenReturn(account);
         when(permissionLoadService.buildLoginAccount(account)).thenReturn(snapshot);
         assertEquals(snapshot, authenticator.buildLoginAccount(accountId));
-        assertEquals(0L, genStore.getOrDefault(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY, 0L));
+        assertEquals(0L, genStore.getOrDefault(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY, 0L));
 
         // 全局代际递增（clearAllUsersPermissionCache 路径）：旧条目失配，重新回源
         assertEquals(1L, ApiKeyAuthenticatorImpl.evictAllAccountCaches(redisUtil));
         org.mockito.Mockito.clearInvocations(permissionLoadService);
         assertEquals(snapshot, authenticator.buildLoginAccount(accountId));
         verify(permissionLoadService, org.mockito.Mockito.times(1)).buildLoginAccount(account);
-        assertEquals(1L, genStore.get(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY));
+        assertEquals(1L, genStore.get(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY));
     }
 
     /**
@@ -431,14 +431,14 @@ class ApiKeyAuthenticatorImplTest {
         assertEquals(0L, ApiKeyAuthenticatorImpl.evictAccountCache(null, redisUtil));
 
         String sha = ApiKeySigner.sha256Hex(KEY.getBytes());
-        redisStore.put(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha, "credential");
+        redisStore.put(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha, "credential");
         // 复审第 2 条：失效 = 递增该 key 的元数据代际（O(1) 使旧条目失配）+ 删除条目
         assertEquals(1L, ApiKeyAuthenticatorImpl.evictMetaCache(KEY, redisUtil));
-        assertEquals(1L, genStore.get(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_GEN_PREFIX + sha));
-        assertFalse(redisStore.containsKey(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha));
+        assertEquals(1L, genStore.get(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_GEN_PREFIX + sha));
+        assertFalse(redisStore.containsKey(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_PREFIX + sha));
 
         assertEquals(2L, ApiKeyAuthenticatorImpl.evictMetaCache(KEY, redisUtil));
-        assertEquals(2L, genStore.get(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_GEN_PREFIX + sha));
+        assertEquals(2L, genStore.get(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_GEN_PREFIX + sha));
     }
 
     /**
@@ -492,7 +492,7 @@ class ApiKeyAuthenticatorImplTest {
         // A 路径：在查库前采样代际（此处先手工把代际 bump 到 1，模拟 B 在 A 采样后、写前完成失效）
         // 做法：让 loadFromDb 期间发生 B 的失效（bump 代际）——用 answer 在查库时递增代际
         when(sysApiKeyMapper.selectOneByQuery(any())).thenAnswer(inv -> {
-            genStore.merge(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_GEN_PREFIX
+            genStore.merge(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_GEN_PREFIX
                     + ApiKeySigner.sha256Hex(KEY.getBytes()), 1L, Long::sum);
             return keyEntity(keyId, accountId);
         });
@@ -500,7 +500,7 @@ class ApiKeyAuthenticatorImplTest {
         ApiKeyAuthenticator.ApiKeyCredential first = authenticator.resolveCredential(KEY);
         assertNotNull(first);
         // 采样时代际为 0，写回时当前代际已是 1：不落缓存（fail-closed）
-        assertFalse(redisStore.containsKey(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX
+        assertFalse(redisStore.containsKey(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_PREFIX
                 + ApiKeySigner.sha256Hex(KEY.getBytes())), "采样后代际变化 → 不落缓存");
     }
 
@@ -526,7 +526,7 @@ class ApiKeyAuthenticatorImplTest {
         java.util.concurrent.atomic.AtomicBoolean bumped = new java.util.concurrent.atomic.AtomicBoolean(false);
         when(sysAccountService.getById(accountId)).thenAnswer(inv -> {
             if (bumped.compareAndSet(false, true)) {
-                genStore.merge(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY, 1L, Long::sum);
+                genStore.merge(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY, 1L, Long::sum);
             }
             return account;
         });
@@ -535,14 +535,14 @@ class ApiKeyAuthenticatorImplTest {
         // A 路径：采样时 gen=0，读库期间 gen 被 bump 到 1 → 写回前复核失败 → 不落缓存
         LoginAccount first = authenticator.buildLoginAccount(accountId);
         assertEquals(oldSnapshot, first, "本次返回的是 A 自己读到的快照");
-        assertFalse(redisStore.containsKey(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId),
+        assertFalse(redisStore.containsKey(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId),
                 "采样后代际变化：旧快照不得写入缓存");
-        assertEquals(1L, genStore.get(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY));
+        assertEquals(1L, genStore.get(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_GEN_KEY));
 
         // 后续请求：回源（代际 1 下写缓存，快照为变更后的新值）
         LoginAccount second = authenticator.buildLoginAccount(accountId);
         assertEquals(newSnapshot, second, "代际变更后回源拿到新权限");
-        assertTrue(redisStore.containsKey(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId),
+        assertTrue(redisStore.containsKey(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId),
                 "新代际下正常写缓存");
         verify(permissionLoadService, org.mockito.Mockito.times(2)).buildLoginAccount(account);
     }
@@ -564,7 +564,7 @@ class ApiKeyAuthenticatorImplTest {
 
         // 先正常写一份缓存（代际 0）
         assertEquals(snapshot, authenticator.buildLoginAccount(accountId));
-        assertTrue(redisStore.containsKey(com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId));
+        assertTrue(redisStore.containsKey(com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_PREFIX + accountId));
 
         // 代际读取失败（getLongOrThrow 抛 RedisAccessException）
         when(redisUtil.getLongOrThrow(anyString())).thenThrow(new RedisUtil.RedisAccessException("redis down"));
@@ -579,7 +579,7 @@ class ApiKeyAuthenticatorImplTest {
         when(sysApiKeyMapper.selectOneByQuery(any())).thenReturn(keyEntity(keyId, accountId));
         ApiKeyAuthenticator.ApiKeyCredential credential = authenticator.resolveCredential(KEY);
         assertNotNull(credential);
-        assertFalse(redisStore.containsKey(com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX
+        assertFalse(redisStore.containsKey(com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_PREFIX
                 + ApiKeySigner.sha256Hex(KEY.getBytes())), "meta 代际读失败不写缓存");
     }
 
@@ -596,7 +596,7 @@ class ApiKeyAuthenticatorImplTest {
         when(redisUtil.setIfAbsent(anyString(), anyString(), anyLong())).thenReturn(true);
         authenticator.touchLastUsed(keyId);
         verify(redisUtil, org.mockito.Mockito.atLeastOnce())
-                .setIfAbsent(eq(com.ruanzh.apikey.ApiKeyAccountCache.LAST_USED_PREFIX + ApiKeySigner.sha256Hex(KEY.getBytes())),
+                .setIfAbsent(eq(com.ruanzh.auth.apikey.ApiKeyAccountCache.LAST_USED_PREFIX + ApiKeySigner.sha256Hex(KEY.getBytes())),
                         eq("1"), eq(60L));
     }
 

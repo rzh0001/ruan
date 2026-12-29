@@ -1,7 +1,7 @@
 package com.ruanzh.pm.contract;
 
-import com.ruanzh.apikey.ApiKeyEndpointRegistry;
-import com.ruanzh.annotation.RequirePermission;
+import com.ruanzh.auth.apikey.ApiKeyEndpointRegistry;
+import com.ruanzh.auth.annotation.RequirePermission;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.controller.PmAttachmentController;
 import com.ruanzh.pm.controller.PmBadCaseController;

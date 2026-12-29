@@ -1,9 +1,9 @@
 package com.ruanzh.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import com.ruanzh.apikey.ApiKeyAuth;
-import com.ruanzh.apikey.ApiKeyAuthException;
-import com.ruanzh.apikey.RequirePermissionInterceptor;
+import com.ruanzh.auth.apikey.ApiKeyAuth;
+import com.ruanzh.auth.apikey.ApiKeyAuthException;
+import com.ruanzh.auth.web.RequirePermissionInterceptor;
 import com.ruanzh.sys.entity.SysApp;
 import com.ruanzh.sys.service.SysAppService;
 import com.ruanzh.sys.service.SysMenuService;

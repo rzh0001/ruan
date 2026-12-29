@@ -1,11 +1,11 @@
-package com.ruanzh.apikey;
+package com.ruanzh.web.config;
 
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.annotation.RequirePermission;
+import com.ruanzh.auth.annotation.RequirePermission;
+import com.ruanzh.auth.apikey.ApiKeyAuthException;
+import com.ruanzh.auth.web.RequirePermissionInterceptor;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
-import com.ruanzh.web.config.GlobalExceptionHandler;
-import com.ruanzh.web.config.GlobalResponseWrapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

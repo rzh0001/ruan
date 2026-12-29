@@ -2,7 +2,7 @@ package com.ruanzh.pm.controller;
 
 import com.mybatisflex.core.paginate.Page;
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.annotation.RequirePermission;
+import com.ruanzh.auth.annotation.RequirePermission;
 import com.ruanzh.base.BaseController;
 import com.ruanzh.idempotent.Idempotent;
 import com.ruanzh.pm.constant.PmPermissionCodes;

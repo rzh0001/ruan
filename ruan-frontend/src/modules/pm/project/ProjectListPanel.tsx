@@ -7,6 +7,7 @@ import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
 import { BatchActions } from '@/components/BatchActions'
+import { ActionMenu } from '@/components/ActionMenu'
 import { EmptyValue } from '@/components/RecordDetailDialog'
 import { useSelection } from '@/hooks/useSelection'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
@@ -125,29 +126,17 @@ export function ProjectListPanel({
         getRowId={(item) => item.id}
         renderCell={renderCell}
         renderActions={(item) => (
-          <div className="flex justify-end gap-1 whitespace-nowrap">
-            <button
-              type="button"
-              className="text-xs text-primary hover:underline"
-              onClick={() => onView(item)}
-            >
-              进入工作区
-            </button>
-            <button
-              type="button"
-              className="text-xs text-primary hover:underline"
-              onClick={() => onEdit(item)}
-            >
-              编辑
-            </button>
-            <button
-              type="button"
-              className="text-xs text-destructive hover:underline"
-              onClick={() => onDelete(item)}
-            >
-              删除
-            </button>
-          </div>
+          <ActionMenu<PmProjectVO>
+            record={item}
+            showView={false}
+            showEdit={false}
+            showDelete={false}
+            customActions={[
+              { key: 'workspace', label: '进入工作区', onClick: () => onView(item) },
+              { key: 'edit', label: '编辑', onClick: () => onEdit(item) },
+              { key: 'delete', label: '删除', danger: true, onClick: () => onDelete(item) },
+            ]}
+          />
         )}
         onRowDoubleClick={onView}
         footer={

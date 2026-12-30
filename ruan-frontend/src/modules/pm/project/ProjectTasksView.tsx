@@ -16,6 +16,7 @@ import {
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { useCrudPage } from '@/hooks/useCrudPage'
 import { PmAvatar } from '@/modules/pm/PmAvatar'
+import { PmSelect } from '@/modules/pm/PmSelect'
 import { PmStatusGlyph } from '@/modules/pm/PmStatusGlyph'
 import { PmViewHead } from '@/modules/pm/PmViewHead'
 import {
@@ -37,9 +38,6 @@ import {
   type PmTaskUpdateDto,
   type PmTaskVO,
 } from '@/modules/pm/task/task.data'
-
-const selectClass =
-  'h-6 rounded-(--radius-ui-input) border border-border bg-background px-2 text-[11.5px] text-foreground'
 
 function TaskRow({
   task,
@@ -68,7 +66,7 @@ function TaskRow({
         // 仅行本身聚焦时的 Enter 打开详情，避免内层状态按钮/编辑按钮按 Enter 冒泡触发
         if (event.key === 'Enter' && event.target === event.currentTarget) onOpen()
       }}
-      className="group flex min-h-[33px] cursor-pointer items-center gap-2 border-b border-border px-5 py-1.5 transition-colors hover:bg-muted/40"
+      className="group flex min-h-[33px] cursor-pointer items-center gap-2 border-b border-border px-4 py-1.5 transition-colors hover:bg-muted/40"
     >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -99,7 +97,7 @@ function TaskRow({
 
       <span className="whitespace-nowrap font-mono text-[11px] text-muted-foreground">{task.key}</span>
       <span className="min-w-0 flex-1 truncate text-xs text-foreground">{task.title}</span>
-      <span className="whitespace-nowrap rounded border border-border px-1.5 py-px text-[10px] text-muted-foreground">
+      <span className="whitespace-nowrap rounded-(--radius-ui-xs) border border-border px-1.5 py-px text-[10px] text-muted-foreground">
         {pmCodeLabel('taskType', task.type)}
       </span>
       <span
@@ -282,46 +280,28 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-1.5 px-5 pb-2.5">
-        <select
-          aria-label="执行人筛选"
-          className={selectClass}
+      <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2">
+        <PmSelect
+          ariaLabel="执行人筛选"
+          emptyLabel="执行人：全部"
           value={assigneeFilter}
-          onChange={(event) => setAssigneeFilter(event.target.value)}
-        >
-          <option value="">执行人：全部</option>
-          {assigneeOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="状态筛选"
-          className={selectClass}
+          onValueChange={setAssigneeFilter}
+          options={assigneeOptions}
+        />
+        <PmSelect
+          ariaLabel="状态筛选"
+          emptyLabel="状态：全部"
           value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value)}
-        >
-          <option value="">状态：全部</option>
-          {states.map((state) => (
-            <option key={state.id} value={state.code}>
-              {state.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="优先级筛选"
-          className={selectClass}
+          onValueChange={setStatusFilter}
+          options={states.map((state) => ({ value: state.code, label: state.name }))}
+        />
+        <PmSelect
+          ariaLabel="优先级筛选"
+          emptyLabel="优先级：全部"
           value={priorityFilter}
-          onChange={(event) => setPriorityFilter(event.target.value)}
-        >
-          <option value="">优先级：全部</option>
-          {pmCodeOptions('priority').map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          onValueChange={setPriorityFilter}
+          options={pmCodeOptions('priority')}
+        />
         <span className="ml-auto text-[10.5px] text-muted-foreground">
           行内可改状态 · 执行人显示昵称
         </span>
@@ -329,21 +309,21 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tasksQuery.isLoading && (
-          <p className="px-5 text-sm text-muted-foreground">加载任务中...</p>
+          <p className="px-4 text-sm text-muted-foreground">加载任务中...</p>
         )}
         {tasksQuery.error && (
-          <p className="px-5 text-sm text-destructive">
+          <p className="px-4 text-sm text-destructive">
             {tasksQuery.error instanceof Error ? tasksQuery.error.message : '任务加载失败'}
           </p>
         )}
         {!tasksQuery.isLoading && groups.length === 0 && (
-          <p className="px-5 text-sm text-muted-foreground">
+          <p className="px-4 text-sm text-muted-foreground">
             {hasFilter ? '当前筛选条件下没有任务' : '暂无任务'}
           </p>
         )}
         {groups.map(({ state, items }) => (
           <section key={state.id}>
-            <div className="flex items-center gap-1.5 border-y border-border bg-muted/20 px-5 py-1.5 text-[11.5px] font-semibold text-foreground">
+            <div className="flex items-center gap-1.5 border-y border-border bg-muted/20 px-4 py-1.5 text-[11.5px] font-semibold text-foreground">
               <PmStatusGlyph color={state.color} category={state.category} />
               <span>{state.name}</span>
               <span className="font-normal text-muted-foreground">{items.length}</span>
@@ -368,7 +348,7 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
           </section>
         ))}
         {totalRow > tasks.length && (
-          <p className="px-5 py-2 text-xs text-muted-foreground">
+          <p className="px-4 py-2 text-xs text-muted-foreground">
             共 {totalRow} 条任务，当前仅展示前 {tasks.length} 条
           </p>
         )}

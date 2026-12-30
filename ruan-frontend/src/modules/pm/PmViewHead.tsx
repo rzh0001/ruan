@@ -13,7 +13,7 @@ export function PmViewHead({
   actions?: ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
       <div className="flex min-w-0 items-baseline gap-2">
         <h3 className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-foreground">
           {title}

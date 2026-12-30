@@ -8,8 +8,10 @@ import { apiClient } from '@/lib/client'
 import { useAuthStore } from '@/stores/auth'
 import { usePmProjectStore } from '@/stores/pmProject'
 import { ProjectPage } from './project/ProjectPage'
+import { ProjectBoardView } from './project/ProjectBoardView'
 import { ProjectOverviewView } from './project/ProjectOverviewView'
 import { ProjectTasksView } from './project/ProjectTasksView'
+import { TaskDetailPage } from './task/TaskDetailPage'
 import { BadCasePage } from './badCase/BadCasePage'
 import { InboxPage } from './inbox/InboxPage'
 import { MyTasksPage } from './task/MyTasksPage'
@@ -152,6 +154,23 @@ function setupApi() {
     if (url === `/api/pm/task/${TASK_ID}`) {
       return Promise.resolve({ data: { task, standards: [], project, plan: null } })
     }
+    if (url === `/api/pm/task/${TASK_ID}/context`) {
+      return Promise.resolve({
+        data: {
+          task,
+          standards: [],
+          project,
+          plan: null,
+          activities: [],
+          attachments: [],
+          badCases: [],
+          checklistBadCases: [],
+        },
+      })
+    }
+    if (url === `/api/pm/task/${TASK_ID}/activities`) {
+      return Promise.resolve({ data: { records: [], totalRow: 0 } })
+    }
     if (url === '/api/system/sys-role/list') {
       return Promise.resolve({ data: [] })
     }
@@ -208,6 +227,7 @@ beforeEach(() => {
 
 afterEach(() => {
   useAuthStore.setState({ user: null })
+  jest.restoreAllMocks()
 })
 
 describe('PM 页面主流程', () => {
@@ -274,15 +294,26 @@ describe('PM 页面主流程', () => {
     await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy())
   })
 
-  it('项目任务列表：按状态字典分组展示，删除按 version 发 DELETE 请求体', async () => {
+  it('项目任务列表：按状态字典分组展示，点击行进入独立详情页，删除按 version 发 DELETE 请求体', async () => {
+    const push = jest.fn()
+    jest.spyOn(navigationModule, 'useRouter').mockReturnValue({
+      push,
+      replace: jest.fn(),
+      back: jest.fn(),
+    } as unknown as ReturnType<typeof navigationModule.useRouter>)
+
     renderPage(<ProjectTasksView projectId={PROJECT_ID} />)
     expect(screen.getByText('任务列表')).toBeTruthy()
     await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy(), { timeout: 3000 })
     expect(screen.getAllByText('开发中').length).toBeGreaterThan(0)
     expect(screen.getByText('1/3')).toBeTruthy()
+    expect(screen.getByTitle('priority 2：高').textContent).toBe('高')
     expect(get).toHaveBeenCalledWith('/api/pm/task', {
       params: { projectId: PROJECT_ID, pageNum: 1, pageSize: 100 },
     })
+
+    fireEvent.click(screen.getByText('实现 PM 前端页面'))
+    expect(push).toHaveBeenCalledWith(`/pm/task/${TASK_ID}`)
 
     fireEvent.click(screen.getByText('删除'))
     await waitFor(() => expect(screen.getByText('确认删除')).toBeTruthy())
@@ -359,5 +390,102 @@ describe('PM 页面主流程', () => {
       params: { assigneeId: 'u-1', pageNum: 1, pageSize: 100 },
     })
     expect(screen.getByText('我的任务')).toBeTruthy()
+  })
+
+  it('项目看板：列由状态字典生成、优先级纯文本标签、仅顶栏新建入口，拖拽跨列携带 version 改状态', async () => {
+    renderPage(<ProjectBoardView projectId={PROJECT_ID} />)
+    await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy(), { timeout: 3000 })
+    expect(screen.getByText('待规划')).toBeTruthy()
+    expect(screen.getByText('开发中')).toBeTruthy()
+    expect(screen.getByText('已完成')).toBeTruthy()
+    expect(screen.getAllByTitle('priority 2：高').length).toBeGreaterThan(0)
+    expect(screen.getAllByTitle('priority 2：高')[0].textContent).toBe('高')
+    expect(screen.getAllByRole('button', { name: /新建任务/ }).length).toBe(1)
+
+    const dataTransfer = {
+      effectAllowed: '',
+      dropEffect: '',
+      setData: jest.fn(),
+      getData: jest.fn(),
+    }
+    const card = screen.getByText('实现 PM 前端页面').closest('a')
+    const doneCol = document.querySelector('[data-status="done"]')
+    expect(card).toBeTruthy()
+    expect(doneCol).toBeTruthy()
+    fireEvent.dragStart(card as Element, { dataTransfer })
+    fireEvent.dragOver(doneCol as Element, { dataTransfer })
+    fireEvent.drop(doneCol as Element, { dataTransfer })
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(`/api/pm/task/${TASK_ID}/status`, {
+        status: 'done',
+        version: 2,
+      }),
+    )
+  })
+
+  it('独立任务详情页：展示属性与任务上下文包，完成并关闭携带 version 调状态接口', async () => {
+    renderPage(<TaskDetailPage taskId={TASK_ID} />)
+    await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy(), { timeout: 3000 })
+    expect(screen.getAllByTitle('priority 2：高').length).toBeGreaterThan(0)
+    expect(screen.getAllByTitle('priority 2：高')[0].textContent).toBe('高')
+    expect(screen.getByText('任务上下文包')).toBeTruthy()
+    expect(screen.getByText('描述')).toBeTruthy()
+    expect(screen.getByText('验收标准')).toBeTruthy()
+    expect(screen.getByText('活动流')).toBeTruthy()
+
+    const doneBtn = screen.getByRole('button', { name: '完成并关闭' }) as HTMLButtonElement
+    await waitFor(() => expect(doneBtn.disabled).toBe(false))
+    fireEvent.click(doneBtn)
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(`/api/pm/task/${TASK_ID}/status`, {
+        status: 'done',
+        version: 2,
+      }),
+    )
+  })
+
+  it('独立任务详情页：非安全上下文无 navigator.clipboard 时回退 execCommand 复制链接', async () => {
+    const execCommand = jest.fn((command: string) => command === 'copy')
+    ;(document as unknown as { execCommand?: unknown }).execCommand = execCommand
+    try {
+      renderPage(<TaskDetailPage taskId={TASK_ID} />)
+      await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy(), { timeout: 3000 })
+      fireEvent.click(screen.getByRole('button', { name: '复制任务链接' }))
+      await waitFor(() => expect(execCommand).toHaveBeenCalledWith('copy'))
+    } finally {
+      delete (document as unknown as { execCommand?: unknown }).execCommand
+    }
+  })
+
+  it('项目看板：任务超过单页上限时显示加载更多并按页追加', async () => {
+    const page1 = Array.from({ length: 100 }, (_, index) => ({
+      ...task,
+      id: `t-${index}`,
+      title: `任务 ${index}`,
+    }))
+    const page2 = [{ ...task, id: 't-100', title: '任务 100' }]
+    get.mockImplementation((url: string, config?: { params?: { pageNum?: number } }) => {
+      if (url === '/api/pm/task') {
+        const pageNum = config?.params?.pageNum ?? 1
+        return Promise.resolve({
+          data: { records: pageNum === 1 ? page1 : page2, totalRow: 101 },
+        })
+      }
+      if (url === `/api/pm/project/${PROJECT_ID}/statuses`) {
+        return Promise.resolve({ data: states })
+      }
+      return Promise.resolve({ data: [] })
+    })
+
+    renderPage(<ProjectBoardView projectId={PROJECT_ID} />)
+    await waitFor(() => expect(screen.getByText('已显示 100 / 101 条')).toBeTruthy(), {
+      timeout: 3000,
+    })
+    fireEvent.click(screen.getByRole('button', { name: '加载更多' }))
+    await waitFor(() => expect(screen.getByText('任务 100')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: '加载更多' })).toBeNull()
+    expect(get).toHaveBeenCalledWith('/api/pm/task', {
+      params: { projectId: PROJECT_ID, pageNum: 2, pageSize: 100 },
+    })
   })
 })

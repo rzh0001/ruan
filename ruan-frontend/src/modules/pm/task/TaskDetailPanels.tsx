@@ -1,14 +1,14 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { RecordDetailDialog, EmptyValue, type DetailTab } from '@/components/RecordDetailDialog'
+import { EmptyValue } from '@/components/RecordDetailDialog'
 import { PmSelect } from '@/modules/pm/PmSelect'
 import { pmCodeLabel, pmCodeOptions, pmDateTime } from '@/modules/pm/pm.shared'
 import { projectApi, type PmTaskStateVO } from '@/modules/pm/project/project.data'
-import { PmStateChip } from '@/modules/pm/StateChip'
 import {
   useTaskDetail,
   useTaskContext,
@@ -18,11 +18,9 @@ import {
   useCommentWithStatus,
   useUploadPmAttachment,
   taskApi,
-  type PmTaskVO,
 } from './task.data'
-import { useQuery } from '@tanstack/react-query'
 
-function useProjectStates(projectId?: string) {
+export function useProjectStates(projectId?: string) {
   const query = useQuery({
     queryKey: ['pm', 'project', 'statuses', projectId],
     queryFn: () => projectApi.listStatuses(projectId as string),
@@ -32,7 +30,7 @@ function useProjectStates(projectId?: string) {
 }
 
 /** 验收标准与测试案例：勾选状态（comments-with-status）+ 验收证据上传（owner=standard） */
-function TaskStandardsPanel({ taskId }: { taskId: string }) {
+export function TaskStandardsPanel({ taskId }: { taskId: string }) {
   const detail = useTaskDetail(taskId)
   const states = useProjectStates(detail.data?.data?.task.projectId)
   const commentWithStatus = useCommentWithStatus()
@@ -137,7 +135,7 @@ function TaskStandardsPanel({ taskId }: { taskId: string }) {
 }
 
 /** 评论与活动流：评论（含附件）、改状态、评论+状态/验收一步提交 */
-function TaskActivitiesPanel({ taskId }: { taskId: string }) {
+export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
   const detail = useTaskDetail(taskId)
   const [pageNum, setPageNum] = useState(1)
   const pageSize = 10
@@ -296,7 +294,7 @@ function TaskActivitiesPanel({ taskId }: { taskId: string }) {
 }
 
 /** Agent 上下文包：附件与受控下载、本任务 Bad Case、同项目检查项 */
-function TaskContextPanel({ taskId }: { taskId: string }) {
+export function TaskContextPanel({ taskId }: { taskId: string }) {
   const context = useTaskContext(taskId)
   const upload = useUploadPmAttachment()
   const data = context.data?.data
@@ -393,70 +391,5 @@ function TaskContextPanel({ taskId }: { taskId: string }) {
         {data.plan?.name || <EmptyValue />}
       </div>
     </div>
-  )
-}
-
-interface TaskDetailDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  record: PmTaskVO | null
-}
-
-export function TaskDetailDialog({ open, onOpenChange, record }: TaskDetailDialogProps) {
-  const states = useProjectStates(record?.projectId)
-  const tabs: DetailTab<PmTaskVO>[] = record
-    ? [
-        {
-          key: 'basic',
-          label: '基本信息',
-          fields: [
-            { label: '编号', key: 'key' },
-            { label: '标题', key: 'title', span: 2 },
-            { label: '类型', key: 'type', render: (r: PmTaskVO) => pmCodeLabel('taskType', r.type) },
-            { label: '状态', key: 'status', render: (r: PmTaskVO) => <PmStateChip code={r.status} states={states} projectId={r.projectId} /> },
-            { label: '优先级', key: 'priority', render: (r: PmTaskVO) => pmCodeLabel('priority', r.priority) },
-            { label: '估点', key: 'estimate', render: (r: PmTaskVO) => r.estimate ?? <EmptyValue /> },
-            { label: '执行人', key: 'assigneeId', render: (r: PmTaskVO) => r.assigneeId || <EmptyValue /> },
-            { label: '报告人', key: 'reporterId', render: (r: PmTaskVO) => r.reporterId || <EmptyValue /> },
-            { label: '父任务', key: 'parentId', render: (r: PmTaskVO) => r.parentId || <EmptyValue /> },
-            { label: '所属计划', key: 'planId', render: (r: PmTaskVO) => r.planId || <EmptyValue /> },
-            { label: '描述', key: 'description', span: 2 },
-            { label: '创建时间', key: 'created', render: (r: PmTaskVO) => pmDateTime(r.created) },
-            { label: '更新时间', key: 'updated', render: (r: PmTaskVO) => pmDateTime(r.updated) },
-            { label: '版本', key: 'version' },
-          ],
-        },
-        {
-          key: 'standards',
-          label: '验收标准与案例',
-          load: (r: PmTaskVO): Promise<ReactNode> =>
-            Promise.resolve(<TaskStandardsPanel taskId={r.id} />),
-        },
-        {
-          key: 'activities',
-          label: '评论与活动',
-          load: (r: PmTaskVO): Promise<ReactNode> =>
-            Promise.resolve(<TaskActivitiesPanel taskId={r.id} />),
-        },
-        {
-          key: 'context',
-          label: '附件与上下文',
-          load: (r: PmTaskVO): Promise<ReactNode> =>
-            Promise.resolve(<TaskContextPanel taskId={r.id} />),
-        },
-      ]
-    : []
-
-  return (
-    <RecordDetailDialog<PmTaskVO>
-      open={open}
-      onOpenChange={onOpenChange}
-      title="任务详情"
-      record={record}
-      recordName={record?.title}
-      variant="tabs"
-      width="80%"
-      tabs={tabs}
-    />
   )
 }

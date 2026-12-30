@@ -1,12 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 
 import { PmStatusGlyph } from '@/modules/pm/PmStatusGlyph'
 import { pmCodeLabel, pmTimeCompact } from '@/modules/pm/pm.shared'
-import { TaskDetailDialog } from '@/modules/pm/task/TaskDetailDialog'
-import { taskApi, type PmTaskVO } from '@/modules/pm/task/task.data'
+import { taskApi } from '@/modules/pm/task/task.data'
 import { useProjectDetail, useProjectOverview } from './project.data'
 
 function StatCard({ label, value }: { label: string; value: number }) {
@@ -20,14 +20,13 @@ function StatCard({ label, value }: { label: string; value: number }) {
 
 /** 项目工作区 · 概览：统计卡片 + 近 7 天完成趋势 + 近期任务 */
 export function ProjectOverviewView({ projectId }: { projectId: string }) {
+  const router = useRouter()
   const projectQuery = useProjectDetail(projectId)
   const overviewQuery = useProjectOverview(projectId)
   const recentTasksQuery = useQuery({
     queryKey: ['pm', 'task', 'recent', projectId],
     queryFn: () => taskApi.page({ projectId, pageNum: 1, pageSize: 2 }),
   })
-  const [detailTask, setDetailTask] = useState<PmTaskVO | null>(null)
-
   const project = projectQuery.data?.data
   const overview = overviewQuery.data?.data
   const recentTasks = useMemo(
@@ -106,7 +105,7 @@ export function ProjectOverviewView({ projectId }: { projectId: string }) {
           <button
             key={task.id}
             type="button"
-            onClick={() => setDetailTask(task)}
+            onClick={() => router.push(`/pm/task/${task.id}`)}
             className="flex w-full items-center gap-2 border-b border-border px-0 py-1.5 text-left transition-colors hover:bg-muted/40"
           >
             <PmStatusGlyph color={task.statusColor} category={task.statusCategory} />
@@ -127,11 +126,6 @@ export function ProjectOverviewView({ projectId }: { projectId: string }) {
         )}
       </div>
 
-      <TaskDetailDialog
-        open={Boolean(detailTask)}
-        onOpenChange={(open) => !open && setDetailTask(null)}
-        record={detailTask}
-      />
     </div>
   )
 }

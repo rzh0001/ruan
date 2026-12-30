@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import PmTaskRoute from './task/page'
-import PmTaskDetailRoute from './task/[taskId]/page'
 import PmProjectWorkspaceIndex from './project/[projectId]/page'
 
 const navigationModule = jest.requireMock<typeof import('next/navigation')>('next/navigation')
@@ -16,11 +15,6 @@ describe('PM 工作区路由重定向', () => {
 
   it('旧任务看板 /pm/task 重定向到 /pm/project', () => {
     PmTaskRoute()
-    expect(redirectMock).toHaveBeenCalledWith('/pm/project')
-  })
-
-  it('任务详情占位 /pm/task/[taskId] 在独立详情页上线前重定向到 /pm/project', () => {
-    PmTaskDetailRoute()
     expect(redirectMock).toHaveBeenCalledWith('/pm/project')
   })
 

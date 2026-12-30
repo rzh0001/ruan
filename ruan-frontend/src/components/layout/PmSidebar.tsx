@@ -75,6 +75,7 @@ function PmProjectNavItem({
   const subItems: { label: string; href: string; count?: number | null; exact?: boolean }[] = [
     { label: '概览', href: `${base}/overview` },
     { label: '任务列表', href: `${base}/tasks`, count: project.taskCount ?? null },
+    { label: '看板', href: `${base}/board` },
     { label: '计划', href: `${base}/plans`, count: plansQuery.data?.data?.length ?? null },
     { label: '成员', href: `${base}/members`, count: project.memberCount ?? null },
     { label: '申请与邀请', href: `${base}/join-requests`, count: pendingJoinCount },
@@ -134,7 +135,7 @@ function PmProjectNavItem({
 
 /**
  * PM 独立侧栏（Linear 风格）：
- * 工作区固定入口 + 项目动态列表（展开后显示 6 个二级菜单及计数）。
+ * 工作区固定入口 + 项目动态列表（展开后显示 7 个二级菜单及计数）。
  */
 export function PmSidebar({ onNavigate }: PmSidebarProps) {
   const router = useRouter()

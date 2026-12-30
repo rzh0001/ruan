@@ -168,7 +168,7 @@ PM 模块不直接写通知表，通知发布/平台投递失败只记 warn，�
 
 - 普通更新同一请求多字段同时变化只发一条，优先级为 **指派/转派 > 状态变更 > 普通编辑**，避免双发；无字段变化、乐观锁冲突回滚不发通知。
 - 评论+状态/标准同一请求同时含评论与状态变更时发两条独立事件，分别使用评论活动 ID 与写后任务版本；仅勾选验收标准/证据不发通知。
-- `category=pm`、`channel=in_app`、`targetType=task`、`targetId=taskId`、`targetUrl=/pm/task/{taskId}`；侧栏「收件箱」按 `category=pm` 消费通知，独立详情页 `/pm/task/[id]` 单独排期，当前 `/pm/task` 与 `/pm/task/{taskId}` 路由重定向到 `/pm/project`。
+- `category=pm`、`channel=in_app`、`targetType=task`、`targetId=taskId`、`targetUrl=/pm/task/{taskId}`；侧栏「收件箱」按 `category=pm` 消费通知，点击通知直达独立详情页 `/pm/task/{taskId}`；旧列表入口 `/pm/task` 重定向到 `/pm/project`。
 - `payload` 只存最小非敏感上下文：`taskId`、`projectId`、`event`，状态事件附 `fromStatus/toStatus`，编辑事件附 `changedFields`；不存任务描述、评论正文、会话内容或任何凭据。通知正文对任务标题与摘要按平台上限裁剪（UTF-16 安全，不拆代理对）。
 - 同一接收人同一 `eventKey` 由平台唯一键 `uk_noti_idempotency` 幂等去重；API Key 访问 `/api/notification/**` 一律 403，站内通知仅面向 Web 会话审计与铃铛展示，bot 接力由 Orca handoff 唤醒，见 `docs/PM与Orca-bot接力指南.md`。
 

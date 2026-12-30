@@ -1,10 +1,6 @@
-import { Suspense } from 'react'
-import { TaskPage } from '@/modules/pm/task/TaskPage'
+import { redirect } from 'next/navigation'
 
+/** 旧任务看板路由已合并到项目工作区任务列表，保留重定向兼容旧链接 */
 export default function PmTaskRoute() {
-  return (
-    <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">加载中...</div>}>
-      <TaskPage />
-    </Suspense>
-  )
+  redirect('/pm/project')
 }

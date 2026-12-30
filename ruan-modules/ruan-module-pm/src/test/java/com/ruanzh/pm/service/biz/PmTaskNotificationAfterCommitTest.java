@@ -137,7 +137,7 @@ class PmTaskNotificationAfterCommitTest {
                     deps.pmProjectMemberMapper, deps.pmTaskNoAllocator, deps.pmTaskStateBizService,
                     deps.pmTaskStandardBizService, deps.pmTaskActivityBizService,
                     deps.pmTaskAttachmentBizService, deps.pmTaskActivityLog, deps.pmTaskViewAssembler,
-                    deps.projectPermissionService, publisher);
+                    deps.projectPermissionService, publisher, mock(com.ruanzh.sys.dao.SysAccountMapper.class));
         }
     }
 
@@ -278,7 +278,8 @@ class PmTaskNotificationAfterCommitTest {
                 "操作人不得收到自己的通知");
         assertTrue(rows.stream().allMatch(row -> row.getTitle().matches(".*[\\u4e00-\\u9fff].*")),
                 "通知标题必须为中文");
-        assertTrue(rows.stream().allMatch(row -> "/pm/task".equals(row.getTargetUrl())));
+        assertTrue(rows.stream().allMatch(row -> row.getTargetUrl().startsWith("/pm/task/")),
+                "通知跳转落点为独立详情页 /pm/task/{taskId}");
         assertTrue(rows.stream().allMatch(row -> "pm".equals(row.getCategory())));
         assertTrue(rows.stream().allMatch(row -> "in_app".equals(row.getChannel())));
         assertTrue(rows.stream().allMatch(row -> row.getPayloadJson().contains("taskId")));

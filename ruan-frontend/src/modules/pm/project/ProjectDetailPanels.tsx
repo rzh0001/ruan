@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { Form } from '@/components/ui/form'
 import { SelectField, TextField, TextareaField, NumberField } from '@/components/form'
+import { PmSelect } from '@/modules/pm/PmSelect'
 import {
   pmCodeLabel,
   pmCodeOptions,
@@ -53,9 +54,9 @@ const planSchema = z.object({
   endDate: z.string().optional(),
   status: z.string().optional(),
 })
-type PlanFormData = z.infer<typeof planSchema>
+export type PlanFormData = z.infer<typeof planSchema>
 
-function PlanForm({
+export function PlanForm({
   initialData,
   onSubmit,
   onCancel,
@@ -250,17 +251,16 @@ export function ProjectMembersPanel({
           </div>
           {member.roleCode !== 'project_owner' && (
             <div className="flex items-center gap-2">
-              <select
-                aria-label={`修改 ${member.accountId} 的角色`}
-                className="h-8 rounded-(--radius-ui-input) border border-input bg-background px-2 text-xs"
+              <PmSelect
+                ariaLabel={`修改 ${member.accountId} 的角色`}
+                className="h-8 text-xs"
+                emptyLabel="选择新角色"
                 value={selectedRole[member.id] ?? ''}
-                onChange={(e) => setSelectedRole((prev) => ({ ...prev, [member.id]: e.target.value }))}
-              >
-                <option value="">选择新角色</option>
-                {roleOptions.map((role) => (
-                  <option key={role.id} value={role.id}>{role.roleName}</option>
-                ))}
-              </select>
+                onValueChange={(value) =>
+                  setSelectedRole((prev) => ({ ...prev, [member.id]: value }))
+                }
+                options={roleOptions.map((role) => ({ value: role.id, label: role.roleName }))}
+              />
               <Button
                 size="sm"
                 variant="outline"
@@ -292,19 +292,17 @@ export function ProjectMembersPanel({
       <div className="rounded-(--radius-ui-btn) border bg-muted/20 p-3">
         <p className="mb-2 font-medium">转让项目负责人（仅当前 owner 可操作）</p>
         <div className="flex items-center gap-2">
-          <select
-            aria-label="新负责人"
-            className="h-8 flex-1 rounded-(--radius-ui-input) border border-input bg-background px-2 text-xs"
+          <PmSelect
+            ariaLabel="新负责人"
+            className="h-8 flex-1 text-xs"
+            emptyLabel="选择当前项目成员"
             value={newOwnerId}
-            onChange={(e) => setNewOwnerId(e.target.value)}
-          >
-            <option value="">选择当前项目成员</option>
-            {transferableMembers.map((member) => (
-              <option key={member.id} value={member.accountId}>
-                {member.accountId}（{projectRoleLabel(member.roleCode, roles)}）
-              </option>
-            ))}
-          </select>
+            onValueChange={setNewOwnerId}
+            options={transferableMembers.map((member) => ({
+              value: member.accountId,
+              label: `${member.accountId}（${projectRoleLabel(member.roleCode, roles)}）`,
+            }))}
+          />
           <Button
             size="sm"
             disabled={!newOwnerId || projectVersion === undefined || transferOwner.isPending}
@@ -352,9 +350,9 @@ const inviteSchema = z.object({
   expiresAt: z.string().min(1, '过期时间不能为空'),
   message: z.string().max(500, '邀请附言不能超过 500').optional(),
 })
-type InviteFormData = z.infer<typeof inviteSchema>
+export type InviteFormData = z.infer<typeof inviteSchema>
 
-function InviteForm({
+export function InviteForm({
   roleOptions,
   onSubmit,
   onCancel,
@@ -447,17 +445,16 @@ export function ProjectJoinRequestsPanel({ projectId }: { projectId: string }) {
           {record.status === 'pending' && (
             <div className="flex flex-wrap items-center gap-2">
               {record.type === 'apply' && roles.length > 0 && (
-                <select
-                  aria-label={`审批 ${record.accountId} 的角色`}
-                  className="h-8 rounded-(--radius-ui-input) border border-input bg-background px-2 text-xs"
+                <PmSelect
+                  ariaLabel={`审批 ${record.accountId} 的角色`}
+                  className="h-8 text-xs"
+                  emptyLabel="默认项目成员"
                   value={decisionRoles[record.id] ?? ''}
-                  onChange={(e) => setDecisionRoles((prev) => ({ ...prev, [record.id]: e.target.value }))}
-                >
-                  <option value="">默认项目成员</option>
-                  {roles.map((role) => (
-                    <option key={role.id} value={role.id}>{role.roleName}</option>
-                  ))}
-                </select>
+                  onValueChange={(value) =>
+                    setDecisionRoles((prev) => ({ ...prev, [record.id]: value }))
+                  }
+                  options={roles.map((role) => ({ value: role.id, label: role.roleName }))}
+                />
               )}
               <Button
                 size="sm"
@@ -544,9 +541,9 @@ const statusSchema = z.object({
   category: z.string().min(1, '语义分类不能为空'),
   sortOrder: z.number().int().optional(),
 })
-type StatusFormData = z.infer<typeof statusSchema>
+export type StatusFormData = z.infer<typeof statusSchema>
 
-function StatusForm({
+export function StatusForm({
   initialData,
   onSubmit,
   onCancel,

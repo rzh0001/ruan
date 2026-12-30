@@ -67,7 +67,7 @@ export const badCaseApi = {
     apiClient.delete<boolean>(`/api/pm/bad-case/${id}`, { data: { version } }),
 }
 
-const BADCASE_KEYS = [['pmBadCase'], ['pm', 'badCase']]
+const BADCASE_KEYS = [['pmBadCase'], ['pm', 'badCase'], ['pm', 'project', 'overview']]
 
 export function useBadCaseList(queryParams: PmBadCaseQueryDto) {
   return useQuery({

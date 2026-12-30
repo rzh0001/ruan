@@ -2,14 +2,17 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from '@jest/gl
 
 declare const jest: typeof import('@jest/globals').jest
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { apiClient } from '@/lib/client'
 import { useAuthStore } from '@/stores/auth'
 import { usePmProjectStore } from '@/stores/pmProject'
 import { ProjectPage } from './project/ProjectPage'
-import { TaskPage } from './task/TaskPage'
+import { ProjectOverviewView } from './project/ProjectOverviewView'
+import { ProjectTasksView } from './project/ProjectTasksView'
 import { BadCasePage } from './badCase/BadCasePage'
+import { InboxPage } from './inbox/InboxPage'
+import { MyTasksPage } from './task/MyTasksPage'
 
 jest.mock('@/lib/client', () => ({
   apiClient: {
@@ -25,9 +28,12 @@ const post = apiClient.post as ReturnType<typeof jest.fn>
 const put = apiClient.put as ReturnType<typeof jest.fn>
 const del = apiClient.delete as ReturnType<typeof jest.fn>
 
+const navigationModule = jest.requireMock<typeof import('next/navigation')>('next/navigation')
+
 const PROJECT_ID = '018cc251-f450-7000-8000-000000000001'
 const TASK_ID = '018cc251-f450-7000-8000-000000000002'
 const BADCASE_ID = '018cc251-f450-7000-8000-000000000003'
+const NOTIFICATION_ID = '018cc251-f450-7000-8000-000000000004'
 
 const project = {
   id: PROJECT_ID,
@@ -35,9 +41,17 @@ const project = {
   name: '项目管理模块',
   description: '演示项目',
   repoUrl: 'https://example.com/repo',
+  memberCount: 5,
+  taskCount: 3,
   created: '2026-12-24 10:00:00',
   version: 1,
 }
+
+const states = [
+  { id: 's1', projectId: null, code: 'backlog', name: '待规划', color: '#8B8C8F', category: 'todo', sortOrder: 1, version: 0 },
+  { id: 's2', projectId: null, code: 'developing', name: '开发中', color: '#06B6D4', category: 'active', sortOrder: 4, version: 0 },
+  { id: 's3', projectId: null, code: 'done', name: '已完成', color: '#22C55E', category: 'done', sortOrder: 8, version: 0 },
+]
 
 const task = {
   id: TASK_ID,
@@ -47,10 +61,40 @@ const task = {
   type: 'task',
   title: '实现 PM 前端页面',
   status: 'developing',
-  priority: 3,
+  priority: 2,
+  assigneeId: 'u-9',
+  assigneeName: '老八',
+  statusName: '开发中',
+  statusColor: '#06B6D4',
+  statusCategory: 'active',
+  standardsTotal: 3,
+  standardsPassed: 1,
   created: '2026-12-24 10:00:00',
   updated: '2026-12-24 11:00:00',
   version: 2,
+}
+
+const overview = {
+  projectId: PROJECT_ID,
+  taskTotal: 5,
+  inProgress: 2,
+  pendingVerify: 1,
+  done: 4,
+  badCaseOpen: 3,
+  statusCounts: [
+    { code: 'backlog', name: '待规划', color: '#8B8C8F', category: 'todo', count: 1 },
+    { code: 'developing', name: '开发中', color: '#06B6D4', category: 'active', count: 2 },
+    { code: 'done', name: '已完成', color: '#22C55E', category: 'done', count: 2 },
+  ],
+  completedTrend: [
+    { date: '2026-12-20', count: 1 },
+    { date: '2026-12-21', count: 2 },
+    { date: '2026-12-22', count: 0 },
+    { date: '2026-12-23', count: 3 },
+    { date: '2026-12-24', count: 1 },
+    { date: '2026-12-25', count: 0 },
+    { date: '2026-12-26', count: 2 },
+  ],
 }
 
 const badCase = {
@@ -66,10 +110,32 @@ const badCase = {
   version: 0,
 }
 
+const notification = {
+  id: NOTIFICATION_ID,
+  channel: 'in_app',
+  category: 'pm',
+  eventType: 'pm.task.status',
+  title: '任务状态已变更',
+  content: '任务「实现 PM 前端页面」状态更新',
+  targetUrl: `/pm/task/${TASK_ID}`,
+  readStatus: 0,
+  version: 1,
+  created: '2026-12-24 11:00:00',
+}
+
 function setupApi() {
   get.mockImplementation((url: string) => {
     if (url === '/api/pm/project') {
       return Promise.resolve({ data: { records: [project], totalRow: 1 } })
+    }
+    if (url === `/api/pm/project/${PROJECT_ID}`) {
+      return Promise.resolve({ data: project })
+    }
+    if (url === `/api/pm/project/${PROJECT_ID}/overview`) {
+      return Promise.resolve({ data: overview })
+    }
+    if (url === `/api/pm/project/${PROJECT_ID}/statuses`) {
+      return Promise.resolve({ data: states })
     }
     if (url === '/api/pm/task') {
       return Promise.resolve({ data: { records: [task], totalRow: 1 } })
@@ -77,15 +143,10 @@ function setupApi() {
     if (url === '/api/pm/bad-case') {
       return Promise.resolve({ data: [badCase] })
     }
-    if (url.endsWith('/statuses')) {
-      return Promise.resolve({
-        data: [
-          { id: 's1', projectId: null, code: 'backlog', name: '待规划', color: '#8B8C8F', category: 'todo', sortOrder: 1, version: 0 },
-          { id: 's2', projectId: null, code: 'developing', name: '开发中', color: '#06B6D4', category: 'active', sortOrder: 4, version: 0 },
-        ],
-      })
+    if (url === '/api/notification') {
+      return Promise.resolve({ data: { records: [notification], totalRow: 1 } })
     }
-    if (url.endsWith('/plans')) {
+    if (url.endsWith('/plans') || url.endsWith('/members') || url.endsWith('/join-requests')) {
       return Promise.resolve({ data: [] })
     }
     if (url === `/api/pm/task/${TASK_ID}`) {
@@ -132,7 +193,12 @@ beforeEach(() => {
       loginName: 'admin',
       nickname: '管理员',
       email: 'admin@example.com',
-      permissions: ['pm:module:access', 'pm:project:create', 'pm:project:manage'],
+      permissions: [
+        'pm:module:access',
+        'pm:project:create',
+        'pm:project:manage',
+        'pm:badcase:read',
+      ],
       roles: ['admin'],
       superAdmin: true,
     },
@@ -144,15 +210,28 @@ afterEach(() => {
   useAuthStore.setState({ user: null })
 })
 
-describe('PM 三个页面主流程', () => {
-  it('项目列表：展示分页、调用 /api/pm/project 分页参数，创建项目提交到后端', async () => {
+describe('PM 页面主流程', () => {
+  it('全部项目：展示分页与成员/任务统计，创建项目提交到后端，进入工作区跳转概览', async () => {
+    const push = jest.fn()
+    jest.spyOn(navigationModule, 'useRouter').mockReturnValue({
+      push,
+      replace: jest.fn(),
+      back: jest.fn(),
+    } as unknown as ReturnType<typeof navigationModule.useRouter>)
+
     renderPage(<ProjectPage />)
-    expect(screen.getByText('项目列表')).toBeTruthy()
+    expect(screen.getByText('全部项目')).toBeTruthy()
     await waitFor(() => expect(screen.getByText('项目管理模块')).toBeTruthy(), { timeout: 3000 })
     expect(get).toHaveBeenCalledWith('/api/pm/project', {
       params: { pageNum: 1, pageSize: 10 },
     })
-    expect(screen.getByLabelText('跳至页码')).toBeTruthy()
+
+    const actionTrigger = document.querySelector('tbody button.h-7.w-7.p-0') as HTMLElement | null
+    expect(actionTrigger).toBeTruthy()
+    fireEvent.keyDown(actionTrigger as HTMLElement, { key: 'Enter' })
+    await waitFor(() => expect(screen.getByText('进入工作区')).toBeTruthy())
+    fireEvent.click(screen.getByText('进入工作区'))
+    expect(push).toHaveBeenCalledWith(`/pm/project/${PROJECT_ID}/overview`)
 
     fireEvent.click(screen.getByRole('button', { name: /新增/ }))
     expect(screen.getByText('创建项目')).toBeTruthy()
@@ -168,6 +247,7 @@ describe('PM 三个页面主流程', () => {
         repoUrl: undefined,
       }),
     )
+    jest.restoreAllMocks()
   })
 
   it('项目表单校验：非法项目 KEY 被拦截且不发 POST', async () => {
@@ -183,17 +263,28 @@ describe('PM 三个页面主流程', () => {
     expect(post).not.toHaveBeenCalled()
   })
 
-  it('任务看板：状态名称来自后端状态字典，删除按 version 发 DELETE 请求体', async () => {
-    renderPage(<TaskPage />)
-    expect(screen.getByText('任务看板')).toBeTruthy()
+  it('项目概览：请求 overview 接口并展示统计卡片与近期任务', async () => {
+    renderPage(<ProjectOverviewView projectId={PROJECT_ID} />)
+    await waitFor(() => expect(screen.getByText('项目管理模块')).toBeTruthy(), { timeout: 3000 })
+    expect(get).toHaveBeenCalledWith(`/api/pm/project/${PROJECT_ID}/overview`)
+    expect(screen.getByText('任务总数')).toBeTruthy()
+    expect(screen.getByText('待验收')).toBeTruthy()
+    expect(screen.getByText('Bad Cases')).toBeTruthy()
+    expect(screen.getByText('3')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy())
+  })
+
+  it('项目任务列表：按状态字典分组展示，删除按 version 发 DELETE 请求体', async () => {
+    renderPage(<ProjectTasksView projectId={PROJECT_ID} />)
+    expect(screen.getByText('任务列表')).toBeTruthy()
     await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy(), { timeout: 3000 })
-    await waitFor(() => expect(screen.getByText('开发中')).toBeTruthy())
+    expect(screen.getAllByText('开发中').length).toBeGreaterThan(0)
+    expect(screen.getByText('1/3')).toBeTruthy()
     expect(get).toHaveBeenCalledWith('/api/pm/task', {
-      params: { pageNum: 1, pageSize: 10 },
+      params: { projectId: PROJECT_ID, pageNum: 1, pageSize: 100 },
     })
 
-    const deleteBtn = screen.getByText('删除')
-    fireEvent.click(deleteBtn)
+    fireEvent.click(screen.getByText('删除'))
     await waitFor(() => expect(screen.getByText('确认删除')).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: '确定删除' }))
     await waitFor(() =>
@@ -201,9 +292,30 @@ describe('PM 三个页面主流程', () => {
     )
   })
 
-  it('Bad Case 经验库：展示经验库数据与受控分页，双击弹出只读详情', async () => {
+  it('项目任务列表：行内改状态携带当前 version 调用状态接口', async () => {
+    renderPage(<ProjectTasksView projectId={PROJECT_ID} />)
+    await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy(), { timeout: 3000 })
+    const trigger = screen.getByRole('button', { name: `修改 PM-1 状态` })
+    fireEvent.keyDown(trigger, { key: 'Enter' })
+    await waitFor(() =>
+      expect(document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0),
+    )
+    const menuItem = Array.from(document.querySelectorAll('[role="menuitem"]')).find((el) =>
+      el.textContent?.includes('已完成'),
+    )
+    expect(menuItem).toBeTruthy()
+    fireEvent.click(menuItem as Element)
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(`/api/pm/task/${TASK_ID}/status`, {
+        status: 'done',
+        version: 2,
+      }),
+    )
+  })
+
+  it('Bad Case：展示经验库数据与受控分页，双击弹出只读详情', async () => {
     renderPage(<BadCasePage />)
-    expect(screen.getByText('Bad Case 经验库')).toBeTruthy()
+    expect(screen.getByText('Bad Case')).toBeTruthy()
     await waitFor(() => expect(screen.getByText('分页重复请求')).toBeTruthy(), { timeout: 3000 })
     expect(screen.getByTitle('前端')).toBeTruthy()
     expect(screen.getByTitle('检查项')).toBeTruthy()
@@ -215,44 +327,37 @@ describe('PM 三个页面主流程', () => {
     await waitFor(() => expect(screen.getByText('Bad Case 详情')).toBeTruthy())
   })
 
-  it('顶栏项目上下文作为任务列表默认筛选，切换项目后重新按新项目查询', async () => {
-    const SECOND_PROJECT_ID = '018cc251-f450-7000-8000-000000000099'
-    usePmProjectStore.setState({ currentProjectId: PROJECT_ID })
+  it('收件箱：按 category=pm 拉取通知，点击未读通知标为已读并跳转 targetUrl', async () => {
+    const push = jest.fn()
+    jest.spyOn(navigationModule, 'useRouter').mockReturnValue({
+      push,
+      replace: jest.fn(),
+      back: jest.fn(),
+    } as unknown as ReturnType<typeof navigationModule.useRouter>)
 
-    renderPage(<TaskPage />)
-
-    await waitFor(
-      () =>
-        expect(get).toHaveBeenCalledWith('/api/pm/task', {
-          params: { projectId: PROJECT_ID, pageNum: 1, pageSize: 10 },
-        }),
-      { timeout: 3000 },
-    )
-
-    act(() => {
-      usePmProjectStore.setState({ currentProjectId: SECOND_PROJECT_ID })
+    renderPage(<InboxPage />)
+    expect(screen.getByText('收件箱')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('任务状态已变更')).toBeTruthy(), { timeout: 3000 })
+    expect(get).toHaveBeenCalledWith('/api/notification', {
+      params: { pageNum: 1, pageSize: 100, category: 'pm' },
     })
 
-    await waitFor(
-      () =>
-        expect(get).toHaveBeenCalledWith('/api/pm/task', {
-          params: { projectId: SECOND_PROJECT_ID, pageNum: 1, pageSize: 10 },
-        }),
-      { timeout: 3000 },
+    fireEvent.click(screen.getByText('任务状态已变更'))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(`/api/notification/${NOTIFICATION_ID}/read`, undefined, {
+        params: { version: 1 },
+      }),
     )
+    expect(push).toHaveBeenCalledWith(`/pm/task/${TASK_ID}`)
+    jest.restoreAllMocks()
   })
 
-  it('顶栏项目上下文作为 Bad Case 列表默认筛选', async () => {
-    usePmProjectStore.setState({ currentProjectId: PROJECT_ID })
-
-    renderPage(<BadCasePage />)
-
-    await waitFor(
-      () =>
-        expect(get).toHaveBeenCalledWith('/api/pm/bad-case', {
-          params: { projectId: PROJECT_ID, source: undefined, category: undefined, status: undefined },
-        }),
-      { timeout: 3000 },
-    )
+  it('我的任务：按当前登录账户 assigneeId 跨项目查询并展示任务', async () => {
+    renderPage(<MyTasksPage />)
+    await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy(), { timeout: 3000 })
+    expect(get).toHaveBeenCalledWith('/api/pm/task', {
+      params: { assigneeId: 'u-1', pageNum: 1, pageSize: 100 },
+    })
+    expect(screen.getByText('我的任务')).toBeTruthy()
   })
 })

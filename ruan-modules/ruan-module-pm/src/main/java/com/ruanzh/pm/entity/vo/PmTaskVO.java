@@ -26,9 +26,15 @@ import java.util.UUID;
  * @param estimate    估点/工时
  * @param created     创建时间
  * @param createdBy   创建人
- * @param updated     更新时间
- * @param updatedBy   更新人
- * @param version     乐观锁版本
+ * @param updated         更新时间
+ * @param updatedBy       更新人
+ * @param version         乐观锁版本
+ * @param standardsTotal  验收标准总数（列表与写接口聚合填充；无验收标准时为 0）
+ * @param standardsPassed 验收标准已通过数（status=passed）
+ * @param assigneeName    执行人显示名（昵称优先，空则真实姓名、登录名）
+ * @param statusName      状态显示名（来自项目生效状态字典，不硬编码）
+ * @param statusColor     状态显示色（来自项目生效状态字典）
+ * @param statusCategory  状态语义分类：todo|active|done（来自项目生效状态字典）
  * @author ruanzh
  * @since 1.0
  */
@@ -52,5 +58,11 @@ public record PmTaskVO(
         @Schema(description = "创建人") UUID createdBy,
         @Schema(description = "更新时间") LocalDateTime updated,
         @Schema(description = "更新人") UUID updatedBy,
-        @Schema(description = "乐观锁版本") Long version) {
+        @Schema(description = "乐观锁版本") Long version,
+        @Schema(description = "验收标准总数（列表/写接口聚合）") Integer standardsTotal,
+        @Schema(description = "验收标准已通过数") Integer standardsPassed,
+        @Schema(description = "执行人显示名（昵称优先）") String assigneeName,
+        @Schema(description = "状态显示名（项目生效状态字典）") String statusName,
+        @Schema(description = "状态显示色（项目生效状态字典）") String statusColor,
+        @Schema(description = "状态语义分类：todo|active|done") String statusCategory) {
 }

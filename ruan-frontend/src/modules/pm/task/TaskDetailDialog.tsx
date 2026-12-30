@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { RecordDetailDialog, EmptyValue, type DetailTab } from '@/components/RecordDetailDialog'
+import { PmSelect } from '@/modules/pm/PmSelect'
 import { pmCodeLabel, pmCodeOptions, pmDateTime } from '@/modules/pm/pm.shared'
 import { projectApi, type PmTaskStateVO } from '@/modules/pm/project/project.data'
 import { PmStateChip } from '@/modules/pm/StateChip'
@@ -213,19 +214,14 @@ function TaskActivitiesPanel({ taskId }: { taskId: string }) {
           onChange={(event) => setNote(event.target.value)}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="目标状态"
-            className="h-8 rounded-(--radius-ui-input) border border-input bg-background px-2 text-xs"
+          <PmSelect
+            ariaLabel="目标状态"
+            emptyLabel="不改状态"
+            className="h-8 text-xs"
             value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">不改状态</option>
-            {states.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+            onValueChange={setStatus}
+            options={states.map((item) => ({ value: item.code, label: item.name }))}
+          />
           <Input
             type="file"
             aria-label="上传评论附件"

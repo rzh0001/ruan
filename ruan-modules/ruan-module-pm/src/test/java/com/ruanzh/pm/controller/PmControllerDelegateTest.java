@@ -81,9 +81,10 @@ class PmControllerDelegateTest {
     @Test
     void projectController_delegatesAllFiveEndpoints_andWrapsInResult() {
         PmProjectBizService biz = mock(PmProjectBizService.class);
-        PmProjectController controller = new PmProjectController(biz);
+        PmProjectController controller = new PmProjectController(biz,
+                mock(com.ruanzh.pm.service.biz.PmProjectOverviewBizService.class));
         PmProjectVO vo = new PmProjectVO(projectId, "PROJ", "项目", "d", "r",
-                LocalDateTime.now(), UUID.randomUUID(), LocalDateTime.now(), UUID.randomUUID(), 0L);
+                LocalDateTime.now(), UUID.randomUUID(), LocalDateTime.now(), UUID.randomUUID(), 0L, 0, 0);
         PmProjectCreateDto createDto = new PmProjectCreateDto("PROJ", "项目", "d", "r");
         PmProjectUpdateDto updateDto = new PmProjectUpdateDto(0L, "PROJ", "项目", "d", "r");
         DeletePmProjectReq deleteReq = new DeletePmProjectReq(0L);
@@ -201,7 +202,7 @@ class PmControllerDelegateTest {
                 "pending", UUID.randomUUID(), null, null, null, null, null, LocalDateTime.now(), UUID.randomUUID(),
                 LocalDateTime.now(), UUID.randomUUID(), 0L);
         PmProjectVO projectVo = new PmProjectVO(projectId, "PROJ", "项目", null, null,
-                LocalDateTime.now(), UUID.randomUUID(), LocalDateTime.now(), UUID.randomUUID(), 0L);
+                LocalDateTime.now(), UUID.randomUUID(), LocalDateTime.now(), UUID.randomUUID(), 0L, 0, 0);
         PmProjectMemberUpdateDto roleDto = new PmProjectMemberUpdateDto(0L, UUID.randomUUID());
         DeletePmProjectMemberReq removeReq = new DeletePmProjectMemberReq(0L);
         PmProjectOwnerTransferDto transferDto = new PmProjectOwnerTransferDto(0L, UUID.randomUUID());
@@ -274,7 +275,7 @@ class PmControllerDelegateTest {
         PmTaskController controller = new PmTaskController(taskBiz, activityBiz);
         PmTaskVO taskVo = new PmTaskVO(id, projectId, 1, "PROJ-1", "task", "标题", null, "backlog", 3,
                 null, UUID.randomUUID(), null, null, null, LocalDateTime.now(), UUID.randomUUID(),
-                LocalDateTime.now(), UUID.randomUUID(), 0L);
+                LocalDateTime.now(), UUID.randomUUID(), 0L, 0, 0, null, null, null, null);
         PmTaskDetailVO detail = new PmTaskDetailVO(taskVo, List.of(), null, null);
         PmTaskContextVO ctx = new PmTaskContextVO(taskVo, List.of(), null, null, List.of(), List.of(), List.of(), List.of());
         PmTaskActivityVO actVo = new PmTaskActivityVO(UUID.randomUUID(), projectId, id, "comment", UUID.randomUUID(),

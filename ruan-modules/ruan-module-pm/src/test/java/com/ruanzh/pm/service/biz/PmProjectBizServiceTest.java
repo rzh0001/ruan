@@ -11,8 +11,11 @@ import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.orm.RuanDataPermissionDialect;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.dao.PmProjectMapper;
+import com.ruanzh.pm.dao.PmProjectMemberMapper;
+import com.ruanzh.pm.dao.PmTaskMapper;
 import com.ruanzh.pm.dao.PmTaskStateMapper;
 import com.ruanzh.pm.entity.PmProject;
+import com.ruanzh.pm.entity.PmTask;
 import com.ruanzh.pm.entity.PmProjectMember;
 import com.ruanzh.pm.entity.PmTaskState;
 import com.ruanzh.pm.entity.dto.DeletePmProjectReq;
@@ -85,6 +88,10 @@ class PmProjectBizServiceTest {
     private SysRoleMapper sysRoleMapper;
     @Mock
     private ProjectPermissionService projectPermissionService;
+    @Mock
+    private PmProjectMemberMapper pmProjectMemberMapper;
+    @Mock
+    private PmTaskMapper pmTaskMapper;
 
     private PmProjectBizService service;
 
@@ -94,7 +101,8 @@ class PmProjectBizServiceTest {
     @BeforeEach
     void setUp() {
         service = new PmProjectBizService(pmProjectService, pmProjectMapper, pmProjectMemberService,
-                pmTaskStateService, pmTaskStateMapper, sysRoleMapper, projectPermissionService);
+                pmTaskStateService, pmTaskStateMapper, sysRoleMapper, projectPermissionService,
+                pmProjectMemberMapper, pmTaskMapper);
         LoginAccount account = new LoginAccount();
         account.setId(accountId);
         LoginAccountContext.bind(new LoginAccountContext.Snapshot(true, account));
@@ -299,6 +307,38 @@ class PmProjectBizServiceTest {
         assertTrue(sql.contains(" OR "), "keyword 命中 name OR key: " + sql);
         assertTrue(sql.contains("ORDER BY"), "默认排序已设置: " + sql);
         assertTrue(sql.contains("`updated` DESC"), "按 updated 倒序: " + sql);
+    }
+
+    @Test
+    void page_aggregatesMemberCountAndTaskCount_perProject() {
+        UUID otherProjectId = UUID.randomUUID();
+        Page<PmProject> dbPage = new Page<>(1, 10, 2);
+        dbPage.setRecords(List.of(project(projectId, "PROJ"), project(otherProjectId, "OTHER")));
+        when(pmProjectService.page(any(Page.class), any(QueryWrapper.class))).thenReturn(dbPage);
+        List<PmProjectMember> members = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            PmProjectMember member = new PmProjectMember();
+            member.setProjectId(projectId);
+            members.add(member);
+        }
+        PmProjectMember otherMember = new PmProjectMember();
+        otherMember.setProjectId(otherProjectId);
+        members.add(otherMember);
+        when(pmProjectMemberMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(members);
+        List<PmTask> tasks = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            PmTask task = new PmTask();
+            task.setProjectId(projectId);
+            tasks.add(task);
+        }
+        when(pmTaskMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(tasks);
+
+        Page<PmProjectVO> result = service.page(null);
+
+        assertEquals(3, result.getRecords().get(0).memberCount(), "成员数按项目聚合");
+        assertEquals(5, result.getRecords().get(0).taskCount(), "任务数按项目聚合");
+        assertEquals(1, result.getRecords().get(1).memberCount());
+        assertEquals(0, result.getRecords().get(1).taskCount());
     }
 
     @Test

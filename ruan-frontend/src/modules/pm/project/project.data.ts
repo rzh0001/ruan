@@ -24,6 +24,36 @@ export interface PmProjectVO {
   updated?: string | null
   updatedBy?: string | null
   version: number
+  /** 项目成员数（列表/详情聚合，缺失时为 null） */
+  memberCount?: number | null
+  /** 项目任务数（列表/详情聚合，缺失时为 null） */
+  taskCount?: number | null
+}
+
+// ---------------- 项目概览 ----------------
+
+export interface PmProjectOverviewStatusCount {
+  code: string
+  name: string
+  color?: string | null
+  category: string
+  count: number
+}
+
+export interface PmProjectOverviewTrendPoint {
+  date: string
+  count: number
+}
+
+export interface PmProjectOverviewVO {
+  projectId: string
+  taskTotal: number
+  inProgress: number
+  pendingVerify: number
+  done: number
+  badCaseOpen: number
+  statusCounts: PmProjectOverviewStatusCount[]
+  completedTrend: PmProjectOverviewTrendPoint[]
 }
 
 export interface PmProjectCreateDto {
@@ -175,6 +205,8 @@ export const projectApi = {
     apiClient.put<PmProjectVO>(`/api/pm/project/${id}`, data),
   delete: (id: string, version: number) =>
     apiClient.delete<boolean>(`/api/pm/project/${id}`, { data: { version } }),
+  overview: (projectId: string) =>
+    apiClient.get<PmProjectOverviewVO>(`/api/pm/project/${projectId}/overview`),
 
   // 计划 4
   listPlans: (projectId: string) =>
@@ -266,6 +298,16 @@ export function useProjectDetail(projectId?: string | null) {
     'detail',
     projectId,
     () => projectApi.detail(projectId as string),
+    Boolean(projectId),
+  )
+}
+
+export function useProjectOverview(projectId?: string | null) {
+  return usePmQuery<PmProjectOverviewVO>(
+    'project',
+    'overview',
+    projectId,
+    () => projectApi.overview(projectId as string),
     Boolean(projectId),
   )
 }
@@ -363,7 +405,15 @@ export function useUpdateMemberRole() {
 export function useRemoveMember() {
   return usePmAction<{ projectId: string; memberId: string; version: number }, boolean>(
     ({ projectId, memberId, version }) => projectApi.removeMember(projectId, memberId, version),
-    { action: '移除', entity: '项目成员', invalidate: [['pm', 'project', 'members']] },
+    {
+      action: '移除',
+      entity: '项目成员',
+      invalidate: [
+        ['pm', 'project', 'members'],
+        ['pm', 'project', 'options'],
+        ['pm', 'project', 'detail'],
+      ],
+    },
   )
 }
 
@@ -404,6 +454,8 @@ export function useDecideJoinRequest() {
       invalidate: [
         ['pm', 'project', 'joinRequests'],
         ['pm', 'project', 'members'],
+        ['pm', 'project', 'options'],
+        ['pm', 'project', 'detail'],
         ['pmProject'],
       ],
     },
@@ -413,21 +465,33 @@ export function useDecideJoinRequest() {
 export function useCreateProjectStatus() {
   return usePmAction<{ projectId: string; data: PmTaskStateCreateDto }, PmTaskStateVO>(
     ({ projectId, data }) => projectApi.createStatus(projectId, data),
-    { action: '新增', entity: '任务状态', invalidate: [['pm', 'project', 'statuses'], ['pm', 'task']] },
+    {
+      action: '新增',
+      entity: '任务状态',
+      invalidate: [['pm', 'project', 'statuses'], ['pm', 'task'], ['pmTask'], ['pm', 'project', 'overview']],
+    },
   )
 }
 
 export function useUpdateProjectStatus() {
   return usePmAction<{ id: string; data: PmTaskStateUpdateDto }, PmTaskStateVO>(
     ({ id, data }) => projectApi.updateStatus(id, data),
-    { action: '更新', entity: '任务状态', invalidate: [['pm', 'project', 'statuses'], ['pm', 'task']] },
+    {
+      action: '更新',
+      entity: '任务状态',
+      invalidate: [['pm', 'project', 'statuses'], ['pm', 'task'], ['pmTask'], ['pm', 'project', 'overview']],
+    },
   )
 }
 
 export function useDeleteProjectStatus() {
   return usePmAction<{ id: string; version: number }, boolean>(
     ({ id, version }) => projectApi.deleteStatus(id, version),
-    { action: '删除', entity: '任务状态', invalidate: [['pm', 'project', 'statuses'], ['pm', 'task']] },
+    {
+      action: '删除',
+      entity: '任务状态',
+      invalidate: [['pm', 'project', 'statuses'], ['pm', 'task'], ['pmTask'], ['pm', 'project', 'overview']],
+    },
   )
 }
 

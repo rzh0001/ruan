@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { useAuthStore } from '@/stores/auth'
 import { PmAvatar } from '@/modules/pm/PmAvatar'
+import { PmSelect } from '@/modules/pm/PmSelect'
 import { PmViewHead } from '@/modules/pm/PmViewHead'
 import { pmCodeLabel, pmDateTimeShort, toApiDateTime } from '@/modules/pm/pm.shared'
 import {
@@ -48,13 +49,11 @@ import {
 
 const tableClass = 'w-full border-collapse text-[11.5px]'
 const thClass =
-  'whitespace-nowrap border-b border-border px-2 py-1.5 text-left text-[10.5px] font-semibold text-muted-foreground'
-const tdClass = 'border-b border-border px-2 py-2 align-middle'
-const cardClass = 'mx-5 mb-3 rounded-(--radius-ui-btn) border border-border px-3 py-2.5'
+  'whitespace-nowrap border-b border-r border-border/60 px-2 py-1.5 text-center text-[10.5px] font-semibold text-muted-foreground last:border-r-0'
+const tdClass = 'border-b border-r border-border/60 px-2 py-2 align-middle last:border-r-0'
+const cardClass = 'mx-4 mb-2 rounded-(--radius-ui-btn) border border-border px-3 py-2'
 const linkBtn = 'text-[11px] text-primary hover:underline'
 const dangerLinkBtn = 'text-[11px] text-destructive hover:underline'
-const inlineSelectClass =
-  'h-6 rounded-(--radius-ui-input) border border-border bg-background px-1.5 text-[11px] text-foreground'
 
 // ---------------- 计划 ----------------
 
@@ -105,7 +104,7 @@ export function ProjectPlansView({ projectId }: { projectId: string }) {
           </Button>
         }
       />
-      <div className="min-h-0 flex-1 overflow-auto px-5 pb-4">
+      <div className="min-h-0 flex-1 overflow-auto px-4 pb-2">
         {isLoading && <p className="text-sm text-muted-foreground">加载计划中...</p>}
         {error && <p className="text-sm text-destructive">{error.message}</p>}
         {!isLoading && plans.length > 0 && (
@@ -129,7 +128,7 @@ export function ProjectPlansView({ projectId }: { projectId: string }) {
                   <td className={tdClass}>{plan.startDate || '—'}</td>
                   <td className={tdClass}>{plan.endDate || '—'}</td>
                   <td className={tdClass}>
-                    <span className="rounded border border-border px-1.5 py-px text-[10px] text-muted-foreground">
+                    <span className="rounded-(--radius-ui-xs) border border-border px-1.5 py-px text-[10px] text-muted-foreground">
                       {pmCodeLabel('planStatus', plan.status)}
                     </span>
                   </td>
@@ -247,7 +246,7 @@ export function ProjectMembersView({ projectId }: { projectId: string }) {
           </Button>
         }
       />
-      <div className="min-h-0 flex-1 overflow-auto px-5 pb-4">
+      <div className="min-h-0 flex-1 overflow-auto px-4 pb-2">
         {isLoading && <p className="text-sm text-muted-foreground">加载成员中...</p>}
         {error && <p className="text-sm text-destructive">{error.message}</p>}
         {!isLoading && members.length === 0 && (
@@ -278,17 +277,16 @@ export function ProjectMembersView({ projectId }: { projectId: string }) {
                     </td>
                     <td className={tdClass}>
                       {isOwner ? (
-                        <span className="rounded bg-emerald-500/10 px-1.5 py-px text-[10px] font-medium text-emerald-600">
+                        <span className="rounded-(--radius-ui-xs) bg-emerald-500/10 px-1.5 py-px text-[10px] font-medium text-emerald-600">
                           owner
                         </span>
                       ) : (
-                        <select
-                          aria-label={`修改 ${member.accountId} 的项目角色`}
-                          className={inlineSelectClass}
+                        <PmSelect
+                          ariaLabel={`修改 ${member.accountId} 的项目角色`}
+                          className="h-6 min-w-[100px] text-[11px]"
                           value={member.roleId}
                           disabled={updateRole.isPending}
-                          onChange={(event) => {
-                            const roleId = event.target.value
+                          onValueChange={(roleId) => {
                             if (!roleId || roleId === member.roleId) return
                             void updateRole.mutateAsync({
                               projectId,
@@ -296,18 +294,13 @@ export function ProjectMembersView({ projectId }: { projectId: string }) {
                               data: { version: member.version, roleId },
                             })
                           }}
-                        >
-                          {!roleOptions.some((role) => role.id === member.roleId) && (
-                            <option value={member.roleId}>
-                              {projectRoleLabel(member.roleCode, roles)}
-                            </option>
-                          )}
-                          {roleOptions.map((role) => (
-                            <option key={role.id} value={role.id}>
-                              {role.roleName}
-                            </option>
-                          ))}
-                        </select>
+                          options={[
+                            ...(!roleOptions.some((role) => role.id === member.roleId)
+                              ? [{ value: member.roleId, label: projectRoleLabel(member.roleCode, roles) }]
+                              : []),
+                            ...roleOptions.map((role) => ({ value: role.id, label: role.roleName })),
+                          ]}
+                        />
                       )}
                     </td>
                     <td className={tdClass}>{pmDateTimeShort(member.joinedAt)}</td>
@@ -433,8 +426,8 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
       />
 
       <div className="min-h-0 flex-1 overflow-auto pb-4">
-        {isLoading && <p className="px-5 text-sm text-muted-foreground">加载申请与邀请中...</p>}
-        {error && <p className="px-5 text-sm text-destructive">{error.message}</p>}
+        {isLoading && <p className="px-4 text-sm text-muted-foreground">加载申请与邀请中...</p>}
+        {error && <p className="px-4 text-sm text-destructive">{error.message}</p>}
 
         <div className={cardClass}>
           <div className="mb-2 text-[11.5px] font-semibold text-foreground">申请加入本项目</div>
@@ -494,7 +487,7 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
                     <td className={tdClass}>{record.message || '—'}</td>
                     <td className={tdClass}>{pmCodeLabel('joinType', record.type)}</td>
                     <td className={tdClass}>
-                      <span className="rounded bg-amber-500/10 px-1.5 py-px text-[10px] font-medium text-amber-600">
+                      <span className="rounded-(--radius-ui-xs) bg-amber-500/10 px-1.5 py-px text-[10px] font-medium text-amber-600">
                         {pmCodeLabel('joinStatus', record.status)}
                       </span>
                     </td>
@@ -502,24 +495,16 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
                     <td className={tdClass}>
                       <div className="flex flex-wrap items-center gap-2">
                         {roles.length > 0 && (
-                          <select
-                            aria-label={`审批 ${record.accountId} 的角色`}
-                            className={inlineSelectClass}
+                          <PmSelect
+                            ariaLabel={`审批 ${record.accountId} 的角色`}
+                            className="h-6 min-w-[100px] text-[11px]"
+                            emptyLabel="默认项目成员"
                             value={decisionRoles[record.id] ?? ''}
-                            onChange={(event) =>
-                              setDecisionRoles((prev) => ({
-                                ...prev,
-                                [record.id]: event.target.value,
-                              }))
+                            onValueChange={(value) =>
+                              setDecisionRoles((prev) => ({ ...prev, [record.id]: value }))
                             }
-                          >
-                            <option value="">默认项目成员</option>
-                            {roles.map((role) => (
-                              <option key={role.id} value={role.id}>
-                                {role.roleName}
-                              </option>
-                            ))}
-                          </select>
+                            options={roles.map((role) => ({ value: role.id, label: role.roleName }))}
+                          />
                         )}
                         <button
                           type="button"
@@ -578,10 +563,10 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
                       <span
                         className={
                           record.status === 'approved'
-                            ? 'rounded bg-emerald-500/10 px-1.5 py-px text-[10px] font-medium text-emerald-600'
+                            ? 'rounded-(--radius-ui-xs) bg-emerald-500/10 px-1.5 py-px text-[10px] font-medium text-emerald-600'
                             : record.status === 'rejected'
-                              ? 'rounded bg-destructive/10 px-1.5 py-px text-[10px] font-medium text-destructive'
-                              : 'rounded bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground'
+                              ? 'rounded-(--radius-ui-xs) bg-destructive/10 px-1.5 py-px text-[10px] font-medium text-destructive'
+                              : 'rounded-(--radius-ui-xs) bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground'
                         }
                       >
                         {pmCodeLabel('joinStatus', record.status)}
@@ -718,8 +703,8 @@ export function ProjectStatusesView({ projectId }: { projectId: string }) {
         }
       />
       <div className="min-h-0 flex-1 overflow-auto pb-4">
-        {isLoading && <p className="px-5 text-sm text-muted-foreground">加载状态字典中...</p>}
-        {error && <p className="px-5 text-sm text-destructive">{error.message}</p>}
+        {isLoading && <p className="px-4 text-sm text-muted-foreground">加载状态字典中...</p>}
+        {error && <p className="px-4 text-sm text-destructive">{error.message}</p>}
 
         <div className={cardClass}>
           <div className="mb-2 text-[11.5px] font-semibold text-foreground">
@@ -750,7 +735,7 @@ export function ProjectStatusesView({ projectId }: { projectId: string }) {
                     <td className={tdClass}>
                       <span className="inline-flex items-center gap-1.5">
                         <span
-                          className="h-2.5 w-2.5 rounded-[3px]"
+                          className="h-2.5 w-2.5 rounded-(--radius-ui-xs)"
                           style={{ backgroundColor: state.color || 'currentColor' }}
                           aria-hidden="true"
                         />
@@ -796,7 +781,7 @@ export function ProjectStatusesView({ projectId }: { projectId: string }) {
             {globalTemplates.map((state) => (
               <span
                 key={state.id}
-                className="inline-flex items-center gap-1.5 rounded border border-border px-1.5 py-0.5 text-[10.5px] text-muted-foreground"
+                className="inline-flex items-center gap-1.5 rounded-(--radius-ui-xs) border border-border px-1.5 py-0.5 text-[10.5px] text-muted-foreground"
               >
                 <span
                   className="h-2 w-2 rounded-full"

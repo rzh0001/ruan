@@ -227,6 +227,10 @@ describe('PM 页面主流程', () => {
       params: { pageNum: 1, pageSize: 10 },
     })
 
+    const actionTrigger = document.querySelector('tbody button.h-7.w-7.p-0') as HTMLElement | null
+    expect(actionTrigger).toBeTruthy()
+    fireEvent.keyDown(actionTrigger as HTMLElement, { key: 'Enter' })
+    await waitFor(() => expect(screen.getByText('进入工作区')).toBeTruthy())
     fireEvent.click(screen.getByText('进入工作区'))
     expect(push).toHaveBeenCalledWith(`/pm/project/${PROJECT_ID}/overview`)
 

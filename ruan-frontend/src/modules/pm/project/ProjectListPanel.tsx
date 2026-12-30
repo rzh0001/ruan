@@ -7,6 +7,7 @@ import { SearchForm, type SearchField } from '@/components/SearchForm'
 import { ColumnControl } from '@/components/ColumnControl'
 import { Pagination } from '@/components/Pagination'
 import { BatchActions } from '@/components/BatchActions'
+import { ActionMenu } from '@/components/ActionMenu'
 import { EmptyValue } from '@/components/RecordDetailDialog'
 import { useSelection } from '@/hooks/useSelection'
 import { useUrlSearchParams } from '@/hooks/useUrlSearchParams'
@@ -26,7 +27,6 @@ const defaultColumns: TableColumn[] = [
   { key: 'taskCount', label: '任务', visible: true, width: '80px' },
   { key: 'description', label: '描述', visible: true },
   { key: 'repoUrl', label: '仓库地址', visible: false, width: '180px' },
-  { key: 'baseBranch', label: '基线分支', visible: false, width: '110px' },
   { key: 'created', label: '创建时间', visible: false, width: '170px' },
   { key: 'updated', label: '更新时间', visible: false, width: '170px' },
   { key: 'version', label: '版本', visible: false, width: '70px' },
@@ -79,7 +79,6 @@ export function ProjectListPanel({
       <span className="line-clamp-1 whitespace-normal text-left">{r.description}</span>
     ) : <EmptyValue />,
     repoUrl: (r) => r.repoUrl || <EmptyValue />,
-    baseBranch: (r) => r.baseBranch || <EmptyValue />,
     created: (r) => pmDateTimeShort(r.created),
     updated: (r) => pmDateTimeShort(r.updated),
   }
@@ -127,29 +126,17 @@ export function ProjectListPanel({
         getRowId={(item) => item.id}
         renderCell={renderCell}
         renderActions={(item) => (
-          <div className="flex justify-end gap-1 whitespace-nowrap">
-            <button
-              type="button"
-              className="text-xs text-primary hover:underline"
-              onClick={() => onView(item)}
-            >
-              进入工作区
-            </button>
-            <button
-              type="button"
-              className="text-xs text-primary hover:underline"
-              onClick={() => onEdit(item)}
-            >
-              编辑
-            </button>
-            <button
-              type="button"
-              className="text-xs text-destructive hover:underline"
-              onClick={() => onDelete(item)}
-            >
-              删除
-            </button>
-          </div>
+          <ActionMenu<PmProjectVO>
+            record={item}
+            showView={false}
+            showEdit={false}
+            showDelete={false}
+            customActions={[
+              { key: 'workspace', label: '进入工作区', onClick: () => onView(item) },
+              { key: 'edit', label: '编辑', onClick: () => onEdit(item) },
+              { key: 'delete', label: '删除', danger: true, onClick: () => onDelete(item) },
+            ]}
+          />
         )}
         onRowDoubleClick={onView}
         footer={

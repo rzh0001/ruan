@@ -7,6 +7,7 @@ import { CheckCheck } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { PmAvatar } from '@/modules/pm/PmAvatar'
+import { PmSelect } from '@/modules/pm/PmSelect'
 import { PmViewHead } from '@/modules/pm/PmViewHead'
 import { pmTimeCompact } from '@/modules/pm/pm.shared'
 import { isSafeInternalTargetUrl } from '@/modules/notification/NotificationBell'
@@ -24,9 +25,6 @@ const EVENT_LABELS: Record<string, string> = {
   'pm.task.status': '状态变更',
   'pm.task.edit': '编辑',
 }
-
-const selectClass =
-  'h-6 rounded-(--radius-ui-input) border border-border bg-background px-2 text-[11.5px] text-foreground'
 
 function eventLabel(eventType: string): string {
   return EVENT_LABELS[eventType] ?? eventType
@@ -87,35 +85,29 @@ export function InboxPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-1.5 px-5 pb-2.5">
-        <select
-          aria-label="通知分类筛选"
-          className={selectClass}
+      <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2">
+        <PmSelect
+          ariaLabel="通知分类筛选"
+          emptyLabel="分类：全部"
           value={eventFilter}
-          onChange={(event) => setEventFilter(event.target.value)}
-        >
-          <option value="">分类：全部</option>
-          {Object.entries(EVENT_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          onValueChange={setEventFilter}
+          options={Object.entries(EVENT_LABELS).map(([value, label]) => ({ value, label }))}
+        />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {notificationsQuery.isLoading && (
-          <p className="px-5 text-sm text-muted-foreground">加载通知中...</p>
+          <p className="px-4 text-sm text-muted-foreground">加载通知中...</p>
         )}
         {notificationsQuery.error && (
-          <p className="px-5 text-sm text-destructive">
+          <p className="px-4 text-sm text-destructive">
             {notificationsQuery.error instanceof Error
               ? notificationsQuery.error.message
               : '通知加载失败'}
           </p>
         )}
         {!notificationsQuery.isLoading && filtered.length === 0 && (
-          <p className="px-5 text-sm text-muted-foreground">暂无通知</p>
+          <p className="px-4 text-sm text-muted-foreground">暂无通知</p>
         )}
         {filtered.map((item) => {
           const unread = item.readStatus === 0
@@ -124,7 +116,7 @@ export function InboxPage() {
               key={item.id}
               type="button"
               onClick={() => handleOpen(item)}
-              className={`flex w-full items-start gap-2.5 border-b border-border px-5 py-2.5 text-left transition-colors hover:bg-muted/40 ${
+              className={`flex w-full items-start gap-2.5 border-b border-border px-4 py-2.5 text-left transition-colors hover:bg-muted/40 ${
                 unread ? 'bg-primary/5' : ''
               }`}
             >

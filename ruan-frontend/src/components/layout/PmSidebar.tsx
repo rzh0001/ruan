@@ -34,7 +34,7 @@ const itemClass = (active: boolean) =>
     'flex w-full items-center gap-1.5 rounded-(--radius-ui-btn) px-2 py-[5px] text-left text-xs transition-colors',
     active
       ? 'bg-primary/10 font-semibold text-primary'
-      : 'text-foreground/80 hover:bg-muted hover:text-primary',
+      : 'text-foreground hover:text-primary',
   )
 
 function CountBadge({ value }: { value?: number | string | null }) {
@@ -93,11 +93,11 @@ function PmProjectNavItem({
           'mt-0.5 flex w-full items-center gap-1.5 rounded-(--radius-ui-btn) px-2 py-[5px] text-left text-xs transition-colors',
           isCurrentProject
             ? 'bg-primary/5 font-semibold text-primary'
-            : 'text-foreground/80 hover:bg-muted hover:text-primary',
+            : 'text-foreground hover:text-primary',
         )}
       >
         <span
-          className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+          className="h-2.5 w-2.5 shrink-0 rounded-(--radius-ui-xs)"
           style={{ backgroundColor: pmHashColor(project.key) }}
           aria-hidden="true"
         />
@@ -119,7 +119,7 @@ function PmProjectNavItem({
                 'flex items-center gap-1.5 rounded-(--radius-ui-btn) px-2 py-1 text-[11.5px] transition-colors',
                 isActivePath(pathname, item.href, item.exact)
                   ? 'bg-primary/10 font-semibold text-primary'
-                  : 'text-foreground/80 hover:bg-muted hover:text-primary',
+                  : 'text-foreground hover:text-primary',
               )}
             >
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -187,7 +187,7 @@ export function PmSidebar({ onNavigate }: PmSidebarProps) {
 
   return (
     <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-2" aria-label="项目管理菜单">
-      <div className="mb-2.5">
+      <div className="mb-2">
         <div className="px-2 pb-1 text-[10.5px] font-semibold tracking-wide text-muted-foreground">
           工作区
         </div>

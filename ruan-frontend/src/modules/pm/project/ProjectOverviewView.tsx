@@ -41,29 +41,29 @@ export function ProjectOverviewView({ projectId }: { projectId: string }) {
   }, [overview])
 
   if (projectQuery.isLoading || overviewQuery.isLoading) {
-    return <div className="px-5 py-4 text-sm text-muted-foreground">加载项目概览中...</div>
+    return <div className="px-4 py-2 text-sm text-muted-foreground">加载项目概览中...</div>
   }
   if (projectQuery.error || overviewQuery.error) {
     const error = projectQuery.error ?? overviewQuery.error
     return (
-      <div className="px-5 py-4 text-sm text-destructive">
+      <div className="px-4 py-2 text-sm text-destructive">
         {error instanceof Error ? error.message : '项目概览加载失败'}
       </div>
     )
   }
   if (!project || !overview) {
-    return <div className="px-5 py-4 text-sm text-muted-foreground">暂无项目数据</div>
+    return <div className="px-4 py-2 text-sm text-muted-foreground">暂无项目数据</div>
   }
 
   return (
-    <div className="px-5 py-4">
+    <div className="px-4 py-2">
       <h3 className="m-0 text-[19px] font-bold text-foreground">{project.name}</h3>
-      <p className="mb-3.5 mt-1 text-xs text-muted-foreground">
+      <p className="mb-2 text-xs text-muted-foreground">
         {project.description || '暂无项目描述'}
         {` · ${project.memberCount ?? 0} 个成员协作`}
       </p>
 
-      <div className="mb-3.5 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="mb-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <StatCard label="任务总数" value={overview.taskTotal} />
         <StatCard label="进行中" value={overview.inProgress} />
         <StatCard label="待验收" value={overview.pendingVerify} />
@@ -100,7 +100,7 @@ export function ProjectOverviewView({ projectId }: { projectId: string }) {
         </div>
       )}
 
-      <div className="mb-2 mt-4 text-[11px] font-semibold text-muted-foreground">近期任务</div>
+      <div className="mb-2 mt-2 text-[11px] font-semibold text-muted-foreground">近期任务</div>
       <div>
         {recentTasks.map((task) => (
           <button
@@ -114,7 +114,7 @@ export function ProjectOverviewView({ projectId }: { projectId: string }) {
               {task.key}
             </span>
             <span className="min-w-0 flex-1 truncate text-xs text-foreground">{task.title}</span>
-            <span className="whitespace-nowrap rounded border border-border px-1.5 py-px text-[10px] text-muted-foreground">
+            <span className="whitespace-nowrap rounded-(--radius-ui-xs) border border-border px-1.5 py-px text-[10px] text-muted-foreground">
               {pmCodeLabel('taskType', task.type)}
             </span>
             <span className="w-[72px] whitespace-nowrap text-right text-[10.5px] text-muted-foreground">

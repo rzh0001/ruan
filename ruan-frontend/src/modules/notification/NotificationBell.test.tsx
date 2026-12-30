@@ -125,7 +125,7 @@ describe('NotificationBell', () => {
     })
     await screen.findByText('你被指派了任务 PM-1')
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '系统' }))
+      fireEvent.click(screen.getByRole('tab', { name: '系统' }))
     })
     await waitFor(() => {
       expect(mockedGet).toHaveBeenCalledWith('/api/notification', {
@@ -145,7 +145,7 @@ describe('NotificationBell', () => {
       })
     })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /全部已读/ }))
+      fireEvent.click(screen.getByRole('button', { name: /全部标记为已读/ }))
     })
     await waitFor(() => {
       expect(mockedPut).toHaveBeenCalledWith('/api/notification/read-all', undefined, {
@@ -177,6 +177,52 @@ describe('NotificationBell', () => {
     expect(mockPush).not.toHaveBeenCalled()
     expect(mockedPut).toHaveBeenCalledWith('/api/notification/noti-1/read', undefined, {
       params: { version: 0 },
+    })
+  })
+
+  it('空状态按分类展示主副文案，分类沿用平台口径且无联系我们', async () => {
+    mockedGet.mockImplementation((url: string) => {
+      if (url === '/api/notification/unread-count') {
+        return Promise.resolve({ data: 0 })
+      }
+      return Promise.resolve({ data: { records: [], totalRow: 0 } })
+    })
+    renderBell()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /通知中心/ }))
+    })
+
+    expect(await screen.findByText('消息通知')).toBeTruthy()
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      '全部',
+      '系统',
+      '项目',
+      '安全',
+      '文件',
+      '任务',
+    ])
+    expect(await screen.findByText('暂无通知')).toBeTruthy()
+    expect(screen.getByText('新的通知会在这里显示')).toBeTruthy()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: '系统' }))
+    })
+    expect(await screen.findByText('暂无系统通知')).toBeTruthy()
+    expect(screen.getByText('系统相关的通知会在这里显示')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /全部标记为已读/ }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('右上角关闭按钮可关闭消息通知面板', async () => {
+    renderBell()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /通知中心/ }))
+    })
+    await screen.findByText('消息通知')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '关闭消息通知' }))
+    })
+    await waitFor(() => {
+      expect(screen.queryByTestId('notification-panel')).toBeNull()
     })
   })
 

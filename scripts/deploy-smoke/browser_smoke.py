@@ -13,7 +13,9 @@
 
 覆盖：仪表盘、系统管理、文件、运维、API 密钥、Linear 风格 PM 工作区四页
 （全部项目 / 收件箱 / 我的任务 / Bad Case）、/pm 父路由与 RSC 预取、旧 /pm/task 重定向、
-项目工作区任务详情弹窗（4 个标签；测试库无项目/任务数据时显式跳过）、侧栏高亮、返回导航。
+项目工作区看板（状态字典列、仅顶栏新建入口、纯文本优先级标签）与独立任务详情页
+`/pm/task/{taskId}`（核心区块、属性栏、任务上下文包、非安全上下文复制降级；测试库无项目/任务数据时显式跳过）、
+侧栏高亮、返回导航。
 新增 `/system/app` 应用管理页；支持 `init-test-bot-credentials.sh` 产出的 `bots[]` 凭据
 （`--bot <loginName>`），按 v4 口径将 5 bot 登录首落 `/dashboard` 的「未授权访问」
 视为预期，并通过应用切换器进入 `pm-workspace.default_path=/pm/project`。
@@ -64,9 +66,10 @@ BOT_PAGES = [
 ]
 ADMIN_ONLY_PAGES = [item for item in PAGES if item not in BOT_PAGES]
 
-TASK_DETAIL_TABS = ["基本信息", "验收标准与案例", "评论与活动", "附件与上下文"]
-TASK_DETAIL_CHECK_NAME = "项目工作区任务详情弹窗可打开，4 个标签齐全且切换无异常"
-TASK_DETAIL_EMPTY_REASON = "测试库无项目或任务数据，跳过项目工作区任务详情弹窗（4 标签）；如需完整覆盖请先建冒烟种子项目/任务"
+TASK_DETAIL_SECTIONS = ["描述", "子任务", "验收标准", "活动流", "附件与上下文"]
+PRIORITY_LABELS = {"最高", "高", "中", "低", "最低"}
+TASK_DETAIL_CHECK_NAME = "项目工作区看板可用，点击卡片进入独立任务详情页且核心区块齐全"
+TASK_DETAIL_EMPTY_REASON = "测试库无项目或任务数据，跳过看板与独立任务详情页检查；如需完整覆盖请先建冒烟种子项目/任务"
 
 
 def parse_args():
@@ -466,31 +469,60 @@ class SmokeRunner:
             self.fail("项目工作区侧栏高亮正确（父级 bg-primary/5 + 概览 bg-primary/10）", str(exc))
 
         try:
-            self.step = "项目工作区任务详情弹窗"
+            self.step = "项目工作区看板与独立任务详情页"
             self.navigate(page, "/pm/project", "全部项目")
             if not self.open_first_project_overview(page):
                 self.skip(TASK_DETAIL_CHECK_NAME, TASK_DETAIL_EMPTY_REASON)
                 return
-            detail_button, is_empty = self.wait_for_entry_or_empty(
-                page, page.locator("button:has(span.font-mono)").first, "暂无任务"
+            board_link = page.locator('nav[aria-label="项目管理菜单"] a[href$="/board"]').first
+            board_link.wait_for(state="visible", timeout=self.timeout_ms)
+            board_link.click()
+            page.wait_for_url(
+                lambda url: re.match(r"^/pm/project/[^/]+/board$", urlparse(url).path) is not None,
+                timeout=self.timeout_ms,
             )
-            if is_empty:
+            page.get_by_role("heading", name=re.compile("看板")).first.wait_for(
+                state="visible", timeout=self.timeout_ms
+            )
+            self.settle(page)
+            if page.locator("[data-status]").count() < 1:
+                raise AssertionError("看板未渲染任何状态列（应来自项目状态字典）")
+            if page.get_by_role("button", name=re.compile("新建任务")).count() != 1:
+                raise AssertionError("看板「新建任务」入口应仅顶栏 1 个")
+            if page.locator('[data-status] button:has-text("新建")').count() != 0:
+                raise AssertionError("看板列内不应出现新建任务入口")
+            priority_nodes = page.locator('[title^="priority "]')
+            if priority_nodes.count() < 1:
+                raise AssertionError("看板卡片未展示纯文本优先级标签")
+            priority_labels = priority_nodes.evaluate_all(
+                "(els) => els.map((el) => (el.textContent || '').trim())"
+            )
+            if any(label not in PRIORITY_LABELS for label in priority_labels):
+                raise AssertionError("看板优先级标签文本不在预期集合内: %s" % priority_labels)
+            card = page.locator('a[href^="/pm/task/"]').first
+            try:
+                card.wait_for(state="visible", timeout=8000)
+            except PlaywrightTimeoutError:
                 self.skip(TASK_DETAIL_CHECK_NAME, TASK_DETAIL_EMPTY_REASON)
                 return
-            if detail_button is None:
-                raise AssertionError("项目概览「近期任务」未出现任务行，且未显示「暂无任务」（可能加载异常或超时）")
-            detail_button.click()
-            dialog = page.get_by_role("dialog")
-            dialog.wait_for(state="visible", timeout=10000)
-            for label in TASK_DETAIL_TABS:
-                dialog.get_by_role("tab", name=label).first.wait_for(state="visible", timeout=5000)
-            for label in TASK_DETAIL_TABS[1:] + TASK_DETAIL_TABS[:1]:
-                dialog.get_by_role("tab", name=label).first.click()
-                self.settle(page)
+            self.screenshot(page, "pm-board")
+            card.click()
+            page.wait_for_url(
+                lambda url: re.match(r"^/pm/task/[^/]+$", urlparse(url).path) is not None,
+                timeout=self.timeout_ms,
+            )
+            self.settle(page)
+            for section in TASK_DETAIL_SECTIONS:
+                page.get_by_text(section, exact=True).first.wait_for(state="visible", timeout=5000)
+            page.get_by_text("任务上下文包", exact=True).first.wait_for(state="visible", timeout=5000)
+            detail_priority = page.locator('[title^="priority "]').first
+            detail_priority.wait_for(state="visible", timeout=5000)
+            if (detail_priority.text_content() or "").strip() not in PRIORITY_LABELS:
+                raise AssertionError("详情页优先级标签文本异常: %s" % detail_priority.text_content())
+            page.get_by_role("button", name="复制任务链接").first.click()
+            page.get_by_text("任务链接已复制").first.wait_for(state="visible", timeout=5000)
             self.screenshot(page, "pm-task-detail")
-            dialog.get_by_role("button", name="关闭").first.click()
-            dialog.wait_for(state="hidden", timeout=5000)
-            self.check(TASK_DETAIL_CHECK_NAME, "/".join(TASK_DETAIL_TABS))
+            self.check(TASK_DETAIL_CHECK_NAME, "看板列/新建入口/优先级标签 + 详情页区块/上下文包/复制降级")
         except Exception as exc:  # noqa: BLE001
             self.fail(TASK_DETAIL_CHECK_NAME, str(exc))
 

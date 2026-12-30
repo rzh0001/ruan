@@ -40,7 +40,7 @@ export function PmSelect({
 }: PmSelectProps) {
   return (
     <Select
-      value={value || (emptyLabel ? EMPTY_SENTINEL : undefined)}
+      value={emptyLabel ? (value || EMPTY_SENTINEL) : value}
       disabled={disabled}
       onValueChange={(next) => onValueChange(next === EMPTY_SENTINEL ? '' : next)}
     >

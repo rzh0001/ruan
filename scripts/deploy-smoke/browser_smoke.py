@@ -268,15 +268,22 @@ class SmokeRunner:
             page.wait_for_timeout(200)
 
     def open_first_project_overview(self, page):
-        """进入第一个可见项目的工作区概览；返回 False 表示确认测试库无项目。"""
+        """进入第一个可见项目的工作区概览；返回 False 表示确认测试库无项目。
+
+        项目列表已按规范将行操作收敛为标准 ActionMenu（DropdownMenu），
+        「进入工作区」需先展开行内菜单再点选菜单项。
+        """
         entry, is_empty = self.wait_for_entry_or_empty(
-            page, page.get_by_role("button", name="进入工作区").first, "暂无数据"
+            page, page.locator('tbody button[aria-haspopup="menu"]').first, "暂无数据"
         )
         if is_empty:
             return False
         if entry is None:
-            raise AssertionError("项目列表未出现「进入工作区」按钮，且未显示「暂无数据」（可能加载异常或超时）")
+            raise AssertionError("项目列表未出现行操作菜单，且未显示「暂无数据」（可能加载异常或超时）")
         entry.click()
+        workspace_item = page.get_by_role("menuitem", name="进入工作区").first
+        workspace_item.wait_for(state="visible", timeout=self.timeout_ms)
+        workspace_item.click()
         page.wait_for_url(
             lambda url: re.match(r"^/pm/project/[^/]+/overview$", urlparse(url).path) is not None,
             timeout=self.timeout_ms,

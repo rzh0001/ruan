@@ -12,7 +12,7 @@ import java.util.List;
  *
  * @param task      任务本体
  * @param standards 验收标准（含测试案例）
- * @param project   项目基础信息（名称、key、repoUrl/baseBranch）
+ * @param project   项目基础信息（名称、key、repoUrl）
  * @param plan      所属计划（可为空）
  * @author ruanzh
  * @since 1.0

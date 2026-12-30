@@ -36,7 +36,6 @@ export function ProjectDetailDialog({
             { label: '项目名称', key: 'name' },
             { label: '项目描述', key: 'description', span: 2 },
             { label: '仓库地址', key: 'repoUrl', span: 2, copyable: true },
-            { label: '基线分支', key: 'baseBranch' },
             { label: '乐观锁版本', key: 'version' },
             { label: '创建时间', key: 'created', render: (r) => pmDateTime(r.created) },
             { label: '更新时间', key: 'updated', render: (r) => pmDateTime(r.updated) },
@@ -77,7 +76,7 @@ export function ProjectDetailDialog({
       title="项目详情"
       record={latest}
       recordName={latest?.name}
-      subtitle={latest ? `${latest.key}${latest.baseBranch ? ` · ${latest.baseBranch}` : ''}` : undefined}
+      subtitle={latest?.key}
       variant="tabs"
       width="80%"
       tabs={tabs}

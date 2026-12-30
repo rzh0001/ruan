@@ -19,7 +19,6 @@ export interface PmProjectVO {
   name: string
   description?: string | null
   repoUrl?: string | null
-  baseBranch?: string | null
   created?: string
   createdBy?: string | null
   updated?: string | null
@@ -32,7 +31,6 @@ export interface PmProjectCreateDto {
   name: string
   description?: string
   repoUrl?: string
-  baseBranch?: string
 }
 
 export interface PmProjectUpdateDto extends PmProjectCreateDto {

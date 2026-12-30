@@ -115,9 +115,6 @@ export function AppLayout({ children }: AppLayoutProps) {
             </Button>
           </div>
 
-          {/* 与右侧 TabBar 等高的 spacer，底边横线与 TabBar 底边对齐 */}
-          <div className="h-10 shrink-0 border-b border-border" />
-
           {/* 导航菜单 */}
           <div className="flex-1 min-h-0">
             <Sidebar

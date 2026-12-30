@@ -38,6 +38,7 @@ class PmMigrationContractTest {
     private static final String MIGRATION_DIR = "ruan-starter/src/main/resources/db/migration";
     private static final String V1 = "V1__init_full.sql";
     private static final String V2 = "V2__bot_init.sql";
+    private static final String V3 = "V3__drop_pm_project_base_branch.sql";
 
     /** 11 张 pm_ 表。 */
     private static final List<String> PM_TABLES = List.of(
@@ -62,7 +63,7 @@ class PmMigrationContractTest {
     private static final Map<String, List<String>> REQUIRED_COLUMNS = new LinkedHashMap<>();
 
     static {
-        REQUIRED_COLUMNS.put("pm_project", List.of("id", "key", "name", "description", "repo_url", "base_branch",
+        REQUIRED_COLUMNS.put("pm_project", List.of("id", "key", "name", "description", "repo_url",
                 "num_seq", "created", "created_by", "updated", "updated_by", "version", "deleted", "delete_time"));
         REQUIRED_COLUMNS.put("pm_plan", List.of("id", "project_id", "name", "goal", "start_date", "end_date",
                 "status", "created", "created_by", "updated", "updated_by", "version", "deleted", "delete_time"));
@@ -112,7 +113,7 @@ class PmMigrationContractTest {
             "pm:module:access", "pm:project:create", "pm:project:manage");
 
     @Test
-    void migrationDir_containsOnlyV1AndV2() throws IOException {
+    void migrationDir_containsOnlyV1V2AndV3() throws IOException {
         List<String> files = new ArrayList<>();
         try (Stream<Path> stream = Files.list(root().resolve(MIGRATION_DIR))) {
             stream.map(p -> p.getFileName().toString())
@@ -120,7 +121,16 @@ class PmMigrationContractTest {
                     .sorted()
                     .forEach(files::add);
         }
-        assertEquals(List.of(V1, V2), files, "Flyway 目录只保留全量 V1 与 bot 初始化 V2");
+        assertEquals(List.of(V1, V2, V3), files, "Flyway 目录只包含 V1、V2 与 V3 增量迁移");
+    }
+
+    @Test
+    void v3_dropsPmProjectBaseBranchOnly() throws IOException {
+        assertTrue(tableDdl(readV1(), "pm_project").contains("`base_branch`"),
+                "V1 基线保留 pm_project.base_branch（不可编辑已执行迁移）");
+        String sql = readMigration(V3).trim();
+        assertEquals("ALTER TABLE `pm_project` DROP COLUMN `base_branch`;", sql,
+                "V3 只允许删除 pm_project.base_branch");
     }
 
     @Test
@@ -337,7 +347,11 @@ class PmMigrationContractTest {
     // ==================== helpers ====================
 
     private static String readV1() throws IOException {
-        return Files.readString(root().resolve(MIGRATION_DIR).resolve(V1), StandardCharsets.UTF_8);
+        return readMigration(V1);
+    }
+
+    private static String readMigration(String file) throws IOException {
+        return Files.readString(root().resolve(MIGRATION_DIR).resolve(file), StandardCharsets.UTF_8);
     }
 
     private static Path root() {

@@ -4,7 +4,7 @@
 # ----------------------------------------------------------------------------
 # 说明（为什么不进默认 mvn clean test）：
 #   - 默认门禁不连外部数据库；本验证用 Docker 起临时 mysql:8.0(3307)+redis:7(6380)，
-#     在空库上由 Spring Boot Flyway 真实执行 V1→V2、真实 MyBatis-Flex + 事务管理器 +
+#     在空库上由 Spring Boot Flyway 真实执行 V1→V2→V3、真实 MyBatis-Flex + 事务管理器 +
 #     Redis/@Idempotent 基础设施，调用真实 Service/Controller 断言并发 409 四项与真库写路径。
 #   - 对应 JUnit：ruan-starter/src/test/java/com/ruanzh/PmConcurrencyMysqlSmokeTest.java
 #     （@EnabledIfSystemProperty(named="pm.smoke.mysql", matches="true")，默认门禁跳过）。
@@ -69,7 +69,7 @@ if [ "$READY" != "1" ]; then
     echo "Redis 未就绪（等待 60s 后仍无法认证）" >&2; exit 1
 fi
 
-echo "== 2. 运行真实 Spring 上下文并发 409 冒烟（Flyway V1→V2 在空库自动执行） =="
+echo "== 2. 运行真实 Spring 上下文并发 409 冒烟（Flyway V1→V2→V3 在空库自动执行） =="
 cd "$ROOT"
 mvn -B -o -Dmaven.repo.local=/tmp/ruan-m2 \
     -Dpm.smoke.mysql=true \
@@ -78,11 +78,11 @@ mvn -B -o -Dmaven.repo.local=/tmp/ruan-m2 \
     test 2>&1 | tee /tmp/pm-concurrency-mysql-smoke.log | grep -E '\[SMOKE\]|Tests run:|BUILD|Flyway|ERROR\]' || true
 test "${PIPESTATUS[0]}" -eq 0
 
-echo "== 3. 核对 Flyway 迁移版本 1..2 全部成功 =="
+echo "== 3. 核对 Flyway 迁移版本 1..3 全部成功 =="
 MIGRATED=$(docker exec -i "$MYSQL_CONTAINER" mysql --default-character-set=utf8mb4 -uroot "-p${ROOT_PWD}" \
-    --skip-column-names "$DB" -e "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1 AND version IN ('1','2');" 2>/dev/null | head -1)
-echo "  Flyway 成功版本数: ${MIGRATED}/2"
-if [ "$MIGRATED" != "2" ]; then
-    echo "Flyway 版本数不符（期望 2）" >&2; exit 1
+    --skip-column-names "$DB" -e "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1 AND version IN ('1','2','3');" 2>/dev/null | head -1)
+echo "  Flyway 成功版本数: ${MIGRATED}/3"
+if [ "$MIGRATED" != "3" ]; then
+    echo "Flyway 版本数不符（期望 3）" >&2; exit 1
 fi
 echo "== 冒烟通过 =="

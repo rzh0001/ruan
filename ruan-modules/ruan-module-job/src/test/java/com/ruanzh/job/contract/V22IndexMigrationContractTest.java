@@ -30,6 +30,7 @@ class V22IndexMigrationContractTest {
     private static final String MIGRATION_DIR = "ruan-starter/src/main/resources/db/migration";
     private static final String V1 = "V1__init_full.sql";
     private static final String V2 = "V2__bot_init.sql";
+    private static final String V3 = "V3__drop_pm_project_base_branch.sql";
 
     @Test
     void v1_definesExpectedIndexesOnActualQueryColumns() throws IOException {
@@ -85,7 +86,7 @@ class V22IndexMigrationContractTest {
     }
 
     @Test
-    void migrationDir_containsOnlyV1AndV2() throws IOException {
+    void migrationDir_containsV1V2AndV3() throws IOException {
         List<String> files = new ArrayList<>();
         try (Stream<Path> stream = Files.list(findProjectRoot().resolve(MIGRATION_DIR))) {
             stream.map(p -> p.getFileName().toString())
@@ -93,7 +94,7 @@ class V22IndexMigrationContractTest {
                     .sorted()
                     .forEach(files::add);
         }
-        assertEquals(List.of(V1, V2), files, "Flyway 目录只保留全量 V1 与 bot 初始化 V2");
+        assertEquals(List.of(V1, V2, V3), files, "Flyway 目录只包含 V1、V2 与 V3 增量迁移");
     }
 
     @Test

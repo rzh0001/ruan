@@ -136,7 +136,7 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 ### 4.5 详情与上下文分工
 | 接口 | 用途 | 返回 |
 |---|---|---|
-| `GET /api/pm/task/{id}` | 任务本体视图（前端详情/编辑页，轻量） | `task` VO + `standards`（含 `cases`）+ 项目/计划基础信息（名称、key、repo_url/base_branch） |
+| `GET /api/pm/task/{id}` | 任务本体视图（前端详情/编辑页，轻量） | `task` VO + `standards`（含 `cases`）+ 项目/计划基础信息（名称、key、repo_url） |
 | `GET /api/pm/task/{id}/context` | Agent 一次性上下文包（面向 agent 消费） | 上述全部 + `activities`（最近 50 条，含 `session_id/model`）+ `attachments`（含 `attachmentId/fileId/downloadUrl`）+ `badCases` + `checklistBadCases` |
 | `GET /api/pm/task/{id}/activities?page=...` | 完整活动历史分页 | `Page<ActivityVO>` |
 
@@ -196,9 +196,9 @@ PM 模块不直接写通知表，通知发布/平台投递失败只记 warn，�
 |---|---|---|
 | `POST /api/pm/project` | 创建项目（同事务写 owner 成员 + 复制全局状态模板） | 系统域 `pm:project:create` |
 | `GET /api/pm/project` | 我的项目列表（分页，项目维度数据权限自动过滤） | `pm:module:access` |
-| `GET /api/pm/project/my-projects` | 我的可见项目最小只读列表（`id/key/name/repoUrl/baseBranch`；不分页、不要求 `projectId`，供 API Key 冷启动） | `pm:module:access`（数据权限自动过滤，不泄露其他项目） |
+| `GET /api/pm/project/my-projects` | 我的可见项目最小只读列表（`id/key/name/repoUrl`；不分页、不要求 `projectId`，供 API Key 冷启动） | `pm:module:access`（数据权限自动过滤，不泄露其他项目） |
 | `GET /api/pm/project/{id}` | 项目详情 | 项目成员 / superAdmin / `pm:project:manage` |
-| `PUT /api/pm/project/{id}` | 改项目设置（`key/name/description/repo_url/base_branch` + `version`） | 项目域 `pm:project:update` 或系统域 `pm:project:manage` |
+| `PUT /api/pm/project/{id}` | 改项目设置（`key/name/description/repo_url` + `version`） | 项目域 `pm:project:update` 或系统域 `pm:project:manage` |
 | `DELETE /api/pm/project/{id}` | 逻辑删项目（`version`；子表保留不级联；项目逻辑删后不可见） | **仅 owner**（`role_code=project_owner`，不含 admin / `pm:project:manage`） |
 
 ### 6.2 计划 `pm_plan`
@@ -305,7 +305,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 ### 7.2 项目与成员管理（含申请/邀请、owner 唯一与转让）
 
 - **创建项目**：同事务写项目、创建者 owner 成员行、复制全局默认状态模板；创建者自动成为 owner；项目 KEY 全局唯一（重复 → 409）；owner 角色缺失时 fail-closed 不产生残缺项目，全局状态模板为空时告警并继续（V1 已 seed 11 条模板）。
-- **改项目设置**：项目域 `pm:project:update` 或系统域 `pm:project:manage`；整体更新 key/name/description/repo_url/base_branch，带 `version`，条件更新 0 行 → 409；改 KEY 跨项目查重 → 409。
+- **改项目设置**：项目域 `pm:project:update` 或系统域 `pm:project:manage`；整体更新 key/name/description/repo_url，带 `version`，条件更新 0 行 → 409；改 KEY 跨项目查重 → 409。
 - **删除项目**：**仅 owner**（`role_code=project_owner`），`project_admin`、`pm:project:manage`、superAdmin 均不可删（403）；带 `version` 条件逻辑删，0 行 → 409；子表保留不级联，项目删后其任务/活动/附件对成员不可见；项目成员权限缓存提交后失效。
 - **成员进入（无直接加成员接口）**：成员只经「申请 → 审批通过」或「邀请 → 被邀请人同意」写入成员表；同一 `account + project` 仅允许一条 pending（含申请与邀请），重复 → 409。
 - **申请与邀请**：申请固定 `type=apply`、`account_id=当前账户`，非成员可对未删项目发起，已是成员 → 409；邀请固定 `type=invite`，须 `pm:member:invite`，不可邀请自己，目标角色须为有效启用的项目角色且不可 owner，到期时间必填且晚于当前（否则 400），已是成员或已有 pending → 409。
@@ -358,7 +358,7 @@ API Key 可达端点必须标注 `@RequirePermission`（系统域准入码，同
 
 ### 7.7 P0 任务上下文打包
 
-- **轻量详情 vs 一次性上下文包**：`GET /api/pm/task/{id}` 返回 task（含 `key`）+ `standards`（含 `cases`）+ 项目/计划基础信息（名称、key、`repo_url/base_branch`）；`GET /api/pm/task/{id}/context` 在上述全部之外再带最近 50 条 `activities`（含 `session_id/model`）、`attachments`（含 `attachmentId/fileId/downloadUrl`）、本任务 `badCases` 及同项目 `status=checklist` 的 `checklistBadCases`；两者复用同一装配器，公共字段完全一致。
+- **轻量详情 vs 一次性上下文包**：`GET /api/pm/task/{id}` 返回 task（含 `key`）+ `standards`（含 `cases`）+ 项目/计划基础信息（名称、key、`repo_url`）；`GET /api/pm/task/{id}/context` 在上述全部之外再带最近 50 条 `activities`（含 `session_id/model`）、`attachments`（含 `attachmentId/fileId/downloadUrl`）、本任务 `badCases` 及同项目 `status=checklist` 的 `checklistBadCases`；两者复用同一装配器，公共字段完全一致。
 - **活动历史**：`GET /api/pm/task/{id}/activities` 提供完整活动历史分页（created 倒序，§4.1 分页约定）；`metadata` 按 §8.3.3(7) schema（edit 为字段 diff、attachment 为对象）。
 - **受控附件链接**：`attachments[].downloadUrl` 一律指向 `GET /api/pm/attachment/{attachmentId}/download`，不暴露 `sys_file.url` 直链或 public 预览地址。
 - **Bad Case 带入**：检索按项目维度过滤，`status=checklist` 等值筛选即经验库带入；所有 VO 不暴露 `deleted/delete_time`，任务 VO 额外带 `key = project.key + "-" + num`。

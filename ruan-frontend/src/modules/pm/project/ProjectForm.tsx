@@ -17,7 +17,6 @@ const projectSchema = z.object({
   name: z.string().min(1, '项目名称不能为空').max(200, '项目名称长度不能超过 200'),
   description: z.string().max(5000, '项目描述长度不能超过 5000').optional(),
   repoUrl: z.string().max(500, '仓库地址长度不能超过 500').optional(),
-  baseBranch: z.string().max(100, '基线分支长度不能超过 100').optional(),
 })
 
 type ProjectFormData = z.infer<typeof projectSchema>
@@ -40,7 +39,6 @@ export function ProjectForm({ initialData, onSubmit, onCancel, loading }: Projec
       name: initialData?.name ?? '',
       description: initialData?.description ?? '',
       repoUrl: initialData?.repoUrl ?? '',
-      baseBranch: initialData?.baseBranch ?? '',
     },
   })
 
@@ -50,7 +48,6 @@ export function ProjectForm({ initialData, onSubmit, onCancel, loading }: Projec
       name: values.name.trim(),
       description: optionalText(values.description),
       repoUrl: optionalText(values.repoUrl),
-      baseBranch: optionalText(values.baseBranch),
     }
     if (isEdit && initialData) {
       void onSubmit({ ...base, version: initialData.version })
@@ -91,13 +88,6 @@ export function ProjectForm({ initialData, onSubmit, onCancel, loading }: Projec
           name="repoUrl"
           label="仓库地址"
           placeholder="可选，代码仓库地址指针"
-          disabled={loading}
-        />
-        <TextField
-          control={form.control}
-          name="baseBranch"
-          label="基线分支"
-          placeholder="可选，如 master"
           disabled={loading}
         />
         <div className="flex justify-end gap-2 pt-2">

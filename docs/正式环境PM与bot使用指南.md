@@ -15,13 +15,13 @@
 - bot 的 Web 登录使用凭据文件中的 `loginName` / `password`，接口登录为 `POST /api/auth/login`，请求体 `{"loginName":"...","password":"..."}`，响应中的 `accessToken` 作为 Web 载体使用。浏览器登录后若落到 `/dashboard` 显示「未授权访问」属预期（5 个 bot 没有 `dashboard:view`），通过左上角应用切换器进入「项目管理」即可到达 `/pm/project`。
 - 机器调用使用 API Key HMAC 签名（见第 5 节），不能与 `Authorization: Bearer`、`token` 头、cookie `token` 或 query `token` 混用；同一请求混用直接 401。API Key 请求也不适用于前端页面（`/api/system/apps`、`/api/system/sys-menu/navigation` 等未标注 `@RequirePermission` 的端点会 403）。
 - 正式环境部署与生产库操作一律由光头强执行；生产库默认不得触碰，仅在 owner 明确批准后重建。
-- 正式环境以 `SPRING_PROFILES_ACTIVE=platform` 运行（非 prod）：`V2__bot_init.sql` 含 5 个 bot 种子，`prod` profile 的 `ProdBotSeedGuard` 检测到 5 个 bot 账号会 fail-fast（guard 未关闭）。当前生产库已按 owner 批准从空库执行 V1→V2 并初始化 5 bot 凭据，正式环境使用 `platform` profile + 环境变量注入数据源/Redis。
+- 正式环境以 `SPRING_PROFILES_ACTIVE=platform` 运行（非 prod）：`V2__bot_init.sql` 含 5 个 bot 种子，`prod` profile 的 `ProdBotSeedGuard` 检测到 5 个 bot 账号会 fail-fast（guard 未关闭）。当前生产库已按 owner 批准从空库执行 V1→V2 并初始化 5 bot 凭据，正式环境使用 `platform` profile + 环境变量注入数据源/Redis；V3 为待部署增量迁移。
 - `platform` profile 的安全边界（当前正式环境为内网 `10.0.0.27:8804/8805` 直连）：`springdoc.api-docs` 与 `springdoc.swagger-ui` 默认开启；`app.email.mock-enabled` 默认 `true`，现有正式 compose 设置的 `EMAIL_MOCK` 不是该属性的覆盖变量，当前实际仍开启；`app.register.auto-activate` 默认 `false`；CORS 仅由 `CORS_ALLOWED_ORIGINS` 注入，未注入时默认只放行 `http://localhost:8815` / `http://127.0.0.1:8815`（同源页面经 8805 代理不受影响）；`TRUSTED_PROXIES` 默认为空，不解析代理转发头。关闭项需分别注入 `SPRINGDOC_API_DOCS_ENABLED=false`、`SPRINGDOC_SWAGGER_UI_ENABLED=false` 与 `APP_EMAIL_MOCK_ENABLED=false`；CORS 与可信代理需显式注入 `CORS_ALLOWED_ORIGINS`、`TRUSTED_PROXIES`。正式环境若扩大为跨域、反向代理或非内网访问，必须先完成上述安全配置再开放；不得将当前内网默认值直接暴露到公网。
 
 ## 2. 生产库重建与 5 bot 账号初始化
 
-- 迁移目录只保留 `V1__init_full.sql`（全量终态）与 `V2__bot_init.sql`（5 个 bot 账户占位与 `user` 角色绑定）。旧 V1..V31 历史库与重置版 V1 的 checksum 不兼容，禁止在旧库上 `flyway repair` 或直接套用重置版 V1。
-- 生产库只有在 owner 明确批准后才由光头强重建：从空库按 V1 → V2 执行，再运行 `scripts/init-test-bot-credentials.sh` 初始化 5 个 bot 的登录口令与 API Key 凭据；默认不得触碰生产库。当前正式环境已按该口径完成重建（Flyway V1+V2 success），并以 `platform` profile 运行；旧 V1..V31 库不能直接套用。
+- 迁移目录只保留 `V1__init_full.sql`（全量终态）、`V2__bot_init.sql`（5 个 bot 账户占位与 `user` 角色绑定）与 `V3__drop_pm_project_base_branch.sql`（仅 `DROP COLUMN pm_project.base_branch`）。旧 V1..V31 历史库与重置版 V1 的 checksum 不兼容，禁止在旧库上 `flyway repair` 或直接套用重置版 V1。
+- 生产库只有在 owner 明确批准后才由光头强重建：从空库按 V1 → V2 → V3 执行，再运行 `scripts/init-test-bot-credentials.sh` 初始化 5 个 bot 的登录口令与 API Key 凭据；默认不得触碰生产库。当前正式环境已按该口径完成重建（Flyway V1+V2 success），并以 `platform` profile 运行；V3 待本需求验收合入后由光头强部署时执行（不可逆，执行前备份）；旧 V1..V31 库不能直接套用。
 - `V2__bot_init.sql` 只创建 5 个 bot 账户（`bot_zongzhi`、`bot_laoba`、`bot_reviewer`、`bot_tester`、`bot_deploy`，系统角色均为 `user`，口令为不可登录占位 `!BOT_PASSWORD_UNSET!`）与角色绑定，不包含明文凭据、API Key、项目、任务或通知种子。
 - 凭据初始化脚本：
   - 生成 5 个随机 16 位登录口令（BCrypt）与 5 把 API Key 的随机 secret，凭据写入指定路径的 JSON 文件（本地/测试默认 `${TMPDIR:-/tmp}/ruan-bot-credentials.json`，生产使用 `--output /vol2/ruan-prod/prod_bot_credentials.json`），文件权限固定 0600；
@@ -86,11 +86,10 @@ Content-Type: application/json
   "name": "Ruan 平台",
   "description": "Ruan 正式项目",
   "repoUrl": "https://github.com/rzh0001/ruan.git",
-  "baseBranch": "master"
 }
 ```
 
-`key` 为 1–16 位字母/数字，作为工作项编号前缀；`name` 必填；`repoUrl` / `baseBranch` 可空。创建项目需要系统域 `pm:project:create`（仅 `bot_zongzhi` 在 5 个 bot 中具备），且 API Key 的 `allowedPermissionCodes` 必须包含该码。
+`key` 为 1–16 位字母/数字，作为工作项编号前缀；`name` 必填；`repoUrl` 可空（RUAN-2 起已移除 `baseBranch` / `pm_project.base_branch`）。创建项目需要系统域 `pm:project:create`（仅 `bot_zongzhi` 在 5 个 bot 中具备），且 API Key 的 `allowedPermissionCodes` 必须包含该码。
 
 ### 4.3 邀请其余 bot 为项目成员
 

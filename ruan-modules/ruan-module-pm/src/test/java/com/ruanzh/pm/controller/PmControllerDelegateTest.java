@@ -82,10 +82,10 @@ class PmControllerDelegateTest {
     void projectController_delegatesAllFiveEndpoints_andWrapsInResult() {
         PmProjectBizService biz = mock(PmProjectBizService.class);
         PmProjectController controller = new PmProjectController(biz);
-        PmProjectVO vo = new PmProjectVO(projectId, "PROJ", "项目", "d", "r", "master",
+        PmProjectVO vo = new PmProjectVO(projectId, "PROJ", "项目", "d", "r",
                 LocalDateTime.now(), UUID.randomUUID(), LocalDateTime.now(), UUID.randomUUID(), 0L);
-        PmProjectCreateDto createDto = new PmProjectCreateDto("PROJ", "项目", "d", "r", "master");
-        PmProjectUpdateDto updateDto = new PmProjectUpdateDto(0L, "PROJ", "项目", "d", "r", "master");
+        PmProjectCreateDto createDto = new PmProjectCreateDto("PROJ", "项目", "d", "r");
+        PmProjectUpdateDto updateDto = new PmProjectUpdateDto(0L, "PROJ", "项目", "d", "r");
         DeletePmProjectReq deleteReq = new DeletePmProjectReq(0L);
         Page<PmProjectVO> page = new Page<>(1, 10, 1);
         page.setRecords(List.of(vo));
@@ -200,7 +200,7 @@ class PmControllerDelegateTest {
         PmProjectMemberManageVO manageVo = new PmProjectMemberManageVO(id, projectId, UUID.randomUUID(), "apply",
                 "pending", UUID.randomUUID(), null, null, null, null, null, LocalDateTime.now(), UUID.randomUUID(),
                 LocalDateTime.now(), UUID.randomUUID(), 0L);
-        PmProjectVO projectVo = new PmProjectVO(projectId, "PROJ", "项目", null, null, null,
+        PmProjectVO projectVo = new PmProjectVO(projectId, "PROJ", "项目", null, null,
                 LocalDateTime.now(), UUID.randomUUID(), LocalDateTime.now(), UUID.randomUUID(), 0L);
         PmProjectMemberUpdateDto roleDto = new PmProjectMemberUpdateDto(0L, UUID.randomUUID());
         DeletePmProjectMemberReq removeReq = new DeletePmProjectMemberReq(0L);

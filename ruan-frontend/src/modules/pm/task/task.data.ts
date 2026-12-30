@@ -13,7 +13,6 @@ export interface PmProjectBriefVO {
   key: string
   name: string
   repoUrl?: string | null
-  baseBranch?: string | null
 }
 
 export interface PmPlanBriefVO {

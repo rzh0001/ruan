@@ -177,7 +177,7 @@
     （`PUT /api/pm/task/{id}` 仍要求 `pm:task:edit`）；API Key 请求所选路径的权限码均须同时在
     `allowedPermissionCodes` 内。
 - **API Key 冷启动项目列表**：`GET /api/pm/project/my-projects`（入口 `pm:module:access` + `@OperationLog`）返回当前
-  账户可见项目的最小只读列表（`id/key/name/repoUrl/baseBranch`），不分页、不要求 `projectId`；数据范围与 Web 登录态
+  账户可见项目的最小只读列表（`id/key/name/repoUrl`），不分页、不要求 `projectId`；数据范围与 Web 登录态
   同口径由 `PmProjectScopeProvider` 过滤（普通账户仅成员项目；API Key 超管/管理码放行须同时允许 `pm:project:manage`，
   否则回落成员项目维度）；仅读，不泄露其他项目。原有 `GET /api/pm/project` 对 API Key「必须传 `projectId` 且具备
   `pm:project:read`」的约束不变。
@@ -200,7 +200,7 @@
 
 ## 3. SQL 种子（sys_permission + sys_role_permission）
 
-- 表：`sys_permission` 与全部种子均在 `V1__init_full.sql` 终态中一次建立（唯一全量初始化脚本；目录中另有 `V2__bot_init.sql` 初始化 5 个 bot）。`permission_code` 有 `(permission_code, delete_time)` 唯一键，`permission_type` 默认 3；V1 的 `sys_permission` 种子包含全部有效权限码，迁移目录只保留 V1/V2，不做 V32 增量迁移与数据回填。
+- 表：`sys_permission` 与全部种子均在 `V1__init_full.sql` 终态中一次建立（唯一全量初始化脚本；目录中另有 `V2__bot_init.sql` 初始化 5 个 bot）。`permission_code` 有 `(permission_code, delete_time)` 唯一键，`permission_type` 默认 3；V1 的 `sys_permission` 种子包含全部有效权限码，迁移目录只保留 V1/V2 与 V3 增量迁移（V3 仅 `DROP COLUMN pm_project.base_branch`），不做其它增量迁移与数据回填。
 - 终态权限码总数 **139**：基础 96 + `system:app` 6 + `job:jobLog:logView` 1 + PM 36。
   - `system:*`/`job:*`/`file:*` 基础码 96 个（见下方清单）；
   - `system:app` 6 个：`create/update/delete/view/export/count`；
@@ -259,7 +259,7 @@
 - **合并规则**（`mergeEffectiveScope`）：超管或任一方为 `ALL(1)` → `ALL`；双方均空 → `SELF_ONLY(4)`（失败关闭，绝不把「未配置」当成全量放行）；其余取 `Math.max(roleScope, deptScope)`——角色能级是「最宽上限」，部门只能在角色允许范围内继续收紧，不能放宽到角色能级之外；`SELF_ONLY(4)` 优先于 `CUSTOM(5)`，避免数字比较把本人范围放大成自定义授权集合。例：角色 `DEPT_AND_CHILD(2)` + 部门 `DEPT_ONLY(3)` → `DEPT_ONLY(3)`。
 - **CUSTOM(5)**：最终档位为 CUSTOM 时加载 `sys_data_permission` 的部门级授权，并与当前会话部门（含后代）**取交集**；无授权或无交集时注入失败关闭哨兵，查询为空。
 - **存量兼容**：`sys_account.dept_id / position_id / data_scope` 三列保留作为回退来源；`V1__init_full.sql` 终态中 `sys_account_dept.data_scope` 只保留显式配置的 2~5 档，`1(ALL)/NULL` 为 NULL 走继承，避免默认值放大权限。
-- **Flyway 契约**：迁移目录只保留 `V1__init_full.sql`（全量终态）与 `V2__bot_init.sql`（bot 种子），不再保留 V1–V31 历史增量脚本；新建/重建库从空库执行 V1→V2（`baseline-version=0`，无需 repair），不做 V32 增量迁移与数据回填。旧 V1..V31 历史库与重置版 V1 checksum 不兼容，禁止在旧库上 repair 或直接套用重置版 V1；生产库仅在 owner 明确批准后由光头强重建（含 5 个 bot 账户与凭据初始化），默认不得触碰；当前正式环境已按此完成重建并以 `platform` profile 运行（`prod` profile 的 `ProdBotSeedGuard` 对 5 bot 种子 fail-fast）。V1 已包含全部结构、权限码、角色授权、菜单（含 `app_id`）与字典/参数种子。
+- **Flyway 契约**：迁移目录只保留 `V1__init_full.sql`（全量终态）、`V2__bot_init.sql`（bot 种子）与 `V3__drop_pm_project_base_branch.sql`（RUAN-2 增量迁移，仅 `DROP COLUMN pm_project.base_branch`），不再保留 V1–V31 历史增量脚本；V1/V2 基线不变，新建/重建库与已有 V2 库按 V1→V2→V3 顺序执行（`baseline-version=0`，无需 repair），不做其它增量迁移与数据回填。旧 V1..V31 历史库与重置版 V1 checksum 不兼容，禁止在旧库上 repair 或直接套用重置版 V1；生产库仅在 owner 明确批准后由光头强重建（含 5 个 bot 账户与凭据初始化），默认不得触碰；当前正式环境已按此完成重建并以 `platform` profile 运行（`prod` profile 的 `ProdBotSeedGuard` 对 5 bot 种子 fail-fast）。V1 已包含全部结构、权限码、角色授权、菜单（含 `app_id`）与字典/参数种子。
 - **范围条件规则（强制扩展点，个人域 / 项目域）**：`RuanDataPermissionDialect` 按**表模式**注册规则（`registerScopeCondition(ScopeRule)` / 对称 `unregisterScopeCondition(rule)`），不再有 `supports()`——「哪些表归它管」由规则声明。接口 `ScopeConditionProvider{ QueryCondition buildCondition(QueryTable table, LoginAccount account) }` 只剩条件构造。每条 `ScopeRule` = `pattern` + `provider` + `ScopeMode` + `ScopeNullPolicy`：
   - **表模式**：只支持 `exact`（`exact:表名`）与 `prefix`（`prefix:前缀*`，如 `user_*`），不做 glob、不开放正则；**解析与匹配两侧统一归一**：去 schema/反引号（`db.sys_api_key` / `` `db`.`sys_api_key` `` → `sys_api_key`）+ trim + 小写，再校验只允许 `[a-z0-9_*]`（非法字符/空白/分号/连字符 → **明确报错**，不再出现「注册不报错但永远不命中」的静默死规则）；**拒绝全表通配 `*`、拒绝 `**`（直接报错，不静默归一）**。exclude 同样归一/校验（只精确表名、不支持通配）。
   - **优先级**：`exact` 优先于 `prefix`；**prefix 之间不允许相互重叠**（互为前缀的两个 prefix 在 `freezeScopeConditionRules()` 启动 fail-fast，不是「最长 prefix 胜出」）。同表只取一条规则，不隐式叠加多条（需要多层叠加用一个 `COMBINE` provider 内部组合）。注册时重复 pattern 报错。

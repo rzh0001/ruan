@@ -13,7 +13,6 @@ import java.util.UUID;
  * @param name       项目名称
  * @param description 项目描述
  * @param repoUrl    代码仓库地址指针
- * @param baseBranch 默认基线分支
  * @param created    创建时间
  * @param createdBy  创建人
  * @param updated    更新时间
@@ -31,7 +30,6 @@ public record PmProjectVO(
         @Schema(description = "项目名称") String name,
         @Schema(description = "项目描述") String description,
         @Schema(description = "代码仓库地址指针") String repoUrl,
-        @Schema(description = "默认基线分支") String baseBranch,
         @Schema(description = "创建时间") LocalDateTime created,
         @Schema(description = "创建人") UUID createdBy,
         @Schema(description = "更新时间") LocalDateTime updated,

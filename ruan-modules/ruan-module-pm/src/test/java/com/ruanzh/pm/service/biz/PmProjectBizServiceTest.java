@@ -122,7 +122,6 @@ class PmProjectBizServiceTest {
         p.setName("项目" + key);
         p.setDescription("desc");
         p.setRepoUrl("https://git.example.com/repo");
-        p.setBaseBranch("master");
         p.setNumSeq(0);
         p.setVersion(0L);
         return p;
@@ -190,13 +189,13 @@ class PmProjectBizServiceTest {
         when(pmProjectMemberService.save(any(PmProjectMember.class))).thenReturn(true);
 
         PmProjectVO vo = service.create(new PmProjectCreateDto("PROJ", "项目PROJ", "desc",
-                "https://git.example.com/repo", "master"));
+                "https://git.example.com/repo"));
 
         assertEquals(projectId, vo.id());
         assertEquals("PROJ", vo.key());
         assertEquals("项目PROJ", vo.name());
 
-        // 1) pm_project：key/name/description/repoUrl/baseBranch + numSeq=0
+        // 1) pm_project：key/name/description/repoUrl + numSeq=0
         ArgumentCaptor<PmProject> projectCaptor = ArgumentCaptor.forClass(PmProject.class);
         verify(pmProjectService).save(projectCaptor.capture());
         PmProject inserted = projectCaptor.getValue();
@@ -204,7 +203,6 @@ class PmProjectBizServiceTest {
         assertEquals("项目PROJ", inserted.getName());
         assertEquals("desc", inserted.getDescription());
         assertEquals("https://git.example.com/repo", inserted.getRepoUrl());
-        assertEquals("master", inserted.getBaseBranch());
         assertEquals(0, inserted.getNumSeq(), "num_seq 事务计数器初始 0");
 
         // 2) owner 成员：projectId + accountId=当前登录账户 + roleId=project_owner 角色 + joinedAt
@@ -236,7 +234,7 @@ class PmProjectBizServiceTest {
     void create_duplicateKey_409() {
         when(pmProjectMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(project(UUID.randomUUID(), "PROJ"));
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.create(new PmProjectCreateDto("PROJ", "n", null, null, null)));
+                () -> service.create(new PmProjectCreateDto("PROJ", "n", null, null)));
         assertEquals(ErrorCode.CONFLICT.getCode(), ex.getCode());
         assertTrue(ex.getMessage().contains("项目KEY已存在"), ex.getMessage());
         verify(pmProjectService, never()).save(any(PmProject.class));
@@ -252,7 +250,7 @@ class PmProjectBizServiceTest {
         when(sysRoleMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(null);
 
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.create(new PmProjectCreateDto("PROJ", "n", null, null, null)));
+                () -> service.create(new PmProjectCreateDto("PROJ", "n", null, null)));
         assertEquals(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), ex.getCode());
         verify(pmProjectMemberService, never()).save(any(PmProjectMember.class));
     }
@@ -261,7 +259,7 @@ class PmProjectBizServiceTest {
     void create_requiresLoginSnapshot_401() {
         when(projectPermissionService.currentAccountOrNull()).thenReturn(null);
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.create(new PmProjectCreateDto("PROJ", "n", null, null, null)));
+                () -> service.create(new PmProjectCreateDto("PROJ", "n", null, null)));
         assertEquals(ErrorCode.UNAUTHORIZED.getCode(), ex.getCode());
     }
 
@@ -275,7 +273,7 @@ class PmProjectBizServiceTest {
         when(sysRoleMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(ownerRole());
         when(pmTaskStateMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
 
-        PmProjectVO vo = service.create(new PmProjectCreateDto("PROJ", "n", null, null, null));
+        PmProjectVO vo = service.create(new PmProjectCreateDto("PROJ", "n", null, null));
         assertEquals("PROJ", vo.key());
         verify(pmTaskStateService, never()).saveBatch(any());
     }
@@ -396,7 +394,6 @@ class PmProjectBizServiceTest {
         assertEquals("PROJ", result.get(0).key());
         assertEquals("项目PROJ", result.get(0).name());
         assertEquals("https://git.example.com/repo", result.get(0).repoUrl());
-        assertEquals("master", result.get(0).baseBranch());
         assertEquals(secondProjectId, result.get(1).id());
         ArgumentCaptor<QueryWrapper> queryCaptor = ArgumentCaptor.forClass(QueryWrapper.class);
         verify(pmProjectMapper).selectListByQuery(queryCaptor.capture());
@@ -445,7 +442,7 @@ class PmProjectBizServiceTest {
         try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
             updateChain.when(() -> UpdateChain.of(PmProject.class)).thenReturn(chain);
             PmProjectVO vo = service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "新名", "d2",
-                    "https://git.example.com/new", "main"));
+                    "https://git.example.com/new"));
 
             assertEquals("新名", vo.name());
             assertEquals("新名", fresh.getName());
@@ -456,7 +453,6 @@ class PmProjectBizServiceTest {
         verify(chain).set(PM_PROJECT.NAME, "新名");
         verify(chain).set(PM_PROJECT.DESCRIPTION, "d2");
         verify(chain).set(PM_PROJECT.REPO_URL, "https://git.example.com/new");
-        verify(chain).set(PM_PROJECT.BASE_BRANCH, "main");
         ArgumentCaptor<QueryCondition> whereCaptor = ArgumentCaptor.forClass(QueryCondition.class);
         verify(chain).where(whereCaptor.capture());
         ArgumentCaptor<QueryCondition> andCaptor = ArgumentCaptor.forClass(QueryCondition.class);
@@ -479,7 +475,7 @@ class PmProjectBizServiceTest {
         try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
             updateChain.when(() -> UpdateChain.of(PmProject.class)).thenReturn(chain);
             BusinessException ex = assertThrows(BusinessException.class,
-                    () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "n", null, null, null)));
+                    () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "n", null, null)));
             assertEquals(ErrorCode.CONFLICT.getCode(), ex.getCode());
             assertEquals("数据已被其他用户修改，请刷新后重试", ex.getMessage());
         }
@@ -490,7 +486,7 @@ class PmProjectBizServiceTest {
         doThrow(new BusinessException(ErrorCode.FORBIDDEN, "无项目权限: pm:project:update"))
                 .when(projectPermissionService).require(eq(projectId), anyString());
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "n", null, null, null)));
+                () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "n", null, null)));
         assertEquals(ErrorCode.FORBIDDEN.getCode(), ex.getCode());
         verify(pmProjectMapper, never()).selectOneByQuery(any(QueryWrapper.class));
     }
@@ -500,7 +496,7 @@ class PmProjectBizServiceTest {
         doThrow(new BusinessException(ErrorCode.NOT_FOUND, "项目不存在或你不是项目成员"))
                 .when(projectPermissionService).require(eq(projectId), anyString());
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "n", null, null, null)));
+                () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "n", null, null)));
         assertEquals(ErrorCode.NOT_FOUND.getCode(), ex.getCode());
     }
 
@@ -512,7 +508,7 @@ class PmProjectBizServiceTest {
         UpdateChain<PmProject> chain = chainMock(true);
         try (MockedStatic<UpdateChain> updateChain = mockStatic(UpdateChain.class)) {
             updateChain.when(() -> UpdateChain.of(PmProject.class)).thenReturn(chain);
-            service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "m", null, null, null));
+            service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "m", null, null));
         }
         verify(projectPermissionService).requireVisibleProject(projectId);
         verify(projectPermissionService, never()).require(any(), anyString());
@@ -524,7 +520,7 @@ class PmProjectBizServiceTest {
         doThrow(new BusinessException(ErrorCode.NOT_FOUND, "项目不存在或不可见"))
                 .when(projectPermissionService).requireVisibleProject(projectId);
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "m", null, null, null)));
+                () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "m", null, null)));
         assertEquals(ErrorCode.NOT_FOUND.getCode(), ex.getCode());
     }
 
@@ -534,7 +530,7 @@ class PmProjectBizServiceTest {
         when(pmProjectMapper.selectOneByQuery(any(QueryWrapper.class)))
                 .thenReturn(existing, project(UUID.randomUUID(), "NEW"));
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.update(projectId, new PmProjectUpdateDto(0L, "NEW", "n", null, null, null)));
+                () -> service.update(projectId, new PmProjectUpdateDto(0L, "NEW", "n", null, null)));
         assertEquals(ErrorCode.CONFLICT.getCode(), ex.getCode());
         assertTrue(ex.getMessage().contains("项目KEY已存在"), ex.getMessage());
     }
@@ -543,7 +539,7 @@ class PmProjectBizServiceTest {
     void update_projectNotFound_404() {
         when(pmProjectMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(null);
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "n", null, null, null)));
+                () -> service.update(projectId, new PmProjectUpdateDto(0L, "PROJ", "n", null, null)));
         assertEquals(ErrorCode.NOT_FOUND.getCode(), ex.getCode());
     }
 

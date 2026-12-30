@@ -5,7 +5,6 @@ import {ChevronDown, ChevronRight, Plus, Eye} from 'lucide-react'
 import {Button} from '@/components/ui/button'
 import { ActionMenu, type ActionMenuProps } from '@/components/ActionMenu'
 import { DetailActionButtons } from '@/components/DetailActionButtons'
-import {Can} from '@/components/Can'
 import {DictLabel} from '@/components/DictLabel'
 import {TableDataState} from '@/components/DataState'
 import {Icon} from '@/components/ui/Icon'
@@ -256,42 +255,41 @@ export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTable
   }
 
   // 编辑/删除操作配置（列表下拉与详情按钮组共用同一份定义）
-  const getActionProps = (item: SysMenuTreeVO): ActionMenuProps<SysMenuTreeVO> => ({
+  const getListActionProps = (item: SysMenuTreeVO): ActionMenuProps<SysMenuTreeVO> => ({
     record: item,
     onEdit: (item) => onEdit?.(item),
     onDelete: (item) => onDelete?.(item),
     editPermission: 'system:menu:update',
     deletePermission: 'system:menu:delete',
+    customActions: [
+      ...(hasPermission('system:menu:create') && item.menuType !== 3
+        ? [{
+            key: 'add-child',
+            label: '添加下级',
+            icon: <Plus className="h-4 w-4" />,
+            onClick: () => onAddChild?.(item),
+          }]
+        : []),
+      ...(hasPermission('system:menu:view')
+        ? [{
+            key: 'detail',
+            label: '详情',
+            icon: <Eye className="h-4 w-4" />,
+            onClick: () => openDetailDialog(item),
+          }]
+        : []),
+    ],
+  })
+
+  // 详情弹窗 footer 只保留编辑/删除，不复用列表的「详情/添加下级」下拉项（避免自指操作）
+  const getDetailActionProps = (item: SysMenuTreeVO): ActionMenuProps<SysMenuTreeVO> => ({
+    ...getListActionProps(item),
+    customActions: [],
   })
 
   const renderActions = (row: TreeRow) => (
-    <div className="flex items-center justify-center gap-1">
-      <Can code="system:menu:create">
-        {row.item.menuType !== 3 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 px-2 text-muted-foreground hover:text-foreground"
-            onClick={() => onAddChild?.(row.item)}
-          >
-            <Plus className="h-3.5 w-3.5 mr-0.5" />
-            添加下级
-          </Button>
-        )}
-      </Can>
-      <Can code="system:menu:view">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 px-1.5 text-muted-foreground hover:text-foreground"
-          onClick={() => openDetailDialog(row.item)}
-          title="详情"
-        >
-          <Eye className="h-3.5 w-3.5 mr-0.5" />
-          详情
-        </Button>
-      </Can>
-      <ActionMenu {...getActionProps(row.item)} />
+    <div className="flex items-center justify-center">
+      <ActionMenu {...getListActionProps(row.item)} />
     </div>
   )
 
@@ -307,14 +305,23 @@ export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTable
         </div>
       )}
       <div className="overflow-x-auto">
-        <Table className="w-full">
+        {/* table-fixed + width:100% + minWidth：仅名称列留 auto 吸收宽屏剩余空间，
+            其余列显式定宽；窄屏由 minWidth 触发横向滚动（与共享 DataTable 同口径） */}
+        <Table className="w-full table-fixed" style={{ minWidth: 664 }}>
+          <colgroup>
+            <col />
+            <col style={{ width: 160 }} />
+            <col style={{ width: 100 }} />
+            <col style={{ width: 100 }} />
+            <col style={{ width: 64 }} />
+          </colgroup>
           <TableHeader>
             <TableRow>
-              <SortableTableHead sortKey="menuName" sort={sort} onSort={handleSort} className="min-w-[240px]">菜单名称</SortableTableHead>
+              <SortableTableHead sortKey="menuName" sort={sort} onSort={handleSort}>菜单名称</SortableTableHead>
               <SortableTableHead sortKey="menuCode" sort={sort} onSort={handleSort}>菜单编码</SortableTableHead>
               <SortableTableHead sortKey="menuType" sort={sort} onSort={handleSort}>菜单类型</SortableTableHead>
               <SortableTableHead sortKey="sortOrder" sort={sort} onSort={handleSort}>显示顺序</SortableTableHead>
-              <SortableTableHead className="w-40">操作</SortableTableHead>
+              <SortableTableHead className="text-center">操作</SortableTableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -338,10 +345,10 @@ export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTable
                 >
                   {/* 菜单名称：缩进 + 展开箭头 + 类型图标 */}
                   <TableCell
-                    className="py-1.5 px-3 whitespace-nowrap"
+                    className="py-1.5 px-3 whitespace-nowrap overflow-hidden"
                     style={{ paddingLeft: `${16 + row.depth * 24}px` }}
                   >
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       {row.hasChildren ? (
                         <Button
                           variant="ghost"
@@ -359,11 +366,14 @@ export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTable
                       )}
                       {/* 菜单配置的图标 */}
                       <Icon name={row.item.icon} size={16} className="shrink-0 text-muted-foreground" />
-                      <span className="font-medium">{row.item.menuName || '-'}</span>
+                      <span className="font-medium truncate" title={row.item.menuName}>{row.item.menuName || '-'}</span>
                     </div>
                   </TableCell>
                   {/* 菜单编码 */}
-                  <TableCell className="py-1.5 px-3 whitespace-nowrap text-muted-foreground">
+                  <TableCell
+                    className="py-1.5 px-3 whitespace-nowrap overflow-hidden text-ellipsis text-muted-foreground"
+                    title={row.item.menuCode || undefined}
+                  >
                     {row.item.menuCode || '-'}
                   </TableCell>
                   {/* 菜单类型 */}
@@ -379,8 +389,8 @@ export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTable
                   <TableCell className="py-1.5 px-3 whitespace-nowrap">
                     {row.item.sortOrder ?? '-'}
                   </TableCell>
-                  {/* 操作 */}
-                  <TableCell className="py-1.5 px-3 text-center whitespace-nowrap">
+                  {/* 操作：固定 64px 并居中（与共享 DataTable 一致） */}
+                  <TableCell className="py-1.5 px-0 text-center whitespace-nowrap">
                     {renderActions(row)}
                   </TableCell>
                 </TableRow>
@@ -411,7 +421,7 @@ export const SysMenuTreeTable = forwardRef<SysMenuTreeTableRef, SysMenuTreeTable
         footer={
           detailItem ? (
             <DetailActionButtons
-              {...getActionProps(detailItem)}
+              {...getDetailActionProps(detailItem)}
               onBeforeAction={() => setDetailOpen(false)}
             />
           ) : null

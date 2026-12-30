@@ -41,7 +41,6 @@ const project = {
   name: '项目管理模块',
   description: '演示项目',
   repoUrl: 'https://example.com/repo',
-  baseBranch: 'master',
   memberCount: 5,
   taskCount: 3,
   created: '2026-12-24 10:00:00',
@@ -246,7 +245,6 @@ describe('PM 页面主流程', () => {
         name: '新项目',
         description: undefined,
         repoUrl: undefined,
-        baseBranch: undefined,
       }),
     )
     jest.restoreAllMocks()

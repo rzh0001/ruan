@@ -60,7 +60,7 @@ import static com.ruanzh.sys.entity.table.SysRoleTableDef.SYS_ROLE;
  * owner 唯一性由「创建者自动成为 owner」+ 成员唯一键 {@code uk_pm_member_dt} 保证。</p>
  *
  * <p><b>更新项目设置</b>（{@code PUT /api/pm/project/{id}}）：项目域 {@code pm:project:update} 或系统域
- * {@code pm:project:manage}；整体更新 {@code key/name/description/repoUrl/baseBranch}；{@code version}
+ * {@code pm:project:manage}；整体更新 {@code key/name/description/repoUrl}；{@code version}
  * 条件更新命中 0 行 → 409「数据已被其他用户修改，请刷新后重试」；改 key 时做未删项目内唯一性校验。</p>
  *
  * <p><b>删除项目</b>（{@code DELETE /api/pm/project/{id}}）：<b>仅 owner</b>（{@code role_code=project_owner}，
@@ -112,7 +112,6 @@ public class PmProjectBizService {
         project.setName(dto.name().trim());
         project.setDescription(dto.description());
         project.setRepoUrl(dto.repoUrl());
-        project.setBaseBranch(dto.baseBranch());
         project.setNumSeq(0);
         pmProjectService.save(project);
         if (project.getId() == null) {
@@ -172,7 +171,7 @@ public class PmProjectBizService {
     }
 
     /**
-     * 我的可见项目（最小只读列表：{@code id/key/name/repoUrl/baseBranch}，不分页、不要求 projectId）。
+     * 我的可见项目（最小只读列表：{@code id/key/name/repoUrl}，不分页、不要求 projectId）。
      *
      * <p>用于 API Key 冷启动与 Web 登录态同口径获取「当前账户可见项目」：数据权限由
      * {@code PmProjectScopeProvider} 统一过滤（普通账户仅成员项目，superAdmin / {@code pm:project:manage}
@@ -195,7 +194,7 @@ public class PmProjectBizService {
                 continue;
             }
             result.add(new PmProjectBriefVO(project.getId(), project.getKey(), project.getName(),
-                    project.getRepoUrl(), project.getBaseBranch()));
+                    project.getRepoUrl()));
         }
         return result;
     }
@@ -237,7 +236,6 @@ public class PmProjectBizService {
                 .set(PM_PROJECT.NAME, dto.name().trim())
                 .set(PM_PROJECT.DESCRIPTION, dto.description())
                 .set(PM_PROJECT.REPO_URL, dto.repoUrl())
-                .set(PM_PROJECT.BASE_BRANCH, dto.baseBranch())
                 .where(PM_PROJECT.ID.eq(projectId))
                 .and(PM_PROJECT.VERSION.eq(dto.version()))
                 .and(PM_PROJECT.DELETED.eq(0))
@@ -374,7 +372,7 @@ public class PmProjectBizService {
             return null;
         }
         return new PmProjectVO(entity.getId(), entity.getKey(), entity.getName(), entity.getDescription(),
-                entity.getRepoUrl(), entity.getBaseBranch(), entity.getCreated(), entity.getCreatedBy(),
+                entity.getRepoUrl(), entity.getCreated(), entity.getCreatedBy(),
                 entity.getUpdated(), entity.getUpdatedBy(), entity.getVersion(), null, null);
     }
 
@@ -428,7 +426,7 @@ public class PmProjectBizService {
                 continue;
             }
             result.add(new PmProjectVO(project.getId(), project.getKey(), project.getName(),
-                    project.getDescription(), project.getRepoUrl(), project.getBaseBranch(),
+                    project.getDescription(), project.getRepoUrl(),
                     project.getCreated(), project.getCreatedBy(), project.getUpdated(), project.getUpdatedBy(),
                     project.getVersion(), memberCounts.getOrDefault(project.getId(), 0),
                     taskCounts.getOrDefault(project.getId(), 0)));

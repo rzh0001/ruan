@@ -87,7 +87,6 @@ class PmTaskViewAssemblerTest {
         p.setKey("PROJ");
         p.setName("项目");
         p.setRepoUrl("https://git.example.com/r");
-        p.setBaseBranch("main");
         return p;
     }
 
@@ -111,7 +110,6 @@ class PmTaskViewAssemblerTest {
         assertEquals(1, detail.standards().size());
         assertEquals("PROJ", detail.project().key());
         assertEquals("https://git.example.com/r", detail.project().repoUrl());
-        assertEquals("main", detail.project().baseBranch());
         assertEquals("计划", detail.plan().name());
         assertEquals(0L, detail.task().version());
     }

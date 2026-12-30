@@ -161,7 +161,7 @@ public class PmTaskViewAssembler {
             return null;
         }
         return new PmProjectBriefVO(project.getId(), project.getKey(), project.getName(),
-                project.getRepoUrl(), project.getBaseBranch());
+                project.getRepoUrl());
     }
 
     /**

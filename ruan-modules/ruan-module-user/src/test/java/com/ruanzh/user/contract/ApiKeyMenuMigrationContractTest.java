@@ -58,7 +58,7 @@ class ApiKeyMenuMigrationContractTest {
     }
 
     @Test
-    void migrationDir_containsOnlyV1AndV2() throws IOException {
+    void migrationDir_containsV1V2AndV3() throws IOException {
         List<String> files = new ArrayList<>();
         try (Stream<Path> stream = Files.list(locateRoot().resolve(MIGRATION_DIR))) {
             stream.map(p -> p.getFileName().toString())
@@ -66,8 +66,9 @@ class ApiKeyMenuMigrationContractTest {
                     .sorted()
                     .forEach(files::add);
         }
-        assertEquals(List.of("V1__init_full.sql", "V2__bot_init.sql"), files,
-                "Flyway 目录只保留全量 V1 与 bot 初始化 V2");
+        assertEquals(List.of("V1__init_full.sql", "V2__bot_init.sql",
+                        "V3__drop_pm_project_base_branch.sql"), files,
+                "Flyway 目录只包含 V1、V2 与 V3 增量迁移");
     }
 
     private static String readV1() throws IOException {

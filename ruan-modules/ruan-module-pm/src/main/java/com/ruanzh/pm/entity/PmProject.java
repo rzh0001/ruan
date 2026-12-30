@@ -59,10 +59,6 @@ public class PmProject extends BaseEntity {
     @Schema(description = "代码仓库地址指针")
     private String repoUrl;
 
-    /** 默认基线分支（如 master）。 */
-    @Schema(description = "默认基线分支")
-    private String baseBranch;
-
     /** 任务编号计数器（事务内自增分配 num）。 */
     @Schema(description = "任务编号计数器")
     private Integer numSeq;

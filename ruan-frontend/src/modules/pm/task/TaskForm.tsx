@@ -36,6 +36,7 @@ type TaskFormData = z.infer<typeof taskSchema>
 interface TaskFormProps {
   initialData?: PmTaskVO | null
   defaultProjectId?: string
+  defaultParentId?: string
   onSubmit: (data: PmTaskCreateDto | PmTaskUpdateDto) => Promise<void> | void
   onCancel: () => void
   loading?: boolean
@@ -46,6 +47,7 @@ const optionalText = (value?: string) => value?.trim() || undefined
 export function TaskForm({
   initialData,
   defaultProjectId,
+  defaultParentId,
   onSubmit,
   onCancel,
   loading,
@@ -62,7 +64,7 @@ export function TaskForm({
       status: initialData?.status ?? '',
       priority: initialData?.priority ?? 3,
       assigneeId: initialData?.assigneeId ?? '',
-      parentId: initialData?.parentId ?? '',
+      parentId: initialData?.parentId ?? defaultParentId ?? '',
       planId: initialData?.planId ?? '',
       estimate: initialData?.estimate ?? undefined,
       standards: [],

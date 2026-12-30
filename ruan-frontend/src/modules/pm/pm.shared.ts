@@ -196,21 +196,3 @@ export function pmHashColor(seed?: string | null): string {
   }
   return PM_ACCENT_COLORS[hash % PM_ACCENT_COLORS.length]
 }
-
-/** 优先级图形符号（配合 title 提供中文标签） */
-export function pmPriorityGlyph(priority?: number | null): string {
-  switch (priority) {
-    case 1:
-      return '▲▲▲'
-    case 2:
-      return '▲▲'
-    case 3:
-      return '▲'
-    case 4:
-      return '▽'
-    case 5:
-      return '▽▽'
-    default:
-      return '—'
-  }
-}

@@ -19,6 +19,7 @@ import { PmSidebar } from './PmSidebar'
 const PROJECT_VIEW_LABELS: Record<string, string> = {
   overview: '概览',
   tasks: '任务列表',
+  board: '看板',
   plans: '计划',
   members: '成员',
   'join-requests': '申请与邀请',
@@ -76,6 +77,7 @@ export function PmAppLayout({ children }: PmAppLayoutProps) {
     if (pathname === '/pm/my-tasks') return [{ label: '我的任务' }]
     if (pathname === '/pm/bad-case') return [{ label: 'Bad Case' }]
     if (pathname === '/pm/project') return [{ label: '全部项目' }]
+    if (/^\/pm\/task\/[^/]+/.test(pathname)) return [{ label: '任务详情' }]
     if (routeProjectId) {
       const projectLabel = routeProject?.key || routeProject?.name || '项目'
       const items: { label: string; href?: string }[] = [

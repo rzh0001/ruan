@@ -49,6 +49,8 @@ export interface TableColumn {
 const SELECTION_COLUMN_WIDTH = 48
 /** 操作列固定宽度：64px */
 const ACTION_COLUMN_WIDTH = 64
+/** 未配置 width 的数据列在窄屏下的默认最小宽度，避免横向滚动时被压到不可读 */
+const AUTO_COLUMN_MIN_WIDTH = 120
 
 /**
  * 把调用方传入的列宽（`"150"` 或 `"150px"`，也兼容 `"10rem"` 等 CSS 长度）归一化成 CSS 宽度值。
@@ -66,13 +68,10 @@ export function normalizeColumnWidth(width?: string): string | undefined {
 /**
  * 表格 `<col>` 的宽度声明。
  *
- * table-layout: fixed 下整列宽度只由 `<colgroup><col>`（或首行单元格的 width）决定；
- * 单元格上的 max-width 会被浏览器忽略，且 w-full 时剩余空间按列比例放大，
- * 导致 48 / 64px 的选择列、操作列在宽屏下被拉宽。这里每列用 `<col>` 显式声明宽度，
- * 表格用 width:100% + minWidth（各列宽之和，见 DataTable 内 tableStyle）撑满父容器。
- * 存在未配置 width 的数据列时，剩余空间只分配给这些 auto 列；全部列都定宽时把最宽的
- * 可见数据列放开为 auto 吸收剩余空间（不插入空白占位列），选择列 48 / 操作列 64 始终精确。
- * 总和大于容器宽度时由外层 overflow-x-auto 横向滚动；固定列（48 / 64）始终精确。
+ * table-layout: fixed 下整列宽度只由 `<colgroup><col>` 决定；单元格上的 max-width 会被
+ * 浏览器忽略，且 w-full 时剩余空间按列比例放大，会导致 48 / 64px 的选择列、操作列在
+ * 宽屏下被拉宽。这里每列用 `<col>` 显式声明宽度，表格用 width:100% + minWidth
+ * 按用户屏幕宽度自适应：宽屏等比伸展铺满，窄屏维持设计宽度并横向滚动，操作列 sticky 吸附右侧。
  */
 function colWidthStyle(width?: string): React.CSSProperties | undefined {
   return width ? { width } : undefined
@@ -81,11 +80,9 @@ function colWidthStyle(width?: string): React.CSSProperties | undefined {
 /**
  * 表格布局声明：
  * - table-layout: fixed：列宽由 <colgroup><col> 决定，单元格内容不再撑宽列；
- * - width: 100%：表格撑满父容器（表格暂时按内容宽度收缩；列宽之和超过容器时由
- *   外层 overflow-x-auto 横向滚动，滚动范围由 minWidth 保证）。
- * - minWidth：各 <col> 宽度之和，避免窄屏下表格被压得比列宽总和还窄。
- *   固定列（选择列 48px、操作列 64px、显式配置 width 的数据列）保持精确宽度，
- *   剩余空间只由未配置 width 的列吸收；全部列都定宽时由最宽的可见数据列吸收。
+ * - width: 100%：表格撑满父容器；列宽之和超过容器时由外层 overflow-x-auto 横向滚动，
+ *   滚动范围由 minWidth 保证。
+ * - minWidth：选择列 48 + 各数据列最小宽度 + 操作列 64，保证窄屏下不被压缩。
  */
 const TABLE_BASE_STYLE: React.CSSProperties = {
   tableLayout: 'fixed',
@@ -93,86 +90,78 @@ const TABLE_BASE_STYLE: React.CSSProperties = {
 }
 
 /**
- * 把列宽声明解析成像素数：支持 `"150"` / `"150px"`（与 normalizeColumnWidth 一致）
- * 以及百分数（按表格 width:100% 的容器宽度计算无法预知的，不参与 minWidth 求和），
- * 其它带单位值（rem/em 等）返回 null，由浏览器自行计算列宽。
+ * 把列宽声明解析成像素数：支持 `"150"` / `"150px"`（与 normalizeColumnWidth 一致）；
+ * 百分数、rem/em 等无法预知像素的列返回 null。
  */
 function parseColumnWidthPx(width?: string): number | null {
   const normalized = normalizeColumnWidth(width)
   if (!normalized) return null
   const pxMatch = /^(\d+(?:\.\d+)?)px$/.exec(normalized)
   if (pxMatch) return Number(pxMatch[1])
-  if (/^\d+(\.\d+)?%$/.test(normalized)) return null
   return null
 }
 
 /**
- * 计算表格 minWidth：各 <col> 宽度之和（未配置或无法换算为像素的列不参与）。
- * 固定列 48 / 64 与显式 width 的数据列都计入，保证窄屏下它们不被压缩。
+ * 按用户屏幕宽度自适应计算各数据列 <col> 宽度与表格 minWidth：
+ * - 全部可见数据列都配置了可解析为 px 的宽度时，写纯百分比 `wᵢ / Σw × 100%`
+ *   （Chrome 对 <col> 中的 calc() 百分比表达式会退化为均分，故不用 calc）：
+ *   宽屏（容器 ≥ minWidth）时所有列等比伸展铺满；窄屏（容器 < minWidth）时
+ *   minWidth 兜底，各列还原为配置宽度并触发横向滚动，操作列 sticky 吸附右侧。
+ * - 存在未配置 width 的列时，定宽列保持配置值、auto 列不写宽度吸收剩余空间，
+ *   minWidth 为每个 auto 列计入 AUTO_COLUMN_MIN_WIDTH 下限，避免窄屏被压扁。
  */
-function computeTableMinWidth(
+function computeColumnLayout(
   columns: TableColumn[],
   showSelection: boolean,
   showActions: boolean,
-): number {
+): { colWidths: Array<string | undefined>; minWidth: number } {
   const visibleColumns = columns.filter(col => col.visible)
-  const widths: number[] = []
-  if (showSelection) widths.push(SELECTION_COLUMN_WIDTH)
-  visibleColumns.forEach(column => {
-    const px = parseColumnWidthPx(column.width)
-    if (px !== null) widths.push(px)
-  })
-  if (showActions) widths.push(ACTION_COLUMN_WIDTH)
-  return widths.reduce((sum, width) => sum + width, 0)
-}
+  const parsedPx = visibleColumns.map(col => parseColumnWidthPx(col.width))
+  const allPx = visibleColumns.length > 0 && parsedPx.every(px => px !== null)
+  const totalPx = allPx ? parsedPx.reduce((sum, px) => sum + (px as number), 0) : 0
 
-/**
- * 选出吸收剩余空间的弹性数据列：
- * - 已有未配置 width 的可见列 → 返回 null（由这些 auto 列自然吸收）；
- * - 全部可见列都定宽 → 返回配置宽度最大的列 key（并列取第一个），该列不写 <col> 宽度，
- *   由 table-fixed 把剩余空间分配给它；不插入不可见占位列，避免出现"操作列左侧空白带"，
- *   操作列 64px 仍由 <col> 精确声明，不会被拉宽。
- */
-function pickFlexColumnKey(columns: TableColumn[]): string | null {
-  const visibleColumns = columns.filter(col => col.visible)
-  if (visibleColumns.length === 0) return null
-  if (visibleColumns.some(col => normalizeColumnWidth(col.width) === undefined)) return null
-  let flexKey = visibleColumns[0].key
-  let maxPx = -1
-  for (const column of visibleColumns) {
-    const px = parseColumnWidthPx(column.width) ?? 0
-    if (px > maxPx) {
-      maxPx = px
-      flexKey = column.key
+  const colWidths = visibleColumns.map((col, index) => {
+    if (allPx && totalPx > 0) {
+      return `${Number(((parsedPx[index] as number) / totalPx * 100).toFixed(4))}%`
     }
-  }
-  return flexKey
+    return normalizeColumnWidth(col.width)
+  })
+
+  const dataMinWidth = visibleColumns.reduce((sum, col, index) => {
+    if (allPx) return sum + (parsedPx[index] as number)
+    const px = parsedPx[index]
+    if (px !== null) return sum + px
+    return sum + (normalizeColumnWidth(col.width) === undefined ? AUTO_COLUMN_MIN_WIDTH : 0)
+  }, 0)
+
+  const minWidth = (showSelection ? SELECTION_COLUMN_WIDTH : 0)
+    + dataMinWidth
+    + (showActions ? ACTION_COLUMN_WIDTH : 0)
+
+  return { colWidths, minWidth }
 }
 
 /**
  * 列宽声明：<colgroup><col> 与表格列一一对应（选择列 48px → 可见数据列 → 操作列 64px）。
- * 未配置 width 的列与弹性列（flexColumnKey）不写 style，表格 width:100% 时吸收剩余空间。
+ * 全定宽表格的数据列按配置比例写百分比；未配置 width 的列不写 style，吸收剩余空间。
  */
 function DataTableColGroup({
   columns,
+  colWidths,
   showSelection,
   showActions,
-  flexColumnKey,
 }: {
   columns: TableColumn[]
+  colWidths: Array<string | undefined>
   showSelection: boolean
   showActions: boolean
-  flexColumnKey: string | null
 }) {
   const visibleColumns = columns.filter(col => col.visible)
   return (
     <colgroup>
       {showSelection && <col style={{ width: SELECTION_COLUMN_WIDTH }} />}
-      {visibleColumns.map(column => (
-        <col
-          key={column.key}
-          style={column.key === flexColumnKey ? undefined : colWidthStyle(normalizeColumnWidth(column.width))}
-        />
+      {visibleColumns.map((column, index) => (
+        <col key={column.key} style={colWidthStyle(colWidths[index])} />
       ))}
       {showActions && <col style={{ width: ACTION_COLUMN_WIDTH }} />}
     </colgroup>
@@ -297,8 +286,7 @@ export function DataTable<T>({
   footer,
 }: DataTableProps<T>) {
   const visibleColumns = columns.filter(col => col.visible)
-  // 全定宽表格由最宽的可见数据列吸收剩余空间，操作列 64px 仍由 <col> 精确固定
-  const flexColumnKey = pickFlexColumnKey(columns)
+  const { colWidths, minWidth } = computeColumnLayout(columns, showSelection, showActions)
   const [sort, setSort] = React.useState<TableSortState | null>(null)
   const handleSort = useCallback((key: string) => {
     setSort(current => nextSortState(current, key))
@@ -315,11 +303,11 @@ export function DataTable<T>({
     + visibleColumns.length
     + (showActions ? 1 : 0)
 
-  // 表格宽度声明：width:100% 撑满父容器；minWidth 为各列宽之和（选择列 48 → 可见列 → 操作列 64），
-  // 列宽之和超过容器时由外层 overflow-x-auto 横向滚动，未配置 width 的列吸收剩余空间。
+  // 表格宽度声明：width:100% 按屏幕等比伸展；minWidth 为最小设计宽度之和，
+  // 列宽之和超过容器时由外层 overflow-x-auto 横向滚动，操作列 sticky 吸附右侧。
   const tableStyle: React.CSSProperties = {
     ...TABLE_BASE_STYLE,
-    minWidth: computeTableMinWidth(columns, showSelection, showActions),
+    minWidth,
   }
 
   // 根据滚动模式选择不同的容器样式
@@ -341,17 +329,17 @@ export function DataTable<T>({
       
       {/* 表格容器 - 根据滚动模式调整样式 */}
       <div className={containerClassName} data-scroll-mode={scrollMode}>
-        {/* table-fixed + width:100% + minWidth（各 <col> 宽度之和）：表格撑满父容器，
-            剩余空间由未配置 width 的列吸收；列宽之和超过容器时由外层 overflow-x-auto 横向滚动。 */}
+        {/* table-fixed + width:100% + minWidth（各列最小宽度之和）：
+            屏幕够宽时等比伸展铺满，不够宽时维持设计宽度并横向滚动，操作列 sticky 吸附右侧。 */}
         <Table
           className="table-fixed [&_tbody>tr:last-child]:border-b-0"
           style={tableStyle}
         >
           <DataTableColGroup
             columns={columns}
+            colWidths={colWidths}
             showSelection={showSelection}
             showActions={showActions}
-            flexColumnKey={flexColumnKey}
           />
           <DataTableHeader
             columns={columns}

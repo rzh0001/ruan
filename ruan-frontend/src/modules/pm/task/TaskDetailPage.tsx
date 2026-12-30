@@ -102,7 +102,29 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
 
   const copyText = async (text: string, label: string) => {
     try {
-      await navigator.clipboard.writeText(text)
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(text)
+          toast.success(`${label}已复制`)
+          return
+        } catch {
+          // 非安全上下文或权限受限时回退 execCommand
+        }
+      }
+      const textarea = document.createElement('textarea')
+      textarea.value = text
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      let copied = false
+      try {
+        textarea.select()
+        copied = document.execCommand('copy')
+      } finally {
+        document.body.removeChild(textarea)
+      }
+      if (!copied) throw new Error('copy failed')
       toast.success(`${label}已复制`)
     } catch {
       toast.error('复制失败，请手动选择文本')
@@ -140,10 +162,12 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
           disabled={!doneState || changeStatus.isPending}
           onClick={() =>
             doneState &&
-            void changeStatus.mutateAsync({
-              id: task.id,
-              data: { status: doneState.code, version: task.version },
-            })
+            void changeStatus
+              .mutateAsync({
+                id: task.id,
+                data: { status: doneState.code, version: task.version },
+              })
+              .catch(() => undefined)
           }
         >
           完成并关闭
@@ -242,10 +266,12 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
                 ariaLabel="修改任务状态"
                 value={task.status}
                 onValueChange={(next) =>
-                  void changeStatus.mutateAsync({
-                    id: task.id,
-                    data: { status: next, version: task.version },
-                  })
+                  void changeStatus
+                    .mutateAsync({
+                      id: task.id,
+                      data: { status: next, version: task.version },
+                    })
+                    .catch(() => undefined)
                 }
                 options={states.map((state) => ({ value: state.code, label: state.name }))}
               />
@@ -330,8 +356,12 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
           <TaskForm
             initialData={task}
             onSubmit={async (data) => {
-              await updateTask.mutateAsync({ ...(data as PmTaskUpdateDto), id: task.id })
-              setEditOpen(false)
+              try {
+                await updateTask.mutateAsync({ ...(data as PmTaskUpdateDto), id: task.id })
+                setEditOpen(false)
+              } catch {
+                // mutation onError 已统一提示
+              }
             }}
             onCancel={() => setEditOpen(false)}
             loading={updateTask.isPending}
@@ -349,8 +379,12 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
             defaultProjectId={task.projectId}
             defaultParentId={task.id}
             onSubmit={async (data) => {
-              await createTask.mutateAsync(data as PmTaskCreateDto)
-              setSubtaskOpen(false)
+              try {
+                await createTask.mutateAsync(data as PmTaskCreateDto)
+                setSubtaskOpen(false)
+              } catch {
+                // mutation onError 已统一提示
+              }
             }}
             onCancel={() => setSubtaskOpen(false)}
             loading={createTask.isPending}

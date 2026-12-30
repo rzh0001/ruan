@@ -227,6 +227,7 @@ beforeEach(() => {
 
 afterEach(() => {
   useAuthStore.setState({ user: null })
+  jest.restoreAllMocks()
 })
 
 describe('PM 页面主流程', () => {
@@ -320,7 +321,6 @@ describe('PM 页面主流程', () => {
     await waitFor(() =>
       expect(del).toHaveBeenCalledWith(`/api/pm/task/${TASK_ID}`, { data: { version: 2 } }),
     )
-    jest.restoreAllMocks()
   })
 
   it('项目任务列表：行内改状态携带当前 version 调用状态接口', async () => {
@@ -442,5 +442,50 @@ describe('PM 页面主流程', () => {
         version: 2,
       }),
     )
+  })
+
+  it('独立任务详情页：非安全上下文无 navigator.clipboard 时回退 execCommand 复制链接', async () => {
+    const execCommand = jest.fn((command: string) => command === 'copy')
+    ;(document as unknown as { execCommand?: unknown }).execCommand = execCommand
+    try {
+      renderPage(<TaskDetailPage taskId={TASK_ID} />)
+      await waitFor(() => expect(screen.getByText('实现 PM 前端页面')).toBeTruthy(), { timeout: 3000 })
+      fireEvent.click(screen.getByRole('button', { name: '复制任务链接' }))
+      await waitFor(() => expect(execCommand).toHaveBeenCalledWith('copy'))
+    } finally {
+      delete (document as unknown as { execCommand?: unknown }).execCommand
+    }
+  })
+
+  it('项目看板：任务超过单页上限时显示加载更多并按页追加', async () => {
+    const page1 = Array.from({ length: 100 }, (_, index) => ({
+      ...task,
+      id: `t-${index}`,
+      title: `任务 ${index}`,
+    }))
+    const page2 = [{ ...task, id: 't-100', title: '任务 100' }]
+    get.mockImplementation((url: string, config?: { params?: { pageNum?: number } }) => {
+      if (url === '/api/pm/task') {
+        const pageNum = config?.params?.pageNum ?? 1
+        return Promise.resolve({
+          data: { records: pageNum === 1 ? page1 : page2, totalRow: 101 },
+        })
+      }
+      if (url === `/api/pm/project/${PROJECT_ID}/statuses`) {
+        return Promise.resolve({ data: states })
+      }
+      return Promise.resolve({ data: [] })
+    })
+
+    renderPage(<ProjectBoardView projectId={PROJECT_ID} />)
+    await waitFor(() => expect(screen.getByText('已显示 100 / 101 条')).toBeTruthy(), {
+      timeout: 3000,
+    })
+    fireEvent.click(screen.getByRole('button', { name: '加载更多' }))
+    await waitFor(() => expect(screen.getByText('任务 100')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: '加载更多' })).toBeNull()
+    expect(get).toHaveBeenCalledWith('/api/pm/task', {
+      params: { projectId: PROJECT_ID, pageNum: 2, pageSize: 100 },
+    })
   })
 })

@@ -40,6 +40,8 @@ import {
   type PmTaskStateVO,
 } from './project.data'
 
+const PAGE_SIZE = 100
+
 const TYPE_GLYPH: Record<string, string> = {
   bug: 'B',
   task: 'T',
@@ -68,6 +70,7 @@ function BoardCard({
       href={`/pm/task/${task.id}`}
       draggable
       onDragStart={(event) => {
+        event.dataTransfer.setData('text/plain', task.id)
         event.dataTransfer.effectAllowed = 'move'
         onDragStart(task)
       }}
@@ -126,11 +129,29 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
     [plans],
   )
 
+  const [visiblePages, setVisiblePages] = useState(1)
   const tasksQuery = useQuery({
-    queryKey: ['pmTask', 'project-list', projectId],
-    queryFn: () => taskApi.page({ projectId, pageNum: 1, pageSize: 100 }),
+    queryKey: ['pmTask', 'project-list', projectId, visiblePages],
+    queryFn: async () => {
+      const first = await taskApi.page({ projectId, pageNum: 1, pageSize: PAGE_SIZE })
+      const total = first.data?.totalRow ?? 0
+      const pageCount = Math.min(Math.ceil(total / PAGE_SIZE), visiblePages)
+      const rest = await Promise.all(
+        Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) =>
+          taskApi.page({ projectId, pageNum: index + 2, pageSize: PAGE_SIZE }),
+        ),
+      )
+      return {
+        ...first,
+        data: {
+          ...first.data,
+          records: [first, ...rest].flatMap((response) => response.data?.records ?? []),
+        },
+      }
+    },
   })
   const tasks = useMemo(() => tasksQuery.data?.data?.records ?? [], [tasksQuery.data])
+  const totalTasks = tasksQuery.data?.data?.totalRow ?? 0
   const createMutation = useCreateTask()
   const changeStatusMutation = useChangeTaskStatus()
 
@@ -352,6 +373,20 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
           <p className="text-sm text-muted-foreground">暂无可见状态列</p>
         )}
       </div>
+
+      {tasks.length < totalTasks && (
+        <div className="flex items-center justify-center gap-2 pb-2 text-[11px] text-muted-foreground">
+          <span>已显示 {tasks.length} / {totalTasks} 条</span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-6 px-2 text-[11.5px]"
+            onClick={() => setVisiblePages((pages) => pages + 1)}
+          >
+            加载更多
+          </Button>
+        </div>
+      )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="max-w-2xl">

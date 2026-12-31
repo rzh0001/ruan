@@ -57,6 +57,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static com.ruanzh.pm.entity.table.PmPlanTableDef.PM_PLAN;
 import static com.ruanzh.pm.entity.table.PmProjectMemberTableDef.PM_PROJECT_MEMBER;
@@ -1015,9 +1016,12 @@ public class PmTaskBizService {
         if (accountIds.isEmpty()) {
             return names;
         }
+        String idIn = accountIds.stream()
+                .map(id -> "UNHEX(REPLACE('" + id + "','-',''))")
+                .collect(Collectors.joining(", "));
         List<SysAccount> accounts = sysAccountMapper.selectListByQuery(QueryWrapper.create()
                 .select(SYS_ACCOUNT.ID, SYS_ACCOUNT.NICKNAME, SYS_ACCOUNT.REAL_NAME, SYS_ACCOUNT.LOGIN_NAME)
-                .where(SYS_ACCOUNT.ID.in(accountIds)));
+                .where("id IN (" + idIn + ")"));
         if (accounts != null) {
             for (SysAccount account : accounts) {
                 if (account == null || account.getId() == null) {

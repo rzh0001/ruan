@@ -686,6 +686,60 @@ describe('PM 页面主流程', () => {
     }
   })
 
+  it('独立任务详情页：验收证据上传失败时在证据区持久显示失败原因', async () => {
+    const standards = [
+      {
+        id: 'std-fail',
+        projectId: PROJECT_ID,
+        taskId: TASK_ID,
+        content: '上传凭证可复现',
+        status: 'pending',
+        cases: [],
+        version: 0,
+      },
+    ]
+    get.mockImplementation((url: string) => {
+      if (url === `/api/pm/task/${TASK_ID}`) {
+        return Promise.resolve({ data: { task, standards, project, plan: null } })
+      }
+      if (url === `/api/pm/task/${TASK_ID}/context`) {
+        return Promise.resolve({
+          data: {
+            task,
+            standards,
+            project,
+            plan: null,
+            activities: [],
+            attachments: [],
+            badCases: [],
+            checklistBadCases: [],
+          },
+        })
+      }
+      if (url === `/api/pm/project/${PROJECT_ID}/statuses`) {
+        return Promise.resolve({ data: states })
+      }
+      if (url === `/api/pm/task/${TASK_ID}/activities`) {
+        return Promise.resolve({ data: { records: [], totalRow: 0 } })
+      }
+      return Promise.resolve({ data: [] })
+    })
+    post.mockRejectedValueOnce(new Error('项目不存在或你不是项目成员'))
+
+    const { container } = renderPage(<TaskDetailPage taskId={TASK_ID} />)
+    await waitFor(() => expect(screen.getByText('上传凭证可复现')).toBeTruthy(), { timeout: 3000 })
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+    expect(fileInput).toBeTruthy()
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['proof'], 'proof.png', { type: 'image/png' })] },
+    })
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toContain(
+        '上传失败：项目不存在或你不是项目成员',
+      ),
+    )
+  })
+
   it('项目成员列表：使用设计稿无竖线表格并展示 accountName', async () => {
     get.mockImplementation((url: string) => {
       if (url === `/api/pm/project/${PROJECT_ID}/members`) {

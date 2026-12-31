@@ -147,33 +147,41 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center justify-end gap-1.5 border-b border-border px-4 py-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void copyText(window.location.href, '任务链接')}
+      <div className="flex items-center gap-3 border-b border-border px-4 py-2">
+        <h1
+          className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-6 tracking-tight text-foreground"
+          title={task.title}
         >
-          <Copy className="h-3.5 w-3.5" />
-          复制任务链接
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
-          编辑
-        </Button>
-        <Button
-          size="sm"
-          disabled={!doneState || changeStatus.isPending}
-          onClick={() =>
-            doneState &&
-            void changeStatus
-              .mutateAsync({
-                id: task.id,
-                data: { status: doneState.code, version: task.version },
-              })
-              .catch(() => undefined)
-          }
-        >
-          完成并关闭
-        </Button>
+          {task.title}
+        </h1>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void copyText(window.location.href, '任务链接')}
+          >
+            <Copy className="h-3.5 w-3.5" />
+            复制任务链接
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+            编辑
+          </Button>
+          <Button
+            size="sm"
+            disabled={!doneState || changeStatus.isPending}
+            onClick={() =>
+              doneState &&
+              void changeStatus
+                .mutateAsync({
+                  id: task.id,
+                  data: { status: doneState.code, version: task.version },
+                })
+                .catch(() => undefined)
+            }
+          >
+            完成并关闭
+          </Button>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -181,9 +189,6 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
           <div className="text-[11px] text-muted-foreground">
             {task.key} · {pmCodeLabel('taskType', task.type)} · 创建于 {pmDateTime(task.created)}
           </div>
-          <h2 className="mt-1.5 text-[20px] font-bold leading-snug tracking-tight text-foreground">
-            {task.title}
-          </h2>
           <div className="mt-3 flex flex-wrap items-center gap-2 border-b border-border pb-3.5 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-(--radius-ui-btn) border border-border px-2 py-0.5 text-muted-foreground">
               <PmStateChip code={task.status} states={states} projectId={task.projectId} />

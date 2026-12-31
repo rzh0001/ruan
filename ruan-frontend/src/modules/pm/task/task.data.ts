@@ -280,6 +280,11 @@ export const taskApi = {
   /** 受控下载地址（禁止暴露 sys_file.url 直链） */
   getDownloadUrl: (attachmentId: string) =>
     `/api/pm/attachment/${attachmentId}/download`,
+  /** 带登录态拉取受控附件 Blob（下载端点要求 Bearer token，不能直接用 a[href] 导航） */
+  attachmentBlob: async (downloadUrl: string) => {
+    const response = await apiClient.get<Blob>(downloadUrl, { responseType: 'blob' })
+    return response.data
+  },
 }
 
 // ---------------- Hooks ----------------

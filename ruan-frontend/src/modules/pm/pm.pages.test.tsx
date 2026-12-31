@@ -582,6 +582,110 @@ describe('PM 页面主流程', () => {
       .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
+  it('独立任务详情页：验收标准展示已上传证据，图片证据悬浮加载预览，证据可受控下载', async () => {
+    const standardId = 'std-1'
+    const evidenceImage = {
+      id: 'att-img',
+      projectId: PROJECT_ID,
+      fileId: 'file-img',
+      ownerType: 'standard',
+      ownerId: standardId,
+      fileName: '截图.png',
+      mimeType: 'image/png',
+      fileSize: 2048,
+      downloadUrl: '/api/pm/attachment/att-img/download',
+      version: 0,
+    }
+    const evidenceLog = {
+      id: 'att-log',
+      projectId: PROJECT_ID,
+      fileId: 'file-log',
+      ownerType: 'standard',
+      ownerId: standardId,
+      fileName: 'smoke.log',
+      mimeType: 'text/plain',
+      fileSize: 512,
+      downloadUrl: '/api/pm/attachment/att-log/download',
+      version: 0,
+    }
+    const standards = [
+      {
+        id: standardId,
+        projectId: PROJECT_ID,
+        taskId: TASK_ID,
+        content: '接口返回 200',
+        status: 'pending',
+        cases: [],
+        version: 0,
+      },
+    ]
+    const createObjectURL = jest.fn(() => 'blob:preview-1')
+    const revokeObjectURL = jest.fn()
+    URL.createObjectURL = createObjectURL
+    URL.revokeObjectURL = revokeObjectURL
+    const anchorClick = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      get.mockImplementation((url: string) => {
+        if (url === `/api/pm/task/${TASK_ID}`) {
+          return Promise.resolve({ data: { task, standards, project, plan: null } })
+        }
+        if (url === `/api/pm/task/${TASK_ID}/context`) {
+          return Promise.resolve({
+            data: {
+              task,
+              standards,
+              project,
+              plan: null,
+              activities: [],
+              attachments: [evidenceImage, evidenceLog],
+              badCases: [],
+              checklistBadCases: [],
+            },
+          })
+        }
+        if (url === `/api/pm/project/${PROJECT_ID}/statuses`) {
+          return Promise.resolve({ data: states })
+        }
+        if (url === `/api/pm/task/${TASK_ID}/activities`) {
+          return Promise.resolve({ data: { records: [], totalRow: 0 } })
+        }
+        if (url === evidenceImage.downloadUrl || url === evidenceLog.downloadUrl) {
+          return Promise.resolve({ data: new Blob(['demo'], { type: 'image/png' }) })
+        }
+        return Promise.resolve({ data: [] })
+      })
+
+      renderPage(<TaskDetailPage taskId={TASK_ID} />)
+      await waitFor(() => expect(screen.getByText('截图.png')).toBeTruthy(), { timeout: 3000 })
+      expect(screen.getByText('smoke.log')).toBeTruthy()
+      expect(screen.getByText('2 KB')).toBeTruthy()
+      expect(screen.queryByRole('tooltip')).toBeNull()
+
+      fireEvent.mouseEnter(screen.getByTitle('悬浮预览图片'))
+      await waitFor(() =>
+        expect(get).toHaveBeenCalledWith('/api/pm/attachment/att-img/download', {
+          responseType: 'blob',
+        }),
+      )
+      await waitFor(() => expect(screen.getByRole('tooltip')).toBeTruthy())
+      expect(createObjectURL).toHaveBeenCalled()
+      expect(screen.getByRole('img', { name: '截图.png' })).toBeTruthy()
+
+      fireEvent.mouseLeave(screen.getByTitle('悬浮预览图片'))
+      await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+
+      fireEvent.click(screen.getByRole('button', { name: '下载证据：smoke.log' }))
+      await waitFor(() =>
+        expect(get).toHaveBeenCalledWith('/api/pm/attachment/att-log/download', {
+          responseType: 'blob',
+        }),
+      )
+      expect(anchorClick).toHaveBeenCalled()
+    } finally {
+      anchorClick.mockRestore()
+    }
+  })
+
   it('项目成员列表：使用设计稿无竖线表格并展示 accountName', async () => {
     get.mockImplementation((url: string) => {
       if (url === `/api/pm/project/${PROJECT_ID}/members`) {

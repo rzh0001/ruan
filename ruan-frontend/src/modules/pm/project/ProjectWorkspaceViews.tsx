@@ -47,10 +47,10 @@ import {
   type StatusFormData,
 } from './ProjectDetailPanels'
 
-const tableClass = 'w-full border-collapse text-[11.5px]'
+const tableClass = 'w-full border-collapse text-[11.5px] [&_tr:hover_td]:bg-muted/40'
 const thClass =
-  'whitespace-nowrap border-b border-r border-border/60 px-2 py-1.5 text-center text-[10.5px] font-semibold text-muted-foreground last:border-r-0'
-const tdClass = 'border-b border-r border-border/60 px-2 py-2 align-middle last:border-r-0'
+  'whitespace-nowrap border-b border-border/60 px-2 py-[7px] text-left text-[10.5px] font-semibold text-muted-foreground/80'
+const tdClass = 'border-b border-border/60 px-2 py-2 align-middle'
 const cardClass = 'mx-4 mb-2 rounded-(--radius-ui-btn) border border-border px-3 py-2'
 const linkBtn = 'text-[11px] text-primary hover:underline'
 const dangerLinkBtn = 'text-[11px] text-destructive hover:underline'
@@ -269,10 +269,16 @@ export function ProjectMembersView({ projectId }: { projectId: string }) {
                   <tr key={member.id}>
                     <td className={tdClass}>
                       <div className="flex items-center gap-2">
-                        <PmAvatar name={member.accountId} seed={member.accountId} size={20} />
-                        <span className="max-w-[220px] truncate font-mono text-[11px]" title={member.accountId}>
-                          {member.accountId}
-                        </span>
+                        <PmAvatar
+                          name={member.accountName || '未知成员'}
+                          seed={member.accountId}
+                          size={20}
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-foreground">
+                            {member.accountName || '未知成员'}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className={tdClass}>
@@ -282,7 +288,7 @@ export function ProjectMembersView({ projectId }: { projectId: string }) {
                         </span>
                       ) : (
                         <PmSelect
-                          ariaLabel={`修改 ${member.accountId} 的项目角色`}
+                          ariaLabel={`修改 ${member.accountName || '成员'} 的项目角色`}
                           className="h-6 min-w-[100px] text-[11px]"
                           value={member.roleId}
                           disabled={updateRole.isPending}
@@ -343,7 +349,7 @@ export function ProjectMembersView({ projectId }: { projectId: string }) {
         target={removeTarget}
         title="确认移出成员"
         loading={removeMember.isPending}
-        getRecordName={(item) => item.accountId}
+        getRecordName={(item) => item.accountName || '未知成员'}
         onConfirm={async () => {
           if (!removeTarget) return
           await removeMember.mutateAsync({
@@ -362,11 +368,11 @@ export function ProjectMembersView({ projectId }: { projectId: string }) {
         title="确认转让项目负责人"
         description={
           transferTarget
-            ? `确定将项目负责人转让给「${transferTarget.accountId}」吗？原负责人将变为普通成员。`
+            ? `确定将项目负责人转让给「${transferTarget.accountName || '未知成员'}」吗？原负责人将变为普通成员。`
             : undefined
         }
         loading={transferOwner.isPending}
-        getRecordName={(item) => item.accountId}
+        getRecordName={(item) => item.accountName || '未知成员'}
         onConfirm={async () => {
           if (!transferTarget || projectVersion === undefined) return
           await transferOwner.mutateAsync({
@@ -478,10 +484,16 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
                   <tr key={record.id}>
                     <td className={tdClass}>
                       <div className="flex items-center gap-1.5">
-                        <PmAvatar name={record.accountId} seed={record.accountId} size={18} />
-                        <span className="max-w-[180px] truncate font-mono text-[11px]" title={record.accountId}>
-                          {record.accountId}
-                        </span>
+                        <PmAvatar
+                          name={record.accountName || '未知成员'}
+                          seed={record.accountId}
+                          size={18}
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-foreground">
+                            {record.accountName || '未知成员'}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className={tdClass}>{record.message || '—'}</td>
@@ -496,7 +508,7 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
                       <div className="flex flex-wrap items-center gap-2">
                         {roles.length > 0 && (
                           <PmSelect
-                            ariaLabel={`审批 ${record.accountId} 的角色`}
+                            ariaLabel={`审批 ${record.accountName || '申请者'} 的角色`}
                             className="h-6 min-w-[100px] text-[11px]"
                             emptyLabel="默认项目成员"
                             value={decisionRoles[record.id] ?? ''}
@@ -552,11 +564,22 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
                 {invites.map((record) => (
                   <tr key={record.id}>
                     <td className={tdClass}>
-                      <span className="font-mono text-[11px]">{record.accountId}</span>
+                      <div className="flex items-center gap-1.5">
+                        <PmAvatar
+                          name={record.accountName || '未知成员'}
+                          seed={record.accountId}
+                          size={18}
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-foreground">
+                            {record.accountName || '未知成员'}
+                          </div>
+                        </div>
+                      </div>
                     </td>
                     <td className={tdClass}>
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {record.requestedBy || '—'}
+                      <span className="text-foreground">
+                        {record.requestedByName || '—'}
                       </span>
                     </td>
                     <td className={tdClass}>
@@ -625,6 +648,7 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
             </p>
           ) : (
             <InviteForm
+              projectId={projectId}
               roleOptions={roles}
               loading={invite.isPending}
               onCancel={() => setInviteOpen(false)}

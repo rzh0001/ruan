@@ -225,8 +225,8 @@ class PmDtoValidationTest {
                 .containsAll(Set.of("sessionId", "model")));
         assertEquals(Set.of(), violated(new PmTaskActivityQueryDto(null, null)));
         assertTrue(violated(new PmTaskActivityQueryDto(0, 101)).containsAll(Set.of("pageNum", "pageSize")));
-        assertEquals(Set.of(), violated(new PmTaskQueryDto(null, null, null, null, null, null, null, null, null, null)));
-        assertTrue(violated(new PmTaskQueryDto(null, null, null, null, null, null, null, "k".repeat(101), 0, 101))
-                .containsAll(Set.of("keyword", "pageNum", "pageSize")));
+        assertEquals(Set.of(), violated(new PmTaskQueryDto(null, null, null, null, null, null, null, null, null, null, null)));
+        assertTrue(violated(new PmTaskQueryDto(null, null, null, null, null, null, null, "k".repeat(101), "t".repeat(101), 0, 101))
+                .containsAll(Set.of("keyword", "titleKeyword", "pageNum", "pageSize")));
     }
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { Plus, RefreshCw } from 'lucide-react'
 
@@ -16,17 +17,16 @@ import {
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { useCrudPage } from '@/hooks/useCrudPage'
 import { PmAvatar } from '@/modules/pm/PmAvatar'
+import { PmPriorityLabel } from '@/modules/pm/PmPriorityLabel'
 import { PmSelect } from '@/modules/pm/PmSelect'
 import { PmStatusGlyph } from '@/modules/pm/PmStatusGlyph'
 import { PmViewHead } from '@/modules/pm/PmViewHead'
 import {
   pmCodeLabel,
   pmCodeOptions,
-  pmPriorityGlyph,
   pmTimeCompact,
 } from '@/modules/pm/pm.shared'
 import { useProjectStatuses, type PmTaskStateVO } from './project.data'
-import { TaskDetailDialog } from '@/modules/pm/task/TaskDetailDialog'
 import { TaskForm } from '@/modules/pm/task/TaskForm'
 import {
   taskApi,
@@ -56,7 +56,7 @@ function TaskRow({
   onDelete: () => void
   onChangeStatus: (status: string) => void
 }) {
-  const assigneeLabel = task.assigneeName || (task.assigneeId ? task.assigneeId.slice(0, 8) : '未指派')
+  const assigneeLabel = task.assigneeName || (task.assigneeId ? '未知成员' : '未指派')
   return (
     <div
       role="button"
@@ -100,11 +100,8 @@ function TaskRow({
       <span className="whitespace-nowrap rounded-(--radius-ui-xs) border border-border px-1.5 py-px text-[10px] text-muted-foreground">
         {pmCodeLabel('taskType', task.type)}
       </span>
-      <span
-        className="w-9 whitespace-nowrap text-center text-[11px] text-muted-foreground"
-        title={`优先级：${pmCodeLabel('priority', task.priority)}`}
-      >
-        {pmPriorityGlyph(task.priority)}
+      <span className="w-9 whitespace-nowrap text-right">
+        <PmPriorityLabel priority={task.priority} />
       </span>
       <span className="w-9 whitespace-nowrap text-right text-[10.5px] tabular-nums text-muted-foreground">
         {task.standardsTotal !== undefined && task.standardsTotal !== null
@@ -145,6 +142,7 @@ function TaskRow({
 
 /** 项目工作区 · 任务列表：按项目生效状态字典分组，行内可改状态（带乐观锁 version） */
 export function ProjectTasksView({ projectId }: { projectId: string }) {
+  const router = useRouter()
   const statusQuery = useProjectStatuses(projectId)
   const states = useMemo(() => statusQuery.data?.data ?? [], [statusQuery.data])
 
@@ -171,8 +169,6 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
   useEffect(() => {
     rememberData(tasks)
   }, [tasks, rememberData])
-
-  const [detailTask, setDetailTask] = useState<PmTaskVO | null>(null)
 
   const {
     isFormOpen,
@@ -213,7 +209,7 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
     const map = new Map<string, string>()
     tasks.forEach((task) => {
       if (task.assigneeId && !map.has(task.assigneeId)) {
-        map.set(task.assigneeId, task.assigneeName || task.assigneeId.slice(0, 8))
+        map.set(task.assigneeId, task.assigneeName || '未知成员')
       }
     })
     return Array.from(map.entries()).map(([value, label]) => ({ value, label }))
@@ -334,7 +330,7 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
                 task={task}
                 states={states}
                 changing={changeStatusMutation.isPending}
-                onOpen={() => setDetailTask(task)}
+                onOpen={() => router.push(`/pm/task/${task.id}`)}
                 onEdit={() => openEditDialog(task)}
                 onDelete={() => handleDelete(task)}
                 onChangeStatus={(nextStatus) => {
@@ -369,12 +365,6 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
           />
         </DialogContent>
       </Dialog>
-
-      <TaskDetailDialog
-        open={Boolean(detailTask)}
-        onOpenChange={(open) => !open && setDetailTask(null)}
-        record={detailTask}
-      />
 
       <DeleteConfirmDialog<PmTaskVO>
         open={deleteDialog.open}

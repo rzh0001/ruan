@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 
@@ -9,15 +10,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAuthStore } from '@/stores/auth'
 import { usePmProjectStore } from '@/stores/pmProject'
 import { PmAvatar } from '@/modules/pm/PmAvatar'
+import { PmPriorityLabel } from '@/modules/pm/PmPriorityLabel'
 import { PmSelect } from '@/modules/pm/PmSelect'
 import { PmStatusGlyph } from '@/modules/pm/PmStatusGlyph'
 import { PmViewHead } from '@/modules/pm/PmViewHead'
-import {
-  pmCodeLabel,
-  pmPriorityGlyph,
-  pmTimeCompact,
-} from '@/modules/pm/pm.shared'
-import { TaskDetailDialog } from '@/modules/pm/task/TaskDetailDialog'
+import { pmCodeLabel, pmTimeCompact } from '@/modules/pm/pm.shared'
 import { TaskForm } from '@/modules/pm/task/TaskForm'
 import {
   taskApi,
@@ -38,6 +35,7 @@ interface TaskGroup {
 
 /** 我的任务：跨项目展示当前账户被指派的任务，按状态分组 */
 export function MyTasksPage() {
+  const router = useRouter()
   const userId = useAuthStore((state) => state.user?.id)
   const currentProjectId = usePmProjectStore((state) => state.currentProjectId)
   const createMutation = useCreateTask()
@@ -51,7 +49,6 @@ export function MyTasksPage() {
   const totalRow = tasksQuery.data?.data?.totalRow ?? 0
 
   const [statusFilter, setStatusFilter] = useState('')
-  const [detailTask, setDetailTask] = useState<PmTaskVO | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
 
   const groups = useMemo<TaskGroup[]>(() => {
@@ -138,7 +135,7 @@ export function MyTasksPage() {
               <button
                 key={task.id}
                 type="button"
-                onClick={() => setDetailTask(task)}
+                onClick={() => router.push(`/pm/task/${task.id}`)}
                 className="flex min-h-[33px] w-full items-center gap-2 border-b border-border px-4 py-1.5 text-left transition-colors hover:bg-muted/40"
               >
                 <PmStatusGlyph color={task.statusColor} category={task.statusCategory} />
@@ -151,11 +148,8 @@ export function MyTasksPage() {
                 <span className="whitespace-nowrap rounded-(--radius-ui-xs) border border-border px-1.5 py-px text-[10px] text-muted-foreground">
                   {pmCodeLabel('taskType', task.type)}
                 </span>
-                <span
-                  className="w-9 text-center text-[11px] text-muted-foreground"
-                  title={`优先级：${pmCodeLabel('priority', task.priority)}`}
-                >
-                  {pmPriorityGlyph(task.priority)}
+                <span className="w-9 text-right">
+                  <PmPriorityLabel priority={task.priority} />
                 </span>
                 <span className="w-9 text-right text-[10.5px] tabular-nums text-muted-foreground">
                   {task.standardsTotal !== undefined && task.standardsTotal !== null
@@ -163,7 +157,7 @@ export function MyTasksPage() {
                     : '—'}
                 </span>
                 <PmAvatar
-                  name={task.assigneeName || task.assigneeId || '?'}
+                  name={task.assigneeName || '?'}
                   seed={task.assigneeId}
                   size={18}
                 />
@@ -199,11 +193,6 @@ export function MyTasksPage() {
         </DialogContent>
       </Dialog>
 
-      <TaskDetailDialog
-        open={Boolean(detailTask)}
-        onOpenChange={(open) => !open && setDetailTask(null)}
-        record={detailTask}
-      />
     </div>
   )
 }

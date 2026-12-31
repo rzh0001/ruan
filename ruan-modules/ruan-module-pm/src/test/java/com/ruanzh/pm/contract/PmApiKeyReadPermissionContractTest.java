@@ -51,7 +51,7 @@ import com.ruanzh.pm.service.biz.PmTaskNotificationPublisher;
 import com.ruanzh.pm.service.biz.PmTaskStateBizService;
 import com.ruanzh.pm.service.biz.PmTaskViewAssembler;
 import com.ruanzh.pm.util.PmTaskNoAllocator;
-import com.ruanzh.sys.dao.SysAccountMapper;
+import com.ruanzh.pm.service.biz.PmAccountNameResolver;
 import com.ruanzh.sys.dao.SysPermissionMapper;
 import com.ruanzh.sys.dao.SysRoleMapper;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
@@ -173,7 +173,8 @@ class PmApiKeyReadPermissionContractTest {
         when(pmTaskActivityMapper.paginate(any(), any())).thenReturn(new Page<>());
         PmTaskActivityBizService activityBizService = new PmTaskActivityBizService(
                 pmTaskActivityMapper, pmTaskMapper, mock(com.ruanzh.pm.service.biz.PmTaskAttachmentBizService.class),
-                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), permissionService,
+                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class),
+                mock(com.ruanzh.pm.service.biz.PmAccountNameResolver.class), permissionService,
                 mock(PmTaskNotificationPublisher.class));
         PmTaskViewAssembler assembler = mock(PmTaskViewAssembler.class);
         when(assembler.assembleDetail(any(), any()))
@@ -188,19 +189,20 @@ class PmApiKeyReadPermissionContractTest {
                 mock(com.ruanzh.pm.service.biz.PmTaskStandardBizService.class), activityBizService,
                 mock(com.ruanzh.pm.service.biz.PmTaskAttachmentBizService.class),
                 mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), assembler, permissionService,
-                mock(PmTaskNotificationPublisher.class), mock(SysAccountMapper.class));
+                mock(PmTaskNotificationPublisher.class), mock(PmAccountNameResolver.class));
 
         PmProjectMemberMapper pmProjectMemberMapperForBiz = pmProjectMemberMapper;
         PmProjectMemberBizService memberBizService = new PmProjectMemberBizService(
                 mock(PmProjectMemberService.class), pmProjectMemberMapperForBiz, pmProjectMapper,
-                sysRoleMapper, permissionService);
+                sysRoleMapper, mock(com.ruanzh.pm.service.biz.PmAccountNameResolver.class), permissionService);
         PmProjectMemberManageMapper manageMapper = mock(PmProjectMemberManageMapper.class);
         when(manageMapper.selectListByQuery(any(QueryWrapper.class)))
                 .thenReturn(List.<com.ruanzh.pm.entity.PmProjectMemberManage>of());
         PmProjectMemberManageBizService manageBizService = new PmProjectMemberManageBizService(
                 mock(PmProjectMemberManageService.class), manageMapper, mock(PmProjectMemberService.class),
-                pmProjectMemberMapperForBiz, pmProjectMapper, sysRoleMapper, permissionService,
-                memberBizService, null);
+                pmProjectMemberMapperForBiz, pmProjectMapper, sysRoleMapper,
+                mock(com.ruanzh.pm.service.biz.PmAccountNameResolver.class), permissionService,
+                memberBizService, null, mock(com.ruanzh.sys.dao.SysAccountMapper.class));
 
         PmPlanMapper pmPlanMapper = mock(PmPlanMapper.class);
         when(pmPlanMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());

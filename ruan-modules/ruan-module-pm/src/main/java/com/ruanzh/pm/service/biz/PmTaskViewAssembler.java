@@ -25,7 +25,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.ruanzh.pm.entity.table.PmBadCaseTableDef.PM_BAD_CASE;
@@ -54,6 +58,7 @@ public class PmTaskViewAssembler {
     private final PmPlanMapper pmPlanMapper;
     private final PmTaskActivityMapper pmTaskActivityMapper;
     private final PmBadCaseMapper pmBadCaseMapper;
+    private final PmAccountNameResolver accountNameResolver;
 
     /**
      * 装配任务本体视图（轻量；详情端点）。
@@ -74,7 +79,13 @@ public class PmTaskViewAssembler {
                     .where(PM_PLAN.ID.eq(task.getPlanId())));
             plan = PmPlanBizService.toVo(dbPlan);
         }
-        return new PmTaskDetailVO(toTaskVo(task, projectKey), standards, toProjectBrief(project), plan);
+        Map<UUID, String> names = accountNameResolver.namesOf(
+                Arrays.asList(task.getAssigneeId(), task.getReporterId()));
+        String assigneeName = task.getAssigneeId() == null ? null : names.get(task.getAssigneeId());
+        String reporterName = task.getReporterId() == null ? null : names.get(task.getReporterId());
+        return new PmTaskDetailVO(toTaskVo(task, projectKey, null, null,
+                assigneeName, reporterName, null, null, null),
+                standards, toProjectBrief(project), plan);
     }
 
     /**
@@ -102,11 +113,20 @@ public class PmTaskViewAssembler {
                 .where(PM_TASK_ACTIVITY.TASK_ID.eq(task.getId()))
                 .orderBy(PM_TASK_ACTIVITY.CREATED.desc(), PM_TASK_ACTIVITY.ID.desc())
                 .limit(PmStatus.CONTEXT_ACTIVITY_LIMIT));
+        Set<UUID> actorIds = new LinkedHashSet<>();
+        if (latestActivities != null) {
+            for (PmTaskActivity activity : latestActivities) {
+                if (activity != null) {
+                    actorIds.add(activity.getActorId());
+                }
+            }
+        }
+        Map<UUID, String> actorNames = accountNameResolver.namesOf(actorIds);
         List<PmTaskActivityVO> activities = new ArrayList<>();
         if (latestActivities != null) {
             for (PmTaskActivity activity : latestActivities) {
                 if (activity != null) {
-                    activities.add(PmTaskActivityLog.toVo(activity));
+                    activities.add(PmTaskActivityLog.toVo(activity, actorNames.get(activity.getActorId())));
                 }
             }
         }
@@ -167,32 +187,33 @@ public class PmTaskViewAssembler {
     /**
      * 任务实体 → VO（带 {@code key = project.key + "-" + num}，响应不暴露 deleted/delete_time）。
      *
-     * <p>基础映射，聚合字段（标准进度、执行人显示名、状态展示字段）留空；列表与写接口由
-     * {@code PmTaskBizService} 批量聚合后走 8 参重载填充。</p>
+     * <p>基础映射，聚合字段（标准进度、执行人/报告人显示名、状态展示字段）留空；列表与写接口由
+     * {@code PmTaskBizService} 批量聚合后走 9 参重载填充。</p>
      *
      * @param entity     任务实体
      * @param projectKey 项目 KEY（可空）
      * @return 任务 VO
      */
     public static PmTaskVO toTaskVo(PmTask entity, String projectKey) {
-        return toTaskVo(entity, projectKey, null, null, null, null, null, null);
+        return toTaskVo(entity, projectKey, null, null, null, null, null, null, null);
     }
 
     /**
-     * 任务实体 → VO（带聚合展示字段：标准进度、执行人显示名、状态名称/颜色/分类）。
+     * 任务实体 → VO（带聚合展示字段：标准进度、执行人/报告人显示名、状态名称/颜色/分类）。
      *
      * @param entity          任务实体
      * @param projectKey      项目 KEY（可空）
      * @param standardsTotal  验收标准总数
      * @param standardsPassed 验收标准已通过数
      * @param assigneeName    执行人显示名
+     * @param reporterName    报告人显示名
      * @param statusName      状态显示名
      * @param statusColor     状态显示色
      * @param statusCategory  状态语义分类
      * @return 任务 VO
      */
     public static PmTaskVO toTaskVo(PmTask entity, String projectKey, Integer standardsTotal,
-                                    Integer standardsPassed, String assigneeName,
+                                    Integer standardsPassed, String assigneeName, String reporterName,
                                     String statusName, String statusColor, String statusCategory) {
         if (entity == null) {
             return null;
@@ -204,6 +225,6 @@ public class PmTaskViewAssembler {
                 entity.getAssigneeId(), entity.getReporterId(), entity.getParentId(), entity.getPlanId(),
                 entity.getEstimate(), entity.getCreated(), entity.getCreatedBy(), entity.getUpdated(),
                 entity.getUpdatedBy(), entity.getVersion(), standardsTotal, standardsPassed, assigneeName,
-                statusName, statusColor, statusCategory);
+                reporterName, statusName, statusColor, statusCategory);
     }
 }

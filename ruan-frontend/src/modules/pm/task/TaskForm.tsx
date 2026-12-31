@@ -1,15 +1,16 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
-import { Form } from '@/components/ui/form'
+import { Form, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { TextField, TextareaField, SelectField, NumberField } from '@/components/form'
-import { projectApi } from '@/modules/pm/project/project.data'
+import { projectApi, useProjectMembers } from '@/modules/pm/project/project.data'
 import { pmCodeOptions } from '@/modules/pm/pm.shared'
+import { ParentTaskPicker } from './ParentTaskPicker'
 import type { PmTaskCreateDto, PmTaskUpdateDto, PmTaskVO } from './task.data'
 
 const taskSchema = z.object({
@@ -36,6 +37,9 @@ type TaskFormData = z.infer<typeof taskSchema>
 interface TaskFormProps {
   initialData?: PmTaskVO | null
   defaultProjectId?: string
+  defaultParentId?: string
+  /** 新建时默认任务类型（如从任务详情拆解子任务默认 subtask） */
+  defaultType?: string
   onSubmit: (data: PmTaskCreateDto | PmTaskUpdateDto) => Promise<void> | void
   onCancel: () => void
   loading?: boolean
@@ -46,6 +50,8 @@ const optionalText = (value?: string) => value?.trim() || undefined
 export function TaskForm({
   initialData,
   defaultProjectId,
+  defaultParentId,
+  defaultType,
   onSubmit,
   onCancel,
   loading,
@@ -57,12 +63,12 @@ export function TaskForm({
     defaultValues: {
       projectId: initialData?.projectId ?? defaultProjectId ?? '',
       title: initialData?.title ?? '',
-      type: initialData?.type ?? 'task',
+      type: initialData?.type ?? defaultType ?? 'task',
       description: initialData?.description ?? '',
       status: initialData?.status ?? '',
       priority: initialData?.priority ?? 3,
       assigneeId: initialData?.assigneeId ?? '',
-      parentId: initialData?.parentId ?? '',
+      parentId: initialData?.parentId ?? defaultParentId ?? '',
       planId: initialData?.planId ?? '',
       estimate: initialData?.estimate ?? undefined,
       standards: [],
@@ -71,6 +77,24 @@ export function TaskForm({
 
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'standards' })
   const projectId = useWatch({ control: form.control, name: 'projectId' }) || ''
+  const type = useWatch({ control: form.control, name: 'type' }) || ''
+  const parentId = useWatch({ control: form.control, name: 'parentId' }) || ''
+
+  // 归属项目或任务类型变化后，原父任务可能不属于新项目或类型不匹配，清空已选父任务
+  const prevProjectIdRef = useRef(projectId)
+  const prevTypeRef = useRef(type)
+  useEffect(() => {
+    if (prevProjectIdRef.current !== projectId) {
+      prevProjectIdRef.current = projectId
+      form.setValue('parentId', '')
+    }
+  }, [projectId, form])
+  useEffect(() => {
+    if (prevTypeRef.current !== type) {
+      prevTypeRef.current = type
+      form.setValue('parentId', '')
+    }
+  }, [type, form])
 
   const projectQuery = useQuery({
     queryKey: ['pm', 'project', 'options'],
@@ -86,6 +110,7 @@ export function TaskForm({
     queryFn: () => projectApi.listPlans(projectId),
     enabled: Boolean(projectId),
   })
+  const membersQuery = useProjectMembers(projectId)
 
   const projects = useMemo(() => projectQuery.data?.data?.records ?? [], [projectQuery.data])
   const statuses = useMemo(
@@ -93,6 +118,23 @@ export function TaskForm({
     [statusQuery.data],
   )
   const plans = useMemo(() => planQuery.data?.data ?? [], [planQuery.data])
+  const assigneeOptions = useMemo(() => {
+    const members = membersQuery.data?.data ?? []
+    const options = members.map((member) => ({
+      label: member.accountName || '未知成员',
+      value: member.accountId,
+    }))
+    if (
+      initialData?.assigneeId &&
+      !options.some((option) => option.value === initialData.assigneeId)
+    ) {
+      options.unshift({
+        label: initialData.assigneeName || '未知成员',
+        value: initialData.assigneeId,
+      })
+    }
+    return options
+  }, [membersQuery.data, initialData])
 
   const handleSubmit = (values: TaskFormData) => {
     const base = {
@@ -198,19 +240,37 @@ export function TaskForm({
           options={plans.map((p) => ({ label: p.name, value: p.id }))}
           disabled={loading}
         />
-        <TextField
+        <SelectField
           control={form.control}
           name="assigneeId"
-          label="执行人ID"
-          placeholder="可选，账户 UUID"
+          label="执行人"
+          options={assigneeOptions}
+          placeholder={membersQuery.isLoading ? '加载成员...' : '未指派'}
           disabled={loading}
         />
-        <TextField
+        <FormField
           control={form.control}
           name="parentId"
-          label="父任务ID"
-          placeholder="可选，任务 UUID"
-          disabled={loading}
+          render={() => (
+            <FormItem className="flex items-start gap-4">
+              <FormLabel className="w-24 shrink-0 pt-2 text-center text-sm font-medium">
+                父任务
+              </FormLabel>
+              <div className="flex flex-1 flex-col gap-1.5">
+                <ParentTaskPicker
+                  projectId={projectId}
+                  value={parentId}
+                  childType={type}
+                  excludeTaskId={initialData?.id}
+                  onChange={(nextParentId) =>
+                    form.setValue('parentId', nextParentId, { shouldValidate: true })
+                  }
+                  disabled={loading}
+                />
+                <FormMessage />
+              </div>
+            </FormItem>
+          )}
         />
         <TextareaField
           control={form.control}

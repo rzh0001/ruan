@@ -58,11 +58,13 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -129,7 +131,7 @@ class PmTaskBizServiceTest {
     @Mock
     private PmTaskNotificationPublisher pmTaskNotificationPublisher;
     @Mock
-    private com.ruanzh.sys.dao.SysAccountMapper sysAccountMapper;
+    private PmAccountNameResolver accountNameResolver;
 
     private PmTaskBizService service;
 
@@ -145,7 +147,7 @@ class PmTaskBizServiceTest {
                 pmTaskStandardMapper, pmProjectMapper, pmPlanMapper, pmProjectMemberMapper, pmTaskNoAllocator,
                 pmTaskStateBizService, pmTaskStandardBizService, pmTaskActivityBizService,
                 pmTaskAttachmentBizService, pmTaskActivityLog, pmTaskViewAssembler, projectPermissionService,
-                pmTaskNotificationPublisher, sysAccountMapper);
+                pmTaskNotificationPublisher, accountNameResolver);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(accountId);
         when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(project());
         when(projectPermissionService.roleCodeOf(any(), any())).thenReturn(PmPermissionCodes.ROLE_PROJECT_ADMIN);
@@ -299,7 +301,7 @@ class PmTaskBizServiceTest {
         when(pmProjectMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(project));
 
         Page<PmTaskVO> result = service.page(new PmTaskQueryDto(projectId, "todo", null, otherAccountId, null,
-                null, null, "关键", 2, 20));
+                null, null, "关键", null, 2, 20));
 
         assertEquals(2, result.getPageNumber());
         assertEquals(41, result.getTotalRow());
@@ -318,6 +320,23 @@ class PmTaskBizServiceTest {
     }
 
     @Test
+    void page_titleKeyword_matchesTitleOnly() {
+        Page<PmTask> dbPage = new Page<>(1, 10, 1);
+        dbPage.setRecords(List.of(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.TODO, 0L)));
+        when(pmTaskService.page(any(Page.class), any(QueryWrapper.class))).thenReturn(dbPage);
+        when(pmProjectMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(project()));
+
+        service.page(new PmTaskQueryDto(projectId, null, null, null, null,
+                null, null, null, "标题词", 1, 10));
+
+        ArgumentCaptor<QueryWrapper> captor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(pmTaskService).page(any(Page.class), captor.capture());
+        String sql = captor.getValue().toSQL();
+        assertTrue(sql.contains("`title` LIKE '%标题词%'"), "titleKeyword 模糊匹配 title: " + sql);
+        assertFalse(sql.contains("`description` LIKE"), "titleKeyword 不匹配 description: " + sql);
+    }
+
+    @Test
     void page_enrichesStandardsProgress_assigneeName_andStatusDictionaryFields() {
         Page<PmTask> dbPage = new Page<>(1, 10, 1);
         dbPage.setRecords(List.of(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.TODO, 0L)));
@@ -330,19 +349,17 @@ class PmTaskBizServiceTest {
         pending.setTaskId(taskId);
         pending.setStatus(PmStatus.PENDING);
         when(pmTaskStandardMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(passed, pending));
-        com.ruanzh.sys.entity.SysAccount account = new com.ruanzh.sys.entity.SysAccount();
-        account.setId(otherAccountId);
-        account.setNickname("老八");
-        account.setLoginName("bot_laoba");
-        when(sysAccountMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(account));
+        when(accountNameResolver.namesOf(any()))
+                .thenReturn(Map.of(otherAccountId, "老八", accountId, "总助"));
 
         Page<PmTaskVO> result = service.page(new PmTaskQueryDto(projectId, null, null, null, null,
-                null, null, null, 1, 10));
+                null, null, null, null, 1, 10));
 
         PmTaskVO vo = result.getRecords().get(0);
         assertEquals(2, vo.standardsTotal(), "验收标准总数聚合");
         assertEquals(1, vo.standardsPassed(), "验收标准通过数聚合");
         assertEquals("老八", vo.assigneeName(), "执行人显示名昵称优先");
+        assertEquals("总助", vo.reporterName(), "报告人显示名昵称优先");
         assertEquals("待办", vo.statusName(), "状态显示名来自项目生效状态字典");
         assertEquals("#fff", vo.statusColor(), "状态颜色来自项目生效状态字典");
         assertEquals(PmStatus.CATEGORY_TODO, vo.statusCategory(), "状态分类来自项目生效状态字典");
@@ -358,7 +375,7 @@ class PmTaskBizServiceTest {
                 .thenThrow(new RuntimeException("simulated standards query failure"));
 
         Page<PmTaskVO> result = service.page(new PmTaskQueryDto(projectId, null, null, null, null,
-                null, null, null, 1, 10));
+                null, null, null, null, 1, 10));
 
         PmTaskVO vo = result.getRecords().get(0);
         assertEquals("PROJ-7", vo.key(), "聚合失败不影响列表基础字段");

@@ -3,8 +3,6 @@
  * 提供文件下载、上传等常用功能
  */
 
-import { toast } from 'sonner'
-
 /**
  * 下载文件
  * @param blob 文件数据
@@ -46,7 +44,8 @@ export interface FileValidationOptions {
   maxSizeMB?: number // MB
 }
 
-export function validateUploadFile(file: File, options: FileValidationOptions = {}): boolean {
+/** 返回 true 表示通过，返回字符串为错误提示（由 FilePicker 统一提示） */
+export function validateUploadFile(file: File, options: FileValidationOptions = {}): string | true {
   const {
     allowedTypes = [
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -56,17 +55,14 @@ export function validateUploadFile(file: File, options: FileValidationOptions = 
     maxSizeMB = 10
   } = options
 
-  // 验证文件类型
   if (!allowedTypes.includes(file.type)) {
-    toast.error('请选择Excel文件（.xlsx或.xls）')
-    return false
+    return '请选择Excel文件（.xlsx或.xls）'
   }
 
-  // 验证文件大小
-  const finalMaxSize = maxSize || (maxSizeMB * 1024 * 1024)
+  const finalMaxSize = maxSize ?? maxSizeMB * 1024 * 1024
   if (file.size > finalMaxSize) {
-    toast.error(`文件大小不能超过${maxSizeMB}MB`)
-    return false
+    const limitMB = finalMaxSize / (1024 * 1024)
+    return `文件大小不能超过 ${Number.isInteger(limitMB) ? limitMB : limitMB.toFixed(2)}MB`
   }
 
   return true

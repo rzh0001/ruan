@@ -1,9 +1,10 @@
 'use client'
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Camera, Contact, Loader2, Mail, Phone, Save, UserRound } from 'lucide-react'
 
+import { FilePicker } from '@/components/FilePicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -56,20 +57,12 @@ function ProfileInfoForm({ initial }: ProfileInfoFormProps) {
   const [form, setForm] = useState<ProfileFormState>(initial)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const setField = (field: keyof ProfileFormState, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }))
   }
 
-  const handleAvatarSelect = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    if (!file.type.startsWith('image/')) {
-      toast.error('请选择图片文件作为头像')
-      event.target.value = ''
-      return
-    }
+  const handleAvatarSelect = async (file: File) => {
     try {
       setUploading(true)
       const res = await fileApi.upload(file)
@@ -81,7 +74,6 @@ function ProfileInfoForm({ initial }: ProfileInfoFormProps) {
       toast.error(err instanceof Error ? err.message : '头像上传失败')
     } finally {
       setUploading(false)
-      event.target.value = ''
     }
   }
 
@@ -126,23 +118,25 @@ function ProfileInfoForm({ initial }: ProfileInfoFormProps) {
             <p className="text-sm font-medium text-foreground">头像</p>
             <p className="truncate text-[11px] text-muted-foreground">建议正方形图片，保存后生效</p>
           </div>
-          <input
-            ref={fileInputRef}
-            type="file"
+          <FilePicker
+            onSelect={([file]) => void handleAvatarSelect(file)}
             accept="image/*"
-            className="hidden"
-            onChange={handleAvatarSelect}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
+            maxSize={5 * 1024 * 1024}
             disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
+            dropzone={false}
+            ariaLabel="上传头像"
+            className="shrink-0"
           >
-            {uploading ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
-            上传
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={uploading}
+            >
+              {uploading ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
+              上传
+            </Button>
+          </FilePicker>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">

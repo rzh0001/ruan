@@ -117,6 +117,18 @@ class PmTaskViewAssemblerTest {
     }
 
     @Test
+    void assembleDetail_fillsAssigneeName() {
+        UUID assigneeId = UUID.randomUUID();
+        PmTask withAssignee = task();
+        withAssignee.setAssigneeId(assigneeId);
+        when(accountNameResolver.nameOf(assigneeId)).thenReturn("总助");
+
+        PmTaskDetailVO detail = assembler.assembleDetail(withAssignee, project());
+
+        assertEquals("总助", detail.task().assigneeName());
+    }
+
+    @Test
     void assembleContext_sharesDetailAssembly_andAppendsActivitiesAttachmentsBadCases() {
         PmTaskActivity activity = new PmTaskActivity();
         activity.setId(UUID.randomUUID());

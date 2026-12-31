@@ -78,7 +78,9 @@ public class PmTaskViewAssembler {
                     .where(PM_PLAN.ID.eq(task.getPlanId())));
             plan = PmPlanBizService.toVo(dbPlan);
         }
-        return new PmTaskDetailVO(toTaskVo(task, projectKey), standards, toProjectBrief(project), plan);
+        return new PmTaskDetailVO(toTaskVo(task, projectKey, null, null,
+                accountNameResolver.nameOf(task.getAssigneeId()), null, null, null),
+                standards, toProjectBrief(project), plan);
     }
 
     /**

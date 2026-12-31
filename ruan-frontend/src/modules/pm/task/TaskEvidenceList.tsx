@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Download, FileText, Image as ImageIcon, Loader2 } from 'lucide-react'
+import { ChevronDown, Download, FileText, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { taskApi, type PmTaskAttachmentVO } from './task.data'
@@ -51,10 +51,14 @@ export async function downloadAttachmentFile(att: PmTaskAttachmentVO) {
 const PREVIEW_WIDTH = 280
 const PREVIEW_HEIGHT = 232
 
-/** 图片证据悬浮预览：hover/focus 时才拉取受控 Blob，浮层挂到 body 避免被滚动容器裁剪 */
-function ImageHoverPreview({ att, children }: { att: PmTaskAttachmentVO; children: ReactNode }) {
-  const anchorRef = useRef<HTMLSpanElement>(null)
-  const [open, setOpen] = useState(false)
+/** 证据条目：图片支持点击文件名折叠/展开内联大图，悬浮时额外提供快速预览 */
+function EvidenceListItem({ att, action }: { att: PmTaskAttachmentVO; action: ReactNode }) {
+  const isImage = isImageAttachment(att)
+  const size = formatFileSize(att.fileSize)
+  const displayName = att.fileName || att.fileId
+  const anchorRef = useRef<HTMLButtonElement>(null)
+  const [hovered, setHovered] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -83,7 +87,8 @@ function ImageHoverPreview({ att, children }: { att: PmTaskAttachmentVO; childre
     }
   }, [att])
 
-  const show = () => {
+  const showHoverPreview = () => {
+    if (!isImage || expanded) return
     const rect = anchorRef.current?.getBoundingClientRect()
     if (rect) {
       let left = rect.left
@@ -96,29 +101,97 @@ function ImageHoverPreview({ att, children }: { att: PmTaskAttachmentVO; childre
       }
       setPosition({ top, left })
     }
-    setOpen(true)
+    setHovered(true)
     void load()
   }
 
-  const hide = () => setOpen(false)
+  const hideHoverPreview = () => setHovered(false)
+
+  const toggleExpanded = () => {
+    if (!isImage) return
+    setHovered(false)
+    const next = !expanded
+    setExpanded(next)
+    if (next) void load()
+  }
+
+  const summary = (
+    <span className="flex min-w-0 items-center gap-1.5">
+      {isImage ? (
+        <ImageIcon className="size-3.5 shrink-0 text-primary" />
+      ) : (
+        <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+      )}
+      <span className="min-w-0 truncate text-xs text-foreground">{displayName}</span>
+      {size && <span className="shrink-0 text-[11px] text-muted-foreground">{size}</span>}
+      {isImage && (
+        <ChevronDown
+          className={`size-3 shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      )}
+    </span>
+  )
 
   return (
-    <span
-      ref={anchorRef}
-      className="inline-flex min-w-0 cursor-default"
-      title="悬浮预览图片"
-      onMouseEnter={show}
-      onMouseLeave={hide}
-      onFocus={show}
-      onBlur={hide}
-    >
-      {children}
-      {open &&
+    <li className="rounded-(--radius-ui-btn) border border-border bg-muted/30">
+      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+        {isImage ? (
+          <button
+            ref={anchorRef}
+            type="button"
+            aria-expanded={expanded}
+            aria-label={`${expanded ? '折叠' : '展开'}图片预览：${displayName}`}
+            title={expanded ? '点击折叠图片预览' : '悬浮预览图片，点击展开'}
+            className="flex min-w-0 flex-1 cursor-pointer items-center rounded-sm text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onMouseEnter={showHoverPreview}
+            onMouseLeave={hideHoverPreview}
+            onFocus={showHoverPreview}
+            onBlur={hideHoverPreview}
+            onClick={toggleExpanded}
+          >
+            {summary}
+          </button>
+        ) : (
+          <span className="flex min-w-0 flex-1 items-center gap-1.5">{summary}</span>
+        )}
+        {action}
+      </div>
+      {isImage && expanded && (
+        <div
+          role="region"
+          aria-label={`图片预览：${displayName}`}
+          className="border-t border-border px-2.5 py-2"
+        >
+          {loading && (
+            <div className="flex h-32 items-center justify-center text-xs text-muted-foreground">
+              预览加载中...
+            </div>
+          )}
+          {!loading && failed && (
+            <div className="flex h-32 items-center justify-center text-xs text-destructive">
+              预览加载失败
+            </div>
+          )}
+          {!loading && !failed && previewUrl && (
+            // 预览地址是受控下载得到的 blob: URL，无法交给 next/image 优化
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={previewUrl}
+              alt={displayName}
+              className="max-h-[360px] w-full rounded object-contain"
+            />
+          )}
+        </div>
+      )}
+      {hovered &&
+        !expanded &&
+        isImage &&
         position &&
         createPortal(
           <div
             role="tooltip"
-            aria-label={`图片预览：${att.fileName ?? ''}`}
+            aria-label={`图片预览：${displayName}`}
             className="pointer-events-none fixed z-[100] rounded-lg border border-border bg-background p-2 shadow-lg"
             style={{ top: position.top, left: position.left, width: PREVIEW_WIDTH }}
           >
@@ -137,21 +210,21 @@ function ImageHoverPreview({ att, children }: { att: PmTaskAttachmentVO; childre
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={previewUrl}
-                alt={att.fileName || '证据图片'}
+                alt={displayName}
                 className="max-h-[200px] w-full object-contain"
               />
             )}
             <div className="mt-1 truncate text-center text-[11px] text-muted-foreground">
-              {att.fileName}
+              {displayName}
             </div>
           </div>,
           document.body,
         )}
-    </span>
+    </li>
   )
 }
 
-/** 已上传证据列表：展示文件名/大小，图片可悬浮预览，全部支持受控下载 */
+/** 已上传证据列表：展示文件名/大小，图片点击文件名折叠展开预览、悬浮快速预览，全部支持受控下载 */
 export function TaskEvidenceList({ attachments }: { attachments: PmTaskAttachmentVO[] }) {
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
@@ -170,28 +243,11 @@ export function TaskEvidenceList({ attachments }: { attachments: PmTaskAttachmen
 
   return (
     <ul className="space-y-1.5" aria-label="已上传的验收证据">
-      {attachments.map((att) => {
-        const isImage = isImageAttachment(att)
-        const size = formatFileSize(att.fileSize)
-        const summary = (
-          <span className="flex min-w-0 items-center gap-1.5">
-            {isImage ? (
-              <ImageIcon className="size-3.5 shrink-0 text-primary" />
-            ) : (
-              <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-            )}
-            <span className="min-w-0 truncate text-xs text-foreground">
-              {att.fileName || att.fileId}
-            </span>
-            {size && <span className="shrink-0 text-[11px] text-muted-foreground">{size}</span>}
-          </span>
-        )
-        return (
-          <li
-            key={att.id}
-            className="flex items-center justify-between gap-2 rounded-(--radius-ui-btn) border border-border bg-muted/30 px-2.5 py-1.5"
-          >
-            {isImage ? <ImageHoverPreview att={att}>{summary}</ImageHoverPreview> : summary}
+      {attachments.map((att) => (
+        <EvidenceListItem
+          key={att.id}
+          att={att}
+          action={
             <Button
               type="button"
               variant="ghost"
@@ -208,9 +264,9 @@ export function TaskEvidenceList({ attachments }: { attachments: PmTaskAttachmen
               )}
               下载
             </Button>
-          </li>
-        )
-      })}
+          }
+        />
+      ))}
     </ul>
   )
 }

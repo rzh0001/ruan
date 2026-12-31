@@ -582,7 +582,7 @@ describe('PM 页面主流程', () => {
       .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
-  it('独立任务详情页：验收标准展示已上传证据，图片证据悬浮加载预览，证据可受控下载', async () => {
+  it('独立任务详情页：验收标准展示已上传证据，图片证据悬浮预览并点击折叠展开，证据可受控下载', async () => {
     const standardId = 'std-1'
     const evidenceImage = {
       id: 'att-img',
@@ -621,6 +621,8 @@ describe('PM 页面主流程', () => {
     ]
     const createObjectURL = jest.fn(() => 'blob:preview-1')
     const revokeObjectURL = jest.fn()
+    const originalCreateObjectURL = URL.createObjectURL
+    const originalRevokeObjectURL = URL.revokeObjectURL
     URL.createObjectURL = createObjectURL
     URL.revokeObjectURL = revokeObjectURL
     const anchorClick = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
@@ -660,6 +662,8 @@ describe('PM 页面主流程', () => {
       expect(screen.getByText('smoke.log')).toBeTruthy()
       expect(screen.getByText('2 KB')).toBeTruthy()
       expect(screen.queryByRole('tooltip')).toBeNull()
+      // 非图片证据不提供折叠/展开入口
+      expect(screen.queryByRole('button', { name: /预览：smoke\.log/ })).toBeNull()
 
       const imageToggle = screen.getByRole('button', { name: '展开图片预览：截图.png' })
       expect(imageToggle.getAttribute('aria-expanded')).toBe('false')
@@ -685,6 +689,12 @@ describe('PM 页面主流程', () => {
       expect(screen.getByRole('img', { name: '截图.png' })).toBeTruthy()
       expect(screen.queryByRole('tooltip')).toBeNull()
 
+      // 点击下载按钮不触发展开/折叠状态变化
+      fireEvent.click(screen.getByRole('button', { name: '下载证据：截图.png' }))
+      await waitFor(() => expect(anchorClick).toHaveBeenCalledTimes(1))
+      expect(imageToggle.getAttribute('aria-expanded')).toBe('true')
+      expect(screen.getByRole('region', { name: '图片预览：截图.png' })).toBeTruthy()
+
       fireEvent.click(imageToggle)
       await waitFor(() =>
         expect(screen.queryByRole('region', { name: '图片预览：截图.png' })).toBeNull(),
@@ -701,6 +711,8 @@ describe('PM 页面主流程', () => {
       expect(anchorClick).toHaveBeenCalled()
     } finally {
       anchorClick.mockRestore()
+      URL.createObjectURL = originalCreateObjectURL
+      URL.revokeObjectURL = originalRevokeObjectURL
     }
   })
 

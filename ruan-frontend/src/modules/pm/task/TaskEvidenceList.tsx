@@ -24,8 +24,11 @@ export function formatFileSize(size?: number | null) {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`
 }
 
+/** 只信任站内相对路径（排除 // 与 /\ 形式），防止把 Bearer token 发往外部地址 */
 function attachmentUrl(att: PmTaskAttachmentVO) {
-  return att.downloadUrl || taskApi.getDownloadUrl(att.id)
+  const url = att.downloadUrl
+  if (url && /^\/(?![/\\])/.test(url)) return url
+  return taskApi.getDownloadUrl(att.id)
 }
 
 async function fetchAttachmentBlob(att: PmTaskAttachmentVO) {
@@ -44,7 +47,14 @@ export async function downloadAttachmentFile(att: PmTaskAttachmentVO) {
     link.click()
     link.remove()
   } finally {
-    URL.revokeObjectURL(objectUrl)
+    // 延迟释放：部分浏览器在同步 revoke 后会取消下载
+    setTimeout(() => {
+      try {
+        if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(objectUrl)
+      } catch {
+        // 忽略释放失败：blob 地址已不可用
+      }
+    }, 1000)
   }
 }
 
@@ -67,7 +77,9 @@ function EvidenceListItem({ att, action }: { att: PmTaskAttachmentVO; action: Re
 
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl)
+      if (previewUrl && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(previewUrl)
+      }
     }
   }, [previewUrl])
 

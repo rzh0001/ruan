@@ -5,6 +5,7 @@ import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.entity.SysAccount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -46,6 +47,21 @@ class PmAccountNameResolverTest {
         assertEquals("老八", names.get(id1));
         assertEquals("张三", names.get(id2));
         assertEquals("bot_reviewer", names.get(id3));
+    }
+
+    @Test
+    void namesOf_binaryUuidColumnUsesUnhexLiteral() {
+        UUID id1 = UUID.randomUUID();
+        UUID id2 = UUID.randomUUID();
+        when(sysAccountMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
+
+        resolver.namesOf(List.of(id1, id2));
+
+        ArgumentCaptor<QueryWrapper> captor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(sysAccountMapper).selectListByQuery(captor.capture());
+        String sql = captor.getValue().toSQL();
+        assertTrue(sql.contains("UNHEX(REPLACE('" + id1 + "','-',''))"), sql);
+        assertTrue(sql.contains("UNHEX(REPLACE('" + id2 + "','-',''))"), sql);
     }
 
     @Test

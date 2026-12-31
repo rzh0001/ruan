@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static com.ruanzh.sys.entity.table.SysAccountTableDef.SYS_ACCOUNT;
 
@@ -36,9 +37,12 @@ public class PmAccountNameResolver {
         if (ids.isEmpty()) {
             return names;
         }
+        String idIn = ids.stream()
+                .map(id -> "UNHEX(REPLACE('" + id + "','-',''))")
+                .collect(Collectors.joining(", "));
         List<SysAccount> accounts = sysAccountMapper.selectListByQuery(QueryWrapper.create()
                 .select(SYS_ACCOUNT.ID, SYS_ACCOUNT.NICKNAME, SYS_ACCOUNT.REAL_NAME, SYS_ACCOUNT.LOGIN_NAME)
-                .where(SYS_ACCOUNT.ID.in(ids)));
+                .where("id IN (" + idIn + ")"));
         if (accounts != null) {
             for (SysAccount account : accounts) {
                 if (account == null || account.getId() == null) {

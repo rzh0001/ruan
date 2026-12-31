@@ -661,7 +661,9 @@ describe('PM 页面主流程', () => {
       expect(screen.getByText('2 KB')).toBeTruthy()
       expect(screen.queryByRole('tooltip')).toBeNull()
 
-      fireEvent.mouseEnter(screen.getByTitle('悬浮预览图片'))
+      const imageToggle = screen.getByRole('button', { name: '展开图片预览：截图.png' })
+      expect(imageToggle.getAttribute('aria-expanded')).toBe('false')
+      fireEvent.mouseEnter(imageToggle)
       await waitFor(() =>
         expect(get).toHaveBeenCalledWith('/api/pm/attachment/att-img/download', {
           responseType: 'blob',
@@ -671,8 +673,24 @@ describe('PM 页面主流程', () => {
       expect(createObjectURL).toHaveBeenCalled()
       expect(screen.getByRole('img', { name: '截图.png' })).toBeTruthy()
 
-      fireEvent.mouseLeave(screen.getByTitle('悬浮预览图片'))
+      fireEvent.mouseLeave(imageToggle)
       await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+
+      // 点击文件名折叠/展开内联图片预览
+      fireEvent.click(imageToggle)
+      await waitFor(() =>
+        expect(screen.getByRole('region', { name: '图片预览：截图.png' })).toBeTruthy(),
+      )
+      expect(imageToggle.getAttribute('aria-expanded')).toBe('true')
+      expect(screen.getByRole('img', { name: '截图.png' })).toBeTruthy()
+      expect(screen.queryByRole('tooltip')).toBeNull()
+
+      fireEvent.click(imageToggle)
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: '图片预览：截图.png' })).toBeNull(),
+      )
+      expect(imageToggle.getAttribute('aria-expanded')).toBe('false')
+      expect(screen.queryByRole('img', { name: '截图.png' })).toBeNull()
 
       fireEvent.click(screen.getByRole('button', { name: '下载证据：smoke.log' }))
       await waitFor(() =>

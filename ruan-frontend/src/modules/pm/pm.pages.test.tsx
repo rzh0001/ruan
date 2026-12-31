@@ -668,9 +668,13 @@ describe('PM 页面主流程', () => {
     }
     const onChange = jest.fn()
     get.mockImplementation(
-      (url: string, config?: { params?: { keyword?: string; type?: string; projectId?: string } }) => {
+      (
+        url: string,
+        config?: { params?: { titleKeyword?: string; keyword?: string; type?: string; projectId?: string } },
+      ) => {
         if (url === '/api/pm/task') {
-          expect(config?.params?.keyword).toBe('需求')
+          expect(config?.params?.titleKeyword).toBe('需求')
+          expect(config?.params?.keyword).toBeUndefined()
           expect(config?.params?.projectId).toBe(PROJECT_ID)
           expect(config?.params?.type).toBe('story')
           return Promise.resolve({ data: { records: [parentTask], totalRow: 1 } })

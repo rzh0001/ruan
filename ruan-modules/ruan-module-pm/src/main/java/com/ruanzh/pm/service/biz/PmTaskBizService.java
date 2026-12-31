@@ -178,7 +178,7 @@ public class PmTaskBizService {
     public Page<PmTaskVO> page(PmTaskQueryDto queryDto) {
         projectPermissionService.requireCurrentAccountId();
         PmTaskQueryDto query = queryDto != null ? queryDto
-                : new PmTaskQueryDto(null, null, null, null, null, null, null, null, null, null);
+                : new PmTaskQueryDto(null, null, null, null, null, null, null, null, null, null, null);
         // API Key 请求须显式传 projectId 且持有 pm:task:read，web 维持原空筛选行为
         projectPermissionService.requireApiKeyProjectRead(query.projectId(), PmPermissionCodes.TASK_READ);
         QueryWrapper queryWrapper = QueryWrapper.create();
@@ -208,6 +208,9 @@ public class PmTaskBizService {
         if (query.keyword() != null && !query.keyword().isBlank()) {
             String kw = query.keyword().trim();
             queryWrapper.and(PM_TASK.TITLE.like(kw).or(PM_TASK.DESCRIPTION.like(kw)));
+        }
+        if (query.titleKeyword() != null && !query.titleKeyword().isBlank()) {
+            queryWrapper.and(PM_TASK.TITLE.like(query.titleKeyword().trim()));
         }
         queryWrapper.orderBy(PM_TASK.UPDATED.desc(), PM_TASK.ID.desc());
         Page<PmTask> page = PageUtils.of(query.pageNum(), query.pageSize());

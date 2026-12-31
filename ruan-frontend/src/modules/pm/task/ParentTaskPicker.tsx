@@ -70,7 +70,7 @@ export function ParentTaskPicker({
     queryFn: () =>
       taskApi.page({
         projectId,
-        keyword: debounced,
+        titleKeyword: debounced,
         type: singleParentType,
         pageNum: 1,
         pageSize: singleParentType ? 20 : 50,

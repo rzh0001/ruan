@@ -21,6 +21,7 @@ import java.util.UUID;
  * @param parentId   父任务 ID
  * @param planId     所属计划 ID
  * @param keyword    关键字（模糊匹配 title/description）
+ * @param titleKeyword 标题关键字（仅模糊匹配 title，不匹配 description）
  * @param pageNum    页码（从 1 开始，可空默认 1）
  * @param pageSize   每页大小（默认 10，上限 100）
  * @author ruanzh
@@ -46,6 +47,9 @@ public record PmTaskQueryDto(
         @Size(max = 100, message = "关键字长度不能超过 100")
         @Schema(description = "关键字（模糊匹配标题/描述）")
         String keyword,
+        @Size(max = 100, message = "标题关键字长度不能超过 100")
+        @Schema(description = "标题关键字（仅模糊匹配标题）")
+        String titleKeyword,
         @Min(value = 1, message = "页码必须从 1 开始")
         @Schema(description = "页码（从 1 开始）")
         Integer pageNum,

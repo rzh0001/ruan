@@ -158,6 +158,8 @@ export interface PmTaskQueryDto extends BaseQuery {
   parentId?: string
   planId?: string
   keyword?: string
+  /** 标题关键字（仅匹配标题，不匹配描述） */
+  titleKeyword?: string
 }
 
 export interface PmTaskCaseItemDto {

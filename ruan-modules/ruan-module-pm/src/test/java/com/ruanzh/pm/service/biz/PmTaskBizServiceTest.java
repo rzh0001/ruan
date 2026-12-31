@@ -64,6 +64,7 @@ import java.util.UUID;
 
 import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -300,7 +301,7 @@ class PmTaskBizServiceTest {
         when(pmProjectMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(project));
 
         Page<PmTaskVO> result = service.page(new PmTaskQueryDto(projectId, "todo", null, otherAccountId, null,
-                null, null, "关键", 2, 20));
+                null, null, "关键", null, 2, 20));
 
         assertEquals(2, result.getPageNumber());
         assertEquals(41, result.getTotalRow());
@@ -316,6 +317,23 @@ class PmTaskBizServiceTest {
         assertTrue(sql.contains("`title` LIKE '%关键%'") && sql.contains("`description` LIKE '%关键%'"),
                 "keyword 模糊匹配 title/description: " + sql);
         assertTrue(sql.contains("`updated` DESC"), "默认 updated desc: " + sql);
+    }
+
+    @Test
+    void page_titleKeyword_matchesTitleOnly() {
+        Page<PmTask> dbPage = new Page<>(1, 10, 1);
+        dbPage.setRecords(List.of(task(taskId, otherAccountId, accountId, PmStatus.TYPE_TASK, PmStatus.TODO, 0L)));
+        when(pmTaskService.page(any(Page.class), any(QueryWrapper.class))).thenReturn(dbPage);
+        when(pmProjectMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(project()));
+
+        service.page(new PmTaskQueryDto(projectId, null, null, null, null,
+                null, null, null, "标题词", 1, 10));
+
+        ArgumentCaptor<QueryWrapper> captor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(pmTaskService).page(any(Page.class), captor.capture());
+        String sql = captor.getValue().toSQL();
+        assertTrue(sql.contains("`title` LIKE '%标题词%'"), "titleKeyword 模糊匹配 title: " + sql);
+        assertFalse(sql.contains("`description` LIKE"), "titleKeyword 不匹配 description: " + sql);
     }
 
     @Test
@@ -335,7 +353,7 @@ class PmTaskBizServiceTest {
                 .thenReturn(Map.of(otherAccountId, "老八", accountId, "总助"));
 
         Page<PmTaskVO> result = service.page(new PmTaskQueryDto(projectId, null, null, null, null,
-                null, null, null, 1, 10));
+                null, null, null, null, 1, 10));
 
         PmTaskVO vo = result.getRecords().get(0);
         assertEquals(2, vo.standardsTotal(), "验收标准总数聚合");
@@ -357,7 +375,7 @@ class PmTaskBizServiceTest {
                 .thenThrow(new RuntimeException("simulated standards query failure"));
 
         Page<PmTaskVO> result = service.page(new PmTaskQueryDto(projectId, null, null, null, null,
-                null, null, null, 1, 10));
+                null, null, null, null, 1, 10));
 
         PmTaskVO vo = result.getRecords().get(0);
         assertEquals("PROJ-7", vo.key(), "聚合失败不影响列表基础字段");

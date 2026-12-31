@@ -291,7 +291,7 @@ class PmControllerDelegateTest {
         Page<PmTaskActivityVO> actPage = new Page<>(1, 10, 1);
         actPage.setRecords(List.of(actVo));
 
-        PmTaskQueryDto queryDto = new PmTaskQueryDto(null, null, null, null, null, null, null, null, 1, 10);
+        PmTaskQueryDto queryDto = new PmTaskQueryDto(null, null, null, null, null, null, null, null, null, 1, 10);
         PmTaskCreateDto createDto = new PmTaskCreateDto(projectId, "task", "t", null, null, null, null, null, null, null, null);
         PmTaskUpdateDto updateDto = new PmTaskUpdateDto(0L, "t", null, "task", null, null, null, null, null, null);
         DeletePmTaskReq deleteReq = new DeletePmTaskReq(0L);

@@ -231,7 +231,10 @@ export function ImportDialog({
                   <p className="text-xs text-muted-foreground">支持 .xlsx 和 .xls 格式，最大 10MB</p>
                 </div>
               ) : (
-                <div className="flex items-center justify-between p-4 bg-muted/50 border border-border">
+                <div
+                  className="flex items-center justify-between p-4 bg-muted/50 border border-border"
+                  onClick={(event) => event.stopPropagation()}
+                >
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="flex-shrink-0 w-10 h-10 bg-chart-3/10 flex items-center justify-center">
                       <FileDown className="h-5 w-5 text-green-600" />
@@ -249,10 +252,7 @@ export function ImportDialog({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        handleRemoveFile()
-                      }}
+                      onClick={handleRemoveFile}
                       className="flex-shrink-0"
                     >
                       <X className="h-4 w-4" />

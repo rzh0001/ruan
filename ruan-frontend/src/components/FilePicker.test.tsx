@@ -54,7 +54,7 @@ describe('FilePicker', () => {
     expect(onSelect).toHaveBeenCalledTimes(2)
   })
 
-  it('点击内部按钮转发到隐藏 input，disabled 时不触发且不递归', () => {
+  it('点击内部按钮转发到隐藏 input 且不递归', () => {
     const onSelect = jest.fn()
     const { container } = render(
       <FilePicker onSelect={onSelect} dropzone={false}>
@@ -65,6 +65,29 @@ describe('FilePicker', () => {
     const clickSpy = jest.spyOn(input, 'click').mockImplementation(() => undefined)
     fireEvent.click(screen.getByRole('button', { name: '上传' }))
     expect(clickSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('disabled 时点击内部按钮不触发文件选择，内部元素 stopPropagation 也能拦截', () => {
+    const onSelect = jest.fn()
+    const { container } = render(
+      <FilePicker onSelect={onSelect} dropzone={false} disabled>
+        <button type="button">上传</button>
+      </FilePicker>
+    )
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    const clickSpy = jest.spyOn(input, 'click').mockImplementation(() => undefined)
+    fireEvent.click(screen.getByRole('button', { name: '上传' }))
+    expect(clickSpy).not.toHaveBeenCalled()
+
+    const { container: otherContainer } = render(
+      <FilePicker onSelect={onSelect} dropzone={false}>
+        <button type="button" onClick={(event) => event.stopPropagation()}>移除</button>
+      </FilePicker>
+    )
+    const otherInput = otherContainer.querySelector('input[type="file"]') as HTMLInputElement
+    const otherClickSpy = jest.spyOn(otherInput, 'click').mockImplementation(() => undefined)
+    fireEvent.click(screen.getByRole('button', { name: '移除' }))
+    expect(otherClickSpy).not.toHaveBeenCalled()
   })
 
   it('multiple 传全部文件，单选仅取首个', () => {

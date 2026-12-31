@@ -94,6 +94,7 @@ export function FilePicker({
     event.target.value = ''
   }
 
+  // 点击容器及其子元素都会转发到隐藏 input；内部非选择类按钮需自行 stopPropagation
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     if (!triggerOnClick || disabled || event.target === inputRef.current) return
     inputRef.current?.click()

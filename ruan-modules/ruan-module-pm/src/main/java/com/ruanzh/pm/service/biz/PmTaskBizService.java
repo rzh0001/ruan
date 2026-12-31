@@ -39,6 +39,7 @@ import com.ruanzh.pm.service.PmTaskCaseService;
 import com.ruanzh.pm.service.PmTaskService;
 import com.ruanzh.pm.service.PmTaskStandardService;
 import com.ruanzh.pm.util.PmTaskNoAllocator;
+import com.ruanzh.context.SystemContext;
 import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.util.PageUtils;
@@ -1019,9 +1020,10 @@ public class PmTaskBizService {
         String idIn = accountIds.stream()
                 .map(id -> "UNHEX(REPLACE('" + id + "','-',''))")
                 .collect(Collectors.joining(", "));
-        List<SysAccount> accounts = sysAccountMapper.selectListByQuery(QueryWrapper.create()
-                .select(SYS_ACCOUNT.ID, SYS_ACCOUNT.NICKNAME, SYS_ACCOUNT.REAL_NAME, SYS_ACCOUNT.LOGIN_NAME)
-                .where("id IN (" + idIn + ")"));
+        List<SysAccount> accounts = SystemContext.callAsInternal(() -> sysAccountMapper.selectListByQuery(
+                QueryWrapper.create()
+                        .select(SYS_ACCOUNT.ID, SYS_ACCOUNT.NICKNAME, SYS_ACCOUNT.REAL_NAME, SYS_ACCOUNT.LOGIN_NAME)
+                        .where("id IN (" + idIn + ")")));
         if (accounts != null) {
             for (SysAccount account : accounts) {
                 if (account == null || account.getId() == null) {

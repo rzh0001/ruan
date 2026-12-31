@@ -179,7 +179,7 @@ function EvidenceListItem({ att, action }: { att: PmTaskAttachmentVO; action: Re
             <img
               src={previewUrl}
               alt={displayName}
-              className="max-h-[360px] w-full rounded object-contain"
+              className="mx-auto block max-h-[360px] max-w-full rounded object-contain"
             />
           )}
         </div>

@@ -242,7 +242,7 @@ export function ProjectMembersPanel({
         <div key={member.id} className={rowClass}>
           <div className="space-y-1">
             <p className="font-medium text-foreground">
-              {member.accountId}
+              {member.accountName || '未知成员'}
               <span className="ml-2 font-normal text-muted-foreground">
                 {projectRoleLabel(member.roleCode, roles)}
               </span>
@@ -252,7 +252,7 @@ export function ProjectMembersPanel({
           {member.roleCode !== 'project_owner' && (
             <div className="flex items-center gap-2">
               <PmSelect
-                ariaLabel={`修改 ${member.accountId} 的角色`}
+                ariaLabel={`修改 ${member.accountName || '成员'} 的角色`}
                 className="h-8 text-xs"
                 emptyLabel="选择新角色"
                 value={selectedRole[member.id] ?? ''}
@@ -300,7 +300,7 @@ export function ProjectMembersPanel({
             onValueChange={setNewOwnerId}
             options={transferableMembers.map((member) => ({
               value: member.accountId,
-              label: `${member.accountId}（${projectRoleLabel(member.roleCode, roles)}）`,
+              label: `${member.accountName || '未知成员'}（${projectRoleLabel(member.roleCode, roles)}）`,
             }))}
           />
           <Button
@@ -327,7 +327,7 @@ export function ProjectMembersPanel({
         target={removeTarget}
         title="确认移出成员"
         loading={removeMember.isPending}
-        getRecordName={(item) => item.accountId}
+        getRecordName={(item) => item.accountName || '未知成员'}
         onConfirm={async () => {
           if (!removeTarget) return
           await removeMember.mutateAsync({
@@ -436,7 +436,7 @@ export function ProjectJoinRequestsPanel({ projectId }: { projectId: string }) {
         <div key={record.id} className={rowClass}>
           <div className="space-y-1">
             <p className="font-medium text-foreground">
-              {pmCodeLabel('joinType', record.type)} · {pmCodeLabel('joinStatus', record.status)} · {record.accountId}
+              {pmCodeLabel('joinType', record.type)} · {pmCodeLabel('joinStatus', record.status)} · {record.accountName || '未知成员'}
             </p>
             <p className="text-muted-foreground">
               {record.message || '无附言'} · 过期：{pmDateTime(record.expiresAt)} · 版本 {record.version}
@@ -446,7 +446,7 @@ export function ProjectJoinRequestsPanel({ projectId }: { projectId: string }) {
             <div className="flex flex-wrap items-center gap-2">
               {record.type === 'apply' && roles.length > 0 && (
                 <PmSelect
-                  ariaLabel={`审批 ${record.accountId} 的角色`}
+                  ariaLabel={`审批 ${record.accountName || '申请者'} 的角色`}
                   className="h-8 text-xs"
                   emptyLabel="默认项目成员"
                   value={decisionRoles[record.id] ?? ''}

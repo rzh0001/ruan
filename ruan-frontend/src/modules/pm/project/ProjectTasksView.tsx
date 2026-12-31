@@ -56,7 +56,7 @@ function TaskRow({
   onDelete: () => void
   onChangeStatus: (status: string) => void
 }) {
-  const assigneeLabel = task.assigneeName || (task.assigneeId ? task.assigneeId.slice(0, 8) : '未指派')
+  const assigneeLabel = task.assigneeName || (task.assigneeId ? '未知成员' : '未指派')
   return (
     <div
       role="button"
@@ -209,7 +209,7 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
     const map = new Map<string, string>()
     tasks.forEach((task) => {
       if (task.assigneeId && !map.has(task.assigneeId)) {
-        map.set(task.assigneeId, task.assigneeName || task.assigneeId.slice(0, 8))
+        map.set(task.assigneeId, task.assigneeName || '未知成员')
       }
     })
     return Array.from(map.entries()).map(([value, label]) => ({ value, label }))

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { FileUpload } from '@/components/FileUpload'
@@ -9,7 +9,7 @@ import { EmptyValue } from '@/components/RecordDetailDialog'
 import { PmAvatar } from '@/modules/pm/PmAvatar'
 import { PmSelect } from '@/modules/pm/PmSelect'
 import { pmCodeLabel, pmCodeOptions, pmTimeCompact } from '@/modules/pm/pm.shared'
-import { projectApi, type PmTaskStateVO } from '@/modules/pm/project/project.data'
+import { projectApi, useProjectMembers, type PmTaskStateVO } from '@/modules/pm/project/project.data'
 import {
   useTaskDetail,
   useTaskContext,
@@ -179,7 +179,12 @@ function parseActivityMetadata(metadata?: string | null): ActivityFieldChange[] 
   return null
 }
 
-function formatActivityValue(field: string, value?: string | null, states: PmTaskStateVO[] = []): string {
+function formatActivityValue(
+  field: string,
+  value?: string | null,
+  states: PmTaskStateVO[] = [],
+  memberNames: Map<string, string> = new Map(),
+): string {
   if (value === null || value === undefined || value === '') return '—'
   if (field === 'status') {
     return states.find((state) => state.code === value)?.name ?? value
@@ -187,16 +192,20 @@ function formatActivityValue(field: string, value?: string | null, states: PmTas
   if (field === 'priority') {
     return pmCodeLabel('priority', value)
   }
+  if (field === 'assigneeId' || field === 'reporterId') {
+    return memberNames.get(value) || '未知成员'
+  }
   return value.length > 48 ? `${value.slice(0, 48)}…` : value
 }
 
 function describeActivityChange(
   change: ActivityFieldChange,
   states: PmTaskStateVO[],
+  memberNames: Map<string, string> = new Map(),
 ): string {
   const label = ACTIVITY_FIELD_LABELS[change.field] ?? change.field
-  const from = formatActivityValue(change.field, change.from, states)
-  const to = formatActivityValue(change.field, change.to, states)
+  const from = formatActivityValue(change.field, change.from, states, memberNames)
+  const to = formatActivityValue(change.field, change.to, states, memberNames)
   return `${label} ${from} → ${to}`
 }
 
@@ -232,6 +241,16 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
   const [status, setStatus] = useState('')
   const [attachmentIds, setAttachmentIds] = useState<string[]>([])
   const task = detail.data?.data?.task
+  const membersQuery = useProjectMembers(task?.projectId)
+  const memberNames = useMemo(() => {
+    const map = new Map<string, string>()
+    ;(membersQuery.data?.data ?? []).forEach((member) => {
+      if (member.accountId) {
+        map.set(member.accountId, member.accountName || '未知成员')
+      }
+    })
+    return map
+  }, [membersQuery.data])
 
   const uploadCommentAttachment = (file: File) => {
     if (!task) return Promise.resolve()
@@ -343,7 +362,7 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
               const action = describeActivityAction(item.operation, changes, states)
               const metaChips: string[] = []
               if (isCurrent) metaChips.push('当前节点')
-              changes.forEach((change) => metaChips.push(describeActivityChange(change, states)))
+              changes.forEach((change) => metaChips.push(describeActivityChange(change, states, memberNames)))
               if (attachmentMeta?.fileName) {
                 metaChips.push(
                   `附件 ${pmCodeLabel('ownerType', attachmentMeta.ownerType || 'task')} · ${attachmentMeta.fileName}`,
@@ -398,7 +417,7 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
                         <ul className="mt-1 list-disc pl-4">
                           {changes.map((change, index) => (
                             <li key={`${item.id}-change-${index}`}>
-                              {describeActivityChange(change, states)}
+                              {describeActivityChange(change, states, memberNames)}
                             </li>
                           ))}
                         </ul>

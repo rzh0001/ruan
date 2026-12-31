@@ -600,8 +600,89 @@ describe('PM 页面主流程', () => {
     await waitFor(() => expect(screen.getByText('老八')).toBeTruthy(), { timeout: 3000 })
     expect(screen.getByText('Admin')).toBeTruthy()
     expect(screen.getByText('owner')).toBeTruthy()
+    expect(screen.queryByText('acc-1')).toBeNull()
+    expect(screen.queryByText('acc-2')).toBeNull()
     const header = screen.getAllByText('成员').find((el) => el.tagName === 'TH')
     expect(header?.className).not.toContain('border-r')
     expect(header?.className).toContain('text-left')
+  })
+
+  it('独立任务详情页：活动流人员字段按成员姓名展示，不显示账户 UUID', async () => {
+    const activities = [
+      {
+        id: 'act-3',
+        taskId: TASK_ID,
+        projectId: PROJECT_ID,
+        operation: 'edit',
+        actorId: 'u-1',
+        actorType: 'user',
+        actorName: '管理员',
+        body: '转派任务',
+        metadata:
+          '[{"field":"assigneeId","from":"acc-2","to":"acc-1"},{"field":"reporterId","from":"acc-9","to":"acc-1"}]',
+        created: '2026-12-26 21:40:00',
+        version: 0,
+      },
+    ]
+    get.mockImplementation((url: string) => {
+      if (url === `/api/pm/task/${TASK_ID}/activities`) {
+        return Promise.resolve({ data: { records: activities, totalRow: 1 } })
+      }
+      if (url === `/api/pm/project/${PROJECT_ID}/members`) {
+        return Promise.resolve({
+          data: [
+            {
+              id: 'm-1',
+              projectId: PROJECT_ID,
+              accountId: 'acc-1',
+              roleId: 'role-owner',
+              roleCode: 'project_owner',
+              joinedAt: '2026-12-20 10:00:00',
+              version: 0,
+              accountName: 'Admin',
+            },
+            {
+              id: 'm-2',
+              projectId: PROJECT_ID,
+              accountId: 'acc-2',
+              roleId: 'role-member',
+              roleCode: 'project_member',
+              joinedAt: '2026-12-21 10:00:00',
+              version: 0,
+              accountName: '老八',
+            },
+          ],
+        })
+      }
+      if (url === `/api/pm/project/${PROJECT_ID}/statuses`) {
+        return Promise.resolve({ data: states })
+      }
+      if (url === `/api/pm/task/${TASK_ID}`) {
+        return Promise.resolve({ data: { task, standards: [], project, plan: null } })
+      }
+      if (url === `/api/pm/task/${TASK_ID}/context`) {
+        return Promise.resolve({
+          data: {
+            task,
+            standards: [],
+            project,
+            plan: null,
+            activities: [],
+            attachments: [],
+            badCases: [],
+            checklistBadCases: [],
+          },
+        })
+      }
+      return Promise.resolve({ data: [] })
+    })
+
+    renderPage(<TaskDetailPage taskId={TASK_ID} />)
+    await waitFor(() => expect(screen.getAllByText('执行人 老八 → Admin').length).toBeGreaterThan(0), {
+      timeout: 3000,
+    })
+    expect(screen.getAllByText('报告人 未知成员 → Admin').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/acc-2/)).toBeNull()
+    expect(screen.queryByText(/acc-9/)).toBeNull()
   })
 })

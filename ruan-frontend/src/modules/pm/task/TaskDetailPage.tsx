@@ -232,7 +232,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
                     <span className="font-mono text-[11px] text-muted-foreground">{item.key}</span>
                     <span className="min-w-0 flex-1 truncate text-foreground">{item.title}</span>
                     <PmAvatar
-                      name={item.assigneeName || item.assigneeId || '?'}
+                      name={item.assigneeName || '?'}
                       seed={item.assigneeId}
                       size={18}
                     />
@@ -280,22 +280,22 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
               <span className="text-muted-foreground">执行人</span>
               <span className="flex items-center gap-1 text-foreground">
                 <PmAvatar
-                  name={task.assigneeName || task.assigneeId || '?'}
+                  name={task.assigneeName || '?'}
                   seed={task.assigneeId}
                   size={18}
                 />
-                {task.assigneeName || task.assigneeId || '未指派'}
+                {task.assigneeName || (task.assigneeId ? '未知成员' : '未指派')}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">报告人</span>
               <span className="flex items-center gap-1 text-foreground">
                 <PmAvatar
-                  name={task.reporterName || task.reporterId || '?'}
+                  name={task.reporterName || '?'}
                   seed={task.reporterId}
                   size={18}
                 />
-                {task.reporterName || task.reporterId || '—'}
+                {task.reporterName || (task.reporterId ? '未知成员' : '—')}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">

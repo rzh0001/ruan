@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 import { TextField, TextareaField, SelectField, NumberField } from '@/components/form'
-import { projectApi } from '@/modules/pm/project/project.data'
+import { projectApi, useProjectMembers } from '@/modules/pm/project/project.data'
 import { pmCodeOptions } from '@/modules/pm/pm.shared'
 import type { PmTaskCreateDto, PmTaskUpdateDto, PmTaskVO } from './task.data'
 
@@ -88,6 +88,7 @@ export function TaskForm({
     queryFn: () => projectApi.listPlans(projectId),
     enabled: Boolean(projectId),
   })
+  const membersQuery = useProjectMembers(projectId)
 
   const projects = useMemo(() => projectQuery.data?.data?.records ?? [], [projectQuery.data])
   const statuses = useMemo(
@@ -95,6 +96,23 @@ export function TaskForm({
     [statusQuery.data],
   )
   const plans = useMemo(() => planQuery.data?.data ?? [], [planQuery.data])
+  const assigneeOptions = useMemo(() => {
+    const members = membersQuery.data?.data ?? []
+    const options = members.map((member) => ({
+      label: member.accountName || '未知成员',
+      value: member.accountId,
+    }))
+    if (
+      initialData?.assigneeId &&
+      !options.some((option) => option.value === initialData.assigneeId)
+    ) {
+      options.unshift({
+        label: initialData.assigneeName || '未知成员',
+        value: initialData.assigneeId,
+      })
+    }
+    return options
+  }, [membersQuery.data, initialData])
 
   const handleSubmit = (values: TaskFormData) => {
     const base = {
@@ -200,11 +218,12 @@ export function TaskForm({
           options={plans.map((p) => ({ label: p.name, value: p.id }))}
           disabled={loading}
         />
-        <TextField
+        <SelectField
           control={form.control}
           name="assigneeId"
-          label="执行人ID"
-          placeholder="可选，账户 UUID"
+          label="执行人"
+          options={assigneeOptions}
+          placeholder={membersQuery.isLoading ? '加载成员...' : '未指派'}
           disabled={loading}
         />
         <TextField

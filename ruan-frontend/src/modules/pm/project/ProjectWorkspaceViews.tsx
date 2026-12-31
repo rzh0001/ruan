@@ -648,6 +648,7 @@ export function ProjectJoinRequestsView({ projectId }: { projectId: string }) {
             </p>
           ) : (
             <InviteForm
+              projectId={projectId}
               roleOptions={roles}
               loading={invite.isPending}
               onCancel={() => setInviteOpen(false)}

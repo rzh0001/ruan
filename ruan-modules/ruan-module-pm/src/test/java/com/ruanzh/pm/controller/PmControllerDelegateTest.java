@@ -30,6 +30,7 @@ import com.ruanzh.pm.entity.dto.PmProjectUpdateDto;
 import com.ruanzh.pm.entity.dto.PmTaskStateCreateDto;
 import com.ruanzh.pm.entity.dto.PmTaskStateUpdateDto;
 import com.ruanzh.pm.entity.vo.PmBadCaseVO;
+import com.ruanzh.pm.entity.vo.PmInviteCandidateVO;
 import com.ruanzh.pm.entity.vo.PmPlanVO;
 import com.ruanzh.pm.entity.vo.PmProjectMemberManageVO;
 import com.ruanzh.pm.entity.vo.PmProjectMemberVO;
@@ -210,6 +211,7 @@ class PmControllerDelegateTest {
         PmInviteCreateDto inviteDto = new PmInviteCreateDto(UUID.randomUUID(), UUID.randomUUID(),
                 LocalDateTime.now().plusDays(1), null);
         PmJoinRequestDecisionDto decisionDto = new PmJoinRequestDecisionDto(0L, "approved", null);
+        PmInviteCandidateVO candidate = new PmInviteCandidateVO(UUID.randomUUID(), "张三", "zhangsan");
 
         when(memberBiz.listMembers(projectId)).thenReturn(List.of(memberVo));
         when(memberBiz.updateRole(projectId, id, roleDto)).thenReturn(memberVo);
@@ -217,6 +219,7 @@ class PmControllerDelegateTest {
         when(memberBiz.transferOwner(projectId, transferDto)).thenReturn(projectVo);
         when(manageBiz.apply(projectId, applyDto)).thenReturn(manageVo);
         when(manageBiz.invite(projectId, inviteDto)).thenReturn(manageVo);
+        when(manageBiz.searchInviteCandidates(projectId, "张")).thenReturn(List.of(candidate));
         when(manageBiz.list(projectId)).thenReturn(List.of(manageVo));
         when(manageBiz.decide(id, decisionDto)).thenReturn(manageVo);
 
@@ -234,6 +237,8 @@ class PmControllerDelegateTest {
         verify(manageBiz).apply(projectId, applyDto);
         assertSame(manageVo, controller.invite(projectId, inviteDto).getData());
         verify(manageBiz).invite(projectId, inviteDto);
+        assertEquals(1, controller.inviteCandidates(projectId, "张").getData().size());
+        verify(manageBiz).searchInviteCandidates(projectId, "张");
         assertEquals(1, controller.listJoinRequests(projectId).getData().size());
         verify(manageBiz).list(projectId);
         assertSame(manageVo, controller.decide(id, decisionDto).getData());

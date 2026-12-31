@@ -149,7 +149,7 @@ class PmJoinRequestExpireTxTest {
 
         service = new PmProjectMemberManageBizService(manageService, manageMapper, memberService, memberMapper,
                 projectMapper, roleMapper, mock(PmAccountNameResolver.class), permissionService,
-                memberBizService, provider);
+                memberBizService, provider, mock(com.ruanzh.sys.dao.SysAccountMapper.class));
         when(permissionService.requireCurrentAccountId()).thenReturn(currentAccountId);
         when(projectMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(new PmProject());
         when(memberMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(null);

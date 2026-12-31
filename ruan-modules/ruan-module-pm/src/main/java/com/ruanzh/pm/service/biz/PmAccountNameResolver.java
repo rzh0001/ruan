@@ -73,7 +73,8 @@ public class PmAccountNameResolver {
         return namesOf(List.of(accountId)).get(accountId);
     }
 
-    private static String firstNonBlank(String... values) {
+    /** 取首个非空白展示名（昵称 → 真实姓名 → 登录名），全部为空时返回 null。 */
+    static String firstNonBlank(String... values) {
         if (values == null) {
             return null;
         }

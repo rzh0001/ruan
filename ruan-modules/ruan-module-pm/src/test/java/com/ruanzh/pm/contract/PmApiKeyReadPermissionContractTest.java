@@ -202,7 +202,7 @@ class PmApiKeyReadPermissionContractTest {
                 mock(PmProjectMemberManageService.class), manageMapper, mock(PmProjectMemberService.class),
                 pmProjectMemberMapperForBiz, pmProjectMapper, sysRoleMapper,
                 mock(com.ruanzh.pm.service.biz.PmAccountNameResolver.class), permissionService,
-                memberBizService, null);
+                memberBizService, null, mock(com.ruanzh.sys.dao.SysAccountMapper.class));
 
         PmPlanMapper pmPlanMapper = mock(PmPlanMapper.class);
         when(pmPlanMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());

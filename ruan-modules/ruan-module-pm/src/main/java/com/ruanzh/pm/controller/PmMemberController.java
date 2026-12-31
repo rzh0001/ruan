@@ -11,6 +11,7 @@ import com.ruanzh.pm.entity.dto.PmJoinRequestCreateDto;
 import com.ruanzh.pm.entity.dto.PmJoinRequestDecisionDto;
 import com.ruanzh.pm.entity.dto.PmProjectMemberUpdateDto;
 import com.ruanzh.pm.entity.dto.PmProjectOwnerTransferDto;
+import com.ruanzh.pm.entity.vo.PmInviteCandidateVO;
 import com.ruanzh.pm.entity.vo.PmProjectMemberManageVO;
 import com.ruanzh.pm.entity.vo.PmProjectMemberVO;
 import com.ruanzh.pm.entity.vo.PmProjectVO;
@@ -29,13 +30,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
 
 /**
- * PM 成员与加入申请/邀请接口（PM 技术设计 §6.3 / §6.6，8 个端点；<b>不提供直接加成员接口</b>）。
+ * PM 成员与加入申请/邀请接口（PM 技术设计 §6.3 / §6.6，9 个端点；<b>不提供直接加成员接口</b>）。
  *
  * <ul>
  *     <li>{@code GET /api/pm/project/{projectId}/members}：成员列表（项目成员）；</li>
@@ -44,6 +46,7 @@ import java.util.UUID;
  *     <li>{@code PUT /api/pm/project/{projectId}/owner}：转让 owner（owner 专属；version；FOR UPDATE）；</li>
  *     <li>{@code POST /api/pm/project/{projectId}/join-requests}：申请加入（固定 type=apply、account=当前账户；非成员可调用）；</li>
  *     <li>{@code POST /api/pm/project/{projectId}/invites}：邀请加入（{@code pm:member:invite}；target_role_id 非 owner、expires_at 必填）；</li>
+ *     <li>{@code GET /api/pm/project/{projectId}/invite-candidates}：邀请候选人搜索（{@code pm:member:invite}；按姓名/登录名模糊匹配）；</li>
  *     <li>{@code GET /api/pm/project/{projectId}/join-requests}：申请/邀请列表（项目成员看全部；非成员仅见自己的记录）；</li>
  *     <li>{@code PUT /api/pm/join-request/{id}/decision}：审批/同意（按 type 判权；version）。</li>
  * </ul>
@@ -164,6 +167,23 @@ public class PmMemberController extends BaseController {
     public Result<PmProjectMemberManageVO> invite(@PathVariable @Parameter(description = "项目ID") UUID projectId,
                                                   @Valid @RequestBody @Parameter(description = "邀请加入参数") PmInviteCreateDto dto) {
         return success(pmProjectMemberManageBizService.invite(projectId, dto));
+    }
+
+    /**
+     * 邀请候选人搜索（{@code pm:member:invite}；按姓名/登录名模糊匹配，排除现有成员与待处理记录）。
+     *
+     * @param projectId 项目 ID
+     * @param keyword   搜索关键字
+     * @return 候选人列表（账户 ID、展示名、登录名）
+     */
+    @GetMapping("/project/{projectId}/invite-candidates")
+    @Operation(summary = "邀请候选人搜索")
+    @RequirePermission(PmPermissionCodes.MODULE_ACCESS)
+    @OperationLog(module = "项目管理", action = "邀请候选人搜索", description = "按姓名/登录名搜索可邀请账户（pm:member:invite）")
+    public Result<List<PmInviteCandidateVO>> inviteCandidates(
+            @PathVariable @Parameter(description = "项目ID") UUID projectId,
+            @RequestParam(required = false) @Parameter(description = "姓名或登录名关键字") String keyword) {
+        return success(pmProjectMemberManageBizService.searchInviteCandidates(projectId, keyword));
     }
 
     /**

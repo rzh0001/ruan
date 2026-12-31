@@ -11,6 +11,7 @@ import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { Form } from '@/components/ui/form'
 import { SelectField, TextField, TextareaField, NumberField } from '@/components/form'
 import { PmSelect } from '@/modules/pm/PmSelect'
+import { InviteCandidatePicker } from './InviteCandidatePicker'
 import {
   pmCodeLabel,
   pmCodeOptions,
@@ -345,7 +346,7 @@ export function ProjectMembersPanel({
 // ---------------- 申请与邀请 ----------------
 
 const inviteSchema = z.object({
-  accountId: z.string().min(1, '被邀请账户ID不能为空'),
+  accountId: z.string().min(1, '请选择被邀请人'),
   targetRoleId: z.string().min(1, '目标项目角色不能为空'),
   expiresAt: z.string().min(1, '过期时间不能为空'),
   message: z.string().max(500, '邀请附言不能超过 500').optional(),
@@ -353,11 +354,13 @@ const inviteSchema = z.object({
 export type InviteFormData = z.infer<typeof inviteSchema>
 
 export function InviteForm({
+  projectId,
   roleOptions,
   onSubmit,
   onCancel,
   loading,
 }: {
+  projectId: string
   roleOptions: PmProjectRoleOption[]
   onSubmit: (data: InviteFormData) => void
   onCancel: () => void
@@ -370,7 +373,21 @@ export function InviteForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3 py-2">
-        <TextField control={form.control} name="accountId" label="被邀请账户ID" required placeholder="账户 UUID" disabled={loading} />
+        <div className="space-y-1">
+          <span className="text-sm font-medium">
+            被邀请人 <span className="text-red-500">*</span>
+          </span>
+          <InviteCandidatePicker
+            projectId={projectId}
+            onChange={(nextAccountId) =>
+              form.setValue('accountId', nextAccountId, { shouldValidate: true })
+            }
+            disabled={loading}
+          />
+          {form.formState.errors.accountId && (
+            <p className="text-xs text-destructive">{form.formState.errors.accountId.message}</p>
+          )}
+        </div>
         <SelectField
           control={form.control}
           name="targetRoleId"
@@ -504,6 +521,7 @@ export function ProjectJoinRequestsPanel({ projectId }: { projectId: string }) {
             </p>
           ) : (
             <InviteForm
+              projectId={projectId}
               roleOptions={roles}
               loading={invite.isPending}
               onCancel={() => setInviteOpen(false)}

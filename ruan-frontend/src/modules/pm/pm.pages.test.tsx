@@ -10,6 +10,7 @@ import { usePmProjectStore } from '@/stores/pmProject'
 import { ProjectPage } from './project/ProjectPage'
 import { ProjectBoardView } from './project/ProjectBoardView'
 import { ProjectMembersView } from './project/ProjectWorkspaceViews'
+import { InviteCandidatePicker } from './project/InviteCandidatePicker'
 import { ProjectOverviewView } from './project/ProjectOverviewView'
 import { ProjectTasksView } from './project/ProjectTasksView'
 import { TaskDetailPage } from './task/TaskDetailPage'
@@ -605,6 +606,34 @@ describe('PM 页面主流程', () => {
     const header = screen.getAllByText('成员').find((el) => el.tagName === 'TH')
     expect(header?.className).not.toContain('border-r')
     expect(header?.className).toContain('text-left')
+  })
+
+  it('邀请候选人选择器：按姓名搜索候选人，点选后向上回传账户 ID 且不展示 UUID', async () => {
+    const onChange = jest.fn()
+    get.mockImplementation((url: string, config?: { params?: { keyword?: string } }) => {
+      if (url === `/api/pm/project/${PROJECT_ID}/invite-candidates`) {
+        expect(config?.params?.keyword).toBe('张')
+        return Promise.resolve({
+          data: [{ accountId: 'acc-9', accountName: '张三', loginName: 'zhangsan' }],
+        })
+      }
+      return Promise.resolve({ data: [] })
+    })
+
+    renderPage(<InviteCandidatePicker projectId={PROJECT_ID} onChange={onChange} />)
+    fireEvent.change(screen.getByLabelText('按姓名或登录名搜索被邀请人'), {
+      target: { value: '张' },
+    })
+    await waitFor(() => expect(screen.getByRole('option', { name: /张三/ })).toBeTruthy(), {
+      timeout: 3000,
+    })
+    fireEvent.click(screen.getByRole('option', { name: /张三/ }))
+    expect(onChange).toHaveBeenCalledWith(
+      'acc-9',
+      expect.objectContaining({ accountId: 'acc-9', accountName: '张三' }),
+    )
+    expect(screen.getByText('张三')).toBeTruthy()
+    expect(screen.queryByText('acc-9')).toBeNull()
   })
 
   it('独立任务详情页：活动流人员字段按成员姓名展示，不显示账户 UUID', async () => {

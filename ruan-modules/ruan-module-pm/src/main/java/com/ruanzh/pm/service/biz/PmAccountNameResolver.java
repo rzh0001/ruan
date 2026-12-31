@@ -1,6 +1,7 @@
 package com.ruanzh.pm.service.biz;
 
 import com.mybatisflex.core.query.QueryWrapper;
+import com.ruanzh.context.SystemContext;
 import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.entity.SysAccount;
 import lombok.RequiredArgsConstructor;
@@ -40,9 +41,10 @@ public class PmAccountNameResolver {
         String idIn = ids.stream()
                 .map(id -> "UNHEX(REPLACE('" + id + "','-',''))")
                 .collect(Collectors.joining(", "));
-        List<SysAccount> accounts = sysAccountMapper.selectListByQuery(QueryWrapper.create()
-                .select(SYS_ACCOUNT.ID, SYS_ACCOUNT.NICKNAME, SYS_ACCOUNT.REAL_NAME, SYS_ACCOUNT.LOGIN_NAME)
-                .where("id IN (" + idIn + ")"));
+        List<SysAccount> accounts = SystemContext.callAsInternal(() -> sysAccountMapper.selectListByQuery(
+                QueryWrapper.create()
+                        .select(SYS_ACCOUNT.ID, SYS_ACCOUNT.NICKNAME, SYS_ACCOUNT.REAL_NAME, SYS_ACCOUNT.LOGIN_NAME)
+                        .where("id IN (" + idIn + ")")));
         if (accounts != null) {
             for (SysAccount account : accounts) {
                 if (account == null || account.getId() == null) {

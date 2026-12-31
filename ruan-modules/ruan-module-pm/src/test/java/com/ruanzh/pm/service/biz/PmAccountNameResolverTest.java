@@ -1,6 +1,7 @@
 package com.ruanzh.pm.service.biz;
 
 import com.mybatisflex.core.query.QueryWrapper;
+import com.ruanzh.context.SystemContext;
 import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.entity.SysAccount;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -62,6 +64,18 @@ class PmAccountNameResolverTest {
         String sql = captor.getValue().toSQL();
         assertTrue(sql.contains("UNHEX(REPLACE('" + id1 + "','-',''))"), sql);
         assertTrue(sql.contains("UNHEX(REPLACE('" + id2 + "','-',''))"), sql);
+    }
+
+    @Test
+    void namesOf_runsAsInternalQuery() {
+        UUID id = UUID.randomUUID();
+        when(sysAccountMapper.selectListByQuery(any(QueryWrapper.class))).thenAnswer(inv -> {
+            assertTrue(SystemContext.isInternalQuery());
+            return List.of(account(id, "总助", null, "bot_zongzhi"));
+        });
+
+        assertEquals("总助", resolver.nameOf(id));
+        assertFalse(SystemContext.isInternalQuery());
     }
 
     @Test

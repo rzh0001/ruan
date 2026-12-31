@@ -228,7 +228,7 @@ PM 模块不直接写通知表，通知发布/平台投递失败只记 warn，�
 
 成员与申请/邀请 VO 的 `accountName`、`requestedByName` 由 `PmAccountNameResolver` 批量查 `sys_account` 填充（昵称优先，空则真实姓名、登录名）。`PmAccountNameResolver` 统一以 `id IN (UNHEX(?), ...)` 参数化条件对齐 `sys_account.id` 的 `binary(16)` 列，并在内部查询上下文执行（仅取展示字段，调用方业务权限先行校验）。
 
-前端人员展示统一使用展示名（`accountName`/`assigneeName`/`reporterName`/`actorName`/`requestedByName`），不展示账户 UUID，缺失时显示「未知成员」；任务详情活动流的人员字段变更通过项目成员列表把 `assigneeId`/`reporterId` 解析为姓名；任务表单执行人从项目成员中选择；邀请成员通过 `invite-candidates` 按姓名/登录名搜索并点选候选人，提交时携带所选 `accountId`（用户不直接输入 UUID）。
+前端人员展示统一使用展示名（`accountName`/`assigneeName`/`reporterName`/`actorName`/`requestedByName`），不展示账户 UUID，缺失时显示「未知成员」；任务详情活动流的人员字段变更通过项目成员列表把 `assigneeId`/`reporterId` 解析为姓名；任务表单执行人从项目成员中选择，父任务通过 `GET /api/pm/task` 按标题在当前项目内搜索并点选候选人（按子任务类型过滤合法父任务类型、排除自身，提交时携带所选任务 ID），不直接输入 UUID；邀请成员通过 `invite-candidates` 按姓名/登录名搜索并点选候选人，提交时携带所选 `accountId`（用户不直接输入 UUID）。
 
 ### 6.4 任务状态字典 `pm_task_state`
 | 方法/路径 | 用途 | 权限 |

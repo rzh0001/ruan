@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from '@jest/gl
 
 declare const jest: typeof import('@jest/globals').jest
 
+import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { apiClient } from '@/lib/client'
@@ -11,6 +12,7 @@ import { ProjectPage } from './project/ProjectPage'
 import { ProjectBoardView } from './project/ProjectBoardView'
 import { ProjectMembersView } from './project/ProjectWorkspaceViews'
 import { InviteCandidatePicker } from './project/InviteCandidatePicker'
+import { ParentTaskPicker } from './task/ParentTaskPicker'
 import { ProjectOverviewView } from './project/ProjectOverviewView'
 import { ProjectTasksView } from './project/ProjectTasksView'
 import { TaskDetailPage } from './task/TaskDetailPage'
@@ -191,6 +193,26 @@ function renderPage(ui: React.ReactElement) {
   })
   return render(
     <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
+  )
+}
+
+/** 受控的父任务选择器测试外壳：模拟 TaskForm 通过表单字段回写 value */
+function ParentTaskPickerHarness({
+  onChange,
+}: {
+  onChange: (parentId: string, task?: unknown) => void
+}) {
+  const [value, setValue] = useState('')
+  return (
+    <ParentTaskPicker
+      projectId={PROJECT_ID}
+      childType="task"
+      value={value}
+      onChange={(parentId, task) => {
+        setValue(parentId)
+        onChange(parentId, task)
+      }}
+    />
   )
 }
 
@@ -634,6 +656,80 @@ describe('PM 页面主流程', () => {
     )
     expect(screen.getByText('张三')).toBeTruthy()
     expect(screen.queryByText('acc-9')).toBeNull()
+  })
+
+  it('父任务选择器：按标题搜索当前项目任务，点选后回传任务 ID 且不展示 UUID', async () => {
+    const parentTask = {
+      ...task,
+      id: '018cc251-f450-7000-8000-000000000009',
+      key: 'PM-9',
+      type: 'story',
+      title: '需求评审与拆解',
+    }
+    const onChange = jest.fn()
+    get.mockImplementation(
+      (url: string, config?: { params?: { keyword?: string; type?: string; projectId?: string } }) => {
+        if (url === '/api/pm/task') {
+          expect(config?.params?.keyword).toBe('需求')
+          expect(config?.params?.projectId).toBe(PROJECT_ID)
+          expect(config?.params?.type).toBe('story')
+          return Promise.resolve({ data: { records: [parentTask], totalRow: 1 } })
+        }
+        return Promise.resolve({ data: [] })
+      },
+    )
+
+    renderPage(<ParentTaskPickerHarness onChange={onChange} />)
+    expect(screen.queryByText(/任务 UUID/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('按标题搜索父任务'), { target: { value: '需求' } })
+    await waitFor(
+      () => expect(screen.getByRole('option', { name: /需求评审与拆解/ })).toBeTruthy(),
+      { timeout: 3000 },
+    )
+    fireEvent.click(screen.getByRole('option', { name: /需求评审与拆解/ }))
+    expect(onChange).toHaveBeenCalledWith(
+      parentTask.id,
+      expect.objectContaining({ id: parentTask.id, title: '需求评审与拆解' }),
+    )
+    expect(screen.getByText('PM-9 · 需求评审与拆解')).toBeTruthy()
+    expect(screen.queryByText(parentTask.id)).toBeNull()
+  })
+
+  it('父任务选择器：已有父任务时按详情接口解析标题，不展示 UUID', async () => {
+    const parentTask = {
+      ...task,
+      id: '018cc251-f450-7000-8000-000000000009',
+      key: 'PM-9',
+      type: 'task',
+      title: '实现父任务',
+    }
+    get.mockImplementation((url: string) => {
+      if (url === `/api/pm/task/${parentTask.id}`) {
+        return Promise.resolve({ data: { task: parentTask, standards: [] } })
+      }
+      return Promise.resolve({ data: null })
+    })
+
+    renderPage(
+      <ParentTaskPicker
+        projectId={PROJECT_ID}
+        childType="subtask"
+        value={parentTask.id}
+        onChange={jest.fn()}
+      />,
+    )
+    await waitFor(() => expect(screen.getByText('PM-9 · 实现父任务')).toBeTruthy(), {
+      timeout: 3000,
+    })
+    expect(screen.queryByText(parentTask.id)).toBeNull()
+  })
+
+  it('父任务选择器：Epic 为顶层任务，不提供父任务选择', () => {
+    renderPage(
+      <ParentTaskPicker projectId={PROJECT_ID} childType="epic" value="" onChange={jest.fn()} />,
+    )
+    expect(screen.getByText(/不支持设置父任务/)).toBeTruthy()
+    expect(screen.queryByLabelText('按标题搜索父任务')).toBeNull()
   })
 
   it('独立任务详情页：活动流人员字段按成员姓名展示，不显示账户 UUID', async () => {

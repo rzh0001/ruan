@@ -80,6 +80,8 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
   )
 
   const doneState = useMemo(() => states.find((state) => state.category === 'done'), [states])
+  // 拆解子任务时按父任务类型给出合法的默认子类型（epic→story→task→subtask；bug 不能再挂子任务）
+  const defaultSubtasksType = task?.type === 'epic' ? 'story' : task?.type === 'story' ? 'task' : 'subtask'
   const contextData = context.data?.data
   const latestActivity = contextData?.activities?.[0]
 
@@ -211,9 +213,11 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
             title="子任务"
             count={`${subtasks.filter((item) => states.find((s) => s.code === item.status)?.category === 'done').length} / ${subtasks.length}`}
             action={
-              <Button size="sm" variant="outline" className="h-7" onClick={() => setSubtaskOpen(true)}>
-                ＋ 拆解子任务
-              </Button>
+              task.type !== 'bug' ? (
+                <Button size="sm" variant="outline" className="h-7" onClick={() => setSubtaskOpen(true)}>
+                  ＋ 拆解子任务
+                </Button>
+              ) : undefined
             }
           />
           {subtasks.length ? (
@@ -385,6 +389,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
           <TaskForm
             defaultProjectId={task.projectId}
             defaultParentId={task.id}
+            defaultType={defaultSubtasksType}
             onSubmit={async (data) => {
               try {
                 await createTask.mutateAsync(data as PmTaskCreateDto)

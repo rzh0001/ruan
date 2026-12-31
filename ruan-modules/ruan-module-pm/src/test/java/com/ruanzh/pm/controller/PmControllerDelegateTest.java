@@ -275,7 +275,7 @@ class PmControllerDelegateTest {
         PmTaskController controller = new PmTaskController(taskBiz, activityBiz);
         PmTaskVO taskVo = new PmTaskVO(id, projectId, 1, "PROJ-1", "task", "标题", null, "backlog", 3,
                 null, UUID.randomUUID(), null, null, null, LocalDateTime.now(), UUID.randomUUID(),
-                LocalDateTime.now(), UUID.randomUUID(), 0L, 0, 0, null, null, null, null);
+                LocalDateTime.now(), UUID.randomUUID(), 0L, 0, 0, null, null, null, null, null);
         PmTaskDetailVO detail = new PmTaskDetailVO(taskVo, List.of(), null, null);
         PmTaskContextVO ctx = new PmTaskContextVO(taskVo, List.of(), null, null, List.of(), List.of(), List.of(), List.of());
         PmTaskActivityVO actVo = new PmTaskActivityVO(UUID.randomUUID(), projectId, id, "comment", UUID.randomUUID(),

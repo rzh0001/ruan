@@ -67,6 +67,8 @@ const task = {
   priority: 2,
   assigneeId: 'u-9',
   assigneeName: '老八',
+  reporterId: 'u-1',
+  reporterName: '总助',
   statusName: '开发中',
   statusColor: '#06B6D4',
   statusCategory: 'active',
@@ -433,6 +435,9 @@ describe('PM 页面主流程', () => {
     expect(screen.getByText('描述')).toBeTruthy()
     expect(screen.getByText('验收标准')).toBeTruthy()
     expect(screen.getByText('活动流')).toBeTruthy()
+    expect(screen.getByText('报告人')).toBeTruthy()
+    expect(screen.getByText('总助')).toBeTruthy()
+    expect(screen.queryByText('u-1')).toBeNull()
 
     const doneBtn = screen.getByRole('button', { name: '完成并关闭' }) as HTMLButtonElement
     await waitFor(() => expect(doneBtn.disabled).toBe(false))

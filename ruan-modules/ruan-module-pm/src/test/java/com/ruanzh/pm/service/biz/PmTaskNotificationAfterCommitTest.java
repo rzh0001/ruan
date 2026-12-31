@@ -137,7 +137,7 @@ class PmTaskNotificationAfterCommitTest {
                     deps.pmProjectMemberMapper, deps.pmTaskNoAllocator, deps.pmTaskStateBizService,
                     deps.pmTaskStandardBizService, deps.pmTaskActivityBizService,
                     deps.pmTaskAttachmentBizService, deps.pmTaskActivityLog, deps.pmTaskViewAssembler,
-                    deps.projectPermissionService, publisher, mock(com.ruanzh.sys.dao.SysAccountMapper.class));
+                    deps.projectPermissionService, publisher, mock(PmAccountNameResolver.class));
         }
     }
 

@@ -132,7 +132,7 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 ### 4.4 任务查询 `GET /api/pm/task`
 - 筛选项：`projectId`（**非必填**，不传按项目数据权限自动过滤到「我参与的所有项目」）、`status`、`type`、`assigneeId`、`reporterId`、`parentId`、`planId`、`keyword`（模糊 title/description）；
 - 分页：`pageNum/pageSize`（`PageUtils.of`），排序默认 `updated desc`。
-- 列表/写接口返回的任务 VO 附带聚合字段：`standardsTotal`、`standardsPassed`、`assigneeName`（昵称优先）、`statusName`、`statusColor`、`statusCategory`（项目生效状态字典）；聚合失败时降级为空，不影响主查询。
+- 列表/写接口返回的任务 VO 附带聚合字段：`standardsTotal`、`standardsPassed`、`assigneeName`、`reporterName`（均为昵称优先，空则真实姓名、登录名）、`statusName`、`statusColor`、`statusCategory`（项目生效状态字典）；聚合失败时降级为空，不影响主查询。任务详情/上下文 VO 的 `assigneeName`、`reporterName` 由 `PmAccountNameResolver` 填充。
 
 ### 4.5 详情与上下文分工
 | 接口 | 用途 | 返回 |
@@ -225,7 +225,7 @@ PM 模块不直接写通知表，通知发布/平台投递失败只记 warn，�
 | `GET /api/pm/project/{projectId}/join-requests` | 申请/邀请列表（项目成员看全部；非成员仅可见自己的记录） | 项目成员 / 本人 |
 | `PUT /api/pm/join-request/{id}/decision` | 审批/同意（`status` + 可选 `targetRoleId`；apply 由 admin/owner 可改 admin，invite 由被邀请人同意仅允许改 `status/handled_by/handled_at`；带 `version`） | 按 type 判权 |
 
-成员与申请/邀请 VO 的 `accountName`、`requestedByName` 由 `PmAccountNameResolver` 批量查 `sys_account` 填充（昵称优先，空则真实姓名、登录名）。
+成员与申请/邀请 VO 的 `accountName`、`requestedByName` 由 `PmAccountNameResolver` 批量查 `sys_account` 填充（昵称优先，空则真实姓名、登录名）。`PmAccountNameResolver` 统一以 `id IN (UNHEX(?), ...)` 参数化条件对齐 `sys_account.id` 的 `binary(16)` 列，并在内部查询上下文执行（仅取展示字段，调用方业务权限先行校验）。
 
 ### 6.4 任务状态字典 `pm_task_state`
 | 方法/路径 | 用途 | 权限 |

@@ -58,6 +58,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -129,7 +130,7 @@ class PmTaskBizServiceTest {
     @Mock
     private PmTaskNotificationPublisher pmTaskNotificationPublisher;
     @Mock
-    private com.ruanzh.sys.dao.SysAccountMapper sysAccountMapper;
+    private PmAccountNameResolver accountNameResolver;
 
     private PmTaskBizService service;
 
@@ -145,7 +146,7 @@ class PmTaskBizServiceTest {
                 pmTaskStandardMapper, pmProjectMapper, pmPlanMapper, pmProjectMemberMapper, pmTaskNoAllocator,
                 pmTaskStateBizService, pmTaskStandardBizService, pmTaskActivityBizService,
                 pmTaskAttachmentBizService, pmTaskActivityLog, pmTaskViewAssembler, projectPermissionService,
-                pmTaskNotificationPublisher, sysAccountMapper);
+                pmTaskNotificationPublisher, accountNameResolver);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(accountId);
         when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(project());
         when(projectPermissionService.roleCodeOf(any(), any())).thenReturn(PmPermissionCodes.ROLE_PROJECT_ADMIN);
@@ -330,11 +331,8 @@ class PmTaskBizServiceTest {
         pending.setTaskId(taskId);
         pending.setStatus(PmStatus.PENDING);
         when(pmTaskStandardMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(passed, pending));
-        com.ruanzh.sys.entity.SysAccount account = new com.ruanzh.sys.entity.SysAccount();
-        account.setId(otherAccountId);
-        account.setNickname("老八");
-        account.setLoginName("bot_laoba");
-        when(sysAccountMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(account));
+        when(accountNameResolver.namesOf(any()))
+                .thenReturn(Map.of(otherAccountId, "老八", accountId, "总助"));
 
         Page<PmTaskVO> result = service.page(new PmTaskQueryDto(projectId, null, null, null, null,
                 null, null, null, 1, 10));
@@ -343,6 +341,7 @@ class PmTaskBizServiceTest {
         assertEquals(2, vo.standardsTotal(), "验收标准总数聚合");
         assertEquals(1, vo.standardsPassed(), "验收标准通过数聚合");
         assertEquals("老八", vo.assigneeName(), "执行人显示名昵称优先");
+        assertEquals("总助", vo.reporterName(), "报告人显示名昵称优先");
         assertEquals("待办", vo.statusName(), "状态显示名来自项目生效状态字典");
         assertEquals("#fff", vo.statusColor(), "状态颜色来自项目生效状态字典");
         assertEquals(PmStatus.CATEGORY_TODO, vo.statusCategory(), "状态分类来自项目生效状态字典");

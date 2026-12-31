@@ -51,7 +51,7 @@ import com.ruanzh.pm.service.biz.PmTaskNotificationPublisher;
 import com.ruanzh.pm.service.biz.PmTaskStateBizService;
 import com.ruanzh.pm.service.biz.PmTaskViewAssembler;
 import com.ruanzh.pm.util.PmTaskNoAllocator;
-import com.ruanzh.sys.dao.SysAccountMapper;
+import com.ruanzh.pm.service.biz.PmAccountNameResolver;
 import com.ruanzh.sys.dao.SysPermissionMapper;
 import com.ruanzh.sys.dao.SysRoleMapper;
 import com.ruanzh.sys.dao.SysRolePermissionMapper;
@@ -189,7 +189,7 @@ class PmApiKeyReadPermissionContractTest {
                 mock(com.ruanzh.pm.service.biz.PmTaskStandardBizService.class), activityBizService,
                 mock(com.ruanzh.pm.service.biz.PmTaskAttachmentBizService.class),
                 mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), assembler, permissionService,
-                mock(PmTaskNotificationPublisher.class), mock(SysAccountMapper.class));
+                mock(PmTaskNotificationPublisher.class), mock(PmAccountNameResolver.class));
 
         PmProjectMemberMapper pmProjectMemberMapperForBiz = pmProjectMemberMapper;
         PmProjectMemberBizService memberBizService = new PmProjectMemberBizService(

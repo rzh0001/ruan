@@ -289,7 +289,14 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">报告人</span>
-              <span className="text-foreground">{task.reporterId || '—'}</span>
+              <span className="flex items-center gap-1 text-foreground">
+                <PmAvatar
+                  name={task.reporterName || task.reporterId || '?'}
+                  seed={task.reporterId}
+                  size={18}
+                />
+                {task.reporterName || task.reporterId || '—'}
+              </span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">优先级</span>

@@ -25,6 +25,7 @@ import org.mockito.quality.Strictness;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -117,15 +118,19 @@ class PmTaskViewAssemblerTest {
     }
 
     @Test
-    void assembleDetail_fillsAssigneeName() {
+    void assembleDetail_fillsAssigneeAndReporterNames() {
         UUID assigneeId = UUID.randomUUID();
-        PmTask withAssignee = task();
-        withAssignee.setAssigneeId(assigneeId);
-        when(accountNameResolver.nameOf(assigneeId)).thenReturn("总助");
+        UUID reporterId = UUID.randomUUID();
+        PmTask withPeople = task();
+        withPeople.setAssigneeId(assigneeId);
+        withPeople.setReporterId(reporterId);
+        when(accountNameResolver.namesOf(any()))
+                .thenReturn(Map.of(assigneeId, "总助", reporterId, "老八"));
 
-        PmTaskDetailVO detail = assembler.assembleDetail(withAssignee, project());
+        PmTaskDetailVO detail = assembler.assembleDetail(withPeople, project());
 
         assertEquals("总助", detail.task().assigneeName());
+        assertEquals("老八", detail.task().reporterName());
     }
 
     @Test

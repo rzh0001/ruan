@@ -44,10 +44,12 @@ export function TaskStandardsPanel({ taskId }: { taskId: string }) {
     version: number,
     status: 'pending' | 'passed' | 'failed',
   ) => {
-    void commentWithStatus.mutateAsync({
-      id: taskId,
-      data: { standards: [{ id: standardId, status, version }] },
-    })
+    void commentWithStatus
+      .mutateAsync({
+        id: taskId,
+        data: { standards: [{ id: standardId, status, version }] },
+      })
+      .catch(() => undefined)
   }
 
   const uploadEvidence = (standardId: string, file: File) => {

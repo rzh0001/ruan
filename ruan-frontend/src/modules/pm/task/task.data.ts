@@ -50,6 +50,8 @@ export interface PmTaskVO {
   standardsPassed?: number | null
   /** 执行人显示名（昵称优先） */
   assigneeName?: string | null
+  /** 报告人显示名（昵称优先） */
+  reporterName?: string | null
   /** 状态显示名（项目生效状态字典） */
   statusName?: string | null
   /** 状态显示色（项目生效状态字典） */

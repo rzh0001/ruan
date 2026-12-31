@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FileUpload } from '@/components/FileUpload'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyValue } from '@/components/RecordDetailDialog'
 import { PmAvatar } from '@/modules/pm/PmAvatar'
@@ -50,16 +50,14 @@ export function TaskStandardsPanel({ taskId }: { taskId: string }) {
     })
   }
 
-  const uploadEvidence = (standardId: string, file?: File) => {
-    if (!file || !task) return
-    void upload
-      .mutateAsync({
-        projectId: task.projectId,
-        file,
-        ownerType: 'standard',
-        ownerId: standardId,
-      })
-      .then(() => undefined)
+  const uploadEvidence = (standardId: string, file: File) => {
+    if (!task) return Promise.resolve()
+    return upload.mutateAsync({
+      projectId: task.projectId,
+      file,
+      ownerType: 'standard',
+      ownerId: standardId,
+    })
   }
 
   if (detail.isLoading) return <p className="text-sm text-muted-foreground">加载验收标准中...</p>
@@ -115,15 +113,14 @@ export function TaskStandardsPanel({ taskId }: { taskId: string }) {
 
           <div className="mt-3 flex items-center gap-2">
             <label className="text-xs text-muted-foreground">验收证据</label>
-            <Input
-              type="file"
+            <FileUpload
+              variant="button"
               aria-label={`上传验收证据：${standard.content.slice(0, 20)}`}
+              buttonLabel="上传证据"
               className="h-7 w-64 text-xs"
               disabled={upload.isPending}
-              onChange={(event) => {
-                uploadEvidence(standard.id, event.target.files?.[0])
-                event.target.value = ''
-              }}
+              silentError
+              onUpload={(file) => uploadEvidence(standard.id, file)}
             />
           </div>
         </div>
@@ -234,15 +231,13 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
   const [attachmentIds, setAttachmentIds] = useState<string[]>([])
   const task = detail.data?.data?.task
 
-  const uploadCommentAttachment = (file?: File) => {
-    if (!file || !task) return
-    void upload
-      .mutateAsync({ projectId: task.projectId, file })
-      .then((result) => {
-        if (result.data?.fileId) {
-          setAttachmentIds((prev) => [...prev, result.data.fileId as string])
-        }
-      })
+  const uploadCommentAttachment = (file: File) => {
+    if (!task) return Promise.resolve()
+    return upload.mutateAsync({ projectId: task.projectId, file }).then((result) => {
+      if (result.data?.fileId) {
+        setAttachmentIds((prev) => [...prev, result.data.fileId as string])
+      }
+    })
   }
 
   const submit = async () => {
@@ -305,15 +300,14 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
             onValueChange={setStatus}
             options={states.map((item) => ({ value: item.code, label: item.name }))}
           />
-          <Input
-            type="file"
+          <FileUpload
+            variant="button"
             aria-label="上传评论附件"
+            buttonLabel="添加附件"
             className="h-8 w-56 text-xs"
             disabled={upload.isPending}
-            onChange={(event) => {
-              uploadCommentAttachment(event.target.files?.[0])
-              event.target.value = ''
-            }}
+            silentError
+            onUpload={uploadCommentAttachment}
           />
           {attachmentIds.length > 0 && (
             <span className="text-xs text-muted-foreground">已附加 {attachmentIds.length} 个文件</span>
@@ -452,25 +446,21 @@ export function TaskContextPanel({ taskId }: { taskId: string }) {
       <div>
         <div className="mb-2 flex items-center justify-between">
           <span className="font-medium">任务附件</span>
-          <Input
-            type="file"
+          <FileUpload
+            variant="button"
             aria-label="上传任务附件"
+            buttonLabel="上传附件"
             className="h-7 w-56 text-xs"
             disabled={upload.isPending}
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (file) {
-                void upload
-                  .mutateAsync({
-                    projectId: data.task.projectId,
-                    file,
-                    ownerType: 'task',
-                    ownerId: taskId,
-                  })
-                  .then(() => undefined)
-              }
-              event.target.value = ''
-            }}
+            silentError
+            onUpload={(file) =>
+              upload.mutateAsync({
+                projectId: data.task.projectId,
+                file,
+                ownerType: 'task',
+                ownerId: taskId,
+              })
+            }
           />
         </div>
         {data.attachments.length ? (

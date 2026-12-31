@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import Image from 'next/image'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import {
   Music, FileCode,
 } from 'lucide-react'
 import { formatDateTime, formatDateOnly } from '@/modules/commons/utils/date-utils'
+import { FilePicker } from '@/components/FilePicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -69,7 +70,6 @@ export function FilePage() {
   const [uploading, setUploading] = useState(false)
   const [uploadCurrentIndex, setUploadCurrentIndex] = useState(-1)
   const [uploadResults, setUploadResults] = useState<{ name: string; success: boolean; error?: string }[]>([])
-  const uploadInputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
 
   const { data: folders } = useFolderList()
@@ -87,12 +87,10 @@ export function FilePage() {
 
   const files = filePage?.data?.records ?? []
 
-  const handleUploadSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? [])
+  const handleUploadSelect = useCallback((files: File[]) => {
     if (!files.length) return
     setUploadFiles(prev => [...prev, ...files])
     setUploadResults([])
-    if (e.target) e.target.value = ''
   }, [])
 
   const handleRemoveUploadFile = useCallback((index: number) => {
@@ -666,17 +664,19 @@ export function FilePage() {
           <div className="space-y-4">
             {/* 选择按钮 */}
             <div className="flex items-center gap-3">
-              <input
-                ref={uploadInputRef}
-                type="file"
+              <FilePicker
+                onSelect={handleUploadSelect}
                 multiple
-                onChange={handleUploadSelect}
-                className="hidden"
-              />
-              <Button variant="outline" onClick={() => uploadInputRef.current?.click()} disabled={uploading}>
-                <Upload className="h-4 w-4" />
-                选择文件
-              </Button>
+                disabled={uploading}
+                dropzone={false}
+                ariaLabel="选择上传文件"
+                className="shrink-0"
+              >
+                <Button variant="outline" disabled={uploading}>
+                  <Upload className="h-4 w-4" />
+                  选择文件
+                </Button>
+              </FilePicker>
               <span className="text-sm text-muted-foreground">
                 {uploadFiles.length > 0 ? `已选择 ${uploadFiles.length} 个文件` : '尚未选择文件'}
               </span>

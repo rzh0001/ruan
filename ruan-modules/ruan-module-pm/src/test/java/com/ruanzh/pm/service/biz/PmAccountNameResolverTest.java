@@ -52,7 +52,7 @@ class PmAccountNameResolverTest {
     }
 
     @Test
-    void namesOf_binaryUuidColumnUsesUnhexLiteral() {
+    void namesOf_binaryUuidColumnUsesParameterizedUnhex() {
         UUID id1 = UUID.randomUUID();
         UUID id2 = UUID.randomUUID();
         when(sysAccountMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
@@ -62,8 +62,12 @@ class PmAccountNameResolverTest {
         ArgumentCaptor<QueryWrapper> captor = ArgumentCaptor.forClass(QueryWrapper.class);
         verify(sysAccountMapper).selectListByQuery(captor.capture());
         String sql = captor.getValue().toSQL();
-        assertTrue(sql.contains("UNHEX(REPLACE('" + id1 + "','-',''))"), sql);
-        assertTrue(sql.contains("UNHEX(REPLACE('" + id2 + "','-',''))"), sql);
+        String hex1 = id1.toString().replace("-", "");
+        String hex2 = id2.toString().replace("-", "");
+        assertTrue(sql.contains("UNHEX('" + hex1 + "')"), sql);
+        assertTrue(sql.contains("UNHEX('" + hex2 + "')"), sql);
+        assertFalse(sql.contains(id1.toString()), "SQL 不应内联带横线的 UUID 字面量: " + sql);
+        assertFalse(sql.contains(id2.toString()), "SQL 不应内联带横线的 UUID 字面量: " + sql);
     }
 
     @Test

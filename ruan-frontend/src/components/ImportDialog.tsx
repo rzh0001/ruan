@@ -1,7 +1,8 @@
 ﻿'use client'
 
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { Upload, FileDown, X, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
+import { FilePicker } from '@/components/FilePicker'
 import {
   Dialog,
   DialogContent,
@@ -59,7 +60,6 @@ export function ImportDialog({
   const [uploadProgress, setUploadProgress] = useState(0)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [downloadingTemplate, setDownloadingTemplate] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // 重置状态
   const resetState = () => {
@@ -67,9 +67,6 @@ export function ImportDialog({
     setUploading(false)
     setUploadProgress(0)
     setResult(null)
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
   }
 
   // 关闭对话框
@@ -80,29 +77,16 @@ export function ImportDialog({
     }
   }
 
-  // 选择文件
-  const handleSelectFile = () => {
-    fileInputRef.current?.click()
-  }
-
-  // 文件改变
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    if (validateUploadFile(file, validationOptions)) {
-      setSelectedFile(file)
-      setResult(null)
-    }
+  // 文件改变（格式与大小由 FilePicker 统一校验）
+  const handleFileSelect = (file: File) => {
+    setSelectedFile(file)
+    setResult(null)
   }
 
   // 移除文件
   const handleRemoveFile = () => {
     setSelectedFile(null)
     setResult(null)
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
   }
 
   // 下载模板
@@ -220,20 +204,37 @@ export function ImportDialog({
             )}
 
             {/* 文件选择区域 */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium">选择文件</label>
-              
+            <FilePicker
+              onSelect={([file]) => handleFileSelect(file)}
+              accept=".xlsx,.xls"
+              validator={(file) => validateUploadFile(file, validationOptions)}
+              disabled={uploading}
+              className="space-y-2"
+            >
+              <p className="text-sm font-medium">选择文件</p>
+
               {!selectedFile ? (
                 <div
-                  onClick={handleSelectFile}
-                  className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-border cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors"
+                  role="button"
+                  tabIndex={uploading ? -1 : 0}
+                  aria-label="选择导入文件"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      event.currentTarget.click()
+                    }
+                  }}
+                  className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-border cursor-pointer hover:border-primary hover:bg-primary/5 group-data-[dragging=true]:border-primary group-data-[dragging=true]:bg-primary/5 transition-colors"
                 >
                   <Upload className="h-10 w-10 text-muted-foreground/60 mb-2" />
                   <p className="text-sm text-muted-foreground mb-1">点击选择文件或拖拽文件到此处</p>
                   <p className="text-xs text-muted-foreground">支持 .xlsx 和 .xls 格式，最大 10MB</p>
                 </div>
               ) : (
-                <div className="flex items-center justify-between p-4 bg-muted/50 border border-border">
+                <div
+                  className="flex items-center justify-between p-4 bg-muted/50 border border-border"
+                  onClick={(event) => event.stopPropagation()}
+                >
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="flex-shrink-0 w-10 h-10 bg-chart-3/10 flex items-center justify-center">
                       <FileDown className="h-5 w-5 text-green-600" />
@@ -259,7 +260,7 @@ export function ImportDialog({
                   )}
                 </div>
               )}
-            </div>
+            </FilePicker>
 
             {/* 上传进度 */}
             {uploading && (
@@ -335,15 +336,6 @@ export function ImportDialog({
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* 隐藏的文件输入 */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".xlsx,.xls"
-        onChange={handleFileChange}
-        style={{ display: 'none' }}
-      />
     </>
   )
 }

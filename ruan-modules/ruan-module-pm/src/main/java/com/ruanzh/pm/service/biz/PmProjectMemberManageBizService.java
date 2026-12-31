@@ -14,11 +14,15 @@ import com.ruanzh.pm.entity.PmProjectMemberManage;
 import com.ruanzh.pm.entity.dto.PmInviteCreateDto;
 import com.ruanzh.pm.entity.dto.PmJoinRequestCreateDto;
 import com.ruanzh.pm.entity.dto.PmJoinRequestDecisionDto;
+import com.ruanzh.pm.entity.vo.PmInviteCandidateVO;
 import com.ruanzh.pm.entity.vo.PmProjectMemberManageVO;
 import com.ruanzh.pm.permission.ProjectPermissionService;
 import com.ruanzh.pm.service.PmProjectMemberManageService;
 import com.ruanzh.pm.service.PmProjectMemberService;
+import com.ruanzh.sys.SysAccountConstant;
+import com.ruanzh.sys.dao.SysAccountMapper;
 import com.ruanzh.sys.dao.SysRoleMapper;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysRole;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +44,7 @@ import java.util.UUID;
 import static com.ruanzh.pm.entity.table.PmProjectMemberManageTableDef.PM_PROJECT_MEMBER_MANAGE;
 import static com.ruanzh.pm.entity.table.PmProjectMemberTableDef.PM_PROJECT_MEMBER;
 import static com.ruanzh.pm.entity.table.PmProjectTableDef.PM_PROJECT;
+import static com.ruanzh.sys.entity.table.SysAccountTableDef.SYS_ACCOUNT;
 
 /**
  * 项目加入申请/邀请业务服务（{@code pm_project_member_manage}，PM 技术设计 §6.3 / §6.6）。
@@ -56,6 +61,8 @@ import static com.ruanzh.pm.entity.table.PmProjectTableDef.PM_PROJECT;
  *     <li>{@code POST /api/pm/project/{projectId}/invites}：邀请加入（{@code pm:member:invite}；固定
  *         {@code type=invite}；{@code targetRoleId} 须为有效项目角色且不可为 {@code project_owner}；
  *         {@code expiresAt} 必填且须晚于当前时间；不能邀请自己 / 已是成员 / 已有 pending）；</li>
+ *     <li>{@code GET /api/pm/project/{projectId}/invite-candidates}：邀请候选人搜索（{@code pm:member:invite}；
+ *         按昵称/真实姓名/登录名模糊匹配启用账户，排除当前账户、现有成员与待处理记录）；</li>
      *     <li>{@code GET /api/pm/project/{projectId}/join-requests}：申请/邀请列表（项目成员看全部；
      *         非成员仅可见自己的记录——由 {@code PmProjectScopeProvider} 的成员表特例
      *         {@code account_id=当前用户 OR 项目成员} 自动过滤；API Key 请求另须 {@code pm:member:read}）；</li>
@@ -96,6 +103,7 @@ public class PmProjectMemberManageBizService {
      * 直接执行）。仅用于到期懒判定置 expired 的 REQUIRES_NEW 独立事务（见 {@link #markExpiredInNewTx}）。
      */
     private final ObjectProvider<PlatformTransactionManager> transactionManagerProvider;
+    private final SysAccountMapper sysAccountMapper;
 
     /**
      * 申请加入项目（固定 {@code type=apply}、{@code account_id=当前登录账户}；web 非成员可调用；
@@ -407,6 +415,83 @@ public class PmProjectMemberManageBizService {
                 entity.getHandledAt(), entity.getTargetRoleId(), entity.getExpiresAt(), entity.getMessage(),
                 entity.getCreated(), entity.getCreatedBy(), entity.getUpdated(), entity.getUpdatedBy(),
                 entity.getVersion(), names.get(entity.getAccountId()), names.get(entity.getRequestedBy()));
+    }
+
+    /**
+     * 邀请候选人搜索（{@code GET /api/pm/project/{projectId}/invite-candidates}）：需 {@code pm:member:invite}；
+     * 按昵称/真实姓名/登录名模糊匹配启用状态账户，排除当前账户、项目现有成员与待处理申请/邀请，
+     * 按登录名排序最多返回 20 条。
+     *
+     * <p>MyBatis-Flex 的 {@code like} 参数会内联进 SQL 文本且不转义引号，关键字按 MySQL 字符串规则转义
+     * 单引号、反斜杠与 LIKE 通配符后再拼接；账户查询在内部上下文执行（仅取展示名相关字段，权限由
+     * {@code pm:member:invite} 前置校验保证）。</p>
+     *
+     * @param projectId 项目 ID
+     * @param keyword   搜索关键字（去首尾空白后为空返回空列表，超过 50 字符截断）
+     * @return 候选人列表（账户 ID、展示名、登录名）
+     */
+    public List<PmInviteCandidateVO> searchInviteCandidates(UUID projectId, String keyword) {
+        projectPermissionService.require(projectId, PmPermissionCodes.MEMBER_INVITE);
+        UUID selfId = projectPermissionService.requireCurrentAccountId();
+        String kw = keyword == null ? "" : keyword.trim();
+        if (kw.isEmpty()) {
+            return List.of();
+        }
+        if (kw.length() > 50) {
+            kw = kw.substring(0, 50);
+        }
+        Set<UUID> excluded = new LinkedHashSet<>();
+        if (selfId != null) {
+            excluded.add(selfId);
+        }
+        List<PmProjectMember> members = pmProjectMemberMapper.selectListByQuery(QueryWrapper.create()
+                .select(PM_PROJECT_MEMBER.ACCOUNT_ID)
+                .where(PM_PROJECT_MEMBER.PROJECT_ID.eq(projectId)));
+        if (members != null) {
+            for (PmProjectMember member : members) {
+                if (member != null && member.getAccountId() != null) {
+                    excluded.add(member.getAccountId());
+                }
+            }
+        }
+        List<PmProjectMemberManage> pending = pmProjectMemberManageMapper.selectListByQuery(QueryWrapper.create()
+                .select(PM_PROJECT_MEMBER_MANAGE.ACCOUNT_ID)
+                .where(PM_PROJECT_MEMBER_MANAGE.PROJECT_ID.eq(projectId))
+                .and(PM_PROJECT_MEMBER_MANAGE.STATUS.eq(PmStatus.JOIN_STATUS_PENDING)));
+        if (pending != null) {
+            for (PmProjectMemberManage row : pending) {
+                if (row != null && row.getAccountId() != null) {
+                    excluded.add(row.getAccountId());
+                }
+            }
+        }
+        String escaped = kw.replace("\\", "\\\\").replace("'", "''")
+                .replace("%", "\\%").replace("_", "\\_");
+        List<SysAccount> accounts = SystemContext.callAsInternal(() -> sysAccountMapper.selectListByQuery(
+                QueryWrapper.create()
+                        .select(SYS_ACCOUNT.ID, SYS_ACCOUNT.NICKNAME, SYS_ACCOUNT.REAL_NAME, SYS_ACCOUNT.LOGIN_NAME)
+                        .where(SYS_ACCOUNT.STATUS.eq(SysAccountConstant.STATUS_ACTIVATE))
+                        .and(SYS_ACCOUNT.NICKNAME.like(escaped)
+                                .or(SYS_ACCOUNT.REAL_NAME.like(escaped))
+                                .or(SYS_ACCOUNT.LOGIN_NAME.like(escaped)))
+                        .orderBy(SYS_ACCOUNT.LOGIN_NAME.asc(), SYS_ACCOUNT.ID.asc())
+                        .limit(50)));
+        List<PmInviteCandidateVO> result = new ArrayList<>();
+        if (accounts != null) {
+            for (SysAccount account : accounts) {
+                if (account == null || account.getId() == null || excluded.contains(account.getId())) {
+                    continue;
+                }
+                result.add(new PmInviteCandidateVO(account.getId(),
+                        PmAccountNameResolver.firstNonBlank(account.getNickname(), account.getRealName(),
+                                account.getLoginName()),
+                        account.getLoginName()));
+                if (result.size() >= 20) {
+                    break;
+                }
+            }
+        }
+        return result;
     }
 
     private Map<UUID, String> namesOf(PmProjectMemberManage record) {

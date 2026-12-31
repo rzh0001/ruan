@@ -106,7 +106,7 @@ function BoardCard({
         {task.estimate !== undefined && task.estimate !== null && <span>{task.estimate}pt</span>}
         <span className="ml-auto">{pmTimeCompact(task.updated ?? task.created)}</span>
         <PmAvatar
-          name={task.assigneeName || task.assigneeId || '?'}
+          name={task.assigneeName || '?'}
           seed={task.assigneeId}
           size={18}
         />
@@ -191,7 +191,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
     const map = new Map<string, string>()
     tasks.forEach((task) => {
       if (task.assigneeId && !map.has(task.assigneeId)) {
-        map.set(task.assigneeId, task.assigneeName || task.assigneeId.slice(0, 8))
+        map.set(task.assigneeId, task.assigneeName || '未知成员')
       }
     })
     return Array.from(map.entries()).map(([value, label]) => ({ value, label }))

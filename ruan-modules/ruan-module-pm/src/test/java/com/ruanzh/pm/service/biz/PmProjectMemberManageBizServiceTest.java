@@ -4,6 +4,7 @@ import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
+import com.ruanzh.context.SystemContext;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.constant.PmStatus;
 import com.ruanzh.pm.dao.PmProjectMapper;
@@ -15,11 +16,13 @@ import com.ruanzh.pm.entity.PmProjectMemberManage;
 import com.ruanzh.pm.entity.dto.PmInviteCreateDto;
 import com.ruanzh.pm.entity.dto.PmJoinRequestCreateDto;
 import com.ruanzh.pm.entity.dto.PmJoinRequestDecisionDto;
+import com.ruanzh.pm.entity.vo.PmInviteCandidateVO;
 import com.ruanzh.pm.entity.vo.PmProjectMemberManageVO;
 import com.ruanzh.pm.permission.ProjectPermissionService;
 import com.ruanzh.pm.service.PmProjectMemberManageService;
 import com.ruanzh.pm.service.PmProjectMemberService;
 import com.ruanzh.sys.dao.SysRoleMapper;
+import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysRole;
 import com.ruanzh.web.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +41,7 @@ import java.util.UUID;
 
 import static com.ruanzh.pm.entity.table.PmProjectMemberManageTableDef.PM_PROJECT_MEMBER_MANAGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -85,6 +89,8 @@ class PmProjectMemberManageBizServiceTest {
     private ProjectPermissionService projectPermissionService;
     @Mock
     private PmProjectMemberBizService pmProjectMemberBizService;
+    @Mock
+    private com.ruanzh.sys.dao.SysAccountMapper sysAccountMapper;
 
     private PmProjectMemberManageBizService service;
 
@@ -99,7 +105,8 @@ class PmProjectMemberManageBizServiceTest {
     void setUp() {
         service = new PmProjectMemberManageBizService(pmProjectMemberManageService, pmProjectMemberManageMapper,
                 pmProjectMemberService, pmProjectMemberMapper, pmProjectMapper, sysRoleMapper,
-                mock(PmAccountNameResolver.class), projectPermissionService, pmProjectMemberBizService, null);
+                mock(PmAccountNameResolver.class), projectPermissionService, pmProjectMemberBizService, null,
+                sysAccountMapper);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(currentAccountId);
         when(pmProjectMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(new PmProject());
     }
@@ -509,6 +516,67 @@ class PmProjectMemberManageBizServiceTest {
                 new PmJoinRequestDecisionDto(0L, PmStatus.JOIN_STATUS_APPROVED, null)));
         assertEquals(ErrorCode.BAD_REQUEST.getCode(), ex.getCode());
         verify(pmProjectMemberService, never()).save(any(PmProjectMember.class));
+    }
+
+    @Test
+    void searchInviteCandidates_requiresInvitePermission_blankKeywordSkipsQuery() {
+        assertTrue(service.searchInviteCandidates(projectId, "   ").isEmpty());
+        verify(projectPermissionService).require(projectId, PmPermissionCodes.MEMBER_INVITE);
+        verify(sysAccountMapper, never()).selectListByQuery(any(QueryWrapper.class));
+    }
+
+    @Test
+    void searchInviteCandidates_excludesSelfMembersPending_andEscapesLikeKeyword() {
+        UUID pendingId = UUID.randomUUID();
+        UUID candidateId = UUID.randomUUID();
+        PmProjectMember existing = new PmProjectMember();
+        existing.setAccountId(otherAccountId);
+        when(pmProjectMemberMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(existing));
+        PmProjectMemberManage pending = new PmProjectMemberManage();
+        pending.setAccountId(pendingId);
+        when(pmProjectMemberManageMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of(pending));
+        when(sysAccountMapper.selectListByQuery(any(QueryWrapper.class))).thenAnswer(inv -> {
+            assertTrue(SystemContext.isInternalQuery(), "账户搜索必须在内部查询上下文执行");
+            return List.of(
+                    account(currentAccountId, "我", "me"),
+                    account(otherAccountId, "老八", "bot_laoba"),
+                    account(pendingId, "待处理", "pending"),
+                    account(candidateId, "  张三 ", "zhangsan"));
+        });
+
+        List<PmInviteCandidateVO> result = service.searchInviteCandidates(projectId, "a' OR '1'='1");
+
+        assertEquals(1, result.size());
+        assertEquals(candidateId, result.get(0).accountId());
+        assertEquals("张三", result.get(0).accountName(), "昵称去空白后优先展示");
+        assertEquals("zhangsan", result.get(0).loginName());
+        ArgumentCaptor<QueryWrapper> captor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(sysAccountMapper).selectListByQuery(captor.capture());
+        String sql = captor.getValue().toSQL();
+        assertTrue(sql.contains("a'' OR ''1''=''1"), "单引号必须转义后再拼入 LIKE: " + sql);
+        assertFalse(sql.contains("LIKE '%a' OR"), "不得保留未转义的注入片段: " + sql);
+    }
+
+    @Test
+    void searchInviteCandidates_fallsBackToLoginName_whenNicknameAndRealNameBlank() {
+        UUID candidateId = UUID.randomUUID();
+        when(pmProjectMemberMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
+        when(pmProjectMemberManageMapper.selectListByQuery(any(QueryWrapper.class))).thenReturn(List.of());
+        when(sysAccountMapper.selectListByQuery(any(QueryWrapper.class)))
+                .thenReturn(List.of(account(candidateId, "  ", "bot_laoba")));
+
+        List<PmInviteCandidateVO> result = service.searchInviteCandidates(projectId, "laoba");
+
+        assertEquals(1, result.size());
+        assertEquals("bot_laoba", result.get(0).accountName());
+    }
+
+    private static SysAccount account(UUID id, String nickname, String loginName) {
+        SysAccount account = new SysAccount();
+        account.setId(id);
+        account.setNickname(nickname);
+        account.setLoginName(loginName);
+        return account;
     }
 
     @Test

@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * PM 端点注解契约（对照 PM技术设计.md §6.6 逐端点断言；2a 13 + 2b 12 + 2c 12 + API Key 冷启动 my-projects 1
- * + 项目概览统计 overview 1 = 39 个）：
+ * + 项目概览统计 overview 1 + 邀请候选人搜索 1 = 40 个）：
  * 每个端点必须同时满足：
  * <ul>
  *     <li>路径 + HTTP 方法与 §6.6 一致；</li>
@@ -68,13 +68,14 @@ class PmEndpointAnnotationContractTest {
         EXPECTED.put("POST /api/pm/project/{projectId}/statuses", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
         EXPECTED.put("PUT /api/pm/task-state/{id}", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
         EXPECTED.put("DELETE /api/pm/task-state/{id}", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
-        // §6.3 成员与申请/邀请（8）
+        // §6.3 成员与申请/邀请（9）
         EXPECTED.put("GET /api/pm/project/{projectId}/members", new String[]{PmPermissionCodes.MODULE_ACCESS, "read"});
         EXPECTED.put("PUT /api/pm/project/{projectId}/members/{memberId}", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
         EXPECTED.put("DELETE /api/pm/project/{projectId}/members/{memberId}", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
         EXPECTED.put("PUT /api/pm/project/{projectId}/owner", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
         EXPECTED.put("POST /api/pm/project/{projectId}/join-requests", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
         EXPECTED.put("POST /api/pm/project/{projectId}/invites", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
+        EXPECTED.put("GET /api/pm/project/{projectId}/invite-candidates", new String[]{PmPermissionCodes.MODULE_ACCESS, "read"});
         EXPECTED.put("GET /api/pm/project/{projectId}/join-requests", new String[]{PmPermissionCodes.MODULE_ACCESS, "read"});
         EXPECTED.put("PUT /api/pm/join-request/{id}/decision", new String[]{PmPermissionCodes.MODULE_ACCESS, "write"});
         // §6.5 Bad Case（4）
@@ -145,10 +146,11 @@ class PmEndpointAnnotationContractTest {
     @Test
     void allEndpoints_existExactlyAsDesignSection66() {
         Map<String, Method> actual = collectEndpoints();
-        assertEquals(39, actual.size(),
-                "PM 已实现端点必须恰为 39 个（2a 13 + 2b 12 + 2c 12 + my-projects 1 + overview 1），实际: " + actual.keySet());
+        assertEquals(40, actual.size(),
+                "PM 已实现端点必须恰为 40 个（2a 13 + 2b 12 + 2c 12 + my-projects 1 + overview 1 + invite-candidates 1），实际: "
+                        + actual.keySet());
         assertEquals(EXPECTED.keySet(), actual.keySet(), "端点路径/方法必须与 §6.6 映射表一致");
-        assertEquals(39, EXPECTED.size(), "期望端点 39 个");
+        assertEquals(40, EXPECTED.size(), "期望端点 40 个");
     }
 
     @Test

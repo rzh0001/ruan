@@ -39,9 +39,6 @@ import com.ruanzh.pm.service.PmTaskCaseService;
 import com.ruanzh.pm.service.PmTaskService;
 import com.ruanzh.pm.service.PmTaskStandardService;
 import com.ruanzh.pm.util.PmTaskNoAllocator;
-import com.ruanzh.context.SystemContext;
-import com.ruanzh.sys.dao.SysAccountMapper;
-import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.util.PageUtils;
 import com.ruanzh.web.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -58,14 +55,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import static com.ruanzh.pm.entity.table.PmPlanTableDef.PM_PLAN;
 import static com.ruanzh.pm.entity.table.PmProjectMemberTableDef.PM_PROJECT_MEMBER;
 import static com.ruanzh.pm.entity.table.PmProjectTableDef.PM_PROJECT;
 import static com.ruanzh.pm.entity.table.PmTaskStandardTableDef.PM_TASK_STANDARD;
 import static com.ruanzh.pm.entity.table.PmTaskTableDef.PM_TASK;
-import static com.ruanzh.sys.entity.table.SysAccountTableDef.SYS_ACCOUNT;
 
 /**
  * 任务业务服务（{@code pm_task}，PM 技术设计 §4.2–§4.6 / §6.6 / §8.3.3）。
@@ -142,7 +137,7 @@ public class PmTaskBizService {
     private final PmTaskViewAssembler pmTaskViewAssembler;
     private final ProjectPermissionService projectPermissionService;
     private final PmTaskNotificationPublisher pmTaskNotificationPublisher;
-    private final SysAccountMapper sysAccountMapper;
+    private final PmAccountNameResolver accountNameResolver;
 
     // ======================= 查询 =======================
 
@@ -183,7 +178,7 @@ public class PmTaskBizService {
     public Page<PmTaskVO> page(PmTaskQueryDto queryDto) {
         projectPermissionService.requireCurrentAccountId();
         PmTaskQueryDto query = queryDto != null ? queryDto
-                : new PmTaskQueryDto(null, null, null, null, null, null, null, null, null, null);
+                : new PmTaskQueryDto(null, null, null, null, null, null, null, null, null, null, null);
         // API Key 请求须显式传 projectId 且持有 pm:task:read，web 维持原空筛选行为
         projectPermissionService.requireApiKeyProjectRead(query.projectId(), PmPermissionCodes.TASK_READ);
         QueryWrapper queryWrapper = QueryWrapper.create();
@@ -213,6 +208,9 @@ public class PmTaskBizService {
         if (query.keyword() != null && !query.keyword().isBlank()) {
             String kw = query.keyword().trim();
             queryWrapper.and(PM_TASK.TITLE.like(kw).or(PM_TASK.DESCRIPTION.like(kw)));
+        }
+        if (query.titleKeyword() != null && !query.titleKeyword().isBlank()) {
+            queryWrapper.and(PM_TASK.TITLE.like(query.titleKeyword().trim()));
         }
         queryWrapper.orderBy(PM_TASK.UPDATED.desc(), PM_TASK.ID.desc());
         Page<PmTask> page = PageUtils.of(query.pageNum(), query.pageSize());
@@ -925,7 +923,7 @@ public class PmTaskBizService {
         }
         Map<UUID, String> keys = projectKeys == null ? Map.of() : projectKeys;
         Set<UUID> taskIds = new LinkedHashSet<>();
-        Set<UUID> assigneeIds = new LinkedHashSet<>();
+        Set<UUID> accountIds = new LinkedHashSet<>();
         Set<UUID> projectIds = new LinkedHashSet<>();
         for (PmTask task : rows) {
             if (task == null) {
@@ -935,7 +933,10 @@ public class PmTaskBizService {
                 taskIds.add(task.getId());
             }
             if (task.getAssigneeId() != null) {
-                assigneeIds.add(task.getAssigneeId());
+                accountIds.add(task.getAssigneeId());
+            }
+            if (task.getReporterId() != null) {
+                accountIds.add(task.getReporterId());
             }
             if (task.getProjectId() != null) {
                 projectIds.add(task.getProjectId());
@@ -947,11 +948,11 @@ public class PmTaskBizService {
         } catch (RuntimeException e) {
             log.warn("[PM任务] 标准进度聚合失败，降级为空（不影响主流程）", e);
         }
-        Map<UUID, String> assigneeNames = new HashMap<>();
+        Map<UUID, String> accountNames = new HashMap<>();
         try {
-            assigneeNames = assigneeNamesOf(assigneeIds);
+            accountNames = accountNameResolver.namesOf(accountIds);
         } catch (RuntimeException e) {
-            log.warn("[PM任务] 执行人显示名聚合失败，降级为空（不影响主流程）", e);
+            log.warn("[PM任务] 执行人/报告人显示名聚合失败，降级为空（不影响主流程）", e);
         }
         // 状态字典按项目分别取生效列表（项目级覆盖），跨项目列表也保持各项目自己的展示名/颜色
         Map<UUID, Map<String, PmTaskStateVO>> stateMaps = new HashMap<>();
@@ -977,9 +978,11 @@ public class PmTaskBizService {
             }
             int[] counts = task.getId() == null ? null : standardCounts.get(task.getId());
             PmTaskStateVO state = stateMaps.getOrDefault(task.getProjectId(), Map.of()).get(task.getStatus());
+            String assigneeName = task.getAssigneeId() == null ? null : accountNames.get(task.getAssigneeId());
+            String reporterName = task.getReporterId() == null ? null : accountNames.get(task.getReporterId());
             result.add(PmTaskViewAssembler.toTaskVo(task, keys.get(task.getProjectId()),
                     counts == null ? 0 : counts[0], counts == null ? 0 : counts[1],
-                    task.getAssigneeId() == null ? null : assigneeNames.get(task.getAssigneeId()),
+                    assigneeName, reporterName,
                     state == null ? null : state.name(),
                     state == null ? null : state.color(),
                     state == null ? null : state.category()));
@@ -1009,46 +1012,6 @@ public class PmTaskBizService {
             }
         }
         return counts;
-    }
-
-    /** 批量取账户显示名（昵称优先，空则真实姓名、登录名）。 */
-    private Map<UUID, String> assigneeNamesOf(Set<UUID> accountIds) {
-        Map<UUID, String> names = new HashMap<>();
-        if (accountIds.isEmpty()) {
-            return names;
-        }
-        String idIn = accountIds.stream()
-                .map(id -> "UNHEX(REPLACE('" + id + "','-',''))")
-                .collect(Collectors.joining(", "));
-        List<SysAccount> accounts = SystemContext.callAsInternal(() -> sysAccountMapper.selectListByQuery(
-                QueryWrapper.create()
-                        .select(SYS_ACCOUNT.ID, SYS_ACCOUNT.NICKNAME, SYS_ACCOUNT.REAL_NAME, SYS_ACCOUNT.LOGIN_NAME)
-                        .where("id IN (" + idIn + ")")));
-        if (accounts != null) {
-            for (SysAccount account : accounts) {
-                if (account == null || account.getId() == null) {
-                    continue;
-                }
-                String displayName = firstNonBlank(account.getNickname(), account.getRealName(),
-                        account.getLoginName());
-                if (displayName != null) {
-                    names.put(account.getId(), displayName);
-                }
-            }
-        }
-        return names;
-    }
-
-    private static String firstNonBlank(String... values) {
-        if (values == null) {
-            return null;
-        }
-        for (String value : values) {
-            if (value != null && !value.isBlank()) {
-                return value.trim();
-            }
-        }
-        return null;
     }
 
     /** 批量取任务所属项目 KEY（一次 IN 查询，避免 N+1）。 */

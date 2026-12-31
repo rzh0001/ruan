@@ -11,6 +11,7 @@ import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog'
 import { Form } from '@/components/ui/form'
 import { SelectField, TextField, TextareaField, NumberField } from '@/components/form'
 import { PmSelect } from '@/modules/pm/PmSelect'
+import { InviteCandidatePicker } from './InviteCandidatePicker'
 import {
   pmCodeLabel,
   pmCodeOptions,
@@ -242,7 +243,7 @@ export function ProjectMembersPanel({
         <div key={member.id} className={rowClass}>
           <div className="space-y-1">
             <p className="font-medium text-foreground">
-              {member.accountId}
+              {member.accountName || '未知成员'}
               <span className="ml-2 font-normal text-muted-foreground">
                 {projectRoleLabel(member.roleCode, roles)}
               </span>
@@ -252,7 +253,7 @@ export function ProjectMembersPanel({
           {member.roleCode !== 'project_owner' && (
             <div className="flex items-center gap-2">
               <PmSelect
-                ariaLabel={`修改 ${member.accountId} 的角色`}
+                ariaLabel={`修改 ${member.accountName || '成员'} 的角色`}
                 className="h-8 text-xs"
                 emptyLabel="选择新角色"
                 value={selectedRole[member.id] ?? ''}
@@ -300,7 +301,7 @@ export function ProjectMembersPanel({
             onValueChange={setNewOwnerId}
             options={transferableMembers.map((member) => ({
               value: member.accountId,
-              label: `${member.accountId}（${projectRoleLabel(member.roleCode, roles)}）`,
+              label: `${member.accountName || '未知成员'}（${projectRoleLabel(member.roleCode, roles)}）`,
             }))}
           />
           <Button
@@ -327,7 +328,7 @@ export function ProjectMembersPanel({
         target={removeTarget}
         title="确认移出成员"
         loading={removeMember.isPending}
-        getRecordName={(item) => item.accountId}
+        getRecordName={(item) => item.accountName || '未知成员'}
         onConfirm={async () => {
           if (!removeTarget) return
           await removeMember.mutateAsync({
@@ -345,7 +346,7 @@ export function ProjectMembersPanel({
 // ---------------- 申请与邀请 ----------------
 
 const inviteSchema = z.object({
-  accountId: z.string().min(1, '被邀请账户ID不能为空'),
+  accountId: z.string().min(1, '请选择被邀请人'),
   targetRoleId: z.string().min(1, '目标项目角色不能为空'),
   expiresAt: z.string().min(1, '过期时间不能为空'),
   message: z.string().max(500, '邀请附言不能超过 500').optional(),
@@ -353,11 +354,13 @@ const inviteSchema = z.object({
 export type InviteFormData = z.infer<typeof inviteSchema>
 
 export function InviteForm({
+  projectId,
   roleOptions,
   onSubmit,
   onCancel,
   loading,
 }: {
+  projectId: string
   roleOptions: PmProjectRoleOption[]
   onSubmit: (data: InviteFormData) => void
   onCancel: () => void
@@ -370,7 +373,21 @@ export function InviteForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3 py-2">
-        <TextField control={form.control} name="accountId" label="被邀请账户ID" required placeholder="账户 UUID" disabled={loading} />
+        <div className="space-y-1">
+          <span className="text-sm font-medium">
+            被邀请人 <span className="text-red-500">*</span>
+          </span>
+          <InviteCandidatePicker
+            projectId={projectId}
+            onChange={(nextAccountId) =>
+              form.setValue('accountId', nextAccountId, { shouldValidate: true })
+            }
+            disabled={loading}
+          />
+          {form.formState.errors.accountId && (
+            <p className="text-xs text-destructive">{form.formState.errors.accountId.message}</p>
+          )}
+        </div>
         <SelectField
           control={form.control}
           name="targetRoleId"
@@ -436,7 +453,7 @@ export function ProjectJoinRequestsPanel({ projectId }: { projectId: string }) {
         <div key={record.id} className={rowClass}>
           <div className="space-y-1">
             <p className="font-medium text-foreground">
-              {pmCodeLabel('joinType', record.type)} · {pmCodeLabel('joinStatus', record.status)} · {record.accountId}
+              {pmCodeLabel('joinType', record.type)} · {pmCodeLabel('joinStatus', record.status)} · {record.accountName || '未知成员'}
             </p>
             <p className="text-muted-foreground">
               {record.message || '无附言'} · 过期：{pmDateTime(record.expiresAt)} · 版本 {record.version}
@@ -446,7 +463,7 @@ export function ProjectJoinRequestsPanel({ projectId }: { projectId: string }) {
             <div className="flex flex-wrap items-center gap-2">
               {record.type === 'apply' && roles.length > 0 && (
                 <PmSelect
-                  ariaLabel={`审批 ${record.accountId} 的角色`}
+                  ariaLabel={`审批 ${record.accountName || '申请者'} 的角色`}
                   className="h-8 text-xs"
                   emptyLabel="默认项目成员"
                   value={decisionRoles[record.id] ?? ''}
@@ -504,6 +521,7 @@ export function ProjectJoinRequestsPanel({ projectId }: { projectId: string }) {
             </p>
           ) : (
             <InviteForm
+              projectId={projectId}
               roleOptions={roles}
               loading={invite.isPending}
               onCancel={() => setInviteOpen(false)}

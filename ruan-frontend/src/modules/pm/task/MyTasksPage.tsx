@@ -157,7 +157,7 @@ export function MyTasksPage() {
                     : '—'}
                 </span>
                 <PmAvatar
-                  name={task.assigneeName || task.assigneeId || '?'}
+                  name={task.assigneeName || '?'}
                   seed={task.assigneeId}
                   size={18}
                 />

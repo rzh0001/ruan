@@ -1,15 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FileUpload } from '@/components/FileUpload'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyValue } from '@/components/RecordDetailDialog'
 import { PmAvatar } from '@/modules/pm/PmAvatar'
 import { PmSelect } from '@/modules/pm/PmSelect'
 import { pmCodeLabel, pmCodeOptions, pmTimeCompact } from '@/modules/pm/pm.shared'
-import { projectApi, type PmTaskStateVO } from '@/modules/pm/project/project.data'
+import { projectApi, useProjectMembers, type PmTaskStateVO } from '@/modules/pm/project/project.data'
 import {
   useTaskDetail,
   useTaskContext,
@@ -44,22 +44,22 @@ export function TaskStandardsPanel({ taskId }: { taskId: string }) {
     version: number,
     status: 'pending' | 'passed' | 'failed',
   ) => {
-    void commentWithStatus.mutateAsync({
-      id: taskId,
-      data: { standards: [{ id: standardId, status, version }] },
-    })
+    void commentWithStatus
+      .mutateAsync({
+        id: taskId,
+        data: { standards: [{ id: standardId, status, version }] },
+      })
+      .catch(() => undefined)
   }
 
-  const uploadEvidence = (standardId: string, file?: File) => {
-    if (!file || !task) return
-    void upload
-      .mutateAsync({
-        projectId: task.projectId,
-        file,
-        ownerType: 'standard',
-        ownerId: standardId,
-      })
-      .then(() => undefined)
+  const uploadEvidence = (standardId: string, file: File) => {
+    if (!task) return Promise.resolve()
+    return upload.mutateAsync({
+      projectId: task.projectId,
+      file,
+      ownerType: 'standard',
+      ownerId: standardId,
+    })
   }
 
   if (detail.isLoading) return <p className="text-sm text-muted-foreground">加载验收标准中...</p>
@@ -115,15 +115,14 @@ export function TaskStandardsPanel({ taskId }: { taskId: string }) {
 
           <div className="mt-3 flex items-center gap-2">
             <label className="text-xs text-muted-foreground">验收证据</label>
-            <Input
-              type="file"
+            <FileUpload
+              variant="button"
               aria-label={`上传验收证据：${standard.content.slice(0, 20)}`}
+              buttonLabel="上传证据"
               className="h-7 w-64 text-xs"
               disabled={upload.isPending}
-              onChange={(event) => {
-                uploadEvidence(standard.id, event.target.files?.[0])
-                event.target.value = ''
-              }}
+              silentError
+              onUpload={(file) => uploadEvidence(standard.id, file)}
             />
           </div>
         </div>
@@ -180,7 +179,12 @@ function parseActivityMetadata(metadata?: string | null): ActivityFieldChange[] 
   return null
 }
 
-function formatActivityValue(field: string, value?: string | null, states: PmTaskStateVO[] = []): string {
+function formatActivityValue(
+  field: string,
+  value?: string | null,
+  states: PmTaskStateVO[] = [],
+  memberNames: Map<string, string> = new Map(),
+): string {
   if (value === null || value === undefined || value === '') return '—'
   if (field === 'status') {
     return states.find((state) => state.code === value)?.name ?? value
@@ -188,16 +192,20 @@ function formatActivityValue(field: string, value?: string | null, states: PmTas
   if (field === 'priority') {
     return pmCodeLabel('priority', value)
   }
+  if (field === 'assigneeId' || field === 'reporterId') {
+    return memberNames.get(value) || '未知成员'
+  }
   return value.length > 48 ? `${value.slice(0, 48)}…` : value
 }
 
 function describeActivityChange(
   change: ActivityFieldChange,
   states: PmTaskStateVO[],
+  memberNames: Map<string, string> = new Map(),
 ): string {
   const label = ACTIVITY_FIELD_LABELS[change.field] ?? change.field
-  const from = formatActivityValue(change.field, change.from, states)
-  const to = formatActivityValue(change.field, change.to, states)
+  const from = formatActivityValue(change.field, change.from, states, memberNames)
+  const to = formatActivityValue(change.field, change.to, states, memberNames)
   return `${label} ${from} → ${to}`
 }
 
@@ -233,16 +241,24 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
   const [status, setStatus] = useState('')
   const [attachmentIds, setAttachmentIds] = useState<string[]>([])
   const task = detail.data?.data?.task
+  const membersQuery = useProjectMembers(task?.projectId)
+  const memberNames = useMemo(() => {
+    const map = new Map<string, string>()
+    ;(membersQuery.data?.data ?? []).forEach((member) => {
+      if (member.accountId) {
+        map.set(member.accountId, member.accountName || '未知成员')
+      }
+    })
+    return map
+  }, [membersQuery.data])
 
-  const uploadCommentAttachment = (file?: File) => {
-    if (!file || !task) return
-    void upload
-      .mutateAsync({ projectId: task.projectId, file })
-      .then((result) => {
-        if (result.data?.fileId) {
-          setAttachmentIds((prev) => [...prev, result.data.fileId as string])
-        }
-      })
+  const uploadCommentAttachment = (file: File) => {
+    if (!task) return Promise.resolve()
+    return upload.mutateAsync({ projectId: task.projectId, file }).then((result) => {
+      if (result.data?.fileId) {
+        setAttachmentIds((prev) => [...prev, result.data.fileId as string])
+      }
+    })
   }
 
   const submit = async () => {
@@ -305,15 +321,14 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
             onValueChange={setStatus}
             options={states.map((item) => ({ value: item.code, label: item.name }))}
           />
-          <Input
-            type="file"
+          <FileUpload
+            variant="button"
             aria-label="上传评论附件"
+            buttonLabel="添加附件"
             className="h-8 w-56 text-xs"
             disabled={upload.isPending}
-            onChange={(event) => {
-              uploadCommentAttachment(event.target.files?.[0])
-              event.target.value = ''
-            }}
+            silentError
+            onUpload={uploadCommentAttachment}
           />
           {attachmentIds.length > 0 && (
             <span className="text-xs text-muted-foreground">已附加 {attachmentIds.length} 个文件</span>
@@ -347,7 +362,7 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
               const action = describeActivityAction(item.operation, changes, states)
               const metaChips: string[] = []
               if (isCurrent) metaChips.push('当前节点')
-              changes.forEach((change) => metaChips.push(describeActivityChange(change, states)))
+              changes.forEach((change) => metaChips.push(describeActivityChange(change, states, memberNames)))
               if (attachmentMeta?.fileName) {
                 metaChips.push(
                   `附件 ${pmCodeLabel('ownerType', attachmentMeta.ownerType || 'task')} · ${attachmentMeta.fileName}`,
@@ -402,7 +417,7 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
                         <ul className="mt-1 list-disc pl-4">
                           {changes.map((change, index) => (
                             <li key={`${item.id}-change-${index}`}>
-                              {describeActivityChange(change, states)}
+                              {describeActivityChange(change, states, memberNames)}
                             </li>
                           ))}
                         </ul>
@@ -452,25 +467,21 @@ export function TaskContextPanel({ taskId }: { taskId: string }) {
       <div>
         <div className="mb-2 flex items-center justify-between">
           <span className="font-medium">任务附件</span>
-          <Input
-            type="file"
+          <FileUpload
+            variant="button"
             aria-label="上传任务附件"
+            buttonLabel="上传附件"
             className="h-7 w-56 text-xs"
             disabled={upload.isPending}
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (file) {
-                void upload
-                  .mutateAsync({
-                    projectId: data.task.projectId,
-                    file,
-                    ownerType: 'task',
-                    ownerId: taskId,
-                  })
-                  .then(() => undefined)
-              }
-              event.target.value = ''
-            }}
+            silentError
+            onUpload={(file) =>
+              upload.mutateAsync({
+                projectId: data.task.projectId,
+                file,
+                ownerType: 'task',
+                ownerId: taskId,
+              })
+            }
           />
         </div>
         {data.attachments.length ? (

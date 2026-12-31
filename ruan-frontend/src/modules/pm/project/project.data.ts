@@ -157,6 +157,12 @@ export interface PmInviteCreateDto {
   message?: string
 }
 
+export interface PmInviteCandidateVO {
+  accountId: string
+  accountName?: string | null
+  loginName?: string | null
+}
+
 export interface PmJoinRequestDecisionDto {
   version: number
   status: 'approved' | 'rejected'
@@ -221,7 +227,7 @@ export const projectApi = {
   deletePlan: (id: string, version: number) =>
     apiClient.delete<boolean>(`/api/pm/plan/${id}`, { data: { version } }),
 
-  // 成员与申请/邀请 8
+  // 成员与申请/邀请 9
   listMembers: (projectId: string) =>
     apiClient.get<PmProjectMemberVO[]>(`/api/pm/project/${projectId}/members`),
   updateMemberRole: (projectId: string, memberId: string, data: PmProjectMemberUpdateDto) =>
@@ -236,6 +242,10 @@ export const projectApi = {
     apiClient.post<PmProjectMemberManageVO>(`/api/pm/project/${projectId}/join-requests`, data ?? {}),
   invite: (projectId: string, data: PmInviteCreateDto) =>
     apiClient.post<PmProjectMemberManageVO>(`/api/pm/project/${projectId}/invites`, data),
+  searchInviteCandidates: (projectId: string, keyword: string) =>
+    apiClient.get<PmInviteCandidateVO[]>(`/api/pm/project/${projectId}/invite-candidates`, {
+      params: { keyword },
+    }),
   listJoinRequests: (projectId: string) =>
     apiClient.get<PmProjectMemberManageVO[]>(`/api/pm/project/${projectId}/join-requests`),
   decideJoinRequest: (id: string, data: PmJoinRequestDecisionDto) =>

@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from '@jest/gl
 
 declare const jest: typeof import('@jest/globals').jest
 
+import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { apiClient } from '@/lib/client'
@@ -10,6 +11,8 @@ import { usePmProjectStore } from '@/stores/pmProject'
 import { ProjectPage } from './project/ProjectPage'
 import { ProjectBoardView } from './project/ProjectBoardView'
 import { ProjectMembersView } from './project/ProjectWorkspaceViews'
+import { InviteCandidatePicker } from './project/InviteCandidatePicker'
+import { ParentTaskPicker } from './task/ParentTaskPicker'
 import { ProjectOverviewView } from './project/ProjectOverviewView'
 import { ProjectTasksView } from './project/ProjectTasksView'
 import { TaskDetailPage } from './task/TaskDetailPage'
@@ -67,6 +70,8 @@ const task = {
   priority: 2,
   assigneeId: 'u-9',
   assigneeName: '老八',
+  reporterId: 'u-1',
+  reporterName: '总助',
   statusName: '开发中',
   statusColor: '#06B6D4',
   statusCategory: 'active',
@@ -188,6 +193,26 @@ function renderPage(ui: React.ReactElement) {
   })
   return render(
     <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
+  )
+}
+
+/** 受控的父任务选择器测试外壳：模拟 TaskForm 通过表单字段回写 value */
+function ParentTaskPickerHarness({
+  onChange,
+}: {
+  onChange: (parentId: string, task?: unknown) => void
+}) {
+  const [value, setValue] = useState('')
+  return (
+    <ParentTaskPicker
+      projectId={PROJECT_ID}
+      childType="task"
+      value={value}
+      onChange={(parentId, task) => {
+        setValue(parentId)
+        onChange(parentId, task)
+      }}
+    />
   )
 }
 
@@ -433,6 +458,9 @@ describe('PM 页面主流程', () => {
     expect(screen.getByText('描述')).toBeTruthy()
     expect(screen.getByText('验收标准')).toBeTruthy()
     expect(screen.getByText('活动流')).toBeTruthy()
+    expect(screen.getByText('报告人')).toBeTruthy()
+    expect(screen.getByText('总助')).toBeTruthy()
+    expect(screen.queryByText('u-1')).toBeNull()
 
     const doneBtn = screen.getByRole('button', { name: '完成并关闭' }) as HTMLButtonElement
     await waitFor(() => expect(doneBtn.disabled).toBe(false))
@@ -595,8 +623,195 @@ describe('PM 页面主流程', () => {
     await waitFor(() => expect(screen.getByText('老八')).toBeTruthy(), { timeout: 3000 })
     expect(screen.getByText('Admin')).toBeTruthy()
     expect(screen.getByText('owner')).toBeTruthy()
+    expect(screen.queryByText('acc-1')).toBeNull()
+    expect(screen.queryByText('acc-2')).toBeNull()
     const header = screen.getAllByText('成员').find((el) => el.tagName === 'TH')
     expect(header?.className).not.toContain('border-r')
     expect(header?.className).toContain('text-left')
+  })
+
+  it('邀请候选人选择器：按姓名搜索候选人，点选后向上回传账户 ID 且不展示 UUID', async () => {
+    const onChange = jest.fn()
+    get.mockImplementation((url: string, config?: { params?: { keyword?: string } }) => {
+      if (url === `/api/pm/project/${PROJECT_ID}/invite-candidates`) {
+        expect(config?.params?.keyword).toBe('张')
+        return Promise.resolve({
+          data: [{ accountId: 'acc-9', accountName: '张三', loginName: 'zhangsan' }],
+        })
+      }
+      return Promise.resolve({ data: [] })
+    })
+
+    renderPage(<InviteCandidatePicker projectId={PROJECT_ID} onChange={onChange} />)
+    fireEvent.change(screen.getByLabelText('按姓名或登录名搜索被邀请人'), {
+      target: { value: '张' },
+    })
+    await waitFor(() => expect(screen.getByRole('option', { name: /张三/ })).toBeTruthy(), {
+      timeout: 3000,
+    })
+    fireEvent.click(screen.getByRole('option', { name: /张三/ }))
+    expect(onChange).toHaveBeenCalledWith(
+      'acc-9',
+      expect.objectContaining({ accountId: 'acc-9', accountName: '张三' }),
+    )
+    expect(screen.getByText('张三')).toBeTruthy()
+    expect(screen.queryByText('acc-9')).toBeNull()
+  })
+
+  it('父任务选择器：按标题搜索当前项目任务，点选后回传任务 ID 且不展示 UUID', async () => {
+    const parentTask = {
+      ...task,
+      id: '018cc251-f450-7000-8000-000000000009',
+      key: 'PM-9',
+      type: 'story',
+      title: '需求评审与拆解',
+    }
+    const onChange = jest.fn()
+    get.mockImplementation(
+      (
+        url: string,
+        config?: { params?: { titleKeyword?: string; keyword?: string; type?: string; projectId?: string } },
+      ) => {
+        if (url === '/api/pm/task') {
+          expect(config?.params?.titleKeyword).toBe('需求')
+          expect(config?.params?.keyword).toBeUndefined()
+          expect(config?.params?.projectId).toBe(PROJECT_ID)
+          expect(config?.params?.type).toBe('story')
+          return Promise.resolve({ data: { records: [parentTask], totalRow: 1 } })
+        }
+        return Promise.resolve({ data: [] })
+      },
+    )
+
+    renderPage(<ParentTaskPickerHarness onChange={onChange} />)
+    expect(screen.queryByText(/任务 UUID/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('按标题搜索父任务'), { target: { value: '需求' } })
+    await waitFor(
+      () => expect(screen.getByRole('option', { name: /需求评审与拆解/ })).toBeTruthy(),
+      { timeout: 3000 },
+    )
+    fireEvent.click(screen.getByRole('option', { name: /需求评审与拆解/ }))
+    expect(onChange).toHaveBeenCalledWith(
+      parentTask.id,
+      expect.objectContaining({ id: parentTask.id, title: '需求评审与拆解' }),
+    )
+    expect(screen.getByText('PM-9 · 需求评审与拆解')).toBeTruthy()
+    expect(screen.queryByText(parentTask.id)).toBeNull()
+  })
+
+  it('父任务选择器：已有父任务时按详情接口解析标题，不展示 UUID', async () => {
+    const parentTask = {
+      ...task,
+      id: '018cc251-f450-7000-8000-000000000009',
+      key: 'PM-9',
+      type: 'task',
+      title: '实现父任务',
+    }
+    get.mockImplementation((url: string) => {
+      if (url === `/api/pm/task/${parentTask.id}`) {
+        return Promise.resolve({ data: { task: parentTask, standards: [] } })
+      }
+      return Promise.resolve({ data: null })
+    })
+
+    renderPage(
+      <ParentTaskPicker
+        projectId={PROJECT_ID}
+        childType="subtask"
+        value={parentTask.id}
+        onChange={jest.fn()}
+      />,
+    )
+    await waitFor(() => expect(screen.getByText('PM-9 · 实现父任务')).toBeTruthy(), {
+      timeout: 3000,
+    })
+    expect(screen.queryByText(parentTask.id)).toBeNull()
+  })
+
+  it('父任务选择器：Epic 为顶层任务，不提供父任务选择', () => {
+    renderPage(
+      <ParentTaskPicker projectId={PROJECT_ID} childType="epic" value="" onChange={jest.fn()} />,
+    )
+    expect(screen.getByText(/不支持设置父任务/)).toBeTruthy()
+    expect(screen.queryByLabelText('按标题搜索父任务')).toBeNull()
+  })
+
+  it('独立任务详情页：活动流人员字段按成员姓名展示，不显示账户 UUID', async () => {
+    const activities = [
+      {
+        id: 'act-3',
+        taskId: TASK_ID,
+        projectId: PROJECT_ID,
+        operation: 'edit',
+        actorId: 'u-1',
+        actorType: 'user',
+        actorName: '管理员',
+        body: '转派任务',
+        metadata:
+          '[{"field":"assigneeId","from":"acc-2","to":"acc-1"},{"field":"reporterId","from":"acc-9","to":"acc-1"}]',
+        created: '2026-12-26 21:40:00',
+        version: 0,
+      },
+    ]
+    get.mockImplementation((url: string) => {
+      if (url === `/api/pm/task/${TASK_ID}/activities`) {
+        return Promise.resolve({ data: { records: activities, totalRow: 1 } })
+      }
+      if (url === `/api/pm/project/${PROJECT_ID}/members`) {
+        return Promise.resolve({
+          data: [
+            {
+              id: 'm-1',
+              projectId: PROJECT_ID,
+              accountId: 'acc-1',
+              roleId: 'role-owner',
+              roleCode: 'project_owner',
+              joinedAt: '2026-12-20 10:00:00',
+              version: 0,
+              accountName: 'Admin',
+            },
+            {
+              id: 'm-2',
+              projectId: PROJECT_ID,
+              accountId: 'acc-2',
+              roleId: 'role-member',
+              roleCode: 'project_member',
+              joinedAt: '2026-12-21 10:00:00',
+              version: 0,
+              accountName: '老八',
+            },
+          ],
+        })
+      }
+      if (url === `/api/pm/project/${PROJECT_ID}/statuses`) {
+        return Promise.resolve({ data: states })
+      }
+      if (url === `/api/pm/task/${TASK_ID}`) {
+        return Promise.resolve({ data: { task, standards: [], project, plan: null } })
+      }
+      if (url === `/api/pm/task/${TASK_ID}/context`) {
+        return Promise.resolve({
+          data: {
+            task,
+            standards: [],
+            project,
+            plan: null,
+            activities: [],
+            attachments: [],
+            badCases: [],
+            checklistBadCases: [],
+          },
+        })
+      }
+      return Promise.resolve({ data: [] })
+    })
+
+    renderPage(<TaskDetailPage taskId={TASK_ID} />)
+    await waitFor(() => expect(screen.getAllByText('执行人 老八 → Admin').length).toBeGreaterThan(0), {
+      timeout: 3000,
+    })
+    expect(screen.getAllByText('报告人 未知成员 → Admin').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/acc-2/)).toBeNull()
+    expect(screen.queryByText(/acc-9/)).toBeNull()
   })
 })

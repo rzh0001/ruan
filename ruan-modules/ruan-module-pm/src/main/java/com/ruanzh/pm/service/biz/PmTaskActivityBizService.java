@@ -21,7 +21,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.ruanzh.pm.entity.table.PmTaskActivityTableDef.PM_TASK_ACTIVITY;
@@ -52,6 +55,7 @@ public class PmTaskActivityBizService {
     private final PmTaskMapper pmTaskMapper;
     private final PmTaskAttachmentBizService pmTaskAttachmentBizService;
     private final PmTaskActivityLog pmTaskActivityLog;
+    private final PmAccountNameResolver accountNameResolver;
     private final ProjectPermissionService projectPermissionService;
     private final PmTaskNotificationPublisher pmTaskNotificationPublisher;
 
@@ -72,11 +76,21 @@ public class PmTaskActivityBizService {
         Page<PmTaskActivity> result = pmTaskActivityMapper.paginate(page, QueryWrapper.create()
                 .where(PM_TASK_ACTIVITY.TASK_ID.eq(taskId))
                 .orderBy(PM_TASK_ACTIVITY.CREATED.desc(), PM_TASK_ACTIVITY.ID.desc()));
-        List<PmTaskActivityVO> records = new ArrayList<>();
-        if (result != null && result.getRecords() != null) {
-            for (PmTaskActivity activity : result.getRecords()) {
+        List<PmTaskActivity> rows = result == null ? List.of() : result.getRecords();
+        Set<UUID> actorIds = new LinkedHashSet<>();
+        if (rows != null) {
+            for (PmTaskActivity activity : rows) {
                 if (activity != null) {
-                    records.add(PmTaskActivityLog.toVo(activity));
+                    actorIds.add(activity.getActorId());
+                }
+            }
+        }
+        Map<UUID, String> actorNames = accountNameResolver.namesOf(actorIds);
+        List<PmTaskActivityVO> records = new ArrayList<>();
+        if (rows != null) {
+            for (PmTaskActivity activity : rows) {
+                if (activity != null) {
+                    records.add(PmTaskActivityLog.toVo(activity, actorNames.get(activity.getActorId())));
                 }
             }
         }
@@ -114,7 +128,8 @@ public class PmTaskActivityBizService {
         if (activity != null) {
             pmTaskNotificationPublisher.publishCommented(task, activity.getActorId(), activity.getId());
         }
-        return PmTaskActivityLog.toVo(activity);
+        return PmTaskActivityLog.toVo(activity,
+                activity == null ? null : accountNameResolver.nameOf(activity.getActorId()));
     }
 
     // ======================= 内部辅助 =======================

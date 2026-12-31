@@ -148,7 +148,8 @@ class PmJoinRequestExpireTxTest {
         when(provider.getIfAvailable()).thenReturn(txManager);
 
         service = new PmProjectMemberManageBizService(manageService, manageMapper, memberService, memberMapper,
-                projectMapper, roleMapper, permissionService, memberBizService, provider);
+                projectMapper, roleMapper, mock(PmAccountNameResolver.class), permissionService,
+                memberBizService, provider);
         when(permissionService.requireCurrentAccountId()).thenReturn(currentAccountId);
         when(projectMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(new PmProject());
         when(memberMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(null);

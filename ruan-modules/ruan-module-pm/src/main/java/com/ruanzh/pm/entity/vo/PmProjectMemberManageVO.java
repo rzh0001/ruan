@@ -44,5 +44,7 @@ public record PmProjectMemberManageVO(
         @Schema(description = "创建人") UUID createdBy,
         @Schema(description = "更新时间") LocalDateTime updated,
         @Schema(description = "更新人") UUID updatedBy,
-        @Schema(description = "乐观锁版本") Long version) {
+        @Schema(description = "乐观锁版本") Long version,
+        @Schema(description = "申请人/受邀人显示名（昵称优先）") String accountName,
+        @Schema(description = "发起者显示名（昵称优先）") String requestedByName) {
 }

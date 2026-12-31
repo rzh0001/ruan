@@ -31,7 +31,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.ruanzh.pm.entity.table.PmProjectMemberManageTableDef.PM_PROJECT_MEMBER_MANAGE;
@@ -85,6 +88,7 @@ public class PmProjectMemberManageBizService {
     private final PmProjectMemberMapper pmProjectMemberMapper;
     private final PmProjectMapper pmProjectMapper;
     private final SysRoleMapper sysRoleMapper;
+    private final PmAccountNameResolver accountNameResolver;
     private final ProjectPermissionService projectPermissionService;
     private final PmProjectMemberBizService pmProjectMemberBizService;
     /**
@@ -121,7 +125,7 @@ public class PmProjectMemberManageBizService {
         record.setMessage(dto == null ? null : dto.message());
         pmProjectMemberManageService.save(record);
         PmProjectMemberManage fresh = reload(record.getId());
-        return toVo(fresh != null ? fresh : record);
+        return toVo(fresh != null ? fresh : record, namesOf(record));
     }
 
     /**
@@ -159,7 +163,7 @@ public class PmProjectMemberManageBizService {
         record.setMessage(dto.message());
         pmProjectMemberManageService.save(record);
         PmProjectMemberManage fresh = reload(record.getId());
-        return toVo(fresh != null ? fresh : record);
+        return toVo(fresh != null ? fresh : record, namesOf(record));
     }
 
     /**
@@ -176,11 +180,21 @@ public class PmProjectMemberManageBizService {
         List<PmProjectMemberManage> rows = pmProjectMemberManageMapper.selectListByQuery(QueryWrapper.create()
                 .where(PM_PROJECT_MEMBER_MANAGE.PROJECT_ID.eq(projectId))
                 .orderBy(PM_PROJECT_MEMBER_MANAGE.CREATED.desc(), PM_PROJECT_MEMBER_MANAGE.ID.desc()));
+        Set<UUID> accountIds = new LinkedHashSet<>();
+        if (rows != null) {
+            for (PmProjectMemberManage row : rows) {
+                if (row != null) {
+                    accountIds.add(row.getAccountId());
+                    accountIds.add(row.getRequestedBy());
+                }
+            }
+        }
+        Map<UUID, String> names = accountNameResolver.namesOf(accountIds);
         List<PmProjectMemberManageVO> result = new ArrayList<>();
         if (rows != null) {
             for (PmProjectMemberManage row : rows) {
                 if (row != null) {
-                    result.add(toVo(row));
+                    result.add(toVo(row, names));
                 }
             }
         }
@@ -261,7 +275,7 @@ public class PmProjectMemberManageBizService {
             projectPermissionService.evict(record.getAccountId(), record.getProjectId());
         }
         PmProjectMemberManage fresh = reload(id);
-        return toVo(fresh != null ? fresh : record);
+        return toVo(fresh != null ? fresh : record, namesOf(record));
     }
 
     // ======================= 内部辅助 =======================
@@ -384,7 +398,7 @@ public class PmProjectMemberManageBizService {
     }
 
     /** 实体 → VO（响应不暴露 deleted/delete_time）。 */
-    static PmProjectMemberManageVO toVo(PmProjectMemberManage entity) {
+    static PmProjectMemberManageVO toVo(PmProjectMemberManage entity, Map<UUID, String> names) {
         if (entity == null) {
             return null;
         }
@@ -392,6 +406,10 @@ public class PmProjectMemberManageBizService {
                 entity.getType(), entity.getStatus(), entity.getRequestedBy(), entity.getHandledBy(),
                 entity.getHandledAt(), entity.getTargetRoleId(), entity.getExpiresAt(), entity.getMessage(),
                 entity.getCreated(), entity.getCreatedBy(), entity.getUpdated(), entity.getUpdatedBy(),
-                entity.getVersion());
+                entity.getVersion(), names.get(entity.getAccountId()), names.get(entity.getRequestedBy()));
+    }
+
+    private Map<UUID, String> namesOf(PmProjectMemberManage record) {
+        return accountNameResolver.namesOf(java.util.Arrays.asList(record.getAccountId(), record.getRequestedBy()));
     }
 }

@@ -132,7 +132,7 @@ class PmTaskActivityLogTest {
         a.setSessionId("s");
         a.setModel("m");
         a.setVersion(0L);
-        var vo = PmTaskActivityLog.toVo(a);
+        var vo = PmTaskActivityLog.toVo(a, "老八");
         assertEquals(a.getId(), vo.id());
         assertEquals(PmStatus.OP_EDIT, vo.operation());
         assertEquals("[{\"field\":\"status\"}]", vo.metadata());
@@ -140,6 +140,6 @@ class PmTaskActivityLogTest {
             assertFalse("deleted".equals(c.getName()) || "deleteTime".equals(c.getName()),
                     "VO 不得暴露 deleted/deleteTime");
         }
-        assertNull(PmTaskActivityLog.toVo(null));
+        assertNull(PmTaskActivityLog.toVo(null, null));
     }
 }

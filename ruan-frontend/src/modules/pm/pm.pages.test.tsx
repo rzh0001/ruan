@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 import { usePmProjectStore } from '@/stores/pmProject'
 import { ProjectPage } from './project/ProjectPage'
 import { ProjectBoardView } from './project/ProjectBoardView'
+import { ProjectMembersView } from './project/ProjectWorkspaceViews'
 import { ProjectOverviewView } from './project/ProjectOverviewView'
 import { ProjectTasksView } from './project/ProjectTasksView'
 import { TaskDetailPage } from './task/TaskDetailPage'
@@ -487,5 +488,115 @@ describe('PM 页面主流程', () => {
     expect(get).toHaveBeenCalledWith('/api/pm/task', {
       params: { projectId: PROJECT_ID, pageNum: 2, pageSize: 100 },
     })
+  })
+
+  it('独立任务详情页：活动流按时间线渲染，元数据转成中文胶囊而非原始 JSON', async () => {
+    const activities = [
+      {
+        id: 'act-2',
+        taskId: TASK_ID,
+        projectId: PROJECT_ID,
+        operation: 'edit',
+        actorId: 'u-1',
+        actorType: 'user',
+        actorName: '管理员',
+        body: '任务状态更新',
+        metadata: '[{"field":"status","from":"backlog","to":"developing"}]',
+        sessionId: '01a2bf1234567890abcdef',
+        model: 'claude-opus-6',
+        created: '2026-12-26 21:35:00',
+        version: 0,
+      },
+      {
+        id: 'act-1',
+        taskId: TASK_ID,
+        projectId: PROJECT_ID,
+        operation: 'comment',
+        actorId: 'u-2',
+        actorType: 'user',
+        actorName: '老八',
+        body: '复测通过',
+        metadata: null,
+        created: '2026-12-26 21:30:00',
+        version: 0,
+      },
+    ]
+    get.mockImplementation((url: string) => {
+      if (url === `/api/pm/task/${TASK_ID}/activities`) {
+        return Promise.resolve({ data: { records: activities, totalRow: 2 } })
+      }
+      if (url === `/api/pm/project/${PROJECT_ID}/statuses`) {
+        return Promise.resolve({ data: states })
+      }
+      if (url === `/api/pm/task/${TASK_ID}`) {
+        return Promise.resolve({ data: { task, standards: [], project, plan: null } })
+      }
+      if (url === `/api/pm/task/${TASK_ID}/context`) {
+        return Promise.resolve({
+          data: { task, standards: [], project, plan: null, activities: [], attachments: [], badCases: [], checklistBadCases: [] },
+        })
+      }
+      return Promise.resolve({ data: [] })
+    })
+
+    renderPage(<TaskDetailPage taskId={TASK_ID} />)
+    await waitFor(() => expect(screen.getByText('复测通过')).toBeTruthy(), { timeout: 3000 })
+    expect(screen.getAllByText('老八').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('管理员').length).toBeGreaterThan(0)
+    expect(screen.getByText('改状态 → 开发中')).toBeTruthy()
+    expect(screen.getByText('状态 待规划 → 开发中')).toBeTruthy()
+    expect(screen.getByText('当前节点')).toBeTruthy()
+    expect(screen.getByText(/session_id: 01a2bf1234567890/)).toBeTruthy()
+    expect(screen.queryByText(/\[\{"field"/)).toBeNull()
+    const nodes = screen.getAllByText('当前节点')
+    expect(nodes.length).toBe(1)
+    expect(screen.getByText('复测通过').compareDocumentPosition(screen.getByText('任务状态更新')))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('项目成员列表：使用设计稿无竖线表格并展示 accountName', async () => {
+    get.mockImplementation((url: string) => {
+      if (url === `/api/pm/project/${PROJECT_ID}/members`) {
+        return Promise.resolve({
+          data: [
+            {
+              id: 'm-1',
+              projectId: PROJECT_ID,
+              accountId: 'acc-1',
+              roleId: 'role-owner',
+              roleCode: 'project_owner',
+              joinedAt: '2026-12-20 10:00:00',
+              version: 0,
+              accountName: 'Admin',
+            },
+            {
+              id: 'm-2',
+              projectId: PROJECT_ID,
+              accountId: 'acc-2',
+              roleId: 'role-member',
+              roleCode: 'project_member',
+              joinedAt: '2026-12-21 10:00:00',
+              version: 0,
+              accountName: '老八',
+            },
+          ],
+        })
+      }
+      if (url === `/api/pm/project/${PROJECT_ID}`) {
+        return Promise.resolve({ data: project })
+      }
+      if (url === '/api/system/sys-role/list') {
+        return Promise.resolve({ data: [] })
+      }
+      return Promise.resolve({ data: [] })
+    })
+
+    renderPage(<ProjectMembersView projectId={PROJECT_ID} />)
+    await waitFor(() => expect(screen.getByText('老八')).toBeTruthy(), { timeout: 3000 })
+    expect(screen.getByText('Admin')).toBeTruthy()
+    expect(screen.getByText('owner')).toBeTruthy()
+    const header = screen.getAllByText('成员').find((el) => el.tagName === 'TH')
+    expect(header?.className).not.toContain('border-r')
+    expect(header?.className).toContain('text-left')
   })
 })

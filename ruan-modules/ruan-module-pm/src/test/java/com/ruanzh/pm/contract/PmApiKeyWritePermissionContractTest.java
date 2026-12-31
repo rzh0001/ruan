@@ -254,7 +254,8 @@ class PmApiKeyWritePermissionContractTest {
         });
         PmProjectMemberManageBizService memberManage = new PmProjectMemberManageBizService(
                 manageService, manageMapper, mock(PmProjectMemberService.class), memberMapper, pmProjectMapper,
-                sysRoleMapper, permissionService, mock(PmProjectMemberBizService.class), null);
+                sysRoleMapper, mock(com.ruanzh.pm.service.biz.PmAccountNameResolver.class), permissionService,
+                mock(PmProjectMemberBizService.class), null);
         memberManageBizService = memberManage;
 
         controllers = new Object[]{

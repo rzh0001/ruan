@@ -25,7 +25,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.ruanzh.pm.entity.table.PmBadCaseTableDef.PM_BAD_CASE;
@@ -54,6 +57,7 @@ public class PmTaskViewAssembler {
     private final PmPlanMapper pmPlanMapper;
     private final PmTaskActivityMapper pmTaskActivityMapper;
     private final PmBadCaseMapper pmBadCaseMapper;
+    private final PmAccountNameResolver accountNameResolver;
 
     /**
      * 装配任务本体视图（轻量；详情端点）。
@@ -102,11 +106,20 @@ public class PmTaskViewAssembler {
                 .where(PM_TASK_ACTIVITY.TASK_ID.eq(task.getId()))
                 .orderBy(PM_TASK_ACTIVITY.CREATED.desc(), PM_TASK_ACTIVITY.ID.desc())
                 .limit(PmStatus.CONTEXT_ACTIVITY_LIMIT));
+        Set<UUID> actorIds = new LinkedHashSet<>();
+        if (latestActivities != null) {
+            for (PmTaskActivity activity : latestActivities) {
+                if (activity != null) {
+                    actorIds.add(activity.getActorId());
+                }
+            }
+        }
+        Map<UUID, String> actorNames = accountNameResolver.namesOf(actorIds);
         List<PmTaskActivityVO> activities = new ArrayList<>();
         if (latestActivities != null) {
             for (PmTaskActivity activity : latestActivities) {
                 if (activity != null) {
-                    activities.add(PmTaskActivityLog.toVo(activity));
+                    activities.add(PmTaskActivityLog.toVo(activity, actorNames.get(activity.getActorId())));
                 }
             }
         }

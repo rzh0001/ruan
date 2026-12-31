@@ -115,6 +115,7 @@ export interface PmProjectMemberVO {
   roleCode: string
   joinedAt?: string
   version: number
+  accountName?: string | null
 }
 
 export interface PmProjectMemberUpdateDto {
@@ -141,6 +142,8 @@ export interface PmProjectMemberManageVO {
   message?: string | null
   created?: string
   version: number
+  accountName?: string | null
+  requestedByName?: string | null
 }
 
 export interface PmJoinRequestCreateDto {

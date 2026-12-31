@@ -173,7 +173,8 @@ class PmApiKeyReadPermissionContractTest {
         when(pmTaskActivityMapper.paginate(any(), any())).thenReturn(new Page<>());
         PmTaskActivityBizService activityBizService = new PmTaskActivityBizService(
                 pmTaskActivityMapper, pmTaskMapper, mock(com.ruanzh.pm.service.biz.PmTaskAttachmentBizService.class),
-                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class), permissionService,
+                mock(com.ruanzh.pm.service.biz.PmTaskActivityLog.class),
+                mock(com.ruanzh.pm.service.biz.PmAccountNameResolver.class), permissionService,
                 mock(PmTaskNotificationPublisher.class));
         PmTaskViewAssembler assembler = mock(PmTaskViewAssembler.class);
         when(assembler.assembleDetail(any(), any()))
@@ -193,13 +194,14 @@ class PmApiKeyReadPermissionContractTest {
         PmProjectMemberMapper pmProjectMemberMapperForBiz = pmProjectMemberMapper;
         PmProjectMemberBizService memberBizService = new PmProjectMemberBizService(
                 mock(PmProjectMemberService.class), pmProjectMemberMapperForBiz, pmProjectMapper,
-                sysRoleMapper, permissionService);
+                sysRoleMapper, mock(com.ruanzh.pm.service.biz.PmAccountNameResolver.class), permissionService);
         PmProjectMemberManageMapper manageMapper = mock(PmProjectMemberManageMapper.class);
         when(manageMapper.selectListByQuery(any(QueryWrapper.class)))
                 .thenReturn(List.<com.ruanzh.pm.entity.PmProjectMemberManage>of());
         PmProjectMemberManageBizService manageBizService = new PmProjectMemberManageBizService(
                 mock(PmProjectMemberManageService.class), manageMapper, mock(PmProjectMemberService.class),
-                pmProjectMemberMapperForBiz, pmProjectMapper, sysRoleMapper, permissionService,
+                pmProjectMemberMapperForBiz, pmProjectMapper, sysRoleMapper,
+                mock(com.ruanzh.pm.service.biz.PmAccountNameResolver.class), permissionService,
                 memberBizService, null);
 
         PmPlanMapper pmPlanMapper = mock(PmPlanMapper.class);

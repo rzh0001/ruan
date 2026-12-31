@@ -160,13 +160,14 @@ public class PmTaskActivityLog {
      * @param entity 活动实体
      * @return VO（entity 为 null 返回 null）
      */
-    public static PmTaskActivityVO toVo(PmTaskActivity entity) {
+    public static PmTaskActivityVO toVo(PmTaskActivity entity, String actorName) {
         if (entity == null) {
             return null;
         }
         return new PmTaskActivityVO(entity.getId(), entity.getProjectId(), entity.getTaskId(),
                 entity.getOperation(), entity.getActorId(), entity.getActorType(), entity.getBody(),
                 entity.getMetadata(), entity.getSessionId(), entity.getModel(), entity.getCreated(),
-                entity.getCreatedBy(), entity.getUpdated(), entity.getUpdatedBy(), entity.getVersion());
+                entity.getCreatedBy(), entity.getUpdated(), entity.getUpdatedBy(), entity.getVersion(),
+                actorName);
     }
 }

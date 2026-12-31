@@ -98,6 +98,7 @@ export interface PmTaskActivityVO {
   model?: string | null
   created?: string
   version: number
+  actorName?: string | null
 }
 
 export interface PmTaskAttachmentVO {

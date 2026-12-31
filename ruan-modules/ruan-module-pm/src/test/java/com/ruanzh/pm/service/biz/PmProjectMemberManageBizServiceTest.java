@@ -99,7 +99,7 @@ class PmProjectMemberManageBizServiceTest {
     void setUp() {
         service = new PmProjectMemberManageBizService(pmProjectMemberManageService, pmProjectMemberManageMapper,
                 pmProjectMemberService, pmProjectMemberMapper, pmProjectMapper, sysRoleMapper,
-                projectPermissionService, pmProjectMemberBizService, null);
+                mock(PmAccountNameResolver.class), projectPermissionService, pmProjectMemberBizService, null);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(currentAccountId);
         when(pmProjectMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(new PmProject());
     }
@@ -513,8 +513,11 @@ class PmProjectMemberManageBizServiceTest {
 
     @Test
     void toVo_nullSafe() {
-        assertNull(PmProjectMemberManageBizService.toVo(null));
-        assertNotNull(PmProjectMemberManageBizService.toVo(
-                record(PmStatus.JOIN_TYPE_APPLY, PmStatus.JOIN_STATUS_PENDING, otherAccountId)));
+        assertNull(PmProjectMemberManageBizService.toVo(null, java.util.Map.of()));
+        var vo = PmProjectMemberManageBizService.toVo(
+                record(PmStatus.JOIN_TYPE_APPLY, PmStatus.JOIN_STATUS_PENDING, otherAccountId),
+                java.util.Map.of(otherAccountId, "老八"));
+        assertNotNull(vo);
+        assertEquals("老八", vo.accountName());
     }
 }

@@ -151,7 +151,7 @@ owner 唯一（project_owner 角色恰好一条），转让事务内 `SELECT ...
 - **状态字典** `GET /api/pm/project/{projectId}/statuses`：返回该项目生效状态列表 `{code,name,color,category,sortOrder}`（全局模板 + 项目覆盖）；写接口见 §6.4。
 
 ### 4.7 活动记录原则（owner 确认）
-每一次修改任务及其子数据（创建/普通更新/改状态/勾选标准/转派/附件挂载/删除）都写一条 `pm_task_activity`，`operation=edit|comment|attachment|system`，`metadata` 记 `{field,from,to}`；活动只追加，禁止修改/删除。
+每一次修改任务及其子数据（创建/普通更新/改状态/勾选标准/转派/附件挂载/删除）都写一条 `pm_task_activity`，`operation=edit|comment|attachment|system`，`metadata` 记 `{field,from,to}`；活动只追加，禁止修改/删除。活动与上下文 VO 的 `actorName` 由 `PmAccountNameResolver` 批量查 `sys_account` 填充（昵称优先，空则真实姓名、登录名）。
 
 ### 4.8 任务业务通知接入（item 129）
 
@@ -224,6 +224,8 @@ PM 模块不直接写通知表，通知发布/平台投递失败只记 warn，�
 | `POST /api/pm/project/{projectId}/invites` | 邀请加入（固定 `type=invite`，必填 `target_role_id` 仅 member/admin、不可 owner，必填 `expires_at`） | `pm:member:invite` |
 | `GET /api/pm/project/{projectId}/join-requests` | 申请/邀请列表（项目成员看全部；非成员仅可见自己的记录） | 项目成员 / 本人 |
 | `PUT /api/pm/join-request/{id}/decision` | 审批/同意（`status` + 可选 `targetRoleId`；apply 由 admin/owner 可改 admin，invite 由被邀请人同意仅允许改 `status/handled_by/handled_at`；带 `version`） | 按 type 判权 |
+
+成员与申请/邀请 VO 的 `accountName`、`requestedByName` 由 `PmAccountNameResolver` 批量查 `sys_account` 填充（昵称优先，空则真实姓名、登录名）。
 
 ### 6.4 任务状态字典 `pm_task_state`
 | 方法/路径 | 用途 | 权限 |

@@ -77,6 +77,7 @@ public class PmProjectMemberBizService {
     private final PmProjectMemberMapper pmProjectMemberMapper;
     private final PmProjectMapper pmProjectMapper;
     private final SysRoleMapper sysRoleMapper;
+    private final PmAccountNameResolver accountNameResolver;
     private final ProjectPermissionService projectPermissionService;
 
     /**
@@ -92,11 +93,14 @@ public class PmProjectMemberBizService {
                 .where(PM_PROJECT_MEMBER.PROJECT_ID.eq(projectId))
                 .orderBy(PM_PROJECT_MEMBER.JOINED_AT.asc(), PM_PROJECT_MEMBER.ID.asc()));
         Map<UUID, String> roleCodeById = roleCodes(members);
+        Map<UUID, String> accountNames = accountNameResolver.namesOf(
+                members == null ? List.of() : members.stream().map(PmProjectMember::getAccountId).toList());
         List<PmProjectMemberVO> result = new ArrayList<>();
         if (members != null) {
             for (PmProjectMember member : members) {
                 if (member != null) {
-                    result.add(toVo(member, roleCodeById.get(member.getRoleId())));
+                    result.add(toVo(member, roleCodeById.get(member.getRoleId()),
+                            accountNames.get(member.getAccountId())));
                 }
             }
         }
@@ -138,7 +142,8 @@ public class PmProjectMemberBizService {
         }
         projectPermissionService.evict(member.getAccountId(), projectId);
         PmProjectMember fresh = reloadMember(memberId);
-        return toVo(fresh != null ? fresh : member, newRole.getRoleCode());
+        return toVo(fresh != null ? fresh : member, newRole.getRoleCode(),
+                accountNameResolver.nameOf(member.getAccountId()));
     }
 
     /**
@@ -344,12 +349,12 @@ public class PmProjectMemberBizService {
     }
 
     /** 成员实体 → VO（响应不暴露 deleted/delete_time）。 */
-    static PmProjectMemberVO toVo(PmProjectMember entity, String roleCode) {
+    static PmProjectMemberVO toVo(PmProjectMember entity, String roleCode, String accountName) {
         if (entity == null) {
             return null;
         }
         return new PmProjectMemberVO(entity.getId(), entity.getProjectId(), entity.getAccountId(),
                 entity.getRoleId(), roleCode, entity.getJoinedAt(), entity.getCreated(), entity.getCreatedBy(),
-                entity.getUpdated(), entity.getUpdatedBy(), entity.getVersion());
+                entity.getUpdated(), entity.getUpdatedBy(), entity.getVersion(), accountName);
     }
 }

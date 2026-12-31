@@ -59,6 +59,8 @@ class PmTaskViewAssemblerTest {
     private PmTaskActivityMapper pmTaskActivityMapper;
     @Mock
     private PmBadCaseMapper pmBadCaseMapper;
+    @Mock
+    private PmAccountNameResolver accountNameResolver;
 
     @InjectMocks
     private PmTaskViewAssembler assembler;

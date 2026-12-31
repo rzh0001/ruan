@@ -43,5 +43,6 @@ public record PmTaskActivityVO(
         @Schema(description = "创建人") UUID createdBy,
         @Schema(description = "更新时间") LocalDateTime updated,
         @Schema(description = "更新人") UUID updatedBy,
-        @Schema(description = "乐观锁版本") Long version) {
+        @Schema(description = "乐观锁版本") Long version,
+        @Schema(description = "动作账户显示名（昵称优先，空则真实姓名、登录名）") String actorName) {
 }

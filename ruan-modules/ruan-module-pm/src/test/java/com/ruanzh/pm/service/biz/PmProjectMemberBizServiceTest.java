@@ -88,7 +88,7 @@ class PmProjectMemberBizServiceTest {
     @BeforeEach
     void setUp() {
         service = new PmProjectMemberBizService(pmProjectMemberService, pmProjectMemberMapper, pmProjectMapper,
-                sysRoleMapper, projectPermissionService);
+                sysRoleMapper, mock(PmAccountNameResolver.class), projectPermissionService);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(currentAccountId);
     }
 
@@ -542,10 +542,11 @@ class PmProjectMemberBizServiceTest {
 
     @Test
     void toVo_nullSafe_andExposesNoDeletedFields() {
-        org.junit.jupiter.api.Assertions.assertNull(PmProjectMemberBizService.toVo(null, null));
+        org.junit.jupiter.api.Assertions.assertNull(PmProjectMemberBizService.toVo(null, null, null));
         PmProjectMemberVO vo = PmProjectMemberBizService.toVo(
-                member(memberId, projectId, otherAccountId, memberRoleId, 0L), "project_member");
+                member(memberId, projectId, otherAccountId, memberRoleId, 0L), "project_member", "老八");
         assertNotNull(vo);
         assertEquals("project_member", vo.roleCode());
+        assertEquals("老八", vo.accountName());
     }
 }

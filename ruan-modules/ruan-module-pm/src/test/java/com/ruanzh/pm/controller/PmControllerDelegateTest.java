@@ -197,10 +197,10 @@ class PmControllerDelegateTest {
         PmMemberController controller = new PmMemberController(memberBiz, manageBiz);
         PmProjectMemberVO memberVo = new PmProjectMemberVO(id, projectId, UUID.randomUUID(), UUID.randomUUID(),
                 "project_member", LocalDateTime.now(), LocalDateTime.now(), UUID.randomUUID(), LocalDateTime.now(),
-                UUID.randomUUID(), 0L);
+                UUID.randomUUID(), 0L, "成员");
         PmProjectMemberManageVO manageVo = new PmProjectMemberManageVO(id, projectId, UUID.randomUUID(), "apply",
                 "pending", UUID.randomUUID(), null, null, null, null, null, LocalDateTime.now(), UUID.randomUUID(),
-                LocalDateTime.now(), UUID.randomUUID(), 0L);
+                LocalDateTime.now(), UUID.randomUUID(), 0L, "申请人", "发起人");
         PmProjectVO projectVo = new PmProjectVO(projectId, "PROJ", "项目", null, null,
                 LocalDateTime.now(), UUID.randomUUID(), LocalDateTime.now(), UUID.randomUUID(), 0L, 0, 0);
         PmProjectMemberUpdateDto roleDto = new PmProjectMemberUpdateDto(0L, UUID.randomUUID());
@@ -280,7 +280,7 @@ class PmControllerDelegateTest {
         PmTaskContextVO ctx = new PmTaskContextVO(taskVo, List.of(), null, null, List.of(), List.of(), List.of(), List.of());
         PmTaskActivityVO actVo = new PmTaskActivityVO(UUID.randomUUID(), projectId, id, "comment", UUID.randomUUID(),
                 "user", "hi", null, null, null, LocalDateTime.now(), UUID.randomUUID(), LocalDateTime.now(),
-                UUID.randomUUID(), 0L);
+                UUID.randomUUID(), 0L, "操作者");
         Page<PmTaskVO> page = new Page<>(1, 10, 1);
         page.setRecords(List.of(taskVo));
         Page<PmTaskActivityVO> actPage = new Page<>(1, 10, 1);

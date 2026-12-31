@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyValue } from '@/components/RecordDetailDialog'
+import { PmAvatar } from '@/modules/pm/PmAvatar'
 import { PmSelect } from '@/modules/pm/PmSelect'
-import { pmCodeLabel, pmCodeOptions, pmDateTime } from '@/modules/pm/pm.shared'
+import { pmCodeLabel, pmCodeOptions, pmTimeCompact } from '@/modules/pm/pm.shared'
 import { projectApi, type PmTaskStateVO } from '@/modules/pm/project/project.data'
 import {
   useTaskDetail,
@@ -134,12 +135,94 @@ export function TaskStandardsPanel({ taskId }: { taskId: string }) {
   )
 }
 
+interface ActivityFieldChange {
+  field: string
+  from?: string | null
+  to?: string | null
+}
+
+interface ActivityAttachmentMeta {
+  ownerType?: string
+  ownerId?: string
+  fileName?: string
+}
+
+const ACTIVITY_FIELD_LABELS: Record<string, string> = {
+  status: '状态',
+  assigneeId: '执行人',
+  reporterId: '报告人',
+  priority: '优先级',
+  title: '标题',
+  description: '描述',
+  type: '类型',
+  planId: '计划',
+  parentId: '父任务',
+  dueDate: '截止日期',
+  estimate: '估点',
+}
+
+function parseActivityMetadata(metadata?: string | null): ActivityFieldChange[] | ActivityAttachmentMeta | null {
+  if (!metadata) return null
+  try {
+    const parsed: unknown = JSON.parse(metadata)
+    if (Array.isArray(parsed)) {
+      return parsed.filter(
+        (item): item is ActivityFieldChange =>
+          Boolean(item) && typeof item === 'object' && typeof (item as ActivityFieldChange).field === 'string',
+      )
+    }
+    if (parsed && typeof parsed === 'object') {
+      return parsed as ActivityAttachmentMeta
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+function formatActivityValue(field: string, value?: string | null, states: PmTaskStateVO[] = []): string {
+  if (value === null || value === undefined || value === '') return '—'
+  if (field === 'status') {
+    return states.find((state) => state.code === value)?.name ?? value
+  }
+  if (field === 'priority') {
+    return pmCodeLabel('priority', value)
+  }
+  return value.length > 48 ? `${value.slice(0, 48)}…` : value
+}
+
+function describeActivityChange(
+  change: ActivityFieldChange,
+  states: PmTaskStateVO[],
+): string {
+  const label = ACTIVITY_FIELD_LABELS[change.field] ?? change.field
+  const from = formatActivityValue(change.field, change.from, states)
+  const to = formatActivityValue(change.field, change.to, states)
+  return `${label} ${from} → ${to}`
+}
+
+function describeActivityAction(
+  operation: string,
+  changes: ActivityFieldChange[],
+  states: PmTaskStateVO[],
+): string {
+  if (operation === 'comment') return '提交评论'
+  if (operation === 'attachment') return '上传附件'
+  if (operation === 'system') return '创建任务'
+  const statusChange = changes.find((change) => change.field === 'status')
+  if (statusChange) {
+    return `改状态 → ${formatActivityValue('status', statusChange.to, states)}`
+  }
+  if (changes.some((change) => change.field === 'assigneeId')) return '转派任务'
+  if (changes.length > 0) return `编辑 ${changes.length} 个字段`
+  return pmCodeLabel('activityOperation', operation)
+}
+
 /** 评论与活动流：评论（含附件）、改状态、评论+状态/验收一步提交 */
 export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
   const detail = useTaskDetail(taskId)
-  const [pageNum, setPageNum] = useState(1)
-  const pageSize = 10
-  const activities = useTaskActivities(taskId, { pageNum, pageSize })
+  const [loadedCount, setLoadedCount] = useState(10)
+  const activities = useTaskActivities(taskId, { pageNum: 1, pageSize: loadedCount })
   const states = useProjectStates(detail.data?.data?.task.projectId)
   const upload = useUploadPmAttachment()
   const createComment = useCreateTaskComment()
@@ -200,13 +283,15 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
 
   const items = activities.data?.data?.records ?? []
   const total = activities.data?.data?.totalRow ?? 0
+  const timelineItems = [...items].reverse()
+  const latestId = items[0]?.id
 
   return (
     <div className="space-y-4">
       <div className="space-y-2 rounded-(--radius-ui-btn) border p-3">
         <Textarea
           aria-label="评论内容"
-          placeholder="输入评论，可同时选择目标状态与附件（评论+状态一步提交）"
+          placeholder="留下评论… 支持挂载附件 / 同时改状态"
           rows={3}
           value={note}
           onChange={(event) => setNote(event.target.value)}
@@ -245,49 +330,108 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
         </div>
       </div>
 
-      <div className="space-y-2">
-        <div className="text-xs text-muted-foreground">
-          活动历史（共 {total} 条，倒序）
+      <div>
+        <div className="mb-2 text-[11px] text-muted-foreground">
+          按时间线 · {total} 个节点
         </div>
-        {items.map((item) => (
-          <div key={item.id} className="rounded-(--radius-ui-btn) border p-3 text-sm">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">
-                {pmCodeLabel('activityOperation', item.operation)}
-              </span>
-              <span>{pmCodeLabel('actorType', item.actorType)}</span>
-              <span>{pmDateTime(item.created)}</span>
-              {item.sessionId && <span title={item.sessionId}>会话：{item.sessionId.slice(0, 18)}</span>}
-              {item.model && <span>模型：{item.model}</span>}
-            </div>
-            {item.body && <p className="mt-1.5 whitespace-pre-wrap text-foreground">{item.body}</p>}
-            {item.metadata && (
-              <p className="mt-1 font-mono text-[11px] text-muted-foreground">{item.metadata}</p>
-            )}
+        {timelineItems.length === 0 ? (
+          <p className="text-sm text-muted-foreground">暂无活动记录</p>
+        ) : (
+          <div className="relative ml-1 border-l border-border pl-6">
+            {timelineItems.map((item) => {
+              const parsed = parseActivityMetadata(item.metadata)
+              const changes = Array.isArray(parsed) ? parsed : []
+              const attachmentMeta = parsed && !Array.isArray(parsed) ? parsed : null
+              const isCurrent = item.id === latestId
+              const actorLabel = item.actorName || pmCodeLabel('actorType', item.actorType)
+              const action = describeActivityAction(item.operation, changes, states)
+              const metaChips: string[] = []
+              if (isCurrent) metaChips.push('当前节点')
+              changes.forEach((change) => metaChips.push(describeActivityChange(change, states)))
+              if (attachmentMeta?.fileName) {
+                metaChips.push(
+                  `附件 ${pmCodeLabel('ownerType', attachmentMeta.ownerType || 'task')} · ${attachmentMeta.fileName}`,
+                )
+              }
+              if (item.sessionId) metaChips.push(`session_id: ${item.sessionId.slice(0, 18)}…`)
+              if (item.model) metaChips.push(`model: ${item.model}`)
+              return (
+                <div key={item.id} className="relative pb-4 last:pb-0">
+                  <span
+                    className={`absolute -left-[30px] top-1 h-2.5 w-2.5 rounded-full border-2 bg-background ring-[3px] ring-background ${
+                      isCurrent ? 'border-primary bg-primary ring-primary/15' : 'border-muted-foreground/50'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                    <PmAvatar name={actorLabel} seed={item.actorId} size={18} />
+                    <strong className="font-semibold text-foreground">{actorLabel}</strong>
+                    <span
+                      className={`rounded-full px-2 py-px text-[10.5px] font-medium ${
+                        isCurrent ? 'bg-primary/10 text-primary' : 'bg-muted text-foreground'
+                      }`}
+                    >
+                      {action}
+                    </span>
+                    <span className="ml-auto font-mono text-[10.5px] text-muted-foreground">
+                      {pmTimeCompact(item.created)}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 rounded-(--radius-ui-btn) border border-border bg-muted/30 px-2.5 py-2 text-[12px]">
+                    {item.body ? (
+                      <p className="whitespace-pre-wrap text-foreground">{item.body}</p>
+                    ) : (
+                      <p className="text-muted-foreground">{action}</p>
+                    )}
+                    {metaChips.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5 border-t border-dashed border-border pt-1.5">
+                        {metaChips.map((chip, index) => (
+                          <span
+                            key={`${item.id}-chip-${index}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-px font-mono text-[10.5px] text-muted-foreground"
+                          >
+                            <span className="h-1 w-1 rounded-full bg-muted-foreground/50" />
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {changes.length > 1 && (
+                      <details className="mt-1.5 text-[11px] text-muted-foreground">
+                        <summary className="cursor-pointer">展开同节点字段编辑明细（{changes.length} 项）</summary>
+                        <ul className="mt-1 list-disc pl-4">
+                          {changes.map((change, index) => (
+                            <li key={`${item.id}-change-${index}`}>
+                              {describeActivityChange(change, states)}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
           </div>
-        ))}
-        {items.length === 0 && <p className="text-sm text-muted-foreground">暂无活动记录</p>}
-        <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={pageNum <= 1}
-            onClick={() => setPageNum((page) => Math.max(1, page - 1))}
-          >
-            上一页
-          </Button>
-          <span>{pageNum} / {Math.max(1, Math.ceil(total / pageSize))}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={pageNum >= Math.ceil(total / pageSize)}
-            onClick={() => setPageNum((page) => page + 1)}
-          >
-            下一页
-          </Button>
-        </div>
+        )}
+        {(items.length < total || total > loadedCount) && (
+          <div className="mt-3 flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
+            <span>已显示 {items.length} / {total} 条</span>
+            {items.length < total && loadedCount < 100 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7"
+                disabled={activities.isFetching}
+                onClick={() => setLoadedCount((count) => Math.min(count + 10, 100))}
+              >
+                加载更早
+              </Button>
+            )}
+            {total > 100 && <span>仅展示最近 100 条</span>}
+          </div>
+        )}
       </div>
     </div>
   )

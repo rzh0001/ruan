@@ -75,7 +75,8 @@ class PmTaskActivityBizServiceTest {
     @BeforeEach
     void setUp() {
         service = new PmTaskActivityBizService(pmTaskActivityMapper, pmTaskMapper, pmTaskAttachmentBizService,
-                pmTaskActivityLog, projectPermissionService, pmTaskNotificationPublisher);
+                pmTaskActivityLog, org.mockito.Mockito.mock(PmAccountNameResolver.class), projectPermissionService,
+                pmTaskNotificationPublisher);
         when(projectPermissionService.requireCurrentAccountId()).thenReturn(accountId);
         when(pmTaskMapper.selectOneByQuery(any(QueryWrapper.class))).thenReturn(task());
         when(projectPermissionService.requireVisibleProject(projectId)).thenReturn(new com.ruanzh.pm.entity.PmProject());
@@ -204,7 +205,7 @@ class PmTaskActivityBizServiceTest {
 
     @Test
     void toVo_neverExposesDeletedFields() {
-        assertNotNull(PmTaskActivityLog.toVo(activity(PmStatus.OP_EDIT)));
+        assertNotNull(PmTaskActivityLog.toVo(activity(PmStatus.OP_EDIT), "老八"));
         for (var comp : PmTaskActivityVO.class.getRecordComponents()) {
             assertTrue(!"deleted".equals(comp.getName()) && !"deleteTime".equals(comp.getName()),
                     "VO 不得暴露 deleted/deleteTime");

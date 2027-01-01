@@ -125,7 +125,7 @@ describe('NotificationBell', () => {
     })
     await screen.findByText('你被指派了任务 PM-1')
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '系统' }))
+      fireEvent.click(screen.getByRole('tab', { name: '系统' }))
     })
     await waitFor(() => {
       expect(mockedGet).toHaveBeenCalledWith('/api/notification', {
@@ -145,7 +145,7 @@ describe('NotificationBell', () => {
       })
     })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /全部已读/ }))
+      fireEvent.click(screen.getByRole('button', { name: /全部标记为已读/ }))
     })
     await waitFor(() => {
       expect(mockedPut).toHaveBeenCalledWith('/api/notification/read-all', undefined, {
@@ -178,6 +178,109 @@ describe('NotificationBell', () => {
     expect(mockedPut).toHaveBeenCalledWith('/api/notification/noti-1/read', undefined, {
       params: { version: 0 },
     })
+  })
+
+  it('空状态按分类展示主副文案，分类沿用平台口径且无联系我们', async () => {
+    mockedGet.mockImplementation((url: string) => {
+      if (url === '/api/notification/unread-count') {
+        return Promise.resolve({ data: 0 })
+      }
+      return Promise.resolve({ data: { records: [], totalRow: 0 } })
+    })
+    renderBell()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /通知中心/ }))
+    })
+
+    expect(await screen.findByText('消息通知')).toBeTruthy()
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      '全部',
+      '系统',
+      '项目',
+      '安全',
+      '文件',
+      '任务',
+    ])
+    expect(await screen.findByText('暂无通知')).toBeTruthy()
+    expect(screen.getByText('新的通知会在这里显示')).toBeTruthy()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: '系统' }))
+    })
+    expect(await screen.findByText('暂无系统通知')).toBeTruthy()
+    expect(screen.getByText('系统相关的通知会在这里显示')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /全部标记为已读/ }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('右上角关闭按钮可关闭消息通知面板', async () => {
+    renderBell()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /通知中心/ }))
+    })
+    await screen.findByText('消息通知')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '关闭消息通知' }))
+    })
+    await waitFor(() => {
+      expect(screen.queryByTestId('notification-panel')).toBeNull()
+    })
+  })
+
+  it('分类 Tab 满足 ARIA tabs 关联与键盘导航', async () => {
+    renderBell()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /通知中心/ }))
+    })
+    await screen.findByText('消息通知')
+
+    const tabs = screen.getAllByRole('tab')
+    const panel = screen.getByRole('tabpanel')
+    expect(tabs.every((tab) => tab.getAttribute('aria-controls') === panel.id)).toBe(true)
+    expect(panel.getAttribute('aria-labelledby')).toBe(tabs[0].id)
+    expect(tabs.map((tab) => tab.getAttribute('tabindex'))).toEqual([
+      '0',
+      '-1',
+      '-1',
+      '-1',
+      '-1',
+      '-1',
+    ])
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[0], { key: 'ArrowRight' })
+    })
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[1])
+    expect(panel.getAttribute('aria-labelledby')).toBe(tabs[1].id)
+    await waitFor(() => {
+      expect(mockedGet).toHaveBeenCalledWith('/api/notification', {
+        params: { pageNum: 1, pageSize: 10, category: 'system' },
+      })
+    })
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[1], { key: 'End' })
+    })
+    expect(tabs[5].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[5])
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[5], { key: 'ArrowRight' })
+    })
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[0])
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[0], { key: 'ArrowLeft' })
+    })
+    expect(tabs[5].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[5])
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[5], { key: 'Home' })
+    })
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[0])
   })
 
   it('工具函数校验安全站内地址与时间格式', () => {

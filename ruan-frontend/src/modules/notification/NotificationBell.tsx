@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Bell, CheckCheck, ExternalLink, Sparkles, X } from 'lucide-react'
 
@@ -95,6 +96,8 @@ export function formatNotificationTime(value?: string): string {
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
   const [category, setCategory] = useState('')
+  const idPrefix = useId()
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const router = useRouter()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
 
@@ -109,7 +112,31 @@ export function NotificationBell() {
   const unreadCount = typeof unreadData?.data === 'number' ? unreadData.data : 0
   const items = pageData?.data?.records ?? []
   const filteredUnread = items.filter((item) => item.readStatus === 0).length
-  const activeFilter = CATEGORY_FILTERS.find((item) => item.value === category) ?? CATEGORY_FILTERS[0]
+  const activeIndex = Math.max(
+    0,
+    CATEGORY_FILTERS.findIndex((item) => item.value === category),
+  )
+  const activeFilter = CATEGORY_FILTERS[activeIndex]
+  const panelId = `${idPrefix}-notification-tabpanel`
+  const tabIdOf = (index: number) => `${idPrefix}-notification-tab-${index}`
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number
+    if (event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % CATEGORY_FILTERS.length
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + CATEGORY_FILTERS.length) % CATEGORY_FILTERS.length
+    } else if (event.key === 'Home') {
+      nextIndex = 0
+    } else if (event.key === 'End') {
+      nextIndex = CATEGORY_FILTERS.length - 1
+    } else {
+      return
+    }
+    event.preventDefault()
+    setCategory(CATEGORY_FILTERS[nextIndex].value)
+    tabRefs.current[nextIndex]?.focus()
+  }
 
   const handleClickItem = (item: NotificationVO) => {
     if (item.readStatus === 0) {
@@ -185,15 +212,22 @@ export function NotificationBell() {
           role="tablist"
           aria-label="通知分类"
         >
-          {CATEGORY_FILTERS.map((item) => {
-            const active = category === item.value
+          {CATEGORY_FILTERS.map((item, index) => {
+            const active = index === activeIndex
             return (
               <button
                 key={item.value || 'all'}
+                ref={(node) => {
+                  tabRefs.current[index] = node
+                }}
+                id={tabIdOf(index)}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls={panelId}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setCategory(item.value)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
                   'relative flex h-full shrink-0 items-center text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   active
@@ -207,7 +241,13 @@ export function NotificationBell() {
           })}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div
+          id={panelId}
+          role="tabpanel"
+          aria-labelledby={tabIdOf(activeIndex)}
+          tabIndex={0}
+          className="min-h-0 flex-1 overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {isLoading ? (
             <div className="space-y-2 px-7 py-4" data-testid="notification-loading">
               <div className="h-12 animate-pulse rounded-(--radius-ui-btn) bg-muted" />

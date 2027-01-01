@@ -20,6 +20,7 @@ import {
   useUploadPmAttachment,
   taskApi,
 } from './task.data'
+import { TaskEvidenceList } from './TaskEvidenceList'
 
 export function useProjectStates(projectId?: string) {
   const query = useQuery({
@@ -33,11 +34,14 @@ export function useProjectStates(projectId?: string) {
 /** 验收标准与测试案例：勾选状态（comments-with-status）+ 验收证据上传（owner=standard） */
 export function TaskStandardsPanel({ taskId }: { taskId: string }) {
   const detail = useTaskDetail(taskId)
+  const context = useTaskContext(taskId)
   const states = useProjectStates(detail.data?.data?.task.projectId)
   const commentWithStatus = useCommentWithStatus()
   const upload = useUploadPmAttachment()
   const task = detail.data?.data?.task
   const standards = detail.data?.data?.standards ?? []
+  const attachments = useMemo(() => context.data?.data?.attachments ?? [], [context.data])
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({})
 
   const setStandardStatus = (
     standardId: string,
@@ -52,14 +56,29 @@ export function TaskStandardsPanel({ taskId }: { taskId: string }) {
       .catch(() => undefined)
   }
 
-  const uploadEvidence = (standardId: string, file: File) => {
-    if (!task) return Promise.resolve()
-    return upload.mutateAsync({
-      projectId: task.projectId,
-      file,
-      ownerType: 'standard',
-      ownerId: standardId,
+  const uploadEvidence = async (standardId: string, file: File) => {
+    if (!task) return
+    setUploadErrors((prev) => {
+      if (!(standardId in prev)) return prev
+      const next = { ...prev }
+      delete next[standardId]
+      return next
     })
+    try {
+      await upload.mutateAsync({
+        projectId: task.projectId,
+        file,
+        ownerType: 'standard',
+        ownerId: standardId,
+      })
+    } catch (error) {
+      // 失败原因留在证据区持久可见，不只是一闪而过的 toast
+      setUploadErrors((prev) => ({
+        ...prev,
+        [standardId]: error instanceof Error ? error.message : '上传失败',
+      }))
+      throw error
+    }
   }
 
   if (detail.isLoading) return <p className="text-sm text-muted-foreground">加载验收标准中...</p>
@@ -113,16 +132,28 @@ export function TaskStandardsPanel({ taskId }: { taskId: string }) {
             </ul>
           )}
 
-          <div className="mt-3 flex items-center gap-2">
-            <label className="text-xs text-muted-foreground">验收证据</label>
-            <FileUpload
-              variant="button"
-              aria-label={`上传验收证据：${standard.content.slice(0, 20)}`}
-              buttonLabel="上传证据"
-              className="h-7 w-64 text-xs"
-              disabled={upload.isPending}
-              silentError
-              onUpload={(file) => uploadEvidence(standard.id, file)}
+          <div className="mt-3 space-y-1.5">
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-muted-foreground">验收证据</label>
+              <FileUpload
+                variant="button"
+                ariaLabel={`上传验收证据：${standard.content.slice(0, 20)}`}
+                buttonLabel="上传证据"
+                className="h-7 w-64 text-xs"
+                disabled={upload.isPending}
+                silentError
+                onUpload={(file) => uploadEvidence(standard.id, file)}
+              />
+            </div>
+            {uploadErrors[standard.id] && (
+              <p role="alert" className="text-xs text-destructive">
+                上传失败：{uploadErrors[standard.id]}
+              </p>
+            )}
+            <TaskEvidenceList
+              attachments={attachments.filter(
+                (att) => att.ownerType === 'standard' && att.ownerId === standard.id,
+              )}
             />
           </div>
         </div>
@@ -323,7 +354,7 @@ export function TaskActivitiesPanel({ taskId }: { taskId: string }) {
           />
           <FileUpload
             variant="button"
-            aria-label="上传评论附件"
+            ariaLabel="上传评论附件"
             buttonLabel="添加附件"
             className="h-8 w-56 text-xs"
             disabled={upload.isPending}
@@ -469,7 +500,7 @@ export function TaskContextPanel({ taskId }: { taskId: string }) {
           <span className="font-medium">任务附件</span>
           <FileUpload
             variant="button"
-            aria-label="上传任务附件"
+            ariaLabel="上传任务附件"
             buttonLabel="上传附件"
             className="h-7 w-56 text-xs"
             disabled={upload.isPending}

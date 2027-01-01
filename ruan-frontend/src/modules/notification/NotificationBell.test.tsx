@@ -226,6 +226,63 @@ describe('NotificationBell', () => {
     })
   })
 
+  it('分类 Tab 满足 ARIA tabs 关联与键盘导航', async () => {
+    renderBell()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /通知中心/ }))
+    })
+    await screen.findByText('消息通知')
+
+    const tabs = screen.getAllByRole('tab')
+    const panel = screen.getByRole('tabpanel')
+    expect(tabs.every((tab) => tab.getAttribute('aria-controls') === panel.id)).toBe(true)
+    expect(panel.getAttribute('aria-labelledby')).toBe(tabs[0].id)
+    expect(tabs.map((tab) => tab.getAttribute('tabindex'))).toEqual([
+      '0',
+      '-1',
+      '-1',
+      '-1',
+      '-1',
+      '-1',
+    ])
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[0], { key: 'ArrowRight' })
+    })
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[1])
+    expect(panel.getAttribute('aria-labelledby')).toBe(tabs[1].id)
+    await waitFor(() => {
+      expect(mockedGet).toHaveBeenCalledWith('/api/notification', {
+        params: { pageNum: 1, pageSize: 10, category: 'system' },
+      })
+    })
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[1], { key: 'End' })
+    })
+    expect(tabs[5].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[5])
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[5], { key: 'ArrowRight' })
+    })
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[0])
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[0], { key: 'ArrowLeft' })
+    })
+    expect(tabs[5].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[5])
+
+    await act(async () => {
+      fireEvent.keyDown(tabs[5], { key: 'Home' })
+    })
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tabs[0])
+  })
+
   it('工具函数校验安全站内地址与时间格式', () => {
     expect(isSafeInternalTargetUrl('/pm/task/1')).toBe(true)
     expect(isSafeInternalTargetUrl('//evil.com')).toBe(false)

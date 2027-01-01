@@ -34,7 +34,15 @@ import {
   type PmTaskVO,
 } from '@/modules/pm/task/task.data'
 import {
+  buildBoardGroups,
+  filterBoardTasks,
+  PM_BOARD_GROUP_OPTIONS,
+  type PmBoardGroup,
+  type PmBoardGroupBy,
+} from './boardGrouping'
+import {
   useProjectDetail,
+  useProjectMembers,
   useProjectPlans,
   useProjectStatuses,
   type PmTaskStateVO,
@@ -59,17 +67,25 @@ const TYPE_COLOR: Record<string, string> = {
 function BoardCard({
   task,
   planName,
+  draggable,
+  showStatus,
   onDragStart,
 }: {
   task: PmTaskVO
   planName?: string
+  draggable: boolean
+  showStatus: boolean
   onDragStart: (task: PmTaskVO) => void
 }) {
   return (
     <Link
       href={`/pm/task/${task.id}`}
-      draggable
+      draggable={draggable}
       onDragStart={(event) => {
+        if (!draggable) {
+          event.preventDefault()
+          return
+        }
         event.dataTransfer.setData('text/plain', task.id)
         event.dataTransfer.effectAllowed = 'move'
         onDragStart(task)
@@ -92,11 +108,19 @@ function BoardCard({
         </span>
       </div>
       <div className="mt-1.5 line-clamp-2 text-xs font-medium text-foreground">{task.title}</div>
-      {planName && (
+      {(planName || showStatus) && (
         <div className="mt-1.5 flex flex-wrap gap-1">
-          <span className="rounded-(--radius-ui-xs) border border-border px-1.5 py-px text-[10px] text-muted-foreground">
-            {planName}
-          </span>
+          {planName && (
+            <span className="rounded-(--radius-ui-xs) border border-border px-1.5 py-px text-[10px] text-muted-foreground">
+              {planName}
+            </span>
+          )}
+          {showStatus && (
+            <span className="inline-flex items-center gap-1 rounded-(--radius-ui-xs) border border-border px-1.5 py-px text-[10px] text-muted-foreground">
+              <PmStatusGlyph color={task.statusColor} category={task.statusCategory} size={9} />
+              {task.statusName || task.status}
+            </span>
+          )}
         </div>
       )}
       <div className="mt-2 flex items-center gap-2 text-[10px] tabular-nums text-muted-foreground">
@@ -115,6 +139,12 @@ function BoardCard({
   )
 }
 
+const GROUP_SUBTITLE: Record<PmBoardGroupBy, string> = {
+  status: '列由状态字典按 sortOrder 生成',
+  assignee: '列由项目成员生成（含未分配）',
+  plan: '列由项目计划生成（含未归属计划）',
+}
+
 export function ProjectBoardView({ projectId }: { projectId: string }) {
   const projectQuery = useProjectDetail(projectId)
   const statusQuery = useProjectStatuses(projectId)
@@ -124,6 +154,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   )
   const plansQuery = useProjectPlans(projectId)
   const plans = useMemo(() => plansQuery.data?.data ?? [], [plansQuery.data])
+  const membersQuery = useProjectMembers(projectId)
+  const members = useMemo(() => membersQuery.data?.data ?? [], [membersQuery.data])
   const planNameById = useMemo(
     () => new Map(plans.map((plan) => [plan.id, plan.name])),
     [plans],
@@ -155,50 +187,92 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   const createMutation = useCreateTask()
   const changeStatusMutation = useChangeTaskStatus()
 
+  const [groupBy, setGroupBy] = useState<PmBoardGroupBy>('status')
   const [assigneeFilter, setAssigneeFilter] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('')
   const [planFilter, setPlanFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
-  const [hiddenCodes, setHiddenCodes] = useState<string[]>([])
-  const [collapsedCodes, setCollapsedCodes] = useState<string[]>([])
+  const [hiddenByGroup, setHiddenByGroup] = useState<Record<PmBoardGroupBy, string[]>>({
+    status: [],
+    assignee: [],
+    plan: [],
+  })
+  const [collapsedByGroup, setCollapsedByGroup] = useState<Record<PmBoardGroupBy, string[]>>({
+    status: [],
+    assignee: [],
+    plan: [],
+  })
   const [draggingTask, setDraggingTask] = useState<PmTaskVO | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
 
+  const isStatusGroup = groupBy === 'status'
+  const isBoardLoading =
+    tasksQuery.isLoading ||
+    (isStatusGroup
+      ? statusQuery.isLoading
+      : groupBy === 'assignee'
+        ? membersQuery.isLoading
+        : plansQuery.isLoading)
+  const doneStateCodes = useMemo(
+    () => states.filter((s) => s.category === 'done').map((s) => s.code),
+    [states],
+  )
+  const collapsedKeys = collapsedByGroup[groupBy]
+  const doneCollapsed =
+    doneStateCodes.length > 0 && doneStateCodes.every((code) => collapsedKeys.includes(code))
+
   const filteredTasks = useMemo(
     () =>
-      tasks.filter((task) => {
-        if (assigneeFilter && task.assigneeId !== assigneeFilter) return false
-        if (priorityFilter && String(task.priority) !== priorityFilter) return false
-        if (planFilter && task.planId !== planFilter) return false
-        if (typeFilter && task.type !== typeFilter) return false
-        return true
+      filterBoardTasks(tasks, {
+        assigneeId: assigneeFilter,
+        priority: priorityFilter,
+        planId: planFilter,
+        type: typeFilter,
       }),
     [tasks, assigneeFilter, priorityFilter, planFilter, typeFilter],
   )
 
-  const columns = useMemo(
+  const allGroups = useMemo(
     () =>
-      states
-        .filter((state) => !hiddenCodes.includes(state.code))
-        .map((state) => ({
-          state,
-          items: filteredTasks.filter((task) => task.status === state.code),
-        })),
-    [states, hiddenCodes, filteredTasks],
+      buildBoardGroups({
+        groupBy,
+        states,
+        members,
+        plans,
+        filteredTasks,
+        allTasks: tasks,
+      }),
+    [groupBy, states, members, plans, filteredTasks, tasks],
+  )
+
+  const hiddenKeys = hiddenByGroup[groupBy]
+  const columns = useMemo(
+    () => allGroups.filter((group) => !hiddenKeys.includes(group.key)),
+    [allGroups, hiddenKeys],
   )
 
   const assigneeOptions = useMemo(() => {
     const map = new Map<string, string>()
+    members.forEach((member) => {
+      if (member.accountId && !map.has(member.accountId)) {
+        map.set(member.accountId, member.accountName || '未知成员')
+      }
+    })
     tasks.forEach((task) => {
       if (task.assigneeId && !map.has(task.assigneeId)) {
         map.set(task.assigneeId, task.assigneeName || '未知成员')
       }
     })
     return Array.from(map.entries()).map(([value, label]) => ({ value, label }))
-  }, [tasks])
+  }, [members, tasks])
 
-  const handleDrop = (state: PmTaskStateVO) => {
-    if (!draggingTask || draggingTask.status === state.code) {
+  const handleDrop = (group: PmBoardGroup) => {
+    if (!isStatusGroup || !group.state) {
+      setDraggingTask(null)
+      return
+    }
+    const targetState = group.state
+    if (!draggingTask || draggingTask.status === targetState.code) {
       setDraggingTask(null)
       return
     }
@@ -207,7 +281,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
     void changeStatusMutation
       .mutateAsync({
         id: dropped.id,
-        data: { status: state.code, version: dropped.version },
+        data: { status: targetState.code, version: dropped.version },
       })
       .catch(() => {
         void tasksQuery.refetch()
@@ -218,7 +292,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
     <div className="flex h-full min-h-0 flex-col">
       <PmViewHead
         title={`${projectQuery.data?.data?.key || '项目'} · 看板`}
-        subtitle={`${filteredTasks.length} 条 · 列由状态字典按 sortOrder 生成`}
+        subtitle={`${filteredTasks.length} 条 · ${GROUP_SUBTITLE[groupBy]}`}
         actions={
           <>
             <Button size="sm" variant="outline" onClick={() => void tasksQuery.refetch()}>
@@ -262,6 +336,18 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
           onValueChange={setTypeFilter}
           options={pmCodeOptions('taskType')}
         />
+        <span className="ml-0.5 inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
+          <span>分组：</span>
+          <PmSelect
+            ariaLabel="分组方式"
+            value={groupBy}
+            onValueChange={(value) => {
+              setGroupBy(value as PmBoardGroupBy)
+              setDraggingTask(null)
+            }}
+            options={PM_BOARD_GROUP_OPTIONS}
+          />
+        </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="outline" className="h-6 px-2 text-[11.5px]">
@@ -269,33 +355,40 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {states.map((state) => (
+            {allGroups.map((group) => (
               <DropdownMenuCheckboxItem
-                key={state.code}
-                checked={!hiddenCodes.includes(state.code)}
+                key={group.key}
+                checked={!hiddenKeys.includes(group.key)}
+                onSelect={(event) => event.preventDefault()}
                 onCheckedChange={(checked) =>
-                  setHiddenCodes((prev) =>
-                    checked ? prev.filter((code) => code !== state.code) : [...prev, state.code],
-                  )
+                  setHiddenByGroup((prev) => ({
+                    ...prev,
+                    [groupBy]: checked
+                      ? prev[groupBy].filter((key) => key !== group.key)
+                      : [...prev[groupBy], group.key],
+                  }))
                 }
               >
-                {state.name}
+                {group.title}
               </DropdownMenuCheckboxItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button
-          size="sm"
-          variant="outline"
-          className="ml-auto h-6 px-2 text-[11.5px]"
-          onClick={() =>
-            setCollapsedCodes((prev) =>
-              prev.length ? [] : states.filter((s) => s.category === 'done').map((s) => s.code),
-            )
-          }
-        >
-          {collapsedCodes.length ? '展开完成列' : '折叠完成列'}
-        </Button>
+        {isStatusGroup && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="ml-auto h-6 px-2 text-[11.5px]"
+            onClick={() =>
+              setCollapsedByGroup((prev) => ({
+                ...prev,
+                [groupBy]: doneCollapsed ? [] : doneStateCodes,
+              }))
+            }
+          >
+            {doneCollapsed ? '展开完成列' : '折叠完成列'}
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 px-4 pb-1 text-[10.5px] text-muted-foreground">
@@ -304,22 +397,36 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
           <PmPriorityLabel key={priority} priority={priority} />
         ))}
         <span>高 → 低</span>
-        <span className="ml-auto">拖拽卡片跨列改状态 → PUT /api/pm/task/{'{id}'}/status</span>
+        {isStatusGroup ? (
+          <span className="ml-auto">拖拽卡片跨列改状态 → PUT /api/pm/task/{'{id}'}/status</span>
+        ) : (
+          <span
+            role="status"
+            data-testid="board-drag-disabled-hint"
+            className="ml-auto rounded-(--radius-ui-xs) bg-primary/10 px-2 py-0.5 font-medium text-primary"
+          >
+            当前{PM_BOARD_GROUP_OPTIONS.find((option) => option.value === groupBy)?.label}
+            ，已禁用拖拽改状态；切换「按状态」分组后可拖拽改状态
+          </span>
+        )}
       </div>
 
       <div className="flex min-h-0 flex-1 gap-2.5 overflow-x-auto px-4 pb-3">
-        {columns.map(({ state, items }) => {
-          const collapsed = collapsedCodes.includes(state.code)
+        {columns.map((group) => {
+          const collapsed = collapsedKeys.includes(group.key)
           if (collapsed) {
             return (
               <button
-                key={state.code}
+                key={group.key}
                 type="button"
                 onClick={() =>
-                  setCollapsedCodes((prev) => prev.filter((code) => code !== state.code))
+                  setCollapsedByGroup((prev) => ({
+                    ...prev,
+                    [groupBy]: prev[groupBy].filter((key) => key !== group.key),
+                  }))
                 }
                 className="flex h-8 w-9 shrink-0 items-center justify-center rounded-(--radius-ui-btn) border border-border bg-muted/30 text-muted-foreground hover:text-primary"
-                title={`展开 ${state.name}`}
+                title={`展开 ${group.title}`}
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -327,40 +434,55 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
           }
           return (
             <div
-              key={state.code}
-              data-status={state.code}
+              key={group.key}
+              data-group-key={group.key}
+              data-status={group.state?.code}
               onDragOver={(event) => {
+                if (!isStatusGroup) return
                 event.preventDefault()
                 event.dataTransfer.dropEffect = 'move'
               }}
-              onDrop={() => handleDrop(state)}
+              onDrop={() => handleDrop(group)}
               className="flex w-[252px] shrink-0 flex-col rounded-(--radius-ui-btn) border border-border bg-muted/20"
             >
               <div className="flex items-center gap-1.5 px-2.5 py-2 text-[11.5px] font-semibold text-foreground">
-                <PmStatusGlyph color={state.color} category={state.category} />
-                <span className="min-w-0 flex-1 truncate">{state.name}</span>
-                <span className="font-normal tabular-nums text-muted-foreground">{items.length}</span>
+                {group.state ? (
+                  <PmStatusGlyph color={group.state.color} category={group.state.category} />
+                ) : group.accountId ? (
+                  <PmAvatar name={group.title} seed={group.accountId} size={16} />
+                ) : null}
+                <span className="min-w-0 flex-1 truncate">{group.title}</span>
+                <span className="font-normal tabular-nums text-muted-foreground">
+                  {group.items.length}
+                </span>
                 <button
                   type="button"
-                  aria-label={`折叠 ${state.name}`}
+                  aria-label={`折叠 ${group.title}`}
                   className="rounded-(--radius-ui-xs) p-0.5 text-muted-foreground hover:text-primary"
                   onClick={() =>
-                    setCollapsedCodes((prev) => [...prev, state.code])
+                    setCollapsedByGroup((prev) => ({
+                      ...prev,
+                      [groupBy]: prev[groupBy].includes(group.key)
+                        ? prev[groupBy]
+                        : [...prev[groupBy], group.key],
+                    }))
                   }
                 >
                   <ChevronLeft className="h-3 w-3" />
                 </button>
               </div>
               <div className="flex min-h-[120px] flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
-                {items.map((task) => (
+                {group.items.map((task) => (
                   <BoardCard
                     key={task.id}
                     task={task}
                     planName={task.planId ? planNameById.get(task.planId) : undefined}
+                    draggable={isStatusGroup}
+                    showStatus={!isStatusGroup}
                     onDragStart={setDraggingTask}
                   />
                 ))}
-                {items.length === 0 && (
+                {group.items.length === 0 && (
                   <div className="flex flex-1 items-center justify-center rounded-(--radius-ui-btn) border border-dashed border-border text-[11px] text-muted-foreground">
                     暂无任务
                   </div>
@@ -369,8 +491,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
             </div>
           )
         })}
-        {!statusQuery.isLoading && columns.length === 0 && (
-          <p className="text-sm text-muted-foreground">暂无可见状态列</p>
+        {!isBoardLoading && columns.length === 0 && (
+          <p className="text-sm text-muted-foreground">暂无可见列</p>
         )}
       </div>
 

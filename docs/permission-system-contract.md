@@ -142,7 +142,7 @@
 ### 2.7 权限注解约定
 
 - `@SaCheckPermission`：Sa-Token 会话权限码（web 链路，经 `SaTokenStpInterface` 从会话权限加载）；
-- `@RequirePermission`：全局注解（`com.ruanzh.annotation`），`String value()` 为三段式权限码，读 `LoginAccountContext`
+- `@RequirePermission`：全局注解（`com.ruanzh.auth.annotation`），`String value()` 为三段式权限码，读 `LoginAccountContext`
   快照（web 与 API Key 共用，缺快照 fail-closed）；与 `@SaCheckPermission` 同一 handler 只用一种。
   - **superAdmin 通配语义（重要-7）**：账号侧由 `RequirePermissionInterceptor` 判定 =「`LoginAccount.isSuperAdmin()`（roles 含 `admin`，`PermissionLoadServiceImpl` 口径）或权限集合含全串 `"*"`（Sa-Token 通配语义，与 `SaTokenStpInterface` 对超管返回 `["*"]` 一致）→ 放行任意 `@RequirePermission`；否则按权限码字面量比对」。通配只认全串 `*`，不做前缀/子串匹配，**且只作用于账号侧、不穿透 key 侧上限**。
   - **API Key 侧先判上限**：`RequirePermissionInterceptor`(95) 与 Service 层先判 `code ∈ ApiKeyIdentity.allowedPermissionCodes`（严格字面量，超管 `*` 不穿透、空集 fail-closed），再判账号权限；缺 `LoginAccountContext.Snapshot` 或 `ApiKeyIdentity` 一律 403。

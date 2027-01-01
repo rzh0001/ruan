@@ -46,11 +46,17 @@ class SaTokenConfigurationTest {
         int saInterceptorOrder = orderOf(regs, "cn.dev33.satoken.interceptor.SaInterceptor");
         int mustChangeOrder = orderOf(regs, "com.ruanzh.auth.web.MustChangePasswordInterceptor");
 
-        org.junit.jupiter.api.Assertions.assertEquals(InterceptorOrder.API_KEY, apiKeyOrder, "ApiKeyInterceptor order 85");
-        org.junit.jupiter.api.Assertions.assertEquals(InterceptorOrder.LOGIN_ACCOUNT_CONTEXT, loginAccountOrder, "LoginAccountContextInterceptor order 90");
-        org.junit.jupiter.api.Assertions.assertEquals(InterceptorOrder.REQUIRE_PERMISSION, apiKeyPermissionOrder, "RequirePermissionInterceptor order 95");
-        org.junit.jupiter.api.Assertions.assertEquals(InterceptorOrder.LOGIN, saInterceptorOrder, "SaInterceptor order 100");
-        org.junit.jupiter.api.Assertions.assertEquals(InterceptorOrder.MUST_CHANGE_PASSWORD, mustChangeOrder, "MustChangePasswordInterceptor order 110");
+        org.junit.jupiter.api.Assertions.assertEquals(85, apiKeyOrder, "ApiKeyInterceptor order 85");
+        org.junit.jupiter.api.Assertions.assertEquals(90, loginAccountOrder, "LoginAccountContextInterceptor order 90");
+        org.junit.jupiter.api.Assertions.assertEquals(95, apiKeyPermissionOrder, "RequirePermissionInterceptor order 95");
+        org.junit.jupiter.api.Assertions.assertEquals(100, saInterceptorOrder, "SaInterceptor order 100");
+        org.junit.jupiter.api.Assertions.assertEquals(110, mustChangeOrder, "MustChangePasswordInterceptor order 110");
+        // 常量值与注册顺序分别以字面量锁定，防止注册处和测试共用同一常量导致常量被误改而不失败
+        org.junit.jupiter.api.Assertions.assertEquals(85, InterceptorOrder.API_KEY, "InterceptorOrder.API_KEY 必须为 85");
+        org.junit.jupiter.api.Assertions.assertEquals(90, InterceptorOrder.LOGIN_ACCOUNT_CONTEXT, "InterceptorOrder.LOGIN_ACCOUNT_CONTEXT 必须为 90");
+        org.junit.jupiter.api.Assertions.assertEquals(95, InterceptorOrder.REQUIRE_PERMISSION, "InterceptorOrder.REQUIRE_PERMISSION 必须为 95");
+        org.junit.jupiter.api.Assertions.assertEquals(100, InterceptorOrder.LOGIN, "InterceptorOrder.LOGIN 必须为 100");
+        org.junit.jupiter.api.Assertions.assertEquals(110, InterceptorOrder.MUST_CHANGE_PASSWORD, "InterceptorOrder.MUST_CHANGE_PASSWORD 必须为 110");
         assertTrue(apiKeyOrder < loginAccountOrder && loginAccountOrder < apiKeyPermissionOrder
                 && apiKeyPermissionOrder < saInterceptorOrder && saInterceptorOrder < mustChangeOrder,
                 "鉴权链顺序必须是 85 < 90 < 95 < 100 < 110");

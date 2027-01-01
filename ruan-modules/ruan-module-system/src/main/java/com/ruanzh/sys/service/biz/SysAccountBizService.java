@@ -8,7 +8,7 @@ import com.ruanzh.util.SaTokenUtils;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.sys.entity.SysDept;
 import com.ruanzh.sys.service.SysAccountService;
-import com.ruanzh.apikey.ApiKeyAccountCache;
+import com.ruanzh.auth.apikey.ApiKeyAccountCache;
 import com.ruanzh.sys.service.SysDataPermissionService;
 import com.ruanzh.sys.service.SysDeptService;
 import com.ruanzh.util.RedisUtil;

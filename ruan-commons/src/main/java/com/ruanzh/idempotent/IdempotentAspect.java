@@ -1,7 +1,7 @@
 package com.ruanzh.idempotent;
 
 import com.ruanzh.ErrorCode;
-import com.ruanzh.apikey.ApiKeyAuth;
+import com.ruanzh.auth.apikey.ApiKeyAuth;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.util.RedisUtil;
 import com.ruanzh.web.exception.BusinessException;

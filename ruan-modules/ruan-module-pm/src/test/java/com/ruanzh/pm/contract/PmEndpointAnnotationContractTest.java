@@ -1,7 +1,7 @@
 package com.ruanzh.pm.contract;
 
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.annotation.RequirePermission;
+import com.ruanzh.auth.annotation.RequirePermission;
 import com.ruanzh.idempotent.Idempotent;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.controller.PmAttachmentController;

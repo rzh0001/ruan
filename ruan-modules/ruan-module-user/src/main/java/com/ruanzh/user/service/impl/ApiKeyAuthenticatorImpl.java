@@ -2,11 +2,11 @@ package com.ruanzh.user.service.impl;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateChain;
-import com.ruanzh.apikey.ApiKeyAccountCache;
-import com.ruanzh.apikey.ApiKeyAuthenticator;
-import com.ruanzh.apikey.ApiKeyAuthException;
-import com.ruanzh.apikey.ApiKeyProperties;
-import com.ruanzh.apikey.ApiKeySigner;
+import com.ruanzh.auth.apikey.ApiKeyAccountCache;
+import com.ruanzh.auth.apikey.ApiKeyAuthenticator;
+import com.ruanzh.auth.apikey.ApiKeyAuthException;
+import com.ruanzh.auth.apikey.ApiKeyProperties;
+import com.ruanzh.auth.apikey.ApiKeySigner;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.SystemContext;
 import com.ruanzh.sys.entity.SysAccount;

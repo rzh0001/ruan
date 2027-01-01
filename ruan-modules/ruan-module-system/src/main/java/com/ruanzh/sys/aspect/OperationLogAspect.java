@@ -2,7 +2,7 @@ package com.ruanzh.sys.aspect;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.ruanzh.annotation.OperationLog;
-import com.ruanzh.apikey.ApiKeyAuth;
+import com.ruanzh.auth.apikey.ApiKeyAuth;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.sys.entity.SysOperationLog;

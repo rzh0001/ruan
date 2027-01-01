@@ -1,7 +1,7 @@
 package com.ruanzh.user.service.biz;
 
-import com.ruanzh.apikey.ApiKeyAuthException;
-import com.ruanzh.apikey.ApiKeyEndpointRegistry;
+import com.ruanzh.auth.apikey.ApiKeyAuthException;
+import com.ruanzh.auth.apikey.ApiKeyEndpointRegistry;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.pm.constant.PmPermissionCodes;

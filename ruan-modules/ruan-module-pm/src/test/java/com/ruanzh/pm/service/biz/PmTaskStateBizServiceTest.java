@@ -4,7 +4,7 @@ import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
-import com.ruanzh.apikey.ApiKeyAuthException;
+import com.ruanzh.auth.apikey.ApiKeyAuthException;
 import com.ruanzh.orm.RuanDataPermissionDialect;
 import com.ruanzh.pm.constant.PmPermissionCodes;
 import com.ruanzh.pm.dao.PmTaskStateMapper;

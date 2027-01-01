@@ -1,7 +1,7 @@
 package com.ruanzh.user.controller;
 
-import com.ruanzh.annotation.RequirePermission;
-import com.ruanzh.apikey.ApiKeyEndpointRegistry;
+import com.ruanzh.auth.annotation.RequirePermission;
+import com.ruanzh.auth.apikey.ApiKeyEndpointRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;

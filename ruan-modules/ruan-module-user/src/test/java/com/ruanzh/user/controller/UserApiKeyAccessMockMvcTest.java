@@ -1,10 +1,10 @@
 package com.ruanzh.user.controller;
 
-import com.ruanzh.apikey.ApiKeyAuth;
-import com.ruanzh.apikey.ApiKeyAuthException;
-import com.ruanzh.apikey.ApiKeyEndpointRegistry;
-import com.ruanzh.apikey.ApiKeyIdentity;
-import com.ruanzh.apikey.RequirePermissionInterceptor;
+import com.ruanzh.auth.apikey.ApiKeyAuth;
+import com.ruanzh.auth.apikey.ApiKeyAuthException;
+import com.ruanzh.auth.apikey.ApiKeyEndpointRegistry;
+import com.ruanzh.auth.apikey.ApiKeyIdentity;
+import com.ruanzh.auth.web.RequirePermissionInterceptor;
 import com.ruanzh.common.LoginAccount;
 import com.ruanzh.context.LoginAccountContext;
 import com.ruanzh.user.entity.vo.UserApiKeyPermissionVO;

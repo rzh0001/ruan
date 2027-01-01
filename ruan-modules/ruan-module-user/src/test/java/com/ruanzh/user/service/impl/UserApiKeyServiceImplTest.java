@@ -4,8 +4,8 @@ import com.ruanzh.user.service.biz.UserApiKeyPermissionBizService;
 
 import com.mybatisflex.core.update.UpdateChain;
 import com.ruanzh.ErrorCode;
-import com.ruanzh.apikey.ApiKeyInterceptor;
-import com.ruanzh.apikey.ApiKeySigner;
+import com.ruanzh.auth.apikey.ApiKeyInterceptor;
+import com.ruanzh.auth.apikey.ApiKeySigner;
 import com.ruanzh.user.dao.UserApiKeyMapper;
 import com.ruanzh.sys.entity.SysAccount;
 import com.ruanzh.user.entity.UserApiKey;
@@ -101,11 +101,11 @@ class UserApiKeyServiceImplTest {
     }
 
     private static String accountGenKey(UUID accountId) {
-        return com.ruanzh.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_ACCOUNT_GEN_PREFIX + accountId;
+        return com.ruanzh.auth.apikey.ApiKeyAccountCache.ACCOUNT_CACHE_ACCOUNT_GEN_PREFIX + accountId;
     }
 
     private static String metaCacheKey(String apiKeyPublic) {
-        return com.ruanzh.apikey.ApiKeyAccountCache.META_CACHE_PREFIX
+        return com.ruanzh.auth.apikey.ApiKeyAccountCache.META_CACHE_PREFIX
                 + ApiKeySigner.sha256Hex(apiKeyPublic.getBytes(StandardCharsets.UTF_8));
     }
 
